@@ -17,6 +17,8 @@ export async function collect({ lessons, loadDigests }) {
   return [...out.values()].sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }));
 }
 
+const n = (k, word) => `${k} ${word}${k === 1 ? '' : 's'}`;
+
 export async function render(host, ctx) {
   const { esc } = ctx;
   const items = await collect(ctx);
@@ -31,7 +33,7 @@ export async function render(host, ctx) {
     <section class="hero page__hero">
       <div class="eyebrow">Glossary</div>
       <h1>Every term, where it is defined</h1>
-      <p>${items.length} terms from ${ctx.lessons.length} lessons. Each links to the step that introduces it, with its diagram.</p>
+      <p>${n(items.length, 'term')} from ${n(ctx.lessons.length, 'lesson')}. Each links to the step that introduces it, with its diagram.</p>
       <nav class="page__toc">${letters.map((l) => `<a class="chapter tone-slate" href="#/glossary/${anchor(l)}">${l}</a>`).join('')}</nav>
     </section>
     ${letters

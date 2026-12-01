@@ -39,7 +39,9 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
   // CI runners (Ubuntu 24.04) block the browser's sandbox; it is not needed for a local static page.
   // Chrome silently ignores hash changes past ~200 per 10 s ("throttling navigation"); a check makes hundreds.
   const flags = ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--disable-ipc-flooding-protection', ...(process.env.CI ? ['--no-sandbox'] : [])];
-  const child = spawn(bin, [...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
+  // TMPDIR inside the profile: Chrome's own temp files go wherever it points, and are removed with it
+  const child = spawn(bin, [...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore', env: { ...process.env, TMPDIR: profile } });
+  const exited = new Promise((done) => child.once('exit', done));
 
   let target;
   for (let i = 0; i < 150 && !target; i++) {
@@ -135,8 +137,9 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
       } catch {}
       child.kill();
       server.close();
-      await sleep(100);
-      rmSync(profile, { recursive: true, force: true });
+      // wait until Chrome has really gone: on Linux it is still writing to the profile for a moment
+      await Promise.race([exited, sleep(5000)]);
+      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
     },
   };
   return api;
