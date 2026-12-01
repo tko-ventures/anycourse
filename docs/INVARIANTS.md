@@ -23,8 +23,8 @@ node --test "test/invariants/**/*.test.mjs"   # about 12 s; the browser tests sk
 
 **How the real code is reached.** `engine/main.js` and `scripts/validate.mjs` run on
 import, so `test/support.mjs` cuts the functions under test (checkScene, esc,
-formatMetric, changeRow, go, parseRoute, the page/course route pattern) out of their
-source, verbatim, and evaluates them. V1 checks that the extracted `checkScene`
+formatMetric, changeRow, go, parseRoute with the outline lookups findSubject, findLesson
+and findPage injected) out of their source, verbatim, and evaluates them. V1 checks that the extracted `checkScene`
 reports exactly what the CLI reports. The scaffolds and the outline-level validator
 checks run as real processes in a temp copy of the site. Rendering is measured with
 the real `Stage` and `styles.css` in headless Chromium (`getBBox()`: fill geometry,
@@ -34,7 +34,10 @@ strokes excluded), one session for the file.
 
 Every problem found in the first two rounds is fixed except one: **G3c**, a link that
 stops 0.5 px short of its target side (and whose arrowhead then points along the side).
-**86 tests: 85 pass, 1 `todo`.** The tests that used to assert “the validator accepts
+**96 tests: 95 pass, 1 `todo`.** The move from one topic of courses to a site of subjects
+rewrote O1–O4, R6, R7 and SC4–SC6 for the new routes and scripts and added O5, R11, V3
+and SC7 (the same lesson id in two subjects; kinds per subject; new-subject over any
+run of ids). The tests that used to assert “the validator accepts
 this counterexample” now assert the old repro is rejected *and* state the invariant
 as a property over everything the validator accepts.
 
@@ -87,11 +90,12 @@ as a property over everything the validator accepts.
 | R3 | on accepted 2–3 node scenes, drawn nodes stay on the canvas and clear of each other | the validator’s promise | browser, fast-check | holds in 1,500 runs (> 200 accepted) | |
 | R4 | `Stage.goTo` never throws, accepted scene or not | every step | browser, fast-check | **FIXED** (stage skips links under 2 points); holds in 2,500 runs (> 40 accepted) | |
 | R5 | a link whose ends meet is rejected and skipped | | browser, examples | **FIXED** | both old repros |
-| R6 | every route the outline produces renders its target | menu, map, next | browser, exhaustive over this outline | proved for this outline | |
-| R7 | every glossary letter link opens the glossary | glossary TOC | browser | **FIXED** (anchors a–z, 0–9, other) | |
+| R6 | every route the outline produces renders its target (home, each subject, each page, every step of every lesson), with its subject's crumb and menu | menu, map, next | browser, exhaustive over this outline | proved for this outline | |
+| R7 | every glossary letter link opens the glossary (`#/<subject>/glossary/<letter>`) | glossary TOC | browser | **FIXED** (anchors a–z, 0–9, other) | |
 | R8 | no script errors while rendering all of the above | | browser | holds | |
 | R9 | the quiz shows a simple model’s state under any real clicks and step changes | quiz | browser, real mouse events, fast-check | holds in 30 runs of 6–24 actions | synthetic `.click()` on an option’s text re-answers; real pointers cannot |
 | R10 | a zone label stays inside the strip the validator keeps clear | “keep the top 26 px clear” | browser, exhaustive | **FIXED** (`zoneLabelW` + 24); proved for ASCII lengths 1–80 and the listed non-ASCII labels | |
+| R11 | a lesson id used in two subjects: each route shows its own subject's lesson, crumb and menu, and each keeps its own progress (`anycourse:<subject>/<lesson>`), under any sequence of routes | subjects, progress | browser, fast-check over route sequences, a second subject added to the sample | holds in 12 runs | fails with progress or "fresh" keyed by lesson id alone |
 | P1 | a sideways touch swipe on a lesson steps like ← →; a short, steep or two-finger move does not; P1b: not past the first or last step | phones | browser, CDP touch events, fast-check over gestures at 320–600 px | holds in 30 runs | moves under 20 px are left out: a tap may snap to a link nearby |
 | P2 | a swipe that starts on the diagram pans it while it can pan that way, and steps at its edge | phones | browser, CDP touch events | holds, both directions | |
 | P3 | a mouse drag never steps | desktop | browser, CDP mouse events, 1280 and 375 px | holds | |
@@ -100,6 +104,7 @@ as a property over everything the validator accepts.
 | P6 | Held upright, the diagram card is in view in at most half the screen, and after Next the new step's title is just under it, on screen; on its side the layout is plain | phones | browser, fast-check over 320–600 × 640–932 px and steps | holds in 12 runs; fails with the card not sticky, or without `keepGuideInView` | |
 | V1 | extracted `checkScene` = the CLI | every validator test | 200 generated scenes, one CLI run | holds | |
 | V2 | every accepted node has a finite bbox, whatever is in w, h, slots, from, to | validator geometry | fast-check with junk values | **FIXED** (positive numbers, whole numbers); holds in 20,000 runs | |
+| V3 | each lesson is checked against its own subject's packet kinds (a kind one subject adds is unknown in another's), and a subject's kinds must be drawable | validator, subjects | real validator, one run per case | holds | |
 | A1 | “What changed” rows: kind = prefix, text = rest | `changeRow` | exhaustive prefixes × fast-check | holds in 4 × 1,000 runs | |
 | A2a | `formatMetric` shows “–” for every “no value” form | metric chips | exhaustive | proved for the domain | |
 | A2b | the unit follows the number (glued for % and ×) | metric chips | fast-check | holds in 5,000 runs | |
@@ -122,15 +127,17 @@ as a property over everything the validator accepts.
 | T5a | every callout kind has CSS colours | callouts | exhaustive | proved | |
 | T5b | every documented node state is styled | AUTHORING tables | exhaustive | proved | |
 | T5c | every state the validator accepts is styled | | exhaustive: 5 types × 3 states, asking the validator | **FIXED** (states per type); proved | 9 accepted, all styled |
-| O1 | the real outline: unique ids; every route parses back | router | exhaustive over this outline | proved for this outline | |
-| O2 | `parseRoute(go(id, step)) = (id, step)` for kebab-case ids | router | fast-check | holds in 20,000 runs | |
-| O3 | every course and page id the validator accepts is a route | router | one real validator run over 30 awkward ids | **FIXED** (kebab-case ids); holds for all 30 | |
-| O4 | any outline: order, course/module/index/of, numbering, `nextLesson` stays in its course | menu, crumbs, next | fast-check, real `outline.js` | holds in 150 runs | |
+| O1 | the sample site: subject ids unique site-wide, lesson, page and module ids unique within their subject; every route (subject, page, page anchor, lesson × steps 1–14) parses back | router | exhaustive over this outline | proved for this outline | |
+| O2 | `parseRoute(go(subject, id, step)) = (subject, id, step)` for kebab-case ids | router | fast-check | holds in 20,000 runs | |
+| O3 | every subject and page id the validator accepts is a route | router | one real validator run over 30 awkward ids | **FIXED** (kebab-case ids); holds for all 30 | |
+| O4 | any site: order, subject/module/index/of, numbering per subject, `nextLesson` stays in its subject | menu, crumbs, next | fast-check, real `outline.js`, lesson ids repeating across subjects | holds in 150 runs | |
+| O5 | a lesson id used in several subjects is a different lesson in each: own entry, route, file and progress key; the validator accepts it, and rejects it twice in one subject | subjects | fast-check, real `outline.js` and router; real validator on the first 4 runs | holds in 100 runs | |
 | SC1 | `new-lesson` for any titles (quotes, `\`, `${`, braces, HTML, entities, `$&`, unicode, line breaks), either quote style: 0 errors, next lesson named, un-planned | scaffold | real scripts, fast-check | **FIXED**; holds in 15 runs | |
 | SC1b | the validator agrees the skeleton names the next lesson, any title | scaffold | real scripts | **FIXED** (normalised title) | SC1 now asserts it for every generated title |
 | SC2/SC3 | the old repros (`<b>` next title; braces) | scaffold | real scripts | **FIXED** | |
-| SC4 | `new-topic` for any title (line breaks, `$&` `$'` `` $` `` `$1`, `"`, `</title>`, unicode): topic.js loads and says it, 0 errors, `<title>` and description say it, one course:head block | scaffold | real scripts, fast-check | **FIXED** (JSON.stringify, replacer function, HTML escape); holds in 20 runs | |
-| SC5/SC6 | the old repros (line break, `$&`) | scaffold | real scripts | **FIXED** | |
+| SC4 | `new-subject` for any title (line breaks, `$&` `$'` `` $` `` `$1`, `"`, `</title>`, unicode): its subject.js loads and says it, the site lists it beside the sample, 0 errors, and nothing else changes (the sample, index.html) | scaffold | real scripts, fast-check | **FIXED** (as new-topic: JSON.stringify, replacer function); holds in 20 runs | |
+| SC5/SC6 | the old new-topic repros (line break, `$&`) | scaffold | real scripts | **FIXED** | |
+| SC7 | `new-subject` over any run of new kebab ids (digits first, JS keywords, names site.js uses) adds each once, in order; 0 errors; a taken, reserved or non-kebab id is refused and changes nothing | scaffold | real scripts, fast-check | holds in 12 runs | found while writing it: an id like `class` would have made `import * as class`; the import name now avoids JS keywords |
 | SW0 | a build's `sw.js` lists every file of it with the sha-256 of its bytes and precaches what `index.html` loads; only the build's `index.html` names a worker | offline, updates | the real build | holds | |
 | SW1 | once the worker controls the page, home, a visited lesson and the glossary render offline, with no script errors, under a sub-path | offline | browser (`test/invariants/offline.test.mjs`) | holds | |
 | SW2 | after a deploy, an open page and every file it fetches stay on its build until the next route change, then move to the new one whole; the old cache goes | updates | browser, a rebuilt copy with a changed bundle and lesson | holds (30 runs in a row) | Chrome can activate a build early right after DevTools' offline emulation; the page then reloads into it |
@@ -139,7 +146,7 @@ as a property over everything the validator accepts.
 
 Totals: **21 proved** (4 by Z3 over a model, 17 exhaustive over a stated finite domain,
 two of them this site’s outline), **1 open counterexample** (G3c), the rest hold in
-random search. All 30 problems from rounds 1 and 2 except G3c are fixed. 86 tests, 85 pass, 1 todo.
+random search. All 30 problems from rounds 1 and 2 except G3c are fixed. 96 tests, 95 pass, 1 todo.
 
 ## Open counterexample
 
@@ -162,7 +169,7 @@ sideways arrowhead; the validator’s ± 0.5 px end-point check (G3e) allows it.
 | `w` narrower than the text; fractional `slots`; non-numeric sizes | validator | R1a, R1d, R2e, R2f, V2 |
 | textW 0.6 em; CJK 0.6 em | 0.6022 em; 1.02 em for East Asian wide | R2g, R1e |
 | states that draw as nothing | `STATES` per type | T5c |
-| course and page ids the router rejects | kebab-case required | O3 |
+| course (now subject) and page ids the router rejects | kebab-case required | O3 |
 | glossary: wrong sentence, double-decoded entities, unroutable letters, empty term crash | marked span, one-pass decode, folded letters with “#”, empty terms dropped | A5, A6b, A7b, R7, A8 |
 | scaffolds: next title as HTML, braces, line breaks, `$&` | escaping, regex, JSON.stringify, replacer function | SC1, SC2/SC3, SC4, SC5/SC6 |
 | round 2: emoji width (regression), trimmed top label, zone label width and strip | emoji 1.3 em; label from the cells’ edge; `zoneLabelW` | R2b, R2c, R2d, R10, R1b |
@@ -180,5 +187,7 @@ sideways arrowhead; the validator’s ± 0.5 px end-point check (G3e) allows it.
   crossing it missed (G6b), but a long segment just clipping a node’s corner could slip
   between samples; not proved.
 - **Not covered:** link labels, arrowheads and packets against the canvas and other
-  nodes; `Stage.frame`; flows; search ranking; `npm run build`’s digest.json path;
-  course `kinds` merges (the sample topic defines none); quiz state across two lessons.
+  nodes; `Stage.frame`; flows; search ranking; `npm run build`’s `digest/<subject>.json`
+  path beyond SW0/SW1; a subject's `kinds` drawn in the browser (the sample subject defines
+  none; `mergeKinds` is checked by B23, the validator's per-subject kinds by V3);
+  quiz state across two lessons.

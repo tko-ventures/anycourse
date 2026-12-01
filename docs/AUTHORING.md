@@ -1,22 +1,25 @@
 # Writing a lesson
 
-A lesson is one file, `content/lessons/<id>.js`, that default-exports a plain object.
-The outline in `content/topic.js` decides which lessons exist and in what order;
-the file's `id` and `title` must match its entry there.
+A lesson is one file, `content/<subject>/lessons/<id>.js`, that default-exports a plain
+object. Its subject's outline, `content/<subject>/subject.js`, decides which lessons
+exist and in what order; the file's `id` and `title` must match its entry there. A
+lesson is named `<subject>/<id>` everywhere (scripts, URLs `#/<subject>/<id>/<step>`,
+saved progress): ids are unique within a subject, so two subjects may each have an
+`intro`.
 
 Two reference lessons show the bar to meet. Read both before writing one:
 
-- `content/lessons/why-cache.js`: the sample course's lesson (boxes, a zone, a log used
-  as a row of cache slots, panels, weighted flows, a metric that turns red).
+- `content/caching/lessons/why-cache.js`: the sample subject's lesson (boxes, a zone, a
+  log used as a row of cache slots, panels, weighted flows, a metric that turns red).
 - `examples/kafka-the-log.js`: a lesson from the Kafka course this engine was extracted
   from (marks on a log, replay, retention). Read it for voice and pacing; it is not
-  part of the sample course. See it rendered at https://intro2kafka.vercel.app/#/the-log/1.
+  part of the sample site. See it rendered at https://intro2kafka.vercel.app/#/the-log/1.
 
 ```sh
-npm run new-lesson -- <id>            # a skeleton that passes the format checks, full of TODOs
-npm run validate -- <id>              # format, references, diagram geometry, quiz, TODOs left
-npm run shot -- <id> all              # a screenshot of every step into shots/
-npm run dev                           # the course at http://127.0.0.1:5173/
+npm run new-lesson -- <subject>/<id>        # a skeleton that passes the format checks, full of TODOs
+npm run validate -- <subject>/<id>          # format, references, diagram geometry, quiz, TODOs left
+npm run shot -- <subject>/<id> all          # a screenshot of every step into shots/
+npm run dev                                 # the site at http://127.0.0.1:5173/
 ```
 
 ## How a lesson is built
@@ -29,7 +32,8 @@ changing**. It follows one concrete scenario from start to finish.
   that solves them.
 - Each step changes **one thing** in the diagram, and the numbers at the top
   move because of it. If a step has nothing to show, it is not a step.
-- The last step is the recap: five or so takeaways and a pointer to the next lesson.
+- The last step is the recap: five or so takeaways and a pointer to the next lesson
+  of the subject (a `next` callout naming it; the subject's last lesson has none).
 
 Each step is tagged with the part it plays (`chapter`):
 
@@ -46,11 +50,11 @@ Each step is tagged with the part it plays (`chapter`):
 ## The lesson object
 
 ```js
-import { box, log, zone, panel, note, link, tag, mark, scene } from '../../engine/kit.js';
+import { box, log, zone, panel, note, link, tag, mark, scene } from '../../../engine/kit.js';
 
 export default {
-  id: 'the-log',                 // = file name = id in content/topic.js
-  title: 'The Log',              // = title in content/topic.js
+  id: 'the-log',                 // = file name = id in the subject's subject.js
+  title: 'The Log',              // = title in the subject's subject.js
   summary: 'One line under the title (≤ 110 characters).',
   minutes: 10,                   // honest reading time, about 1 minute per step
   level: 'beginner',             // beginner | intermediate | advanced
@@ -107,17 +111,18 @@ export default {
   headings except where the question is the problem. Avoid em dashes; use a
   colon, a comma or a new sentence.
 - Use typographic quotes and apostrophes (’ “ ”) and → for transitions.
-- Be accurate. State the version of the system the course describes in the course
-  hero or first lesson. If you are not sure of a default or a version, check it
+- Be accurate. State the version of the system the subject describes in its blurb
+  or first lesson. If you are not sure of a default or a version, check it
   (docs/GROUND-TRUTH.md) or say it without the number rather than guess.
 - Numbers that are illustrative ("in this example the database serves 400 reads a
   second") say so. Numbers presented as measured come with how they were measured.
 
-## One world per course
+## One world per subject
 
-Lessons share one world so readers do not have to learn a new one each time. Pick it
-when planning the course (docs/COURSE-DESIGN.md) and write it down here, in this
-table, replacing the example. Keep icons and tones fixed for each character.
+A subject's lessons share one world so readers do not have to learn a new one each
+time. Pick it when planning the subject (docs/COURSE-DESIGN.md) and write it down in
+the subject's plan (`notes/<subject>/plan.md`) as a table like this one. Keep icons
+and tones fixed for each character.
 
 The Kafka course used an online shop:
 
@@ -131,7 +136,7 @@ The Kafka course used an online shop:
 | Databases, external systems  | `icon: 'db', tone: 'violet'`                          |
 
 Record keys were customers `A`…`F` (each key letter has its own colour everywhere).
-Red is for failure only, in every course.
+Red is for failure only, in every subject.
 
 ## The diagram
 
@@ -227,7 +232,7 @@ front of the log's name. Avoid links that cross nodes: move the node or force si
 
 | option    | meaning                                                                     |
 | --------- | --------------------------------------------------------------------------- |
-| `kind`    | `record` `batch` `ack` `fetch` (request) `commit` `beat` (heartbeat) `repl` (copy / replication) `meta` (control) `txn` (pending / transactional) `dup` (duplicate) `fail` `query`, plus any the course adds in `course.js` `kinds` (see docs/ENGINE.md). Rename one for a lesson in its `legend`: `['query', 'request']` |
+| `kind`    | `record` `batch` `ack` `fetch` (request) `commit` `beat` (heartbeat) `repl` (copy / replication) `meta` (control) `txn` (pending / transactional) `dup` (duplicate) `fail` `query`, plus any the subject adds in its `subject.js` `kinds` (see docs/ENGINE.md). Rename one for a lesson in its `legend`: `['query', 'request']` |
 | `rate`    | packets per second, 0.3–4 (default 1). Faster traffic = higher rate          |
 | `speed`   | px per second (default 170)                                                 |
 | `bounce`  | go to the end and come back; `back` is the kind for the return (default `ack`) |
@@ -274,11 +279,11 @@ quiz: [
 
 ## Before you call it done
 
-1. `npm run validate -- <id>` prints no errors and no warnings (no TODOs left).
-2. `npm run shot -- <id> all` reports no script errors, and the screenshots
+1. `npm run validate -- <subject>/<id>` prints no errors and no warnings (no TODOs left).
+2. `npm run shot -- <subject>/<id> all` reports no script errors, and the screenshots
    read well: nothing cramped, links do not cut through nodes, each step visibly
    differs from the one before.
 3. Every step's `metrics` tell the same story as its text.
 4. The facts are right: every claim checked against a source or an experiment
-   (docs/GROUND-TRUTH.md), and `npm run facts` passes if the course has ground truth.
+   (docs/GROUND-TRUTH.md), and `npm run facts -- <subject>` passes if the subject has ground truth.
 5. A second reader has gone through docs/REVIEW.md for the lesson.

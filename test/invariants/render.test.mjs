@@ -354,6 +354,8 @@ test('R9 the quiz shows the state of a simple model (question k / n, the pick lo
 // Ids are unique within a subject, not site-wide: a second subject, "twin", gets a lesson
 // "why-cache" of its own (another title) in a module "first-cache" of its own. Model: which
 // subject's lesson is on screen, and which lessons are finished (reaching the last step).
+// Mutations, each caught: progress found by lesson id alone (isDone matching any subject),
+// and "fresh" decided by lesson id (`entry.id !== state.entry?.id`).
 test('R11 a lesson id used in two subjects: each route shows its own subject’s lesson, menu and crumb, and progress is kept apart, under any sequence of routes', { skip }, async () => {
   const src = site.read('content/caching/lessons/why-cache.js');
   const n = (await import(`${site.url}content/caching/lessons/why-cache.js`)).default.steps.length;

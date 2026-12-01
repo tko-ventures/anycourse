@@ -2,19 +2,20 @@
 
 # anycourse
 
-A framework for interactive, step-through courses on one technical topic. Each lesson
-is an animated diagram you step through: a problem shows up, something changes, and
-the requests, records and numbers respond. Every lesson ends with a short quiz.
+One website of interactive, step-through courses on many technical subjects. Each
+lesson is an animated diagram you step through: a problem shows up, something changes,
+and the requests, records and numbers respond. Every lesson ends with a short quiz.
 
-**One site = one topic**, so learning stays focused. The site offers several courses on
-that topic (say, foundations → in depth → in production), each with modules and lessons.
+**One site, many subjects.** The home page lists every subject (Kafka, caching,
+Postgres…) with your progress; each subject is split into modules, each module into
+lessons, and has its own glossary and pages. Search covers them all.
 
-- Example site: **https://tko-ventures.github.io/anycourse/** (a small "Caching" topic:
-  two courses, one finished lesson, three planned)
+- Example site: **https://tko-ventures.github.io/anycourse/** (one small subject,
+  "Caching": two modules, one finished lesson, three planned)
 - Extracted from [Kafka, step by step](https://intro2kafka.vercel.app) (35 lessons)
 - Built to be driven by AI agents as much as by people: every rule a lesson must follow
   is checked by a script, and the docs, skills and subagents walk an agent from
-  "courses on X" to a reviewed, published site. Start with [AGENTS.md](AGENTS.md).
+  "a course on X" to a reviewed, published subject. Start with [AGENTS.md](AGENTS.md).
 
 ## Quick start
 
@@ -23,32 +24,39 @@ No build step for authoring: plain ES modules and SVG. Node 18+ for the scripts.
 ```sh
 npm install                       # dev tools only: tests, the production build
 npm run dev                       # the site at http://127.0.0.1:5173/
-npm run outline                   # every course and lesson, written or planned
+npm run outline                   # every subject, module and lesson, written or planned
 npm run check                     # everything below, in about 5 s
 ```
 
-## Make a site
+## Add a subject
 
 ```sh
-npm run new-topic -- rust-async "Async Rust"    # replaces the sample with an empty outline
-# plan courses, modules and lessons in content/topic.js (docs/COURSE-DESIGN.md)
-npm run new-lesson -- futures-and-polling        # a skeleton that passes the format checks
-npm run validate -- futures-and-polling          # until 0 errors, 0 warnings (no TODOs left)
-npm run shot -- futures-and-polling all          # look at every step
+npm run new-subject -- rust-async "Async Rust"              # content/rust-async/, listed in content/site.js
+# plan its modules and lessons in content/rust-async/subject.js (docs/COURSE-DESIGN.md)
+npm run new-lesson -- rust-async/futures-and-polling        # a skeleton that passes the format checks
+npm run validate -- rust-async/futures-and-polling          # until 0 errors, 0 warnings (no TODOs left)
+npm run shot -- rust-async/futures-and-polling all          # look at every step
 ```
 
-With Claude Code: `/plan-course`, `/write-lesson <id>`, `/review-lesson <id>`,
-`/ground-truth`, `/ship-course`, and the `lesson-writer` and `lesson-reviewer` subagents.
+Every script takes a subject (`npm run validate -- rust-async`) or one lesson as
+`<subject>/<lesson>`, and with no argument covers the whole site. Lesson ids are unique
+within a subject, not site-wide: two subjects can each have an `intro`. To start a site
+of your own, delete `content/caching/` and its line in `content/site.js`, and set the
+site's `meta` there.
+
+With Claude Code: `/plan-course` (plans a subject), `/write-lesson <subject>/<id>`,
+`/review-lesson <subject>/<id>`, `/ground-truth`, `/ship-course`, and the `lesson-writer`
+and `lesson-reviewer` subagents.
 
 ## Checks
 
 | command | what it does |
 | --- | --- |
 | `npm run validate` | format, references, diagram geometry (nothing off the canvas, overlapping, running through a node, or overflowing its box), link labels, quiz quality, TODOs left, outline ids |
-| `npm run facts` | names in lessons (settings, flags…) against data dumped from the real system |
+| `npm run facts` | names in lessons (settings, flags…) against data dumped from the real system, per subject |
 | `npm run content` | what lessons say: numbers in the text against the metrics, arithmetic, quiz answers, setting scopes and defaults, canonical claims (these fail the check); `--all` adds storytelling items to review: `changes` lists against the diagram, logs that shrink, goals and terms out of place, long sentences |
-| `npm test` | 162 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
-| `npm run check` | all of the above, every route of the site in one headless browser, and the production build |
+| `npm test` | 166 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
+| `npm run check` | all of the above, every route of every subject in one headless browser, and the production build |
 | `npm run bench` | cold load, repeat visit, step change, animation cost, search, all routes (`--root`, `--dist`, `--slow`, `--no-sw`) |
 
 ## Performance
@@ -71,9 +79,10 @@ is near its floor of about three round trips; a repeat visit skips the network e
 ## Layout
 
 ```
-content/      the topic: topic.js (meta, courses → modules → lessons, pages, kinds, facts), lessons/, pages/, facts/
+content/      site.js (site meta, the list of subjects), theme.css, and one folder per subject:
+              <subject>/subject.js (meta, modules → lessons, pages, kinds, facts, claims), lessons/, pages/, facts/
 engine/       the framework: app, diagram stage, geometry, kit, digest, icons, glossary page
-scripts/      outline, new-topic, new-lesson, validate, facts, content-checks, shot, check, build, bench, browser driver
+scripts/      outline, new-subject, new-lesson, validate, facts, content-checks, shot, check, build, bench, browser driver
 test/         property tests (bugs/, invariants/) with fast-check and Z3
 docs/         COURSE-DESIGN · AUTHORING · GROUND-TRUTH · REVIEW · ENGINE · INVARIANTS
 .claude/      skills and subagents for Claude Code;  AGENTS.md for any agent
@@ -82,8 +91,9 @@ examples/     reference lessons (not deployed)
 
 ## Publishing
 
-`npm run build` writes the production site to `dist/`: a hashed, minified app bundle,
-one file per lesson, one stylesheet, `digest.json` for search and the glossary, and
+`npm run build` writes the production site to `dist/`: a hashed, minified app bundle
+(every subject's outline included), one file per lesson, one stylesheet,
+`digest/<subject>.json` for search and each subject's glossary, and
 `sw.js`, a service worker that makes the site work offline and repeat visits instant
 (new deploys are picked up on the next route change; docs/ENGINE.md). The `pages`
 workflow publishes it to GitHub Pages on every push to `main`. Any static host works,

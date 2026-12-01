@@ -1,20 +1,21 @@
 # The engine
 
 Zero-build static ES modules and SVG. No framework, no dependencies, no bundler:
-`index.html` loads `engine/main.js`, which imports the course and draws everything.
+`index.html` loads `engine/main.js`, which imports the site's outline (every subject)
+and draws everything.
 Node 18+ runs the scripts.
 
 ## Files
 
 | file                     | what it does                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------- |
-| `engine/main.js`         | the app: top bar, menu, home (courses), course maps, lesson view, quiz, pages, search, routing, theme, keyboard, swipe |
-| `engine/outline.js`      | reads `content/topic.js`; numbers modules; flattens lessons; `findLesson`, `findCourse`, `nextLesson` (within a course), `pages` |
+| `engine/main.js`         | the app: top bar, menu, home (subjects), subject maps, lesson view, quiz, pages, search, routing, theme, keyboard, swipe |
+| `engine/outline.js`      | reads `content/site.js` and every subject it lists; numbers modules per subject; flattens lessons; `subjects`, `findSubject`, `findLesson(subject, id)`, `findPage(subject, id)`, `nextLesson(subject, id)` (within the subject), `lessonKey`, `lessonUrl(subject, id)`, `subjectUrl`, `routes()`, `RESERVED` |
 | `engine/digest.js`       | lesson → titles and defined terms, for search and the glossary; `text()` is the one HTML-to-text function |
 | `engine/stage.js`        | the diagram: draws a scene as SVG, morphs between scenes, animates packets along links |
 | `engine/geometry.js`     | sizes, bounding boxes, link routing and what a step changed. No DOM: the validator uses the same maths as the drawing |
 | `engine/kit.js`          | builders lessons use: `box log zone panel note link tag mark scene`           |
-| `engine/kinds.js`        | packet kinds (shape, tone, label), merged with the course's `kinds`            |
+| `engine/kinds.js`        | packet kinds (shape, tone, label): `BASE_KINDS`, `mergeKinds(subject.kinds)`, and `KINDS`, which `useKinds()` switches to the current subject's |
 | `engine/pedagogy.js`     | the fixed vocabulary: chapters, callouts, levels, tones                        |
 | `engine/icons.js`        | line icons for boxes (`glyphs`) and the UI (`ui`)                              |
 | `engine/pages/glossary.js` | built-in page: every defined term, with its sentence and step               |
@@ -22,39 +23,82 @@ Node 18+ runs the scripts.
 | `engine/sw.js`           | the service worker itself, written into `dist/sw.js` by the build with the build's file list and hashes |
 | `styles.css`             | all engine styles; light and dark tokens on `:root`                           |
 
-**Rule:** nothing course-specific goes in `engine/` or `styles.css`. A course lives in
-`course/` only. That keeps the engine upgradeable across every course built on it.
+**Rule:** nothing subject-specific goes in `engine/` or `styles.css`. Content lives in
+`content/` only. That keeps the engine upgradeable across every site built on it.
+
+## The site and its subjects
+
+One anycourse website teaches many **subjects**; each subject is split into **modules**,
+each module into **lessons**.
+
+```
+content/site.js                       site meta and the ordered list of subjects (static imports)
+content/theme.css                     site-wide styles
+content/<subject>/subject.js          meta, modules → lessons, pages, kinds, facts, claims
+content/<subject>/lessons/<id>.js     one lesson each (imports ../../../engine/kit.js)
+content/<subject>/pages/*.js          the subject's own pages
+content/<subject>/facts/*             its ground truth, for npm run facts
+```
+
+`content/site.js` imports each `subject.js` statically
+(`import * as kafka from './kafka/subject.js'; export const subjects = [kafka, caching];`),
+so the production build bundles every outline into the app and nothing waits on a
+fetch. `npm run new-subject -- <id> "<Title>"` adds a folder and the two lines.
 
 ## Routes
 
-- `#/`: the topic's home: its courses, with progress
-- `#/<course>`: a course map
-- `#/<lesson>/<step>`: a lesson at a step (1-based)
-- `#/<page>[/<anchor>]`: a page; the anchor scrolls to the element `#<page>-<anchor>`
+- `#/`: home: the site's hero, every subject with its progress, site-wide search
+- `#/<subject>`: a subject's map: its modules and lessons, and its pages
+- `#/<subject>/<lesson>/<step>`: a lesson at a step (1-based)
+- `#/<subject>/<page>[/<anchor>]`: a subject's page; the anchor scrolls to the element
+  `#<page>-<anchor>`. Each subject has its own glossary: `#/<subject>/glossary`.
 
-Progress (finished lessons, last position) is kept in `localStorage` under
-`<meta.id>:…`; the theme under `anycourse:theme`. Everything works when storage is blocked.
+An unknown subject shows home; a known subject with an unknown rest shows its map.
+Subject ids are unique site-wide and are not one of `RESERVED` (`home subjects search
+glossary about settings`, kept for the site's own routes). Lesson, module and page ids
+are unique within their subject (lessons and pages share the URL segment, so they may
+not share an id either); the same lesson id in two subjects is two lessons, with two
+files, two routes and two progress entries. `npm run validate` checks all of this.
 
-## Extension points (all in `course/`)
+Progress is kept in `localStorage`, one entry per lesson: `<meta.id>:<subject>/<lesson>`
+→ `{ step, done, at }` (`anycourse:caching/why-cache`). "Continue" picks the most recently
+opened lesson (of the site on home, of the subject on its map). The theme is
+`anycourse:theme`. Everything works when storage is blocked.
 
-- **`meta`**: `id`, `title`, `tagline`, `hero { eyebrow, title, text }`, optional `logo` (inline SVG).
-- **`courses`**: `{ id, title, level, tone, blurb, modules: [{ id, title, tone, blurb, lessons: [{ id, title, planned? }] }] }`.
-  Module numbers are assigned per course. Course, module, lesson and page ids are unique site-wide.
-- **`pages`**: extra pages in the top bar and on the map.
+The menu lists the subjects on home; inside a subject (its map, a lesson, a page) it
+shows that subject's modules and lessons under an "All subjects" link back. The top
+bar's page links are the current subject's pages. "Next lesson" stays within the subject;
+the subject's last lesson finishes back on its map. Search indexes every subject and
+shows each result's subject.
+
+## Extension points (all in `content/`)
+
+- **Site `meta`** (`content/site.js`): `id` (the storage namespace, `anycourse`),
+  `title`, `tagline`, `hero { eyebrow, title, text }`, optional `logo` (inline SVG).
+- **Subject `meta`**: `{ id, title, tagline?, level, tone, blurb, logo? }`. `id` is the
+  folder's name, kebab-case, permanent once published.
+- **`modules`**: `[{ id, title, tone, blurb, lessons: [{ id, title, planned? }] }]`.
+  Module numbers (01, 02…) are assigned per subject.
+- **`pages`**: extra pages of the subject, in the top bar and on its map.
   `{ builtin: 'glossary' }`, or your own:
   ```js
   { id: 'cheatsheet', title: 'Cheatsheet', icon: 'table', blurb: 'One line for the map card.',
     nav: true, card: true, load: () => import('./pages/cheatsheet.js') }
   ```
-  The module exports `render(host, ctx)` (ctx: `meta courses lessons loadLesson loadDigests esc plain icon`),
-  and optionally `search()` → `[{ title, text, anchor }]` for the search box and
-  `factNames({ truth, lessons })` → `[[name, where]]` for `npm run facts` (pages run in the browser too: no `node:` imports). Give anchored sections
+  The module exports `render(host, ctx)` (ctx: `meta subject modules lessons loadLesson(id) loadDigests() esc plain icon`,
+  all of them the subject's), and optionally `search(ctx)` → `[{ title, text, anchor }]` for the search box and
+  `factNames({ truth, lessons, subject })` → `[[name, where]]` for `npm run facts` (pages run in the browser too: no `node:` imports).
+  Link within the subject with `#/${ctx.subject.id}/…`. Give anchored sections
   `id="<page>-<anchor>"`. Use the `.page__*` and `.ref-table` classes, or add styles to `content/theme.css`.
-- **`kinds`**: new packet kinds or relabelled ones: `{ miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } }`.
-  Shapes: `sq big dot ring diamond`.
-- **`facts`**: ground truth for `npm run facts` (docs/GROUND-TRUTH.md).
-- **`content/theme.css`**: token overrides (`--accent`…) and page styles.
-- **Icons**: add a glyph to `engine/icons.js` only if it is generic enough for any course;
+- **`kinds`**: new packet kinds or relabelled ones for this subject: `{ miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } }`.
+  Shapes: `sq big dot ring diamond`. The app draws a subject's lessons with the engine's
+  kinds merged with the subject's (`useKinds`), and the validator checks each lesson
+  against its own subject's.
+- **`facts`** and **`claims`**: ground truth for `npm run facts` and canonical claims for
+  `npm run content`, per subject (docs/GROUND-TRUTH.md); `facts.source` is relative to the
+  subject's folder.
+- **`content/theme.css`**: token overrides (`--accent`…) and page styles, site-wide.
+- **Icons**: add a glyph to `engine/icons.js` only if it is generic enough for any subject;
   otherwise draw with what exists.
 
 ## Performance notes
@@ -63,8 +107,9 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   into one hashed, minified file instead (15 → 6 requests for a cold lesson).
 - Lessons load on demand (`import()`), and the next lesson is prefetched when the
   browser is idle, so "Next lesson" is instant.
-- Search and the glossary read lesson digests (`engine/digest.js`): one `digest.json`
-  in a built site, computed from the lessons in dev.
+- Search and each subject's glossary read lesson digests (`engine/digest.js`): one
+  `digest/<subject>.json` per subject in a built site (`<meta name="anycourse:digest"
+  content="digest/">`), computed from the lessons in dev. Search loads every subject's.
 - The stage animates with one `requestAnimationFrame` loop, stops when the tab is
   hidden or paused, caps live packets, and honours `prefers-reduced-motion`.
 - The app sets `data-ready` on `<html>` and fires `anycourse:ready` after each route
@@ -74,7 +119,8 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   hash of every file. It precaches the whole build at install (lessons too while they
   total under 2 MB; past that, each is cached when first read or prefetched) and checks
   every file against the sha-256 the build recorded, so a cache never mixes two deploys,
-  even for unhashed names (`index.html`, lessons, `digest.json`). Everything in the
+  even for unhashed names (`index.html`, lessons at `content/<subject>/lessons/`,
+  `digest/<subject>.json`). Everything in the
   build is served cache-first; freshness comes from the browser's check of `sw.js` on
   every visit (any change to any file changes it). A new build installs in the
   background and waits; `engine/offline.js` moves the page to it at the next route
@@ -86,6 +132,7 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   that finds no `sw.js` on the server (say, the same origin now serves the source tree)
   unregisters itself, deletes its caches and reloads, so authors never debug stale code.
 - `npm run bench` measures all of this; numbers for the Kafka course are in the README.
+  It benches the subject lesson with the most steps.
 
 ## Phones
 

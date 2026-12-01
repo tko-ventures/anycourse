@@ -6,14 +6,14 @@ do not rewrite what already works.
 
 ## 1. Facts
 
-- Is every statement true for the version the course describes? Check defaults, names
+- Is every statement true for the version the subject describes? Check defaults, names
   and behaviour against the ground truth (docs/GROUND-TRUTH.md). Test what you are not
   sure of; do not trust the writer, and do not trust your own memory.
 - Do the numbers in the text agree with the step's `metrics`, with the diagram
   (cells, marks, panels, who owns what) and with the previous step? Recompute every
   number (`node -e`).
 - Does `changes` list exactly what changed since the previous step?
-- Are pointers to other lessons right in title and direction (earlier vs later)?
+- Are pointers to other lessons of the subject right in title and direction (earlier vs later)?
 
 ## 2. Learnability
 
@@ -32,10 +32,10 @@ do not rewrite what already works.
 
 ## 4. Verify
 
-- `npm run validate -- <id>`: 0 errors, 0 warnings.
-- `npm run content -- <id>`: 0 likely mistakes (!). Judge each review item (·): fix it, or
+- `npm run validate -- <subject>/<id>`: 0 errors, 0 warnings.
+- `npm run content -- <subject>/<id>`: 0 likely mistakes (!). Judge each review item (·): fix it, or
   keep it on purpose with `checks: { ignore: ['<rule>@<at>'] }` and say why in the notes.
-- `npm run shot -- <id> <steps>` for every step whose scene changed plus the two
+- `npm run shot -- <subject>/<id> <steps>` for every step whose scene changed plus the two
   busiest steps; look at the PNGs; fix anything cramped, overlapping, crossed by a
   link, or misleading. Also one phone-size shot: `--size 390x844`.
 - Delete your PNGs from `shots/` when done.
@@ -45,4 +45,4 @@ do not rewrite what already works.
 Write what you changed so the next reviewer does not redo it: factual errors fixed
 (`#step: before → after (evidence)`), learnability edits, quiz changes, doubts left
 open, and any experiment worth keeping (command + output). Keep notes outside the
-deployed site (e.g. `notes/reviews/<id>.md`, which is not deployed).
+deployed site (e.g. `notes/<subject>/reviews/<id>.md`, which is not deployed).

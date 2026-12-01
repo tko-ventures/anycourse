@@ -49,3 +49,25 @@ test('V2 every node the validator accepts has a finite bbox, whatever is put in 
   );
   assert.ok(accepted > 1000, `${accepted} accepted`);
 });
+
+test('V3 each lesson is checked against its own subject’s packet kinds: a kind one subject adds is accepted in its lessons and unknown in another’s (one real validator run per case)', () => {
+  // the sample lesson, with every flow sending "miss", in the sample subject and in a second one that defines "miss"
+  const repo = tempRepo();
+  try {
+    const src = repo.read('content/caching/lessons/why-cache.js').replace(/kind: 'query'/g, "kind: 'miss'");
+    assert.notEqual(src, repo.read('content/caching/lessons/why-cache.js'), 'the sample sends query packets');
+    repo.write('content/caching/lessons/why-cache.js', src);
+    repo.write('content/twin/lessons/why-cache.js', src);
+    repo.write('content/twin/subject.js', "export const meta = { id: 'twin', title: 'Twin', level: 'beginner' };\nexport const modules = [{ id: 'm', title: 'M', lessons: [{ id: 'why-cache', title: 'Why Cache' }, { id: 'expiry-invalidation', title: 'Expiry & Invalidation', planned: true }] }];\nexport const kinds = { miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } };\n");
+    repo.write('content/site.js', `${repo.read('content/site.js').replace('export const subjects = [caching];', 'export const subjects = [caching, twin];')}\nimport * as twin from './twin/subject.js';\n`);
+    const unknown = (out, key) => out.split(/\n(?=[✓✗!·] )/).find((b) => b.includes(`  ${key} (`))?.match(/unknown kind "miss"/g)?.length ?? 0;
+    const { out } = repo.node('scripts/validate.mjs');
+    assert.ok(unknown(out, 'caching/why-cache') > 0, out);
+    assert.equal(unknown(out, 'twin/why-cache'), 0, out);
+    // and a subject's kind must itself be drawable
+    repo.write('content/twin/subject.js', repo.read('content/twin/subject.js').replace("shape: 'ring'", "shape: 'blob'"));
+    assert.match(repo.node('scripts/validate.mjs', ['twin']).out, /kinds: "miss" of subject "twin" needs shape/);
+  } finally {
+    repo.rm();
+  }
+});
