@@ -46,7 +46,7 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   ```
   The module exports `render(host, ctx)` (ctx: `meta courses lessons loadLesson loadDigests esc plain icon`),
   and optionally `search()` → `[{ title, text, anchor }]` for the search box and
-  `factNames()` → `[[name, where]]` for `npm run facts`. Give anchored sections
+  `factNames({ truth, lessons })` → `[[name, where]]` for `npm run facts` (pages run in the browser too: no `node:` imports). Give anchored sections
   `id="<page>-<anchor>"`. Use the `.page__*` and `.ref-table` classes, or add styles to `content/theme.css`.
 - **`kinds`**: new packet kinds or relabelled ones: `{ miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } }`.
   Shapes: `sq big dot ring diamond`.

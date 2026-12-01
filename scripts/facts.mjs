@@ -54,10 +54,14 @@ for (const entry of lessons) {
   (quiz ?? []).forEach((q, i) => strings(q).forEach((s) => scan(text(s), `${entry.id}:quiz${i + 1}`)));
 }
 
-// A course page can list the names it shows as data: export function factNames() → [[name, where]]
+// A course page can list the names it shows as data:
+//   export function factNames({ truth, lessons }) → [[name, where]]
+// truth is the parsed ground truth and lessons the outline's, so the page can check more
+// than existence (e.g. a setting's scope) without reading files itself: pages are
+// bundled for the browser, where node:fs does not exist.
 for (const p of pages) {
   const mod = await p.load().catch(() => null);
-  for (const [name, where] of (await mod?.factNames?.()) ?? []) {
+  for (const [name, where] of (await mod?.factNames?.({ truth, lessons })) ?? []) {
     if (truth[name]) mentions++;
     else if (!allow.has(name)) flag(name, `${p.id}:${where ?? ''}`);
   }

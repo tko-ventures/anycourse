@@ -35,7 +35,7 @@ export const facts = {
   source, and fails if there is any.
 - `npm run facts -- <name>` prints each place the name is mentioned next to what the
   source says about it: the fastest way to check a default everywhere at once.
-- A course page that shows names as data exports `factNames()` returning `[[name, where]]`.
+- A course page that shows names as data exports `factNames({ truth, lessons })` returning `[[name, where]]`; it gets the parsed ground truth and the outline's lessons, so it can check more than existence (report a name in the wrong scope as a string that is not in the truth). Pages are also bundled for the browser, so no `node:` imports.
 
 Write a small script that regenerates the JSON from the system (the Kafka course used
 `docker run … java -cp … ConfigDef` per config class) and commit it, so the dump can be
