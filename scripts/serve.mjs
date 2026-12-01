@@ -3,6 +3,7 @@
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { gzipSync } from 'node:zlib';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meta } from '../engine/outline.js';
@@ -16,8 +17,14 @@ export function serve(port = 5173, base = root) {
     const file = normalize(join(base, path === '/' ? 'index.html' : path));
     if (!file.startsWith(base)) return res.writeHead(403).end();
     try {
-      const body = await readFile(file);
-      res.writeHead(200, { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' }).end(body);
+      let body = await readFile(file);
+      const headers = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+      // compress text like any real host does, so measurements here mean something
+      if (/gzip/.test(req.headers['accept-encoding'] ?? '') && /text|json|svg/.test(headers['content-type'])) {
+        body = gzipSync(body);
+        headers['content-encoding'] = 'gzip';
+      }
+      res.writeHead(200, headers).end(body);
     } catch {
       res.writeHead(404).end('not found');
     }

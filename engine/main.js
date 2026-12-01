@@ -7,11 +7,11 @@ import { meta, courses, lessons, pages, findLesson, findCourse, findPage, nextLe
 import { CHAPTERS, CALLOUTS, LEVELS } from './pedagogy.js';
 import { Stage, KINDS, swatch } from './stage.js';
 import { icon } from './icons.js';
+import { digest, text as plain } from './digest.js';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
-const plain = (html) => String(html ?? '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Saved on this device only; the page works without it (private windows, blocked storage).
 const store = {
@@ -52,6 +52,20 @@ function loadLesson(id) {
     );
   }
   return cache.get(id);
+}
+
+/**
+ * Every lesson's digest (titles, terms), in outline order; null for planned lessons.
+ * A built site ships them in one file (meta anycourse:digest); otherwise they are
+ * computed from the lessons themselves.
+ */
+let digests;
+function loadDigests() {
+  const file = document.querySelector('meta[name="anycourse:digest"]')?.content;
+  digests ??= (file ? fetch(file).then((r) => r.json()).then((all) => lessons.map((l) => all[l.id] ?? null)) : Promise.reject()).catch(() =>
+    Promise.all(lessons.map((l) => loadLesson(l.id).then((x) => x && digest(x)))),
+  );
+  return digests;
 }
 
 const pageCache = new Map();
@@ -504,6 +518,7 @@ async function route() {
   await render();
   if (routeToken !== mine) return; // a newer route took over
   document.documentElement.dataset.ready = location.hash || '#/';
+  performance.mark(`ready ${location.hash || '#/'}`);
   window.dispatchEvent(new Event('anycourse:ready'));
 }
 
@@ -531,7 +546,7 @@ async function render() {
         host.innerHTML = '<p class="page__loading">Loading…</p>';
         const mod = await loadPage(page);
         if (token !== routeToken) return;
-        await mod.render(host, { meta, courses, lessons, loadLesson, esc, plain, icon });
+        await mod.render(host, { meta, courses, lessons, loadLesson, loadDigests, esc, plain, icon });
         if (token !== routeToken) return;
         host.dataset.page = page.id;
       }
@@ -634,14 +649,13 @@ async function buildIndex() {
     for (const e of (await mod?.search?.()) ?? []) base.push({ kind: 'Page', where: p.title, ...e, href: `#/${p.id}${e.anchor ? `/${e.anchor}` : ''}` });
   }
   search.index = base;
-  const loaded = await Promise.all(lessons.map((l) => loadLesson(l.id)));
   const steps = [];
-  loaded.forEach((lesson, i) => {
-    if (!lesson) return;
-    base[i].text += ` ${plain(lesson.summary)}`;
-    lesson.steps.forEach((s, n) => {
-      const terms = [...s.body.join(' ').matchAll(/<span class="term">(.*?)<\/span>/g)].map((m) => plain(m[1]));
-      steps.push({ kind: 'Step', title: plain(s.title), where: lesson.title, text: `${plain(s.title)} ${s.short} ${terms.join(' ')}`, terms, href: `#/${lesson.id}/${n + 1}` });
+  (await loadDigests()).forEach((d, i) => {
+    if (!d) return;
+    base[i].text += ` ${d.summary}`;
+    d.steps.forEach((s, n) => {
+      const terms = s.terms.map((t) => t.term);
+      steps.push({ kind: 'Step', title: s.title, where: lessons[i].title, text: `${s.title} ${s.short} ${terms.join(' ')}`, terms, href: `#/${lessons[i].id}/${n + 1}` });
     });
   });
   search.index = [...base, ...steps];

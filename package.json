@@ -16,9 +16,13 @@
     "facts": "node scripts/facts.mjs",
     "shot": "node scripts/shot.mjs",
     "check": "node scripts/check.mjs",
-    "test": "node --test \"test/**/*.test.mjs\""
+    "test": "node --test \"test/**/*.test.mjs\"",
+    "build": "node scripts/build.mjs",
+    "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {
-    "fast-check": "4.3.0"
+    "esbuild": "0.28.2",
+    "fast-check": "4.3.0",
+    "z3-solver": "4.15.4"
   }
 }

@@ -37,7 +37,8 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
   const port = server.address().port;
   const profile = mkdtempSync(join(tmpdir(), 'anycourse-'));
   // CI runners (Ubuntu 24.04) block the browser's sandbox; it is not needed for a local static page.
-  const flags = ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', ...(process.env.CI ? ['--no-sandbox'] : [])];
+  // Chrome silently ignores hash changes past ~200 per 10 s ("throttling navigation"); a check makes hundreds.
+  const flags = ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--disable-ipc-flooding-protection', ...(process.env.CI ? ['--no-sandbox'] : [])];
   const child = spawn(bin, [...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore' });
 
   let target;
@@ -100,7 +101,11 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
         const ready = new Promise((ok) => {
           const off = api.on((m) => m.method === 'Page.loadEventFired' && (off(), ok()));
         });
-        await send('Page.navigate', { url: `${base}${want}` });
+        // a navigation that differs only in the hash is not a page load, so reload explicitly
+        if (loaded) {
+          await evaluate(`history.replaceState(null, '', ${JSON.stringify(want)})`);
+          await send('Page.reload', { ignoreCache: true });
+        } else await send('Page.navigate', { url: `${base}${want}` });
         await ready;
         loaded = true;
       } else {

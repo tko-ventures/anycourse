@@ -38,6 +38,19 @@ if (!process.argv.includes('--fast')) {
     await b.close();
     console.log(bad.length ? bad.join('\n') : `✓ ${routes.length} routes, no script errors (${Math.round(performance.now() - t0)} ms)`);
     ok = !bad.length && ok;
+
+    // the production build serves the same site: spot-check it
+    console.log('\n── production build ──');
+    const built = spawnSync(process.execPath, ['scripts/build.mjs', '--out', 'dist'], { stdio: 'inherit' }).status === 0;
+    const d = built && (await openBrowser({ root: new URL('../dist', import.meta.url).pathname }));
+    if (d) {
+      const sample = [routes[0], routes.find((r) => /\/\d+$/.test(r)), ...pages.map((p) => `#/${p.id}`)].filter(Boolean);
+      for (const r of sample) await d.goto(r);
+      if (pages.some((p) => p.id === 'glossary') && !(await d.eval('document.querySelectorAll(".gloss__row").length'))) d.errors.push('glossary is empty in the build');
+      console.log(d.errors.length ? `✗ dist: ${d.errors.join(' | ')}` : `✓ dist: ${sample.join(' ')}`);
+      ok = !d.errors.length && ok;
+      await d.close();
+    } else ok = false;
   }
 }
 

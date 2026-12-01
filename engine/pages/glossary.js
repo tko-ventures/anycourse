@@ -2,28 +2,18 @@
 // step body), with the sentence that defines it and a link to that step.
 // Turn it on with `{ builtin: 'glossary' }` in content/topic.js `pages`.
 
-/** All definitions, in course order. Exported so scripts can check or print them. */
-export async function collect({ lessons, loadLesson, plain }) {
-  // plain() is used for the term itself; the sentence keeps its punctuation tight
-  const loaded = await Promise.all(lessons.map((l) => loadLesson(l.id)));
+/** All definitions, in course order: the first lesson to define a term wins. */
+export async function collect({ lessons, loadDigests }) {
+  const digests = await loadDigests();
   const out = new Map();
-  loaded.forEach((lesson, li) => {
-    lesson?.steps.forEach((step, si) => {
-      const html = step.body.join(' ');
-      for (const m of html.matchAll(/<span class="term">(.*?)<\/span>/g)) {
-        const term = plain(m[1]);
+  digests.forEach((d, li) =>
+    d?.steps.forEach((step, si) => {
+      for (const { term, sentence } of step.terms) {
         const key = term.toLowerCase();
-        if (out.has(key)) continue;
-        // the sentence around the term, as plain text (tags dropped without leaving a gap)
-        const text = html.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
-        const at = text.indexOf(term);
-        const start = Math.max(text.lastIndexOf('. ', at) + 2, 0);
-        const stop = text.indexOf('. ', at + term.length);
-        const sentence = text.slice(start === 1 ? 0 : start, stop < 0 ? undefined : stop + 1);
-        out.set(key, { term, sentence, lesson: lessons[li], step: si + 1 });
+        if (!out.has(key)) out.set(key, { term, sentence, lesson: lessons[li], step: si + 1 });
       }
-    });
-  });
+    }),
+  );
   return [...out.values()].sort((a, b) => a.term.localeCompare(b.term, 'en', { sensitivity: 'base' }));
 }
 
