@@ -10,5 +10,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      # validate + facts + a headless run of every step and page (ubuntu runners ship Google Chrome)
+          cache: npm
+      - run: npm ci
+      # validate + facts + tests + every route in headless Chrome + the production build
       - run: CHROME_BIN=$(command -v google-chrome || command -v chromium) node scripts/check.mjs
