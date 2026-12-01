@@ -1,0 +1,65 @@
+# The engine
+
+Zero-build static ES modules and SVG. No framework, no dependencies, no bundler:
+`index.html` loads `engine/main.js`, which imports the course and draws everything.
+Node 18+ runs the scripts.
+
+## Files
+
+| file                     | what it does                                                                 |
+| ------------------------ | ---------------------------------------------------------------------------- |
+| `engine/main.js`         | the app: top bar, course menu, lesson view, quiz, course map, pages, search, routing, theme, keyboard |
+| `engine/outline.js`      | reads `course/course.js`; flattens modules into `lessons`; `findLesson`, `nextLesson`, `pages` |
+| `engine/stage.js`        | the diagram: draws a scene as SVG, morphs between scenes, animates packets along links |
+| `engine/geometry.js`     | sizes, bounding boxes and link routing. No DOM: the validator uses the same maths as the drawing |
+| `engine/kit.js`          | builders lessons use: `box log zone panel note link tag mark scene`           |
+| `engine/kinds.js`        | packet kinds (shape, tone, label), merged with the course's `kinds`            |
+| `engine/pedagogy.js`     | the fixed vocabulary: chapters, callouts, levels, tones                        |
+| `engine/icons.js`        | line icons for boxes (`glyphs`) and the UI (`ui`)                              |
+| `engine/pages/glossary.js` | built-in page: every defined term, with its sentence and step               |
+| `styles.css`             | all engine styles; light and dark tokens on `:root`                           |
+
+**Rule:** nothing course-specific goes in `engine/` or `styles.css`. A course lives in
+`course/` only. That keeps the engine upgradeable across every course built on it.
+
+## Routes
+
+- `#/`: the course map
+- `#/<lesson>/<step>`: a lesson at a step (1-based)
+- `#/<page>[/<anchor>]`: a page; the anchor scrolls to the element `#<page>-<anchor>`
+
+Progress (finished lessons, last position) is kept in `localStorage` under
+`<meta.id>:…`; the theme under `anycourse:theme`. Everything works when storage is blocked.
+
+## Extension points (all in `course/`)
+
+- **`meta`**: `id`, `title`, `tagline`, `hero { eyebrow, title, text }`, optional `logo` (inline SVG).
+- **`modules`**: `{ id, num, title, tone, blurb, lessons: [{ id, title, planned? }] }`.
+- **`pages`**: extra pages in the top bar and on the map.
+  `{ builtin: 'glossary' }`, or your own:
+  ```js
+  { id: 'cheatsheet', title: 'Cheatsheet', icon: 'table', blurb: 'One line for the map card.',
+    nav: true, card: true, load: () => import('./pages/cheatsheet.js') }
+  ```
+  The module exports `render(host, ctx)` (ctx: `meta modules lessons loadLesson esc plain icon`),
+  and optionally `search()` → `[{ title, text, anchor }]` for the search box and
+  `factNames()` → `[[name, where]]` for `npm run facts`. Give anchored sections
+  `id="<page>-<anchor>"`. Use the `.page__*` and `.ref-table` classes, or add styles to `course/course.css`.
+- **`kinds`**: new packet kinds or relabelled ones: `{ miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } }`.
+  Shapes: `sq big dot ring diamond`.
+- **`facts`**: ground truth for `npm run facts` (docs/GROUND-TRUTH.md).
+- **`course/course.css`**: token overrides (`--accent`…) and page styles.
+- **Icons**: add a glyph to `engine/icons.js` only if it is generic enough for any course;
+  otherwise draw with what exists.
+
+## Performance notes
+
+- `index.html` modulepreloads the whole startup graph, so the browser fetches it in
+  parallel rather than one import at a time.
+- Lessons load on demand (`import()`), and the next lesson is prefetched when the
+  browser is idle, so "Next lesson" is instant.
+- The search index and glossary load every lesson the first time they open. Fine for
+  tens of lessons; for hundreds, generate the index at build time (see the roadmap in
+  the README).
+- The stage animates with one `requestAnimationFrame` loop, stops when the tab is
+  hidden or paused, caps live packets, and honours `prefers-reduced-motion`.

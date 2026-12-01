@@ -1,0 +1,3 @@
+/* Course-specific styles, loaded after the engine's styles.css. Override tokens here,
+   e.g. :root { --accent: #0f766e; } and :root[data-theme='dark'] { --accent: #2dd4bf; }
+   Styles for course pages (course/pages/*.js) go here too. */

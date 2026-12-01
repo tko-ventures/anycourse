@@ -1,0 +1,57 @@
+# Ground truth: being right on purpose
+
+A course that teaches a real system is only as good as its facts. The Kafka course
+this engine came from found dozens of confident, wrong statements in its first
+draft, written by people and by agents alike: wrong defaults, renamed settings,
+behaviour that changed versions ago, benchmark numbers mislabelled by a tool quirk.
+Each was caught by checking against the system itself, not against memory.
+
+## Three kinds of evidence, best first
+
+1. **The system itself.** Run it and observe: a local lab (Docker Compose is usually
+   enough), the CLI, a test program. Behaviour claims ("the write is refused when…")
+   should have been seen happening. Keep the commands that showed it.
+2. **Data dumped from the system.** Defaults, setting names, CLI flags, API names:
+   dump them from the binaries or the source of the exact version the course
+   describes, into `course/facts/*.json`, and let `npm run facts` check every name the
+   lessons mention.
+3. **Primary documentation** for that version: release notes, design documents
+   (KIPs, RFCs, PEPs). Secondary sources (blog posts, answers) only to find primary ones.
+
+## `npm run facts`
+
+Configure it in `course/course.js`:
+
+```js
+export const facts = {
+  source: 'facts/settings.json',               // { "names": { "<name>": { "default": "…", … } } }
+  pattern: '[a-z][a-z0-9]*(?:\\.[a-z0-9]+)+',    // what a name looks like in lesson text (here: dotted settings)
+  allow: ['super.users'],                        // right, but outside what was dumped
+  ignore: '^(orders|billing)\\.',                // matches the pattern but is not a name (topics, files)
+};
+```
+
+- `npm run facts` lists every name in lessons (text, panels, quiz) that is not in the
+  source, and fails if there is any.
+- `npm run facts -- <name>` prints each place the name is mentioned next to what the
+  source says about it: the fastest way to check a default everywhere at once.
+- A course page that shows names as data exports `factNames()` returning `[[name, where]]`.
+
+Write a small script that regenerates the JSON from the system (the Kafka course used
+`docker run … java -cp … ConfigDef` per config class) and commit it, so the dump can be
+refreshed for the next version.
+
+## Measurements
+
+Numbers presented as measured need the command that produced them, run more than once
+(three runs, report the middle one). Read the tool's documentation for traps: the Kafka
+course's first throughput table was wrong because the benchmark tool silently kept only
+the last of several `--command-property` flags. Keep benchmark scripts in the repo.
+
+## Labs
+
+- Never point a lab at shared infrastructure. Use private containers with their own
+  names and ports, so several reviewers can break things in parallel.
+- Prefix every resource an experiment creates and delete it afterwards.
+- Write down experiments that worked (`notes/lab.md` or a lab README): the next
+  reviewer will need them.

@@ -1,0 +1,170 @@
+// Sizes and bounding boxes for diagram nodes. No DOM here: the stage (browser)
+// and the validator (node) both use it, so what is checked is what is drawn.
+
+export const CANVAS = { w: 800, h: 500 };
+export const CELL = 30;
+
+// The diagram is set in a monospace face, so text width is predictable.
+export const textW = (s, px = 12) => String(s ?? '').length * px * 0.6;
+
+const lines = (v) => (v == null ? [] : Array.isArray(v) ? v : [v]);
+
+export function tagsWidth(tags = []) {
+  return tags.reduce((w, t) => w + textW(t.text, 10.5) + 16, 0) + Math.max(0, tags.length - 1) * 5;
+}
+
+/** The core rectangle of a node (what links attach to), as width and height. */
+export function size(n) {
+  switch (n.type) {
+    case 'box': {
+      const text = Math.max(textW(n.label, 13), textW(n.sub, 10.5));
+      const w = n.w ?? Math.max(112, Math.ceil(text + (n.icon ? 50 : 28)));
+      return { w, h: n.h ?? (n.sub ? 56 : 46) };
+    }
+    case 'log':
+      return { w: (n.slots ?? 8) * CELL, h: CELL };
+    case 'zone':
+      return { w: n.w, h: n.h };
+    case 'panel': {
+      const body = lines(n.lines);
+      const longest = Math.max(textW(n.title, 11.5), ...body.map((l) => textW(l, 11)));
+      return { w: n.w ?? Math.max(180, Math.ceil(longest + 28)), h: 36 + body.length * 17 + 8 };
+    }
+    case 'note': {
+      const body = lines(n.text);
+      return { w: Math.max(...body.map((l) => textW(l, 11.5)), 10), h: body.length * 16 };
+    }
+    default:
+      return { w: 0, h: 0 };
+  }
+}
+
+/** Core rectangle in canvas coordinates. */
+export function rectOf(n) {
+  const { w, h } = size(n);
+  return { x0: n.x - w / 2, y0: n.y - h / 2, x1: n.x + w / 2, y1: n.y + h / 2 };
+}
+
+/** x of the left edge of the cell holding `offset` in a log. */
+export function cellX(n, offset) {
+  const { w } = size(n);
+  return n.x - w / 2 + (offset - (n.from ?? 0)) * CELL;
+}
+
+/** Which tier (0 or 1) each mark sits on, so close labels don't collide. */
+export function markTiers(n) {
+  const tiers = [];
+  const placed = { top: [], bottom: [] };
+  for (const m of n.marks ?? []) {
+    const side = m.side === 'bottom' ? 'bottom' : 'top';
+    const x = cellX(n, m.at);
+    const half = textW(m.label, 10) / 2 + 5;
+    const clash = placed[side].some((p) => p.tier === 0 && Math.abs(p.x - x) < p.half + half);
+    const tier = clash ? 1 : 0;
+    placed[side].push({ x, half, tier });
+    tiers.push(tier);
+  }
+  return tiers;
+}
+
+/** Everything a node draws, labels and tags included. Used for framing and overlap checks. */
+export function bbox(n) {
+  const r = rectOf(n);
+  if (n.type === 'box') {
+    const tw = tagsWidth(n.tags);
+    if (tw) {
+      r.y1 += 26;
+      r.x0 = Math.min(r.x0, n.x - tw / 2);
+      r.x1 = Math.max(r.x1, n.x + tw / 2);
+    }
+  } else if (n.type === 'log') {
+    const labelW = Math.max(textW(n.label, 11.5), textW(n.sub, 10));
+    if ((n.from ?? 0) > 0) r.x0 -= 14; // the "…" that stands for trimmed records
+    if (n.labelAt === 'top') r.y0 -= n.sub ? 30 : 18;
+    else if (labelW) r.x0 -= labelW + 12;
+    if (n.offsets !== false) r.y1 += 14;
+    if (n.badge) r.x1 += textW(n.badge.text, 10.5) + 24;
+    const tiers = markTiers(n);
+    (n.marks ?? []).forEach((m, i) => {
+      const half = textW(m.label, 10) / 2;
+      const x = cellX(n, m.at);
+      r.x0 = Math.min(r.x0, x - half);
+      r.x1 = Math.max(r.x1, x + half);
+      const reach = 18 + tiers[i] * 13;
+      if (m.side === 'bottom') r.y1 = Math.max(r.y1, n.y + CELL / 2 + (n.offsets !== false ? 14 : 0) + reach);
+      else r.y0 = Math.min(r.y0, n.y - CELL / 2 - reach - (n.labelAt === 'top' ? (n.sub ? 30 : 18) : 0));
+    });
+  }
+  return r;
+}
+
+export const overlaps = (a, b, gap = 0) => a.x0 < b.x1 + gap && b.x0 < a.x1 + gap && a.y0 < b.y1 + gap && b.y0 < a.y1 + gap;
+export const contains = (outer, inner) => outer.x0 <= inner.x0 && outer.y0 <= inner.y0 && outer.x1 >= inner.x1 && outer.y1 >= inner.y1;
+
+/** Width a log's label takes up to the left of its cells (0 when the label sits on top). */
+export function logLabelPad(n) {
+  if (n.type !== 'log' || n.labelAt === 'top') return 0;
+  const labelW = Math.max(textW(n.label, 11.5), textW(n.sub, 10));
+  return (labelW ? labelW + 12 : 0) + ((n.from ?? 0) > 0 ? 14 : 0);
+}
+
+/** The rectangle links attach to: the core, plus a log's label so arrows stop in front of its name. */
+export function anchorRect(n) {
+  const r = rectOf(n);
+  r.x0 -= logLabelPad(n);
+  return r;
+}
+
+/** Point on one side of a node's anchor rectangle; `shift` slides it along that side. */
+function sidePoint(n, side, shift = 0) {
+  const r = anchorRect(n);
+  if (side === 'l') return { x: r.x0, y: n.y + shift };
+  if (side === 'r') return { x: r.x1, y: n.y + shift };
+  if (side === 't') return { x: n.x + shift, y: r.y0 };
+  return { x: n.x + shift, y: r.y1 };
+}
+
+/**
+ * The corner points of a link between two nodes: straight when the ends line up,
+ * otherwise an elbow. Sides are picked from where the nodes sit unless given.
+ */
+export function linkPoints(link, a, b) {
+  const ra = anchorRect(a);
+  const rb = anchorRect(b);
+  const dx = b.x - a.x;
+  const dy = b.y - a.y;
+  const gapX = Math.abs(dx) - (ra.x1 - ra.x0 + rb.x1 - rb.x0) / 2;
+  const gapY = Math.abs(dy) - (ra.y1 - ra.y0 + rb.y1 - rb.y0) / 2;
+  // Leave sideways when the nodes are further apart across than down, unless there is no room to.
+  let horizontal = Math.abs(dx) >= Math.abs(dy) ? gapX >= 16 || gapY < 16 : !(gapY >= 16 || gapX < 16);
+  if (link.fromCell != null || link.toCell != null) horizontal = false;
+  const fromSide = link.fromSide ?? (horizontal ? (dx >= 0 ? 'r' : 'l') : dy >= 0 ? 'b' : 't');
+  const toSide = link.toSide ?? (horizontal ? (dx >= 0 ? 'l' : 'r') : dy >= 0 ? 't' : 'b');
+
+  let fromShift = link.fromShift ?? 0;
+  let toShift = link.toShift ?? 0;
+  if (link.fromCell != null) fromShift = cellX(a, link.fromCell) + CELL / 2 - a.x;
+  if (link.toCell != null) toShift = cellX(b, link.toCell) + CELL / 2 - b.x;
+
+  const p0 = sidePoint(a, fromSide, fromShift);
+  const p1 = sidePoint(b, toSide, toShift);
+  if (link.straight) return [p0, p1];
+
+  const fh = fromSide === 'l' || fromSide === 'r';
+  const th = toSide === 'l' || toSide === 'r';
+  const mid = link.mid ?? 0.5;
+  let pts;
+  if (fh && th) {
+    const mx = p0.x + (p1.x - p0.x) * mid;
+    pts = [p0, { x: mx, y: p0.y }, { x: mx, y: p1.y }, p1];
+  } else if (!fh && !th) {
+    const my = p0.y + (p1.y - p0.y) * mid;
+    pts = [p0, { x: p0.x, y: my }, { x: p1.x, y: my }, p1];
+  } else if (fh) {
+    pts = [p0, { x: p1.x, y: p0.y }, p1];
+  } else {
+    pts = [p0, { x: p0.x, y: p1.y }, p1];
+  }
+  // drop corners that turned out to be no corner at all
+  return pts.filter((p, i) => i === 0 || Math.abs(p.x - pts[i - 1].x) > 0.5 || Math.abs(p.y - pts[i - 1].y) > 0.5);
+}

@@ -1,0 +1,93 @@
+// Starts a lesson: writes course/lessons/<id>.js as a skeleton that already passes
+// the format checks, so the work left is content, not structure. Every TODO in it
+// is a validator warning until replaced.
+//   node scripts/new-lesson.mjs <id>      the id must be in course/course.js (usually with planned: true)
+// It also drops `planned: true` from that outline entry, so the app loads the lesson.
+
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { findLesson, nextLesson, lessonUrl } from '../engine/outline.js';
+
+const id = process.argv[2];
+const entry = id && findLesson(id);
+if (!entry) {
+  console.error(id ? `"${id}" is not in the outline. Add { id: '${id}', title: '…', planned: true } to a module in course/course.js first.` : 'Usage: node scripts/new-lesson.mjs <lesson-id>');
+  process.exit(1);
+}
+const file = fileURLToPath(lessonUrl(id));
+if (existsSync(file)) {
+  console.error(`${file} already exists.`);
+  process.exit(1);
+}
+const next = nextLesson(id);
+const q = (s) => JSON.stringify(s).replace(/^"|"$/g, '').replace(/'/g, "\\'");
+
+const step = (short, chapter, title, extra = '') => `    {
+      short: '${short}',
+      chapter: '${chapter}',
+      title: 'TODO ${title}',
+      body: ['TODO One idea, 50–100 words. Define a <span class="term">term</span> where it first appears.'],${extra}
+      metrics: { a: TODO_NUMBER, b: TODO_NUMBER },
+      scene: scene({ src: src(), dst: dst() }, { flow: flow() }, [{ path: ['flow'], rate: 1 }]),
+    },`;
+
+const src = `import { box, log, zone, panel, note, link, tag, mark, scene } from '../../engine/kit.js';
+
+// The cast: helpers for the recurring nodes, so each step states only what differs.
+// Replace these with the lesson's own scenario (see docs/AUTHORING.md, "The diagram").
+const src = (o = {}) => box(120, 250, 'TODO source', { icon: 'service', tone: 'blue', ...o });
+const dst = (o = {}) => box(680, 250, 'TODO target', { icon: 'db', tone: 'violet', ...o });
+const flow = (o = {}) => link('src', 'dst', { label: 'TODO', ...o });
+
+const TODO_NUMBER = 0; // delete once every metric has a real value
+
+export default {
+  id: '${id}',
+  title: '${q(entry.title)}',
+  summary: 'TODO One line, ≤ 110 characters: what the reader will understand.',
+  minutes: 10,
+  level: 'beginner',
+  metrics: [
+    { key: 'a', label: 'TODO metric', unit: '', better: 'lower' },
+    { key: 'b', label: 'TODO metric', unit: '', better: 'higher' },
+  ],
+  legend: ['record'],
+  goals: [
+    { text: 'TODO goal covered by step 2', step: 2 },
+    { text: 'TODO goal covered by step 4', step: 4 },
+    { text: 'TODO goal covered by step 6', step: 6 },
+  ],
+  quiz: [
+    { q: 'TODO A question about the scenario', options: ['TODO right', 'TODO tempting wrong', 'TODO wrong'], answer: 0, why: 'TODO Why the right one is right.' },
+    { q: 'TODO A question about the scenario', options: ['TODO wrong', 'TODO right', 'TODO tempting wrong'], answer: 1, why: 'TODO Why the right one is right.' },
+    { q: 'TODO A question about the scenario', options: ['TODO wrong', 'TODO tempting wrong', 'TODO right'], answer: 2, why: 'TODO Why the right one is right.' },
+  ],
+  steps: [
+${step('Setup', 'setup', 'The scenario, nothing wrong yet')}
+${step('Problem', 'problem', 'Something breaks, slows or loses data', "\n      changes: ['~ TODO what changed in the diagram'],")}
+${step('Fix', 'solution', 'The change that fixes it', "\n      changes: ['+ TODO'],")}
+${step('How', 'technique', 'How the mechanism works', "\n      changes: ['~ TODO'],")}
+${step('Cost', 'tradeoff', 'What the fix costs', "\n      changes: ['~ TODO'],")}
+${step('Problem 2', 'problem', 'A new failure the fix allows', "\n      changes: ['~ TODO'],")}
+${step('Fix 2', 'solution', 'The fix for that', "\n      changes: ['+ TODO'],")}
+    {
+      short: 'Recap',
+      chapter: 'recap',
+      title: 'TODO What to remember',
+      body: ['<ul class="takeaways"><li>TODO takeaway</li><li>TODO takeaway</li><li>TODO takeaway</li><li>TODO takeaway</li><li>TODO takeaway</li></ul>'],${
+        next ? `\n      callout: { kind: 'next', text: 'Next up: <b>${q(next.title).replace(/&/g, '&amp;')}</b>. TODO one line of why.' },` : ''
+      }
+      metrics: { a: TODO_NUMBER, b: TODO_NUMBER },
+      scene: scene({ src: src(), dst: dst() }, { flow: flow() }, [{ path: ['flow'], rate: 1 }]),
+    },
+  ],
+};
+`;
+writeFileSync(file, src);
+
+const coursePath = fileURLToPath(new URL('../course/course.js', import.meta.url));
+const outline = readFileSync(coursePath, 'utf8');
+const line = new RegExp(`(\\{[^{}\\n]*id: '${id}'[^{}\\n]*?),\\s*planned: true\\s*\\},?[^\\S\\n]*(//[^\\n]*)?`);
+if (line.test(outline)) writeFileSync(coursePath, outline.replace(line, '$1 },'));
+
+console.log(`Wrote course/lessons/${id}.js. Next: replace every TODO (npm run validate -- ${id} lists them), then npm run shot -- ${id} all.`);

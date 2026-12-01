@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run outline*)",
+      "Bash(npm run validate*)",
+      "Bash(npm run facts*)",
+      "Bash(npm run shot*)",
+      "Bash(npm run check*)",
+      "Bash(npm run new-lesson*)",
+      "Bash(node scripts/*)"
+    ]
+  }
+}

@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- course:head (npm run new-course rewrites title and description) -->
+    <title>Caching, step by step: an interactive course</title>
+    <meta name="description" content="An interactive course: each idea is an animated diagram you step through." />
+    <!-- /course:head -->
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+    <meta name="theme-color" content="#eceef2" />
+    <script>
+      // Pick the theme before the first paint, so the page never flashes the wrong one.
+      (function () {
+        var saved = null;
+        try {
+          saved = JSON.parse(localStorage.getItem('anycourse:theme'));
+        } catch (e) {}
+        var asked = new URLSearchParams(location.search).get('theme'); // ?theme=dark, for screenshots and links
+        if (asked === 'dark' || asked === 'light') saved = asked;
+        var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="stylesheet" href="course/course.css" />
+    <!-- Fetch the whole module graph in parallel instead of one import at a time. -->
+    <link rel="modulepreload" href="engine/outline.js" />
+    <link rel="modulepreload" href="course/course.js" />
+    <link rel="modulepreload" href="engine/pedagogy.js" />
+    <link rel="modulepreload" href="engine/stage.js" />
+    <link rel="modulepreload" href="engine/kinds.js" />
+    <link rel="modulepreload" href="engine/geometry.js" />
+    <link rel="modulepreload" href="engine/icons.js" />
+    <script type="module" src="engine/main.js"></script>
+  </head>
+  <body>
+    <div id="app" class="app"></div>
+    <noscript>
+      <div style="max-width: 560px; margin: 15vh auto; padding: 0 24px; font: 15px/1.5 system-ui, sans-serif">
+        <p>This is an interactive course: each idea is an animated diagram you step through. It needs JavaScript to run.</p>
+      </div>
+    </noscript>
+  </body>
+</html>
