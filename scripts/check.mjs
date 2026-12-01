@@ -10,6 +10,12 @@ import { spawnSync } from 'node:child_process';
 import { pages, routes as allRoutes } from '../engine/outline.js';
 import { findBrowser, openBrowser } from './browser.mjs';
 
+const WORKER_READY = `new Promise((ok) => {
+  const t = setTimeout(() => ok(false), 10000);
+  const done = () => navigator.serviceWorker.controller && (clearTimeout(t), ok(true));
+  done() || navigator.serviceWorker.addEventListener('controllerchange', done);
+})`;
+
 const run = (label, cmd, args) => {
   console.log(`\n── ${label} ──`);
   return spawnSync(cmd, args, { stdio: 'inherit' }).status === 0;
@@ -45,7 +51,9 @@ if (!process.argv.includes('--fast')) {
       const sample = [routes[0], routes.find((r) => /\/\d+$/.test(r)), ...pages.map((p) => `#/${p.id}`)].filter(Boolean);
       for (const r of sample) await d.goto(r);
       if (pages.some((p) => p.id === 'glossary') && !(await d.eval('document.querySelectorAll(".gloss__row").length'))) d.errors.push('glossary is empty in the build');
-      console.log(d.errors.length ? `✗ dist: ${d.errors.join(' | ')}` : `✓ dist: ${sample.join(' ')}`);
+      // the service worker installs (every precached file matched its hash) and takes the page
+      if (!(await d.eval(WORKER_READY))) d.errors.push('the service worker did not take control within 10 s');
+      console.log(d.errors.length ? `✗ dist: ${d.errors.join(' | ')}` : `✓ dist: ${sample.join(' ')}, service worker in control`);
       ok = !d.errors.length && ok;
       await d.close();
     } else ok = false;

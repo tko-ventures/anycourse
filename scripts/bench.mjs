@@ -4,6 +4,13 @@
 // --dist benches its production build (run npm run build there first); --slow emulates
 // a slow 4G connection (150 ms latency, 1.6 Mbit/s down, 750 kbit/s up) like Chrome's preset.
 // Prints the median of each measurement over --runs fresh browser sessions.
+// "repeat visit" reloads the page in the same session, as a returning reader does: in a
+// build, once its service worker has installed and taken the page; without one, the
+// browser revalidates every file (the server answers 304, as Vercel does).
+// --no-sw benches a build with its service worker left unregistered (the "before").
+//
+// Measured on the 35-lesson Kafka course, --dist --slow, median of 5:
+//   repeat visit to ready   --no-sw: 689 ms, 5 requests (304s) · with the worker: 18 ms, 0 requests
 
 import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -34,18 +41,39 @@ for (let r = 0; r < runs; r++) {
   let requests = 0;
   await b.send('Network.enable');
   if (args.includes('--slow')) await b.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6e6 / 8) * 0.9, uploadThroughput: (750e3 / 8) * 0.9 });
+  const fromWorker = new Set(); // answered by the service worker: no network
   b.on((m) => {
-    if (m.method === 'Network.loadingFinished') {
+    if (m.method === 'Network.responseReceived' && m.params.response.fromServiceWorker) fromWorker.add(m.params.requestId);
+    if (m.method === 'Network.loadingFinished' && !fromWorker.has(m.params.requestId)) {
       bytes += m.params.encodedDataLength;
       requests++;
     }
   });
+  if (args.includes('--no-sw')) await b.send('Page.addScriptToEvaluateOnNewDocument', { source: "document.addEventListener('readystatechange', () => document.querySelector('meta[name=\"anycourse:sw\"]')?.remove(), { once: true })" });
   // cold load of a lesson step, from navigation start to the app's ready mark
   const first = `#/${busiest.id}/2`;
   await b.goto(first, { reload: true });
   put('cold load to ready (ms)', await b.eval(`performance.getEntriesByName(${JSON.stringify(`ready ${first}`)})[0].startTime`));
   put('cold load transfer (KB)', bytes / 1024);
   put('cold load requests', requests);
+
+  // repeat visit: the same page again, as a returning reader opens it
+  if (await b.eval(`!!navigator.serviceWorker && !!document.querySelector('meta[name="anycourse:sw"]')`)) {
+    // the worker installs in the background, precaching the build, then takes the page
+    const at = await b.eval(`new Promise((ok) => {
+      const t = setTimeout(() => ok(0), 60000);
+      const done = () => navigator.serviceWorker.controller && (clearTimeout(t), ok(performance.now()));
+      done() || navigator.serviceWorker.addEventListener('controllerchange', done);
+    })`);
+    if (!at) throw new Error('the service worker did not take control within 60 s');
+    put('worker in control after (ms)', at);
+  }
+  bytes = 0;
+  requests = 0;
+  await b.goto(first, { reload: true, cache: true });
+  put('repeat visit to ready (ms)', await b.eval(`performance.getEntriesByName(${JSON.stringify(`ready ${first}`)})[0].startTime`));
+  put('repeat visit transfer (KB)', bytes / 1024);
+  put('repeat visit requests', requests);
 
   // stepping: hash change to ready, averaged over every step of the busiest lesson
   const per = [];

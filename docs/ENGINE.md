@@ -18,6 +18,8 @@ Node 18+ runs the scripts.
 | `engine/pedagogy.js`     | the fixed vocabulary: chapters, callouts, levels, tones                        |
 | `engine/icons.js`        | line icons for boxes (`glyphs`) and the UI (`ui`)                              |
 | `engine/pages/glossary.js` | built-in page: every defined term, with its sentence and step               |
+| `engine/offline.js`      | a built site's service worker: registers it after the first render, moves the page to a new deploy; in dev, removes a leftover one |
+| `engine/sw.js`           | the service worker itself, written into `dist/sw.js` by the build with the build's file list and hashes |
 | `styles.css`             | all engine styles; light and dark tokens on `:root`                           |
 
 **Rule:** nothing course-specific goes in `engine/` or `styles.css`. A course lives in
@@ -67,6 +69,22 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   hidden or paused, caps live packets, and honours `prefers-reduced-motion`.
 - The app sets `data-ready` on `<html>` and fires `anycourse:ready` after each route
   renders; `scripts/browser.mjs` waits on it, which is what makes `npm run check` fast.
+- A built site works offline and opens instantly on a repeat visit: `dist/sw.js` (from
+  `engine/sw.js`) is a service worker with one cache per build, named by the scope and a
+  hash of every file. It precaches the whole build at install (lessons too while they
+  total under 2 MB; past that, each is cached when first read or prefetched) and checks
+  every file against the sha-256 the build recorded, so a cache never mixes two deploys,
+  even for unhashed names (`index.html`, lessons, `digest.json`). Everything in the
+  build is served cache-first; freshness comes from the browser's check of `sw.js` on
+  every visit (any change to any file changes it). A new build installs in the
+  background and waits; `engine/offline.js` moves the page to it at the next route
+  change, or at once if it was downloaded on an earlier visit; the new worker deletes
+  the old caches, and every open tab of the old build reloads into the new one (a
+  `controllerchange` guard inlined in `index.html`, so even a tab still loading the old
+  bundle recovers). Registration waits for the first `anycourse:ready` and an idle
+  moment. Dev mode (no `<meta name="anycourse:sw">`) never registers, and a cached build
+  that finds no `sw.js` on the server (say, the same origin now serves the source tree)
+  unregisters itself, deletes its caches and reloads, so authors never debug stale code.
 - `npm run bench` measures all of this; numbers for the Kafka course are in the README.
 
 ## Phones

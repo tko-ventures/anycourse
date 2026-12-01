@@ -4,6 +4,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { gzipSync } from 'node:zlib';
+import { createHash } from 'node:crypto';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meta } from '../engine/outline.js';
@@ -14,11 +15,15 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 export function serve(port = 5173, base = root) {
   const server = createServer(async (req, res) => {
     const path = decodeURIComponent(new URL(req.url, 'http://x').pathname);
-    const file = normalize(join(base, path === '/' ? 'index.html' : path));
+    const file = normalize(join(base, path.endsWith('/') ? `${path}index.html` : path)); // a directory serves its index.html, as hosts do
     if (!file.startsWith(base)) return res.writeHead(403).end();
     try {
       let body = await readFile(file);
-      const headers = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-store' };
+      // always revalidate, as Vercel serves static files (max-age=0, must-revalidate): an
+      // edit shows on the next load, and an unchanged file costs a 304, not its bytes
+      const etag = `"${createHash('sha1').update(body).digest('base64url')}"`;
+      if (req.headers['if-none-match'] === etag) return res.writeHead(304, { etag, 'cache-control': 'no-cache' }).end();
+      const headers = { 'content-type': TYPES[extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache', etag };
       // compress text like any real host does, so measurements here mean something
       if (/gzip/.test(req.headers['accept-encoding'] ?? '') && /text|json|svg/.test(headers['content-type'])) {
         body = gzipSync(body);

@@ -9,6 +9,10 @@
 //   await b.shot('shots/x.png');            // after animations settle
 //   b.errors                                // script errors and failed requests so far
 //   await b.close();
+//
+// openBrowser({ root, path: '/anycourse/' }) serves root and opens the site at that
+// path, as a host serving it under a sub-path would. goto(…, { reload: true }) is a hard
+// reload that bypasses caches and the service worker; add cache: true for an ordinary one.
 
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -30,7 +34,7 @@ const BROWSERS = [
 export const findBrowser = () => BROWSERS.find((b) => existsSync(b)) ?? null;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-export async function openBrowser({ width = 1440, height = 900, dark = false, root } = {}) {
+export async function openBrowser({ width = 1440, height = 900, dark = false, root, path = '/' } = {}) {
   const bin = findBrowser();
   if (!bin) throw new Error('No Chromium-based browser found. Set CHROME_BIN to one.');
   const server = await serve(0, root); // port 0: the system picks a free one, so runs can overlap
@@ -86,7 +90,7 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text);
     return r.result.value;
   };
-  const base = `http://127.0.0.1:${port}/?theme=${dark ? 'dark' : 'light'}`;
+  const base = `http://127.0.0.1:${port}${path}?theme=${dark ? 'dark' : 'light'}`;
   let loaded = false;
 
   const api = {
@@ -96,8 +100,8 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
     send,
     eval: evaluate,
     on: (fn) => (listeners.add(fn), () => listeners.delete(fn)),
-    /** Open a route ('#/…'); resolves once the app has rendered it. A fresh load with { reload: true }. */
-    async goto(hash = '#/', { reload = false, timeout = 10000 } = {}) {
+    /** Open a route ('#/…'); resolves once the app has rendered it. A fresh load with { reload: true } (with { cache: true }, through the caches and the service worker). */
+    async goto(hash = '#/', { reload = false, cache = false, timeout = 10000 } = {}) {
       const want = hash || '#/';
       if (!loaded || reload) {
         const ready = new Promise((ok) => {
@@ -106,7 +110,7 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
         // a navigation that differs only in the hash is not a page load, so reload explicitly
         if (loaded) {
           await evaluate(`history.replaceState(null, '', ${JSON.stringify(want)})`);
-          await send('Page.reload', { ignoreCache: true });
+          await send('Page.reload', { ignoreCache: !cache });
         } else await send('Page.navigate', { url: `${base}${want}` });
         await ready;
         loaded = true;
