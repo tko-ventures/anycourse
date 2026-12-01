@@ -24,7 +24,7 @@ checked by mutating a temp copy of the repo or by running before a fix landed) �
 | B09 | parallel runs collided on ports | browser | B09 concurrent sessions each serve and see their own site | passes |
 | B10 | phone-width page overflowed sideways | app | B10 no page is wider than the screen (375 px and up) | passes |
 | B10b | *new*: below 365 px the top bar overflows | app | B10b no page is wider than the screen on the narrowest phones | passes (fixed: top links hidden ≤ 400 px, grids use min(…, 100%)) |
-| B11 | diagram illegible on phones | app | B11 the diagram stays legible on a phone | todo-open |
+| B11 | diagram illegible on phones | app | B11 the diagram stays legible on a phone | passes (fixed: a phone fits the frame only while text stays ≥ 9 px, else draws it at `--legible` 1.06 and pans to what each step changed; the test now keys the packets, so 8.5 px keys are measured too) |
 | B12 | page view missing from narrow media queries | app | B12 every view uses the same narrow-screen grid as home | passes |
 | B13 | cheatsheet table overflowed (Kafka CSS) | app | B13 page content stays inside its column at every width (anycourse analogue) | passes |
 | B14 | page subroutes could not be screenshotted | browser | B14 shot.mjs opens the view the app shows for every … | passes |

@@ -134,7 +134,7 @@ test('B04 the router leaves sideways when nodes are further apart across than do
 /** What Stage.frame() sets as the viewBox, without a DOM. */
 function frameOf(scenes) {
   let vb;
-  Stage.prototype.frame.call({ svg: { setAttribute: (k, v) => (vb = v.split(' ').map(Number)) } }, scenes);
+  Stage.prototype.frame.call({ svg: { setAttribute: (k, v) => (vb = v.split(' ').map(Number)), style: { setProperty() {} } } }, scenes);
   const [x, y, w, h] = vb;
   return { x0: x, y0: y, x1: x + w, y1: y + h, w, h };
 }

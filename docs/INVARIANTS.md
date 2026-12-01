@@ -34,7 +34,7 @@ strokes excluded), one session for the file.
 
 Every problem found in the first two rounds is fixed except one: **G3c**, a link that
 stops 0.5 px short of its target side (and whose arrowhead then points along the side).
-**80 tests: 79 pass, 1 `todo`.** The tests that used to assert “the validator accepts
+**86 tests: 85 pass, 1 `todo`.** The tests that used to assert “the validator accepts
 this counterexample” now assert the old repro is rejected *and* state the invariant
 as a property over everything the validator accepts.
 
@@ -92,6 +92,11 @@ as a property over everything the validator accepts.
 | R8 | no script errors while rendering all of the above | | browser | holds | |
 | R9 | the quiz shows a simple model’s state under any real clicks and step changes | quiz | browser, real mouse events, fast-check | holds in 30 runs of 6–24 actions | synthetic `.click()` on an option’s text re-answers; real pointers cannot |
 | R10 | a zone label stays inside the strip the validator keeps clear | “keep the top 26 px clear” | browser, exhaustive | **FIXED** (`zoneLabelW` + 24); proved for ASCII lengths 1–80 and the listed non-ASCII labels | |
+| P1 | a sideways touch swipe on a lesson steps like ← →; a short, steep or two-finger move does not; P1b: not past the first or last step | phones | browser, CDP touch events, fast-check over gestures at 320–600 px | holds in 30 runs | moves under 20 px are left out: a tap may snap to a link nearby |
+| P2 | a swipe that starts on the diagram pans it while it can pan that way, and steps at its edge | phones | browser, CDP touch events | holds, both directions | |
+| P3 | a mouse drag never steps | desktop | browser, CDP mouse events, 1280 and 375 px | holds | |
+| P4 | on entering a step the part it changed is in the diagram’s view; the diagram keeps its height; no sideways page scroll | phones | browser, fast-check over widths and step pairs, an independent diff of the scenes | holds in 25 runs | |
+| P5 | “Whole” fits the diagram at the same height; a tap zooms back in around the spot tapped | phones | browser, CDP touch tap, fast-check over widths, steps and spots | holds in 12 runs | |
 | V1 | extracted `checkScene` = the CLI | every validator test | 200 generated scenes, one CLI run | holds | |
 | V2 | every accepted node has a finite bbox, whatever is in w, h, slots, from, to | validator geometry | fast-check with junk values | **FIXED** (positive numbers, whole numbers); holds in 20,000 runs | |
 | A1 | “What changed” rows: kind = prefix, text = rest | `changeRow` | exhaustive prefixes × fast-check | holds in 4 × 1,000 runs | |
@@ -128,7 +133,7 @@ as a property over everything the validator accepts.
 
 Totals: **21 proved** (4 by Z3 over a model, 17 exhaustive over a stated finite domain,
 two of them this site’s outline), **1 open counterexample** (G3c), the rest hold in
-random search. All 30 problems from rounds 1 and 2 except G3c are fixed. 80 tests, 79 pass, 1 todo.
+random search. All 30 problems from rounds 1 and 2 except G3c are fixed. 86 tests, 85 pass, 1 todo.
 
 ## Open counterexample
 
