@@ -39,6 +39,18 @@ let stepsTotal = 0;
 const isStr = (v) => typeof v === 'string' && v.trim().length > 0;
 const isNum = (v) => typeof v === 'number' && Number.isFinite(v);
 
+/**
+ * Whether a node inside a zone covers the zone's label strip. A down box's ✕ badge sits
+ * on its top-right corner only, so test the box and the badge apart: their union would
+ * reach across the strip above the whole box.
+ */
+function coversStrip(strip, { n, b }) {
+  if (n.type !== 'box' || n.state !== 'down') return overlaps(strip, b);
+  const { x0, y0, x1, y1 } = rectOf(n);
+  const badge = { x0: x1 - 11, y0: y0 - 7, x1: x1 + 7, y1: y0 + 11 }; // circle r 9, centred 2 px inside the corner
+  return overlaps(strip, { x0, y0, x1, y1 }) || overlaps(strip, badge);
+}
+
 function checkHtml(html, where, err) {
   for (const tag of PAIRED) {
     const open = (html.match(new RegExp(`<${tag}(\\s[^>]*)?>`, 'g')) ?? []).length;
@@ -130,7 +142,7 @@ function checkScene(scene, at, err, warn) {
         if (!contains(zone.b, node.b)) err(`${at}: "${node.id}" sticks out of zone "${zone.id}" (move it fully inside or outside)`);
         else {
           const strip = { x0: zone.b.x0, y0: zone.b.y0, x1: zone.b.x0 + zoneLabelW(zone.n.label) + 24, y1: zone.b.y0 + 26 };
-          if (overlaps(strip, node.b)) err(`${at}: "${node.id}" covers the label of zone "${zone.id}" (keep the top 26px clear)`);
+          if (coversStrip(strip, node)) err(`${at}: "${node.id}" covers the label of zone "${zone.id}" (keep the top 26px clear)`);
         }
       } else {
         err(`${at}: "${a.id}" and "${b.id}" overlap (x ${Math.round(a.b.x0)}…${Math.round(a.b.x1)}, y ${Math.round(a.b.y0)}…${Math.round(a.b.y1)}  vs  x ${Math.round(b.b.x0)}…${Math.round(b.b.x1)}, y ${Math.round(b.b.y0)}…${Math.round(b.b.y1)})`);
