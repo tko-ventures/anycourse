@@ -1,6 +1,6 @@
 // Measures what readers and authors wait for, so speed work is judged by numbers.
 //   node scripts/bench.mjs [--root <site dir>] [--runs 5]
-// --root points at another copy of the site (e.g. one with a large course) to bench it;
+// --root points at another copy of the site (e.g. one with a large subject) to bench it;
 // --dist benches its production build (run npm run build there first); --slow emulates
 // a slow 4G connection (150 ms latency, 1.6 Mbit/s down, 750 kbit/s up) like Chrome's preset.
 // Prints the median of each measurement over --runs fresh browser sessions.
@@ -22,11 +22,11 @@ const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const root = resolve(opt('--root', new URL('..', import.meta.url).pathname));
 const runs = Number(opt('--runs', 5));
 const site = args.includes('--dist') ? `${root}/dist` : root;
-const { lessons, lessonUrl, routes: allRoutes } = await import(pathToFileURL(`${root}/engine/outline.js`).href);
+const { lessons, lessonUrl, lessonKey, routes: allRoutes } = await import(pathToFileURL(`${root}/engine/outline.js`).href);
 const written = lessons.filter((l) => !l.planned);
 const steps = {};
-for (const l of written) steps[l.id] = (await import(lessonUrl(l.id))).default.steps.length;
-const busiest = written.reduce((a, l) => (steps[l.id] > steps[a.id] ? l : a));
+for (const l of written) steps[lessonKey(l)] = (await import(lessonUrl(l.subject, l.id))).default.steps.length;
+const busiest = lessonKey(written.reduce((a, l) => (steps[lessonKey(l)] > steps[lessonKey(a)] ? l : a))); // "<subject>/<lesson>": its route is #/<subject>/<lesson>/<step>
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const results = {};
 const put = (k, v) => (results[k] ??= []).push(v);
@@ -51,7 +51,7 @@ for (let r = 0; r < runs; r++) {
   });
   if (args.includes('--no-sw')) await b.send('Page.addScriptToEvaluateOnNewDocument', { source: "document.addEventListener('readystatechange', () => document.querySelector('meta[name=\"anycourse:sw\"]')?.remove(), { once: true })" });
   // cold load of a lesson step, from navigation start to the app's ready mark
-  const first = `#/${busiest.id}/2`;
+  const first = `#/${busiest}/2`;
   await b.goto(first, { reload: true });
   put('cold load to ready (ms)', await b.eval(`performance.getEntriesByName(${JSON.stringify(`ready ${first}`)})[0].startTime`));
   put('cold load transfer (KB)', bytes / 1024);
@@ -77,9 +77,9 @@ for (let r = 0; r < runs; r++) {
 
   // stepping: hash change to ready, averaged over every step of the busiest lesson
   const per = [];
-  for (let s = 1; s <= steps[busiest.id]; s++) {
-    const t = await b.eval(`(async () => { const t = performance.now(); location.hash = '#/${busiest.id}/${s}';
-      await new Promise((ok) => { const is = () => document.documentElement.dataset.ready === '#/${busiest.id}/${s}'; if (is()) ok(); addEventListener('anycourse:ready', () => is() && ok()); });
+  for (let s = 1; s <= steps[busiest]; s++) {
+    const t = await b.eval(`(async () => { const t = performance.now(); location.hash = '#/${busiest}/${s}';
+      await new Promise((ok) => { const is = () => document.documentElement.dataset.ready === '#/${busiest}/${s}'; if (is()) ok(); addEventListener('anycourse:ready', () => is() && ok()); });
       return performance.now() - t; })()`);
     per.push(t);
   }
@@ -97,7 +97,8 @@ for (let r = 0; r < runs; r++) {
   // search: open it and wait for a step result (the index needs every lesson)
   bytes = 0;
   requests = 0;
-  const word = (await import(lessonUrl(busiest.id))).default.steps[1].short.split(' ')[0];
+  const [bs, bl] = busiest.split('/');
+  const word = (await import(lessonUrl(bs, bl))).default.steps[1].short.split(' ')[0];
   put(
     'search ready (ms)',
     await b.eval(`(async () => { const t = performance.now();
@@ -117,5 +118,5 @@ for (let r = 0; r < runs; r++) {
   await b.close();
 }
 
-console.log(`${site}\n${written.length} lessons, ${Object.values(steps).reduce((a, b) => a + b, 0)} steps; busiest: ${busiest.id} (${steps[busiest.id]} steps); median of ${runs} runs\n`);
+console.log(`${site}\n${written.length} lessons, ${Object.values(steps).reduce((a, b) => a + b, 0)} steps; busiest: ${busiest} (${steps[busiest]} steps); median of ${runs} runs\n`);
 for (const [k, v] of Object.entries(results)) console.log(`${k.padEnd(40)} ${median(v).toFixed(k.includes('requests') ? 0 : 1).padStart(10)}`);

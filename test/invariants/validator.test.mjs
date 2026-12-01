@@ -15,8 +15,8 @@ test('V1 the extracted checkScene() reports exactly what `node scripts/validate.
   const repo = tempRepo();
   try {
     const steps = scenes.map((sc) => ({ short: 'S', chapter: 'setup', title: 'T', body: ['b'], scene: sc }));
-    repo.write('content/lessons/why-cache.js', `export default ${JSON.stringify({ id: 'why-cache', title: 'Why Cache', steps })};\n`);
-    const { out } = repo.node('scripts/validate.mjs', ['why-cache']);
+    repo.write('content/caching/lessons/why-cache.js', `export default ${JSON.stringify({ id: 'why-cache', title: 'Why Cache', steps })};\n`);
+    const { out } = repo.node('scripts/validate.mjs', ['caching/why-cache']);
     const cli = out.split('\n').filter((l) => /^ {2}[✗!] step \d+/.test(l)).map((l) => l.slice(4));
     const ours = scenes.flatMap((sc, i) => {
       const r = validateScene(sc, `step ${i + 1}`);

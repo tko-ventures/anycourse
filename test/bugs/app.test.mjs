@@ -8,22 +8,22 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { fc } from '../arb.mjs';
 import { findBrowser, openBrowser } from '../../scripts/browser.mjs';
-import { tempRepo, topicSource, lessonSource, outlineOf, lessonFor } from './harness.mjs';
+import { tempRepo, writeSite, lessonSource, outlineOf, lessonFor } from './harness.mjs';
+import { installSample } from '../fixtures/sample.mjs';
 import { outlineArb } from './gen.mjs';
 
 const skip = findBrowser() ? false : 'no Chromium-based browser (set CHROME_BIN)';
-const LESSON = Array.from({ length: 8 }, (_, i) => `#/why-cache/${i + 1}`);
-const ROUTES = ['#/', '#/basics', '#/at-scale', '#/glossary', '#/glossary/c', '#/glossary/s', ...LESSON];
-const OTHER = ['#/nope', '#/why-cache/99'];
-const PLANNED = ['#/expiry-invalidation/1', '#/consistent-hashing/1'];
+const LESSON = Array.from({ length: 8 }, (_, i) => `#/caching/why-cache/${i + 1}`);
+const ROUTES = ['#/', '#/caching', '#/caching/glossary', '#/caching/glossary/c', '#/caching/glossary/s', ...LESSON];
+const OTHER = ['#/nope', '#/caching/nope', '#/caching/why-cache/99', '#/why-cache/1'];
+const PLANNED = ['#/caching/expiry-invalidation/1', '#/caching/consistent-hashing/1'];
+const WHY_CACHE = 'content/caching/lessons/why-cache.js';
 
 let b;
 let repo;
-let sampleTopic;
 before(async () => {
   if (skip) return;
   repo = tempRepo();
-  sampleTopic = repo.read('content/topic.js');
   b = await openBrowser({ root: repo.dir });
 });
 after(async () => {
@@ -76,7 +76,7 @@ test('B11 the diagram stays legible on a phone', { skip }, async () => {
     for (const n of Object.values(st.scene.nodes)) if (n.type === 'log') delete n.offsets;
     for (const f of st.scene.flows ?? []) f.keys = ['A1'];
   }
-  repo.write('content/lessons/why-cache.js', lessonSource(L));
+  repo.write(WHY_CACHE, lessonSource(L));
   try {
     await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await b.goto('#/', { reload: true });
@@ -97,7 +97,7 @@ test('B11 the diagram stays legible on a phone', { skip }, async () => {
       { numRuns: 20 },
     );
   } finally {
-    repo.write('content/lessons/why-cache.js', readFileSync(new URL('../fixtures/content/lessons/why-cache.js', import.meta.url), 'utf8'));
+    repo.write(WHY_CACHE, readFileSync(new URL('../fixtures/content/caching/lessons/why-cache.js', import.meta.url), 'utf8'));
     await b.send('Emulation.setEmulatedMedia', { features: [] });
     await b.goto('#/', { reload: true });
   }
@@ -108,7 +108,7 @@ test('B11 the diagram stays legible on a phone', { skip }, async () => {
 test('B12 every view uses the same narrow-screen grid as home', { skip }, async () => {
   const tracks = () => b.eval("getComputedStyle(document.querySelector('.body')).gridTemplateColumns.split(' ').length");
   await fc.assert(
-    fc.asyncProperty(fc.integer({ min: 320, max: 900 }), fc.constantFrom('#/basics', '#/glossary', '#/glossary/c', '#/why-cache/3', '#/nope'), async (w, r) => {
+    fc.asyncProperty(fc.integer({ min: 320, max: 900 }), fc.constantFrom('#/caching', '#/caching/glossary', '#/caching/glossary/c', '#/caching/why-cache/3', '#/nope'), async (w, r) => {
       await viewport(w);
       await b.goto('#/');
       const home = await tracks();
@@ -121,12 +121,12 @@ test('B12 every view uses the same narrow-screen grid as home', { skip }, async 
 });
 
 // B13 lived in the Kafka cheatsheet's CSS, which stays with that course. The anycourse
-// analogue: nothing on a page (home, course maps, the glossary) reaches outside the
+// analogue: nothing on a page (home, subject maps, the glossary) reaches outside the
 // page's own column at any width.
 // Mutation: `.gloss__row dd { white-space: nowrap }` added to styles.css → fails.
 test('B13 page content stays inside its column at every width', { skip }, async () => {
   await fc.assert(
-    fc.asyncProperty(width, fc.constantFrom('#/', '#/basics', '#/at-scale', '#/glossary', '#/glossary/c'), async (w, r) => {
+    fc.asyncProperty(width, fc.constantFrom('#/', '#/caching', '#/caching/glossary', '#/caching/glossary/c'), async (w, r) => {
       await viewport(w);
       await b.goto(r);
       const out = await b.eval(`(() => {
@@ -143,8 +143,8 @@ test('B13 page content stays inside its column at every width', { skip }, async 
 /** Every route kind, for route sequences. */
 const routeArb = fc.constantFrom(...ROUTES, ...OTHER);
 
-// Mutation: `let treeFor;` and no `course ??= null` in renderTree() (the pre-fix code) →
-// fails: a cold load of #/glossary throws "Cannot set properties of null".
+// Mutation: `let treeFor;` and no `subject ??= null` in renderTree() (the pre-fix code) →
+// fails: a cold load of a page throws "Cannot set properties of null".
 // Planned lessons are left out here; with them the property finds B53.
 test('B30 every route renders the menu from a cold load and after any other route', { skip }, async () => {
   await viewport(1440);
@@ -176,16 +176,19 @@ test('B53 leaving a planned lesson for any route renders without errors', { skip
   );
 });
 
-// ── generated outlines (rewrites content/ in the temp copy) ──────────────────
+// ── generated sites (rewrites content/ in the temp copy) ─────────────────────
 
-/** Serve this outline from the temp copy; returns the routes into it. */
-async function serveOutline(topic, specs, { glossary = true } = {}) {
-  const outline = await outlineOf(topic);
-  repo.rm('content/lessons');
-  for (const s of specs) if (s.file) repo.write(`content/lessons/${s.id}.js`, lessonSource(await lessonFor(s, outline.nextLesson(s.id))));
-  repo.write('content/topic.js', topicSource({ ...topic, pages: glossary ? [{ builtin: 'glossary' }] : [] }));
-  return ['#/', ...topic.courses.map((c) => `#/${c.id}`), ...(glossary ? ['#/glossary'] : []), ...specs.map((s) => `#/${s.id}/1`)];
+/** Serve this site from the temp copy; returns the routes into it. */
+async function serveOutline(site, specs, { glossary = true } = {}) {
+  const outline = await outlineOf(site);
+  const lessons = {};
+  for (const s of specs) if (s.file) lessons[s.key] = await lessonFor(s, outline.nextLesson(s.subject, s.id));
+  writeSite(repo, { ...site, subjects: site.subjects.map((x) => ({ ...x, pages: glossary ? [{ builtin: 'glossary' }] : [] })) }, lessons);
+  return ['#/', ...site.subjects.flatMap((x) => [`#/${x.meta.id}`, ...(glossary ? [`#/${x.meta.id}/glossary`] : [])]), ...specs.map((s) => `#/${s.subject}/${s.id}/1`)];
 }
+
+/** Put the sample site back in the temp copy. */
+const restore = () => installSample(repo.dir);
 
 const settle = () => b.eval('new Promise((r) => (window.requestIdleCallback ?? setTimeout)(() => setTimeout(r, 50)))');
 
@@ -196,33 +199,31 @@ test('B24 planned lessons are never fetched: no 404 and no error on any route', 
   const consistent = fc.boolean().map((planned) => ({ planned, file: !planned, nextCallout: true }));
   try {
     await fc.assert(
-      fc.asyncProperty(outlineArb(consistent), async ({ topic, specs }) => {
-        const routes = await serveOutline(topic, specs);
+      fc.asyncProperty(outlineArb(consistent), async ({ site, specs }) => {
+        const routes = await serveOutline(site, specs);
         b.errors.length = 0;
         for (const [i, r] of routes.entries()) {
           await b.goto(r, { reload: i === 0, timeout: 4000 });
           await settle();
         }
-        assert.deepEqual(b.errors, [], `outline ${JSON.stringify(specs.map((s) => [s.id, s.planned]))}`);
+        assert.deepEqual(b.errors, [], `outline ${JSON.stringify(specs.map((s) => [s.key, s.planned]))}`);
       }),
       { numRuns: 6 },
     );
   } finally {
-    repo.rm('content/lessons');
-    repo.write('content/lessons/why-cache.js', (await import('node:fs')).readFileSync(new URL('../fixtures/content/lessons/why-cache.js', import.meta.url), 'utf8'));
-    repo.write('content/topic.js', sampleTopic);
+    restore();
   }
 });
 
-const NOUNS = /\b1 (course|module|lesson|step|question|term|minute)s\b/;
+const NOUNS = /\b1 (subject|module|lesson|step|question|term|minute)s\b/;
 
 test('B25 rendered pages never say "1 <noun>s"', { skip }, async () => {
   await viewport(1440);
   const small = fc.record({ planned: fc.boolean(), file: fc.constant(true), nextCallout: fc.constant(true) }).map((s) => ({ ...s, file: !s.planned }));
   try {
     await fc.assert(
-      fc.asyncProperty(outlineArb(small), async ({ topic, specs }) => {
-        const routes = await serveOutline(topic, specs);
+      fc.asyncProperty(outlineArb(small), async ({ site, specs }) => {
+        const routes = await serveOutline(site, specs);
         for (const [i, r] of routes.entries()) {
           await b.goto(r, { reload: i === 0, timeout: 4000 });
           const text = await b.eval("document.querySelector('#home-view').hidden ? document.querySelector('#tree-meta').textContent + ' ' + document.querySelector('#head').innerText : document.querySelector('#home-view').innerText + ' ' + document.querySelector('#tree-meta').textContent");
@@ -232,8 +233,6 @@ test('B25 rendered pages never say "1 <noun>s"', { skip }, async () => {
       { numRuns: 10 },
     );
   } finally {
-    repo.rm('content/lessons');
-    repo.write('content/lessons/why-cache.js', (await import('node:fs')).readFileSync(new URL('../fixtures/content/lessons/why-cache.js', import.meta.url), 'utf8'));
-    repo.write('content/topic.js', sampleTopic);
+    restore();
   }
 });

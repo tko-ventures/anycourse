@@ -48,12 +48,12 @@ async function touch(x, y, dx, dy, { moves = 5, fingers = 1 } = {}) {
 
 /** Wait until the hash is this step's and the app has rendered it, or `ms` have passed. */
 const settle = (n, ms = 400) =>
-  b.eval(`new Promise((done) => { const want = '#/why-cache/${n}'; const t0 = performance.now();
+  b.eval(`new Promise((done) => { const want = '#/caching/why-cache/${n}'; const t0 = performance.now();
     (function poll() { if ((location.hash === want && document.documentElement.dataset.ready === want) || performance.now() - t0 > ${ms}) done(); else setTimeout(poll, 10); })(); })`);
 
 /** Open a step with the step text in the middle of the screen. */
 async function openAt(n) {
-  await b.goto(`#/why-cache/${n}`);
+  await b.goto(`#/caching/why-cache/${n}`);
   // the step text in the lower part of the screen, clear of the diagram a tall phone pins at the top
   await b.eval("scrollBy(0, document.querySelector('#guide h2').getBoundingClientRect().top - innerHeight * 0.62)");
   await frames();
@@ -90,7 +90,7 @@ test('P1 a sideways swipe on the lesson steps like ← and →; a short, steep o
       const swipe = !two && g.len >= 80 && g.angle <= 25;
       const want = swipe ? n + (g.left ? 1 : -1) : n;
       await settle(want, 60);
-      assert.equal(await b.eval('location.hash'), `#/why-cache/${want}`, `${w} px, step ${n}: ${two ? 'two fingers ' : ''}${dx},${dy} from ${g.from} at ${x.toFixed(0)},${y.toFixed(0)}`);
+      assert.equal(await b.eval('location.hash'), `#/caching/why-cache/${want}`, `${w} px, step ${n}: ${two ? 'two fingers ' : ''}${dx},${dy} from ${g.from} at ${x.toFixed(0)},${y.toFixed(0)}`);
     }),
     { numRuns: 30 },
   );
@@ -183,9 +183,9 @@ test('P4 on entering a step the part it changed is in the diagram’s view; the 
     fc.asyncProperty(fc.integer({ min: 320, max: 600 }), pair, async (w, [i, j]) => {
       await viewport(w);
       await b.goto('#/');
-      if (i) await b.goto(`#/why-cache/${i}`);
+      if (i) await b.goto(`#/caching/why-cache/${i}`);
       const h0 = i ? await b.eval("document.querySelector('#canvas').clientHeight") : null;
-      await b.goto(`#/why-cache/${j}`);
+      await b.goto(`#/caching/why-cache/${j}`);
       // the pan runs on the next frame and may glide: wait until it stops
       const s = JSON.parse(
         await b.eval(`new Promise((done) => {
@@ -248,7 +248,7 @@ test('P6 held upright, the diagram stays pinned at the top in at most half the s
   await fc.assert(
     fc.asyncProperty(fc.integer({ min: 320, max: 600 }), fc.integer({ min: 640, max: 932 }), fc.integer({ min: 1, max: STEPS - 2 }), async (w, h, n) => {
       await viewport(w, h);
-      await b.goto(`#/why-cache/${n}`);
+      await b.goto(`#/caching/why-cache/${n}`);
       // read to the end of the step, where the Next button is
       await b.eval("[...document.querySelectorAll('#guide a, #guide button')].find((e) => /Next/.test(e.textContent)).scrollIntoView({ block: 'end' })");
       await frames();
@@ -268,7 +268,7 @@ test('P6 held upright, the diagram stays pinned at the top in at most half the s
   );
   // a phone on its side: too short to pin anything
   await viewport(844, 390);
-  await b.goto('#/why-cache/2');
+  await b.goto('#/caching/why-cache/2');
   assert.notEqual(await b.eval("getComputedStyle(document.querySelector('#lesson-view .stage')).position"), 'sticky');
   await viewport(375);
 });

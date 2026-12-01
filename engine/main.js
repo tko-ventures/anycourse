@@ -1,11 +1,13 @@
-// The app: the topic's home (its courses), each course's map, the lesson view
-// (diagram, step guide, timeline) and extra pages. Routes: #/ (home),
-// #/<course>, #/<lesson>/<step>, #/<page>[/<anchor>]. Ids are unique site-wide.
-// Everything course-specific comes from content/topic.js through ./outline.js.
+// The app: the site's home (its subjects), each subject's map (modules and lessons),
+// the lesson view (diagram, step guide, timeline) and each subject's pages. Routes:
+// #/ (home), #/<subject>, #/<subject>/<lesson>/<step>, #/<subject>/<page>[/<anchor>].
+// Subject ids are unique site-wide; lesson and page ids within their subject.
+// Everything subject-specific comes from content/ through ./outline.js.
 
-import { meta, courses, lessons, pages, findLesson, findCourse, findPage, nextLesson, lessonUrl } from './outline.js';
+import { meta, subjects, lessons, pages, findSubject, findLesson, findPage, nextLesson, lessonUrl, lessonKey } from './outline.js';
 import { CHAPTERS, CALLOUTS, LEVELS } from './pedagogy.js';
 import { Stage, KINDS, swatch } from './stage.js';
+import { useKinds } from './kinds.js';
 import { icon } from './icons.js';
 import { digest, text as plain } from './digest.js';
 import './offline.js'; // a built site works offline; registers after the first render
@@ -15,7 +17,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Saved on this device only; the page works without it (private windows, blocked storage).
-// The theme is shared by every anycourse site; progress belongs to this topic.
+// The theme is anycourse:theme (index.html reads it before the first paint); each lesson's
+// progress is <meta.id>:<subject>/<lesson> → { step, done, at }.
 const slot = (key) => (key === 'theme' ? 'anycourse:theme' : `${meta.id}:${key}`);
 const store = {
   get(key, fallback) {
@@ -32,60 +35,94 @@ const store = {
   },
 };
 
+/** Progress by lesson key ("<subject>/<lesson>"): { step, done, at }. */
+const progress = new Map();
+for (const l of lessons) {
+  const p = store.get(lessonKey(l), null);
+  if (p && typeof p === 'object') progress.set(lessonKey(l), p);
+}
+const isDone = (l) => !!progress.get(lessonKey(l))?.done;
+function saveProgress(entry, step, done) {
+  const key = lessonKey(entry);
+  const p = { step, done: done || !!progress.get(key)?.done, at: Date.now() };
+  progress.set(key, p);
+  store.set(key, p);
+}
+
 const state = {
-  lessonId: null,
+  subject: null, // the subject on screen (home: null)
+  entry: null, // the outline entry of the lesson on screen
   step: 0,
   lesson: null,
-  done: new Set(store.get('done', [])),
   open: new Set(),
   metrics: {},
 };
 
 const cache = new Map();
-function loadLesson(id) {
-  if (findLesson(id)?.planned) return Promise.resolve(null); // in the outline, not written yet
-  if (!cache.has(id)) {
+function loadLesson(subject, id) {
+  const entry = findLesson(subject, id);
+  if (!entry || entry.planned) return Promise.resolve(null); // in the outline, not written yet
+  const key = lessonKey(entry);
+  if (!cache.has(key)) {
     cache.set(
-      id,
-      import(lessonUrl(id)).then(
+      key,
+      import(lessonUrl(entry.subject, id)).then(
         (m) => m.default,
         () => null,
       ),
     );
   }
-  return cache.get(id);
+  return cache.get(key);
 }
 
 /**
- * Every lesson's digest (titles, terms), in outline order; null for planned lessons.
- * A built site ships them in one file (meta anycourse:digest); otherwise they are
- * computed from the lessons themselves.
+ * A subject's lesson digests (titles, terms), in outline order; null for planned lessons.
+ * A built site ships one file per subject (meta anycourse:digest names the folder:
+ * digest/<subject>.json); otherwise they are computed from the lessons themselves.
  */
-let digests;
-function loadDigests() {
-  const file = document.querySelector('meta[name="anycourse:digest"]')?.content;
-  digests ??= (file ? fetch(file).then((r) => r.json()).then((all) => lessons.map((l) => all[l.id] ?? null)) : Promise.reject()).catch(() =>
-    Promise.all(lessons.map((l) => loadLesson(l.id).then((x) => x && digest(x)))),
-  );
-  return digests;
+const digests = new Map();
+function loadDigests(subject) {
+  if (!digests.has(subject.id)) {
+    const dir = document.querySelector('meta[name="anycourse:digest"]')?.content;
+    const local = () => Promise.all(subject.lessons.map((l) => loadLesson(subject, l.id).then((x) => x && digest(x))));
+    digests.set(
+      subject.id,
+      (dir ? fetch(`${dir}${subject.id}.json`).then((r) => r.json()).then((all) => subject.lessons.map((l) => all[l.id] ?? null)) : Promise.reject()).catch(local),
+    );
+  }
+  return digests.get(subject.id);
 }
 
 const pageCache = new Map();
 function loadPage(page) {
-  if (!pageCache.has(page.id)) pageCache.set(page.id, page.load());
-  return pageCache.get(page.id);
+  const key = `${page.subject.id}/${page.id}`;
+  if (!pageCache.has(key)) pageCache.set(key, page.load());
+  return pageCache.get(key);
 }
 
+/** What a subject's page gets to draw with: its subject, lessons and the app's helpers. */
+const pageCtx = (subject) => ({
+  meta,
+  subject,
+  modules: subject.modules,
+  lessons: subject.lessons,
+  loadLesson: (id) => loadLesson(subject, id),
+  loadDigests: () => loadDigests(subject),
+  esc,
+  plain,
+  icon,
+});
+
 /** Fetch the next lesson while the reader is busy with this one, so moving on is instant. */
-function prefetch(id) {
-  if (!id || cache.has(id)) return;
+function prefetch(entry) {
+  if (!entry || cache.has(lessonKey(entry))) return;
   const later = window.requestIdleCallback ?? ((fn) => setTimeout(fn, 1200));
-  later(() => loadLesson(id));
+  later(() => loadLesson(entry.subject, entry.id));
 }
 
 // ── shell ───────────────────────────────────────────────────────────────────
 
-// A row of cells with one about to be added: the default mark. A course sets its own with meta.logo (inline SVG).
+// A row of cells with one about to be added: the default mark. A site sets its own with meta.logo (inline SVG).
 const LOGO =
   meta.logo ??
   `<svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
@@ -99,25 +136,22 @@ const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
 
 $('#app').innerHTML = `
   <header class="topbar">
-    <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open the course menu" aria-expanded="false" aria-controls="sidebar">${icon('menu', { size: 19 })}</button>
-    <a class="brand" href="#/" aria-label="${esc(brandTitle)}: course map">${LOGO}<span class="brand__name">${esc(meta.title)}${meta.tagline ? `<span>, ${esc(meta.tagline)}</span>` : ''}</span></a>
-    <a class="top-link" href="#/">${icon('home', { size: 15 })}<span>Courses</span></a>
-    ${pages
-      .filter((p) => p.nav !== false)
-      .map((p) => `<a class="top-link" href="#/${p.id}">${icon(p.icon ?? 'file', { size: 15 })}<span>${esc(p.title)}</span></a>`)
-      .join('')}
-    <button class="search-btn" id="search-open" type="button" aria-label="Search the course">
+    <button class="icon-btn menu-btn" id="menu-btn" type="button" aria-label="Open the menu" aria-expanded="false" aria-controls="sidebar">${icon('menu', { size: 19 })}</button>
+    <a class="brand" href="#/" aria-label="${esc(brandTitle)}: all subjects">${LOGO}<span class="brand__name">${esc(meta.title)}${meta.tagline ? `<span>, ${esc(meta.tagline)}</span>` : ''}</span></a>
+    <a class="top-link" href="#/">${icon('home', { size: 15 })}<span>Subjects</span></a>
+    <span class="top-pages" id="top-pages"></span>
+    <button class="search-btn" id="search-open" type="button" aria-label="Search every subject">
       ${icon('search', { size: 15 })}<span>Search lessons and concepts…</span><kbd>${isMac ? '⌘K' : 'Ctrl K'}</kbd>
     </button>
     <button class="icon-btn" id="theme-btn" type="button"></button>
   </header>
 
   <div class="body">
-    <aside class="sidebar" id="sidebar" aria-label="Course">
+    <aside class="sidebar" id="sidebar" aria-label="Subjects and lessons">
       <div class="sidebar__head">
         <span class="eyebrow" id="tree-title"></span>
         <span class="sidebar__meta" id="tree-meta"></span>
-        <button class="icon-btn drawer-close" id="drawer-close" type="button" aria-label="Close the course menu">${icon('close', { size: 17 })}</button>
+        <button class="icon-btn drawer-close" id="drawer-close" type="button" aria-label="Close the menu">${icon('close', { size: 17 })}</button>
       </div>
       <nav class="tree" id="tree"></nav>
       <section class="progress" id="progress"></section>
@@ -148,7 +182,7 @@ $('#app').innerHTML = `
   </div>
 
   <div class="search" id="search" hidden>
-    <div class="search__box" role="dialog" aria-modal="true" aria-label="Search the course">
+    <div class="search__box" role="dialog" aria-modal="true" aria-label="Search every subject">
       <div class="search__field">${icon('search', { size: 17 })}<input id="search-input" type="search" placeholder="Search lessons, steps and terms" autocomplete="off" spellcheck="false" /><kbd>Esc</kbd></div>
       <ul class="search__results" id="search-results"></ul>
     </div>
@@ -156,21 +190,32 @@ $('#app').innerHTML = `
 
 const stage = new Stage($('#canvas'));
 
-// ── course menu ─────────────────────────────────────────────────────────────
+// ── menu ────────────────────────────────────────────────────────────────────
 
 const tick = () => `<span class="tick">${icon('check', { size: 11, stroke: 3 })}</span>`;
 
-/** The menu: the current course's modules, or the list of courses when outside one. */
-let treeFor = false; // false: not drawn yet; null: the course list; else a course
-function renderTree(course) {
-  course ??= null;
-  if (treeFor === course) return;
-  treeFor = course;
-  $('#tree-title').textContent = course ? course.title : 'Courses';
-  $('#tree-meta').textContent = course ? count(course.lessons.length, 'lesson') : count(courses.length, 'course');
-  $('#tree').innerHTML = course
-    ? `<a class="tree__up" href="#/">${icon('left', { size: 13 })}<span>All courses</span></a>` +
-      course.modules
+/** The top bar's page links: the current subject's pages (none on the home page). */
+let navFor = false;
+function renderNav(subject) {
+  if (navFor === subject) return;
+  navFor = subject;
+  $('#top-pages').innerHTML = (subject?.pages ?? [])
+    .filter((p) => p.nav !== false)
+    .map((p) => `<a class="top-link" href="#/${subject.id}/${p.id}">${icon(p.icon ?? 'file', { size: 15 })}<span>${esc(p.title)}</span></a>`)
+    .join('');
+}
+
+/** The menu: the current subject's modules, or the list of subjects when outside one. */
+let treeFor = false; // false: not drawn yet; null: the subject list; else a subject
+function renderTree(subject) {
+  subject ??= null;
+  if (treeFor === subject) return;
+  treeFor = subject;
+  $('#tree-title').textContent = subject ? subject.title : 'Subjects';
+  $('#tree-meta').textContent = subject ? count(subject.lessons.length, 'lesson') : count(subjects.length, 'subject');
+  $('#tree').innerHTML = subject
+    ? `<a class="tree__up" href="#/">${icon('left', { size: 13 })}<span>All subjects</span></a>` +
+      subject.modules
         .map(
           (m) => `
     <section class="mod" data-mod="${m.id}">
@@ -181,25 +226,26 @@ function renderTree(course) {
         <span class="mod__count"></span>
       </button>
       <ul class="mod__lessons">
-        ${m.lessons.map((l) => `<li data-lesson="${l.id}"${l.planned ? ' class="is-planned"' : ''}><a href="#/${l.id}/1">${tick()}<span>${esc(l.title)}</span></a></li>`).join('')}
+        ${m.lessons.map((l) => `<li data-lesson="${l.id}"${l.planned ? ' class="is-planned"' : ''}><a href="#/${subject.id}/${l.id}/1">${tick()}<span>${esc(l.title)}</span></a></li>`).join('')}
       </ul>
     </section>`,
         )
         .join('')
-    : `<ul class="tree__courses">${courses
-        .map((c) => `<li data-course="${c.id}"><a href="#/${c.id}"><span class="mod__dot tone-${c.tone}"></span><span class="mod__title">${esc(c.title)}</span><span class="mod__count"></span></a></li>`)
+    : `<ul class="tree__subjects">${subjects
+        .map((s) => `<li data-subject="${s.id}"><a href="#/${s.id}"><span class="mod__dot tone-${s.tone ?? 'slate'}"></span><span class="mod__title">${esc(s.title)}</span><span class="mod__count"></span></a></li>`)
         .join('')}</ul>`;
   $('#progress').innerHTML = `
     <div class="progress__row"><span class="eyebrow">Progress</span><span class="progress__pct"></span></div>
     <div class="bar"><span></span></div>`;
 }
 
-const doneIn = (list) => list.filter((l) => state.done.has(l.id)).length;
+const doneIn = (list) => list.filter(isDone).length;
+const pct = (done, all) => (all ? Math.round((done / all) * 100) : 0);
 
 function syncTree() {
-  const course = treeFor;
-  if (course) {
-    for (const m of course.modules) {
+  const subject = treeFor;
+  if (subject) {
+    for (const m of subject.modules) {
       const el = $(`.mod[data-mod="${m.id}"]`);
       const open = state.open.has(m.id);
       el.classList.toggle('is-open', open);
@@ -207,17 +253,17 @@ function syncTree() {
       $('.mod__count', el).textContent = `${doneIn(m.lessons)}/${m.lessons.length}`;
       for (const l of m.lessons) {
         const li = $(`li[data-lesson="${l.id}"]`, el);
-        li.classList.toggle('is-current', l.id === state.lessonId);
-        li.classList.toggle('is-done', state.done.has(l.id));
+        li.classList.toggle('is-current', l === state.entry);
+        li.classList.toggle('is-done', isDone(l));
       }
     }
   } else {
-    for (const c of courses) $(`li[data-course="${c.id}"] .mod__count`).textContent = `${doneIn(c.lessons)}/${c.lessons.length}`;
+    for (const s of subjects) $(`li[data-subject="${s.id}"] .mod__count`).textContent = `${doneIn(s.lessons)}/${s.lessons.length}`;
   }
-  const scope = course ? course.lessons : lessons;
+  const scope = subject ? subject.lessons : lessons;
   const done = doneIn(scope);
   $('.progress__pct').textContent = `${done} / ${scope.length}`;
-  $('.bar span').style.width = `${Math.round((done / scope.length) * 100)}%`;
+  $('.bar span').style.width = `${pct(done, scope.length)}%`;
 }
 
 $('#tree').addEventListener('click', (e) => {
@@ -233,7 +279,7 @@ $('#tree').addEventListener('click', (e) => {
 
 function renderHead(lesson, entry) {
   $('#head').innerHTML = `
-    <div class="crumb"><a href="#/${entry.course.id}">${esc(entry.course.title)}</a> <span>/</span> ${entry.module.num} · ${esc(entry.module.title)} <span>/</span> Lesson ${entry.index} of ${entry.of}</div>
+    <div class="crumb"><a href="#/${entry.subject.id}">${esc(entry.subject.title)}</a> <span>/</span> ${entry.module.num} · ${esc(entry.module.title)} <span>/</span> Lesson ${entry.index} of ${entry.of}</div>
     <div class="lesson-head__row">
       <h1>${esc(lesson.title)}</h1>
       <div class="tags">
@@ -270,7 +316,7 @@ function renderTimeline(lesson) {
 
 $('#timeline').addEventListener('click', (e) => {
   const b = e.target.closest('[data-step]');
-  if (b) go(state.lessonId, +b.dataset.step);
+  if (b && state.entry) go(state.entry.subject.id, state.entry.id, +b.dataset.step);
 });
 
 function renderGoals(lesson) {
@@ -323,14 +369,14 @@ const changeRow = (text) => {
 };
 const BLOCK = /^<(p|ul|ol|table|div|figure|pre|h\d)\b/i;
 
-function renderGuide(lesson, i, direction) {
+function renderGuide(lesson, entry, i, direction) {
   const step = lesson.steps[i];
   const total = lesson.steps.length;
   const chapter = CHAPTERS[step.chapter] ?? CHAPTERS.setup;
   const last = i === total - 1;
-  const next = nextLesson(lesson.id);
-  const course = findLesson(lesson.id).course;
-  const nextLabel = last ? (next ? `Next lesson: ${next.title}` : `Finish: back to ${course.title}`) : `Next: ${lesson.steps[i + 1].short}`;
+  const { subject } = entry;
+  const next = nextLesson(subject, entry.id);
+  const nextLabel = last ? (next ? `Next lesson: ${next.title}` : `Finish: back to ${subject.title}`) : `Next: ${lesson.steps[i + 1].short}`;
   const callout = step.callout
     ? `<div class="callout callout--${step.callout.kind}">
         <div class="callout__icon">${icon(CALLOUTS[step.callout.kind].icon, { size: 16 })}</div>
@@ -352,8 +398,8 @@ function renderGuide(lesson, i, direction) {
       <button class="btn btn--main" id="next" type="button" title="${esc(nextLabel)}"><span>${esc(nextLabel)}</span>${icon(last && !next ? 'check' : 'right', { size: 15 })}</button>
     </div>
     <div class="guide__hint"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause</div>`;
-  $('#back').onclick = () => go(lesson.id, i - 1);
-  $('#next').onclick = () => (last ? (next ? go(next.id, 0) : (location.hash = `#/${course.id}`)) : go(lesson.id, i + 1));
+  $('#back').onclick = () => go(subject.id, entry.id, i - 1);
+  $('#next').onclick = () => (last ? (next ? go(subject.id, next.id, 0) : (location.hash = `#/${subject.id}`)) : go(subject.id, entry.id, i + 1));
   if (last && lesson.quiz?.length) renderQuiz(lesson);
 
   $('#goals')
@@ -371,10 +417,10 @@ function renderGuide(lesson, i, direction) {
 // A few questions on the recap step. Recalling an idea does more for memory than
 // reading it again, so the lesson ends by asking instead of telling.
 
-const quiz = { lessonId: null, at: 0, picks: [] };
+const quiz = { lesson: null, at: 0, picks: [] };
 
 function renderQuiz(lesson) {
-  if (quiz.lessonId !== lesson.id) Object.assign(quiz, { lessonId: lesson.id, at: 0, picks: [] });
+  if (quiz.lesson !== lesson) Object.assign(quiz, { lesson, at: 0, picks: [] });
   const host = $('#quiz');
   if (!host) return;
   const total = lesson.quiz.length;
@@ -434,18 +480,21 @@ $('#whole').onclick = () => {
 };
 $('#canvas').addEventListener('click', () => $('#whole').setAttribute('aria-pressed', stage.whole));
 
-// ── home (the topic's courses) and course maps ──────────────────────────────
+// ── home (the site's subjects) and subject maps ─────────────────────────────
 
 const lessonLink = (l) =>
-  `<li class="${state.done.has(l.id) ? 'is-done' : ''}${l.planned ? ' is-planned' : ''}"><a href="#/${l.id}/1">${tick()}<span>${esc(l.title)}</span>${icon('right', { size: 13, cls: 'map__go' })}</a></li>`;
+  `<li class="${isDone(l) ? 'is-done' : ''}${l.planned ? ' is-planned' : ''}"><a href="#/${l.subject.id}/${l.id}/1">${tick()}<span>${esc(l.title)}</span>${icon('right', { size: 13, cls: 'map__go' })}</a></li>`;
 
-/** Where to pick up: the last lesson opened in these lessons, else the first written one. */
+/** Where to pick up: the lesson of these opened last, else the first written one. */
 function startOf(list) {
-  const last = store.get('last', null);
-  const resume = last && list.some((l) => l.id === last.lessonId) ? last : null;
-  if (resume) return `<a class="btn btn--main" href="#/${resume.lessonId}/${resume.step + 1}"><span>Continue: ${esc(findLesson(resume.lessonId).title)}</span>${icon('right', { size: 15 })}</a>`;
+  let resume = null;
+  for (const l of list) {
+    const p = progress.get(lessonKey(l));
+    if (p?.at && !l.planned && (!resume || p.at > resume.p.at)) resume = { l, p };
+  }
+  if (resume) return `<a class="btn btn--main" href="#/${resume.l.subject.id}/${resume.l.id}/${(resume.p.step ?? 0) + 1}"><span>Continue: ${esc(resume.l.title)}</span>${icon('right', { size: 15 })}</a>`;
   const first = list.find((l) => !l.planned);
-  return first ? `<a class="btn btn--main" href="#/${first.id}/1"><span>Start with “${esc(first.title)}”</span>${icon('right', { size: 15 })}</a>` : '';
+  return first ? `<a class="btn btn--main" href="#/${first.subject.id}/${first.id}/1"><span>Start with “${esc(first.title)}”</span>${icon('right', { size: 15 })}</a>` : '';
 }
 
 const chapterKey = () =>
@@ -455,28 +504,51 @@ const chapterKey = () =>
 
 function renderHome() {
   const hero = meta.hero ?? {};
+  const done = doneIn(lessons);
   $('#home-view').innerHTML = `
     <section class="hero">
       <div class="eyebrow">${esc(hero.eyebrow ?? 'Interactive courses')}</div>
       <h1>${esc(hero.title ?? meta.title)}</h1>
-      <p>${hero.text ?? ''} ${count(courses.length, 'course')}, ${count(lessons.length, 'lesson')}.</p>
-      <div class="hero__row">${startOf(lessons)}<span class="hero__meta">${state.done.size} of ${count(lessons.length, 'lesson')} finished</span></div>
+      <p>${hero.text ?? ''} ${count(subjects.length, 'subject')}, ${count(lessons.length, 'lesson')}.</p>
+      <div class="hero__row">${startOf(lessons)}<span class="hero__meta">${done} of ${count(lessons.length, 'lesson')} finished</span></div>
       ${chapterKey()}
     </section>
-    <section class="courses">${courses
-      .map((c, i) => {
-        const done = doneIn(c.lessons);
-        return `<a class="card course-card" href="#/${c.id}">
-        <header><span class="map__num tone-${c.tone}">${String(i + 1).padStart(2, '0')}</span><div><h2>${esc(c.title)}</h2><p>${esc(c.blurb ?? '')}</p></div></header>
-        <div class="course-card__meta"><span>${LEVELS[c.level] ?? ''}</span><span>${count(c.modules.length, 'module')} · ${count(c.lessons.length, 'lesson')}</span><span>${done} / ${c.lessons.length} done</span></div>
-        <div class="bar"><span style="width:${Math.round((done / c.lessons.length) * 100)}%"></span></div>
+    <section class="subjects">${subjects
+      .map((s, i) => {
+        const finished = doneIn(s.lessons);
+        return `<a class="card subject-card" href="#/${s.id}">
+        <header><span class="map__num tone-${s.tone ?? 'slate'}">${s.logo ?? String(i + 1).padStart(2, '0')}</span><div><h2>${esc(s.title)}</h2><p>${esc(s.blurb ?? '')}</p></div></header>
+        <div class="subject-card__meta"><span>${LEVELS[s.level] ?? ''}</span><span>${count(s.modules.length, 'module')} · ${count(s.lessons.length, 'lesson')}</span><span>${finished} / ${s.lessons.length} done</span></div>
+        <div class="bar"><span style="width:${pct(finished, s.lessons.length)}%"></span></div>
       </a>`;
       })
-      .join('')}</section>
-    ${pages
+      .join('')}</section>`;
+}
+
+function renderSubject(subject) {
+  $('#home-view').innerHTML = `
+    <section class="hero">
+      <div class="eyebrow"><a href="#/">${esc(meta.title)}</a> · ${LEVELS[subject.level] ?? 'Subject'}${subject.tagline ? ` · ${esc(subject.tagline)}` : ''}</div>
+      <h1>${esc(subject.title)}</h1>
+      <p>${esc(subject.blurb ?? '')} ${count(subject.modules.length, 'module')}, ${count(subject.lessons.length, 'lesson')}.</p>
+      <div class="hero__row">${startOf(subject.lessons)}<span class="hero__meta">${doneIn(subject.lessons)} of ${count(subject.lessons.length, 'lesson')} finished</span></div>
+      ${chapterKey()}
+    </section>
+    <section class="map">
+      ${subject.modules
+        .map(
+          (m) => `
+        <article class="card map__mod">
+          <header><span class="map__num tone-${m.tone ?? 'slate'}">${m.num}</span><div><h2>${esc(m.title)}</h2><p>${esc(m.blurb ?? '')}</p></div></header>
+          <ol>${m.lessons.map(lessonLink).join('')}</ol>
+        </article>`,
+        )
+        .join('')}
+    </section>
+    ${subject.pages
       .filter((p) => p.card !== false)
       .map(
-        (p) => `<a class="card page-card" href="#/${p.id}">
+        (p) => `<a class="card page-card" href="#/${subject.id}/${p.id}">
       <span class="map__num tone-ink">${icon(p.icon ?? 'file', { size: 18 })}</span>
       <div><h2>${esc(p.title)}</h2><p>${esc(p.blurb ?? '')}</p></div>
       ${icon('right', { size: 16 })}
@@ -485,38 +557,24 @@ function renderHome() {
       .join('')}`;
 }
 
-function renderCourse(course) {
-  $('#home-view').innerHTML = `
-    <section class="hero">
-      <div class="eyebrow"><a href="#/">${esc(meta.title)}</a> · ${LEVELS[course.level] ?? 'Course'}</div>
-      <h1>${esc(course.title)}</h1>
-      <p>${esc(course.blurb ?? '')} ${count(course.modules.length, 'module')}, ${count(course.lessons.length, 'lesson')}.</p>
-      <div class="hero__row">${startOf(course.lessons)}<span class="hero__meta">${doneIn(course.lessons)} of ${count(course.lessons.length, 'lesson')} finished</span></div>
-      ${chapterKey()}
-    </section>
-    <section class="map">
-      ${course.modules
-        .map(
-          (m) => `
-        <article class="card map__mod">
-          <header><span class="map__num tone-${m.tone}">${m.num}</span><div><h2>${esc(m.title)}</h2><p>${esc(m.blurb ?? '')}</p></div></header>
-          <ol>${m.lessons.map(lessonLink).join('')}</ol>
-        </article>`,
-        )
-        .join('')}
-    </section>`;
-}
-
 // ── routing ─────────────────────────────────────────────────────────────────
 
-function go(lessonId, step) {
-  location.hash = `#/${lessonId}/${step + 1}`;
+function go(subjectId, lessonId, step) {
+  location.hash = `#/${subjectId}/${lessonId}/${step + 1}`;
 }
 
+/**
+ * What the hash asks for: home, a subject's map, one of its lessons at a step, or one of
+ * its pages (with an anchor). An unknown subject is home; an unknown rest is its map.
+ */
 function parseRoute() {
-  const m = /^#\/([\w-]+)(?:\/(\d+))?$/.exec(location.hash);
-  if (m && findLesson(m[1])) return { lessonId: m[1], step: Math.max(0, (+m[2] || 1) - 1) };
-  return null;
+  const m = /^#\/([\w-]+)(?:\/([\w-]+)(?:\/([\w-]+))?)?$/.exec(location.hash);
+  const subject = m ? findSubject(m[1]) : null;
+  if (!subject) return { view: 'home', subject: null };
+  if (m[2] && findLesson(subject.id, m[2]) && /^\d*$/.test(m[3] ?? '')) return { view: 'lesson', subject, lessonId: m[2], step: Math.max(0, (+m[3] || 1) - 1) };
+  const page = m[2] ? findPage(subject.id, m[2]) : null;
+  if (page) return { view: 'page', subject, page, anchor: m[3] ?? null };
+  return { view: 'subject', subject };
 }
 
 let routeToken = 0;
@@ -531,72 +589,80 @@ async function route() {
   window.dispatchEvent(new Event('anycourse:ready'));
 }
 
+/** Packet kinds: the engine's, plus the subject's own while one is on screen. */
+let kindsFor = false;
+function useSubject(subject) {
+  state.subject = subject;
+  if (kindsFor !== subject) {
+    useKinds(subject?.kinds);
+    kindsFor = subject;
+  }
+  renderNav(subject);
+}
+
 async function render() {
   const r = parseRoute();
   const token = ++routeToken;
-  const home = !r;
-  const pm = /^#\/([\w-]+)(?:\/([\w-]+))?$/.exec(location.hash);
-  const page = home && pm ? findPage(pm[1]) : null;
-  const course = home && pm ? findCourse(pm[1]) : null;
-  document.documentElement.dataset.view = page ? 'page' : home ? 'home' : 'lesson';
+  const home = r.view !== 'lesson';
+  document.documentElement.dataset.view = r.view === 'page' ? 'page' : home ? 'home' : 'lesson';
   $('#home-view').hidden = !home;
   $('#lesson-view').hidden = home;
   $('#rail').hidden = home;
+  useSubject(r.subject);
   if (home) {
-    state.lessonId = null;
+    state.entry = null;
     stage.clear();
     stage.destroy();
-    renderTree(course);
+    renderTree(r.subject);
     syncTree();
     const host = $('#home-view');
-    if (page) {
-      document.title = `${page.title} · ${brandTitle}`;
-      if (host.dataset.page !== page.id) {
+    if (r.view === 'page') {
+      const { page, subject } = r;
+      const key = `${subject.id}/${page.id}`;
+      document.title = `${page.title} · ${subject.title} · ${brandTitle}`;
+      if (host.dataset.page !== key) {
         host.innerHTML = '<p class="page__loading">Loading…</p>';
         const mod = await loadPage(page);
         if (token !== routeToken) return;
-        await mod.render(host, { meta, courses, lessons, loadLesson, loadDigests, esc, plain, icon });
+        await mod.render(host, pageCtx(subject));
         if (token !== routeToken) return;
-        host.dataset.page = page.id;
+        host.dataset.page = key;
       }
-      const target = pm[2] ? document.getElementById(`${page.id}-${pm[2]}`) : null;
+      const target = r.anchor ? document.getElementById(`${page.id}-${r.anchor}`) : null;
       if (target) target.scrollIntoView({ block: 'start' });
       else host.scrollTo?.(0, 0);
       return;
     }
-    host.dataset.page = course ? course.id : 'home';
-    if (course) renderCourse(course);
+    host.dataset.page = r.subject ? r.subject.id : 'home';
+    if (r.subject) renderSubject(r.subject);
     else renderHome();
     host.scrollTo?.(0, 0);
-    document.title = course ? `${course.title} · ${brandTitle}` : meta.hero?.title ? `${brandTitle}: ${meta.hero.title}` : brandTitle;
+    document.title = r.subject ? `${r.subject.title} · ${brandTitle}` : meta.hero?.title ? `${brandTitle}: ${meta.hero.title}` : brandTitle;
     return;
   }
 
-  const lesson = await loadLesson(r.lessonId);
+  const entry = findLesson(r.subject, r.lessonId);
+  const lesson = await loadLesson(r.subject, r.lessonId);
   if (token !== routeToken) return;
-  const entry = findLesson(r.lessonId);
-  renderTree(entry.course);
+  renderTree(entry.subject);
   if (!lesson) {
-    $('#head').innerHTML = `<div class="crumb">${entry.module.num} · ${esc(entry.module.title)}</div><h1>${esc(entry.title)}</h1><p class="subtitle">This lesson isn’t written yet.</p>`;
+    $('#head').innerHTML = `<div class="crumb"><a href="#/${entry.subject.id}">${esc(entry.subject.title)}</a> <span>/</span> ${entry.module.num} · ${esc(entry.module.title)}</div><h1>${esc(entry.title)}</h1><p class="subtitle">This lesson isn’t written yet.</p>`;
     for (const id of ['hud', 'legend', 'timeline', 'guide', 'goals']) $(`#${id}`).innerHTML = '';
     stage.clear();
     // forget the lesson shown before, so returning to it renders it afresh (B53)
-    Object.assign(state, { lessonId: r.lessonId, lesson: null, step: 0 });
+    Object.assign(state, { entry, lesson: null, step: 0 });
     syncTree();
+    document.title = `${entry.title} · ${entry.subject.title} · ${brandTitle}`;
     return;
   }
 
   const step = Math.min(lesson.steps.length - 1, r.step);
-  const fresh = r.lessonId !== state.lessonId;
+  const fresh = entry !== state.entry;
   const direction = fresh ? 0 : Math.sign(step - state.step);
-  state.lessonId = r.lessonId;
+  state.entry = entry;
   state.lesson = lesson;
   state.step = step;
-  store.set('last', { lessonId: r.lessonId, step });
-  if (step === lesson.steps.length - 1 && !state.done.has(r.lessonId)) {
-    state.done.add(r.lessonId);
-    store.set('done', [...state.done]);
-  }
+  saveProgress(entry, step, step === lesson.steps.length - 1);
 
   if (fresh) {
     state.open = new Set([entry.module.id]);
@@ -611,13 +677,13 @@ async function render() {
   const s = lesson.steps[step];
   // opened mid-way: a narrow screen pans to what this step changed, not to the whole diagram
   stage.goTo(s.scene, `Diagram: ${plain(s.title)}`, fresh ? (lesson.steps[step - 1]?.scene ?? null) : undefined);
-  renderGuide(lesson, step, direction);
+  renderGuide(lesson, entry, step, direction);
   if (!fresh) keepGuideInView();
   syncHud(lesson, s.metrics, !fresh);
   syncTree();
-  document.title = `${lesson.title} · ${brandTitle}`;
-  prefetch(nextLesson(r.lessonId)?.id);
-  if (fresh) $(`#tree li[data-lesson="${r.lessonId}"]`)?.scrollIntoView({ block: 'nearest' });
+  document.title = `${lesson.title} · ${entry.subject.title} · ${brandTitle}`;
+  prefetch(nextLesson(entry.subject, entry.id));
+  if (fresh) $(`#tree li[data-lesson="${entry.id}"]`)?.scrollIntoView({ block: 'nearest' });
 }
 
 window.addEventListener('hashchange', route);
@@ -655,23 +721,29 @@ $('#backdrop').onclick = () => setDrawer(false);
 const search = { index: null, hits: [], at: 0 };
 
 async function buildIndex() {
-  const base = lessons.map((l) => ({ kind: 'Lesson', title: l.title, where: `${l.course.title} · ${l.module.title}`, text: l.title, href: `#/${l.id}/1` }));
-  for (const c of courses) base.push({ kind: 'Course', title: c.title, where: meta.title, text: `${c.title} ${c.blurb ?? ''}`, href: `#/${c.id}` });
+  const rows = new Map(lessons.map((l) => [l, { kind: 'Lesson', title: l.title, where: `${l.subject.title} · ${l.module.title}`, text: l.title, href: `#/${l.subject.id}/${l.id}/1` }]));
+  const base = [...rows.values()];
+  for (const s of subjects) base.push({ kind: 'Subject', title: s.title, where: meta.title, text: `${s.title} ${s.blurb ?? ''}`, href: `#/${s.id}` });
   for (const p of pages) {
-    base.push({ kind: 'Page', title: p.title, where: 'Page', text: `${p.title} ${p.blurb ?? ''}`, href: `#/${p.id}` });
+    const at = `#/${p.subject.id}/${p.id}`;
+    base.push({ kind: 'Page', title: p.title, where: p.subject.title, text: `${p.title} ${p.blurb ?? ''}`, href: at });
     const mod = await loadPage(p).catch(() => null);
-    for (const e of (await mod?.search?.()) ?? []) base.push({ kind: 'Page', where: p.title, ...e, href: `#/${p.id}${e.anchor ? `/${e.anchor}` : ''}` });
+    for (const e of (await mod?.search?.(pageCtx(p.subject))) ?? []) base.push({ kind: 'Page', where: `${p.subject.title} · ${p.title}`, ...e, href: `${at}${e.anchor ? `/${e.anchor}` : ''}` });
   }
   search.index = base;
   const steps = [];
-  (await loadDigests()).forEach((d, i) => {
-    if (!d) return;
-    base[i].text += ` ${d.summary}`;
-    d.steps.forEach((s, n) => {
-      const terms = s.terms.map((t) => t.term);
-      steps.push({ kind: 'Step', title: s.title, where: lessons[i].title, text: `${s.title} ${s.short} ${terms.join(' ')}`, terms, href: `#/${lessons[i].id}/${n + 1}` });
-    });
-  });
+  const all = await Promise.all(subjects.map(loadDigests));
+  subjects.forEach((s, si) =>
+    all[si].forEach((d, i) => {
+      const l = s.lessons[i];
+      if (!d) return;
+      rows.get(l).text += ` ${d.summary}`;
+      d.steps.forEach((st, n) => {
+        const terms = st.terms.map((t) => t.term);
+        steps.push({ kind: 'Step', title: st.title, where: `${s.title} · ${l.title}`, text: `${st.title} ${st.short} ${terms.join(' ')}`, terms, href: `#/${s.id}/${l.id}/${n + 1}` });
+      });
+    }),
+  );
   search.index = [...base, ...steps];
   renderHits();
 }
@@ -724,7 +796,7 @@ function keepGuideInView() {
 /** The next or previous step of this lesson, if there is one (← →, a swipe). */
 function stepBy(d) {
   const to = state.step + d;
-  if (state.lesson && state.lessonId && to >= 0 && to < state.lesson.steps.length) go(state.lessonId, to);
+  if (state.lesson && state.entry && to >= 0 && to < state.lesson.steps.length) go(state.entry.subject.id, state.entry.id, to);
 }
 
 // A sideways swipe on a lesson steps like ← and →. Touch only: a mouse drag selects text.
@@ -803,7 +875,7 @@ window.addEventListener('keydown', (e) => {
     return;
   }
   if (e.key === 'Escape') setDrawer(false);
-  if (e.metaKey || e.ctrlKey || e.altKey || !state.lesson || !state.lessonId || e.target.closest('input, textarea, select')) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || !state.lesson || !state.entry || e.target.closest('input, textarea, select')) return;
   if (e.key === 'ArrowRight') stepBy(1);
   else if (e.key === 'ArrowLeft') stepBy(-1);
   else if (e.key.toLowerCase() === 'r') stage.replay();

@@ -6,20 +6,24 @@
 //   browser…), `process` faked (argv, env, exit) and `console` captured. Returns
 //   { exports, out, code } (code: process.exit()'s argument, or process.exitCode). Used for validate.mjs, facts.mjs, new-lesson.mjs, shot.mjs,
 //   browser.mjs and engine/outline.js.
-// - outlineOf(topic): engine/outline.js evaluated over a generated topic object; lesson
-//   URLs point into a virtual directory, file:///virtual/…
+// - outlineOf(site): engine/outline.js evaluated over a generated site object
+//   ({ meta, subjects: [{ meta, modules, pages, kinds, facts, claims }] }); lesson URLs
+//   point into a virtual directory, file:///virtual/content/<subject>/lessons/<id>.js.
+//   Lessons handed to the helpers below are keyed "<subject>/<lesson>", as the scripts
+//   name them: the same lesson id may appear in two subjects.
 // - internals(rel, names): a module's non-exported functions (stage.js drawLog…),
 //   from a temp copy of its source with an export line appended.
 // - tempRepo(): a throwaway copy of the site (never the repo itself), with the sample
 //   content from test/fixtures/ in place of the repo's content/.
-// - whyCache(): the sample lesson (test/fixtures/content/lessons/why-cache.js).
+// - whyCache(): the sample lesson (test/fixtures/content/caching/lessons/why-cache.js).
+// - writeSite(repo, site, lessons): a generated site as files in a tempRepo()'s content/.
 //
-// Nothing here reads the repo's content/: a site made with new-topic has its own (B54).
+// Nothing here reads the repo's content/: every site has its own subjects (B54).
 //
 // Every path is relative to this file, so a mutated copy of the repo (see the comments
 // in each test) tests its own engine and scripts.
 
-import { cpSync, existsSync as realExists, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
+import { cpSync, existsSync as realExists, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync, mkdirSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -151,14 +155,23 @@ export async function load(rel, { inject = {}, modules = {}, argv = [], env = {}
   return { exports, out, text: out.join('\n'), code };
 }
 
-/** engine/outline.js over a generated topic object. Lesson URLs are file:///virtual/content/lessons/<id>.js. */
-export async function outlineOf(topic) {
-  const r = await load('engine/outline.js', { inject: { '../content/topic.js': topic }, url: `${VIRTUAL}engine/outline.js` });
+/** engine/outline.js over a generated site object. Lesson URLs are file:///virtual/content/<subject>/lessons/<id>.js. */
+export async function outlineOf(site) {
+  const r = await load('engine/outline.js', { inject: { '../content/site.js': site }, url: `${VIRTUAL}engine/outline.js` });
   return r.exports;
 }
 
-/** The lesson modules a run can import, by URL. */
-export const lessonModules = (lessons) => Object.fromEntries(Object.entries(lessons).map(([id, L]) => [`${VIRTUAL}content/lessons/${id}.js`, { default: L }]));
+/** A site with one subject (id 's' unless given), for tests about one subject's lessons. */
+export const siteOf = (modules, { id = 's', pages = [], ...rest } = {}) => ({ meta: { id: 'gen', title: 'Gen' }, subjects: [{ meta: { id, title: id.toUpperCase() }, modules, pages, ...rest }] });
+
+/** "<subject>/<lesson>" → its virtual file path. */
+export const lessonPath = (key) => `/virtual/content/${key.split('/')[0]}/lessons/${key.split('/')[1]}.js`;
+
+/** The lesson modules a run can import, by URL; `lessons` is { "<subject>/<lesson>": lesson }. */
+export const lessonModules = (lessons) => Object.fromEntries(Object.entries(lessons).map(([key, L]) => [`file://${lessonPath(key)}`, { default: L }]));
+
+/** The virtual files of a site: every subject's subject.js and these lessons. */
+const siteFilesOf = (site, lessons) => Object.fromEntries([...(site.subjects ?? []).map((x) => `/virtual/content/${x.meta?.id}/subject.js`), ...Object.keys(lessons).map(lessonPath)].map((p) => [p, true]));
 
 /** A fake node:fs where the given virtual lessons exist (and nothing else under /virtual). */
 export function virtualFs(files = {}) {
@@ -167,26 +180,25 @@ export function virtualFs(files = {}) {
 }
 
 /**
- * scripts/validate.mjs, in-process, over a generated topic and lessons ({ id: lessonObject }).
+ * scripts/validate.mjs, in-process, over a generated site and lessons ({ "<subject>/<lesson>": lessonObject }).
  * A lesson in `lessons` has a file; one not in it does not.
  */
-export async function validate(topic, lessons, ids = []) {
-  const outline = await outlineOf(topic);
-  const files = Object.fromEntries(Object.keys(lessons).map((id) => [`/virtual/content/lessons/${id}.js`, true]));
+export async function validate(site, lessons, ids = []) {
+  const outline = await outlineOf(site);
   const r = await load('scripts/validate.mjs', {
-    inject: { '../engine/outline.js': outline, 'node:fs': virtualFs(files) },
+    inject: { '../engine/outline.js': outline, 'node:fs': virtualFs(siteFilesOf(site, lessons)) },
     modules: lessonModules(lessons),
     argv: ids,
   });
   return { ...r, byLesson: perLesson(r.out), tally: tally(r.text) };
 }
 
-/** validate.mjs output, grouped: { id: ['✗ msg', '! msg'…] } (header messages included). */
+/** validate.mjs output, grouped: { "<subject>/<lesson>": ['✗ msg', '! msg'…] } (header messages included). */
 export function perLesson(lines) {
   const by = {};
   let cur = null;
   for (const line of lines.flatMap((l) => l.split('\n'))) {
-    const h = /^(✗|!|✓|·)\s{2}([a-z0-9-]+)(?:: (.*)| \()/.exec(line);
+    const h = /^(✗|!|✓|·)\s{2}([a-z0-9][a-z0-9/-]*)(?:: (.*)| \()/.exec(line);
     if (h) {
       cur = h[2];
       by[cur] ??= [];
@@ -205,12 +217,12 @@ export function tally(text) {
   return m ? { errors: +m[1], warnings: +m[2] } : null;
 }
 
-/** scripts/facts.mjs, in-process: topic.facts config, truth JSON object, lessons by id. */
-export async function facts(topic, truth, lessons, argv = []) {
-  const outline = await outlineOf(topic);
+/** scripts/facts.mjs, in-process: a site whose subjects carry `facts`, the truth JSON object, lessons by "<subject>/<lesson>". */
+export async function facts(site, truth, lessons, argv = []) {
+  const outline = await outlineOf(site);
   const fs = { readFileSync: (p) => (String(p).includes('/content/') ? JSON.stringify(truth) : readFileSync(p)) };
   const r = await load('scripts/facts.mjs', {
-    inject: { '../engine/outline.js': outline, '../content/topic.js': topic, 'node:fs': fs },
+    inject: { '../engine/outline.js': outline, 'node:fs': fs },
     modules: lessonModules(lessons),
     argv,
     url: `${VIRTUAL}scripts/facts.mjs`,
@@ -219,8 +231,8 @@ export async function facts(topic, truth, lessons, argv = []) {
   return { ...r, unknown };
 }
 
-/** Evaluate generated module source (a topic.js or a lesson) with its imports resolved from `base`. */
-export async function evalModule(src, base = `${pathToFileURL(ROOT).href}content/lessons/x.js`) {
+/** Evaluate generated module source (a subject.js or a lesson) with its imports resolved from `base`. */
+export async function evalModule(src, base = `${pathToFileURL(ROOT).href}content/s/lessons/x.js`) {
   return (await load({ src, url: base })).exports;
 }
 
@@ -281,24 +293,46 @@ export function tempRepo({ withTests = false } = {}) {
   };
 }
 
-/** The sample lesson (the fixture, loaded as if it sat in content/lessons/), as plain data (a fresh copy each call). */
+/** The sample lesson (the fixture, loaded as if it sat in content/caching/lessons/), as plain data (a fresh copy each call). */
 let sample;
 export async function whyCache() {
-  sample ??= (await evalModule(sampleFile('lessons/why-cache.js'), `${pathToFileURL(ROOT).href}content/lessons/why-cache.js`)).default;
+  sample ??= (await evalModule(sampleFile('caching/lessons/why-cache.js'), `${pathToFileURL(ROOT).href}content/caching/lessons/why-cache.js`)).default;
   return structuredClone(sample);
 }
 
-/** Write a topic object as content/topic.js source (functions become `() => import(…)` page loaders). */
-export function topicSource(topic) {
-  const { meta, courses, pages = [], kinds, facts } = topic;
+/** A subject object as content/<id>/subject.js source (functions become `() => import(…)` page loaders). */
+export function subjectSource(subject) {
+  const { meta, modules, pages = [], kinds, facts, claims } = subject;
   const pageSrc = pages.map((p) => (p.builtin ? JSON.stringify(p) : `{ ...${JSON.stringify({ ...p, load: undefined })}, load: () => import(${JSON.stringify(p.loadPath)}) }`));
   return [
     `export const meta = ${JSON.stringify(meta)};`,
-    `export const courses = ${JSON.stringify(courses, null, 2)};`,
+    `export const modules = ${JSON.stringify(modules, null, 2)};`,
     `export const pages = [${pageSrc.join(', ')}];`,
     kinds ? `export const kinds = ${JSON.stringify(kinds)};` : '',
     `export const facts = ${facts ? JSON.stringify(facts) : 'null'};`,
+    claims ? `export const claims = ${JSON.stringify(claims)};` : '',
   ].join('\n');
+}
+
+/** A site object as content/site.js source: its meta, and an import of each subject's subject.js. */
+export function siteSource(site) {
+  const subjects = site.subjects ?? [];
+  return [
+    ...subjects.map((x, i) => `import * as s${i} from './${x.meta.id}/subject.js';`),
+    `export const meta = ${JSON.stringify(site.meta)};`,
+    `export const subjects = [${subjects.map((_, i) => `s${i}`).join(', ')}];`,
+  ].join('\n');
+}
+
+/**
+ * Replace a tempRepo()'s subjects with this site: content/site.js, each content/<id>/subject.js,
+ * and the given lessons ({ "<subject>/<lesson>": lesson }). content/theme.css stays.
+ */
+export function writeSite(repo, site, lessons = {}) {
+  for (const e of readdirSync(join(repo.dir, 'content'), { withFileTypes: true })) if (e.isDirectory()) repo.rm(`content/${e.name}`);
+  repo.write('content/site.js', siteSource(site));
+  for (const x of site.subjects ?? []) repo.write(`content/${x.meta.id}/subject.js`, subjectSource(x));
+  for (const [key, L] of Object.entries(lessons)) repo.write(`content/${key.split('/')[0]}/lessons/${key.split('/')[1]}.js`, lessonSource(L));
 }
 
 /** A lesson object as a module that imports nothing (plain data). */

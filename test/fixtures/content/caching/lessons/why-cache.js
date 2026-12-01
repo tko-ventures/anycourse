@@ -1,4 +1,7 @@
-import { box, log, zone, panel, link, tag, scene } from '../../engine/kit.js';
+// Test fixture: a frozen copy of the sample site's content/caching/lessons/why-cache.js (see test/fixtures/sample.mjs).
+// The framework's tests depend on it; change it only together with them.
+
+import { box, log, zone, panel, link, tag, scene } from '../../../engine/kit.js';
 
 // The cast: shoppers, the product page (an app server), a cache above it and the
 // database to its right. Every step is a small change to these.

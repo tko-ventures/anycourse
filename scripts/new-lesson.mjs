@@ -1,25 +1,35 @@
-// Starts a lesson: writes content/lessons/<id>.js as a skeleton that already passes
-// the format checks, so the work left is content, not structure. Every TODO in it
-// is a validator warning until replaced.
-//   node scripts/new-lesson.mjs <id>      the id must be in content/topic.js (usually with planned: true)
+// Starts a lesson: writes content/<subject>/lessons/<id>.js as a skeleton that already
+// passes the format checks, so the work left is content, not structure. Every TODO in
+// it is a validator warning until replaced.
+//   node scripts/new-lesson.mjs <subject>/<id>    the lesson must be in content/<subject>/subject.js (usually with planned: true)
 // It also drops `planned: true` from that outline entry, so the app loads the lesson.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { findLesson, nextLesson, lessonUrl } from '../engine/outline.js';
+import { findSubject, findLesson, nextLesson, lessonUrl, subjectUrl } from '../engine/outline.js';
 
-const id = process.argv[2];
-const entry = id && findLesson(id);
+const arg = process.argv[2] ?? '';
+const [sid, id] = arg.includes('/') ? arg.split('/') : [null, arg];
+const subject = sid && findSubject(sid);
+const entry = subject && id && findLesson(subject, id);
 if (!entry) {
-  console.error(id ? `"${id}" is not in the outline. Add { id: '${id}', title: '…', planned: true } to a module in content/topic.js first.` : 'Usage: node scripts/new-lesson.mjs <lesson-id>');
+  console.error(
+    !arg
+      ? 'Usage: node scripts/new-lesson.mjs <subject>/<lesson-id>'
+      : !sid
+        ? `Name the lesson with its subject: <subject>/${arg}.`
+        : !subject
+          ? `There is no subject "${sid}" in content/site.js (npm run new-subject -- ${sid} "<Title>" adds one).`
+          : `"${id}" is not in the outline of ${sid}. Add { id: '${id}', title: '…', planned: true } to a module in content/${sid}/subject.js first.`,
+  );
   process.exit(1);
 }
-const file = fileURLToPath(lessonUrl(id));
+const file = fileURLToPath(lessonUrl(subject, id));
 if (existsSync(file)) {
   console.error(`${file} already exists.`);
   process.exit(1);
 }
-const next = nextLesson(id);
+const next = nextLesson(subject, id);
 const q = (s) => JSON.stringify(s).replace(/^"|"$/g, '').replace(/'/g, "\\'"); // inside '…' in JS
 const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // as HTML text
 
@@ -32,7 +42,7 @@ const step = (short, chapter, title, extra = '') => `    {
       scene: scene({ src: src(), dst: dst() }, { flow: flow() }, [{ path: ['flow'], rate: 1 }]),
     },`;
 
-const src = `import { box, log, zone, panel, note, link, tag, mark, scene } from '../../engine/kit.js';
+const src = `import { box, log, zone, panel, note, link, tag, mark, scene } from '../../../engine/kit.js';
 
 // The cast: helpers for the recurring nodes, so each step states only what differs.
 // Replace these with the lesson's own scenario (see docs/AUTHORING.md, "The diagram").
@@ -85,11 +95,11 @@ ${step('Fix 2', 'solution', 'The fix for that', "\n      changes: ['+ TODO'],")}
 `;
 writeFileSync(file, src);
 
-const coursePath = fileURLToPath(new URL('../content/topic.js', import.meta.url));
-const outline = readFileSync(coursePath, 'utf8');
+const outlinePath = fileURLToPath(new URL('subject.js', subjectUrl(subject)));
+const outline = readFileSync(outlinePath, 'utf8');
 // { id: '<id>', title: '…' or "…" (any characters, escaped quotes too), planned: true }, then an optional comment
 const quoted = `'(?:[^'\\\\\\n]|\\\\.)*'|"(?:[^"\\\\\\n]|\\\\.)*"`;
 const line = new RegExp(`(\\{\\s*id: '${id}',\\s*title: (?:${quoted}))\\s*,\\s*planned: true\\s*\\}(,?)[^\\S\\n]*(//[^\\n]*)?`);
-if (line.test(outline)) writeFileSync(coursePath, outline.replace(line, '$1 }$2'));
+if (line.test(outline)) writeFileSync(outlinePath, outline.replace(line, '$1 }$2'));
 
-console.log(`Wrote content/lessons/${id}.js. Next: replace every TODO (npm run validate -- ${id} lists them), then npm run shot -- ${id} all.`);
+console.log(`Wrote content/${sid}/lessons/${id}.js. Next: replace every TODO (npm run validate -- ${sid}/${id} lists them), then npm run shot -- ${sid}/${id} all.`);

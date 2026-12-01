@@ -1,13 +1,13 @@
 // Everything a change must pass before it ships, in one command: the format and
 // geometry checks, the ground-truth check, the content checks (likely mistakes fail;
 // review items are listed by `npm run content -- --all`), the tests, and (when a Chromium browser
-// is installed) every route of the site (home, each course, each page, every step
-// of every lesson) in one headless session, failing on any script error.
+// is installed) every route of the site (home, each subject's map and pages, every step
+// of every lesson of every subject) in one headless session, failing on any script error.
 //   node scripts/check.mjs            all of it
 //   node scripts/check.mjs --fast     skip the browser
 
 import { spawnSync } from 'node:child_process';
-import { pages, routes as allRoutes } from '../engine/outline.js';
+import { subjects, pages, routes as allRoutes } from '../engine/outline.js';
 import { findBrowser, openBrowser } from './browser.mjs';
 
 const WORKER_READY = `new Promise((ok) => {
@@ -48,9 +48,14 @@ if (!process.argv.includes('--fast')) {
     const built = spawnSync(process.execPath, ['scripts/build.mjs', '--out', 'dist'], { stdio: 'inherit' }).status === 0;
     const d = built && (await openBrowser({ root: new URL('../dist', import.meta.url).pathname }));
     if (d) {
-      const sample = [routes[0], routes.find((r) => /\/\d+$/.test(r)), ...pages.map((p) => `#/${p.id}`)].filter(Boolean);
+      const sample = [routes[0], ...subjects.map((s) => `#/${s.id}`), ...subjects.map((s) => routes.find((r) => r.startsWith(`#/${s.id}/`) && /\/\d+$/.test(r)))].filter(Boolean);
       for (const r of sample) await d.goto(r);
-      if (pages.some((p) => p.id === 'glossary') && !(await d.eval('document.querySelectorAll(".gloss__row").length'))) d.errors.push('glossary is empty in the build');
+      // every page of every subject; a glossary of a subject with written lessons lists terms
+      for (const p of pages) {
+        await d.goto(`#/${p.subject.id}/${p.id}`);
+        sample.push(`#/${p.subject.id}/${p.id}`);
+        if (p.id === 'glossary' && p.subject.lessons.some((l) => !l.planned) && !(await d.eval('document.querySelectorAll(".gloss__row").length'))) d.errors.push(`the ${p.subject.id} glossary is empty in the build`);
+      }
       // the service worker installs (every precached file matched its hash) and takes the page
       if (!(await d.eval(WORKER_READY))) d.errors.push('the service worker did not take control within 10 s');
       console.log(d.errors.length ? `✗ dist: ${d.errors.join(' | ')}` : `✓ dist: ${sample.join(' ')}, service worker in control`);

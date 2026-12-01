@@ -2,7 +2,7 @@
   "name": "anycourse",
   "version": "0.1.0",
   "private": true,
-  "description": "A framework for interactive, step-through courses on any technical topic: animated diagrams, live metrics and quizzes, with tooling for AI agents to plan, write, check and review lessons.",
+  "description": "One site of interactive, step-through courses on many technical subjects: animated diagrams, live metrics and quizzes, with tooling for AI agents to plan, write, check and review lessons.",
   "type": "module",
   "engines": {
     "node": ">=18"
@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "outline": "node scripts/outline.mjs",
-    "new-topic": "node scripts/new-topic.mjs",
+    "new-subject": "node scripts/new-subject.mjs",
     "new-lesson": "node scripts/new-lesson.mjs",
     "validate": "node scripts/validate.mjs",
     "facts": "node scripts/facts.mjs",

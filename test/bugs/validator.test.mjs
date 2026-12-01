@@ -14,31 +14,30 @@ import assert from 'node:assert/strict';
 import { fc, boxArb, linkOpts } from '../arb.mjs';
 import { box, link, scene } from '../../engine/kit.js';
 import { CANVAS, bbox, rectOf, linkPoints, textW } from '../../engine/geometry.js';
-import { validate, outlineOf, whyCache, lessonFor, load, evalModule, tempRepo, topicSource, lessonSource, internals, VIRTUAL, OPEN } from './harness.mjs';
+import { validate, outlineOf, whyCache, lessonFor, load, evalModule, tempRepo, writeSite, subjectSource, siteOf, internals, VIRTUAL, OPEN } from './harness.mjs';
 import { outlineArb, richTitleArb, encodingArb, readerText, optionOf, givesAway } from './gen.mjs';
 import { polyHitsRect, along, rectsOverlap } from './geo.mjs';
 
 const { drawLink } = await internals('engine/stage.js', ['drawLink']);
 
 /** Written lessons for every spec with a file; the recap names the next lesson unless nextCallout is false. */
-async function lessonsFor(topic, specs) {
-  const outline = await outlineOf(topic);
+async function lessonsFor(site, specs) {
+  const outline = await outlineOf(site);
   const out = {};
-  for (const s of specs) if (s.file) out[s.id] = await lessonFor(s, outline.nextLesson(s.id), { nextCallout: s.nextCallout });
+  for (const s of specs) if (s.file) out[s.key] = await lessonFor(s, outline.nextLesson(s.subject, s.id), { nextCallout: s.nextCallout });
   return { outline, lessons: out };
 }
 
-const single = (lessons) => ({ meta: { id: 'gen', title: 'G' }, courses: [{ id: 'c', title: 'C', modules: [{ id: 'm', title: 'M', lessons }] }], pages: [] });
+/** A site with one subject, "s", of one module holding these lessons. */
+const single = (lessons) => siteOf([{ id: 'm', title: 'M', lessons }]);
 
 test('harness: in-process validate.mjs prints what the CLI prints', async () => {
-  const [{ topic, specs }] = fc.sample(outlineArb(), { numRuns: 1, seed: 42 });
-  const { lessons } = await lessonsFor(topic, specs);
-  const inproc = await validate(topic, lessons);
+  const [{ site, specs }] = fc.sample(outlineArb(), { numRuns: 1, seed: 42 });
+  const { lessons } = await lessonsFor(site, specs);
+  const inproc = await validate(site, lessons);
   const repo = tempRepo();
   try {
-    repo.rm('content/lessons');
-    repo.write('content/topic.js', topicSource(topic));
-    for (const [id, L] of Object.entries(lessons)) repo.write(`content/lessons/${id}.js`, lessonSource(L));
+    writeSite(repo, site, lessons);
     const cli = repo.node('scripts/validate.mjs');
     assert.equal(inproc.text.trim(), cli.out.trim());
     assert.equal(inproc.code, cli.code);
@@ -53,8 +52,8 @@ test('harness: in-process validate.mjs prints what the CLI prints', async () => 
 async function nextWarning(title, calloutHtml) {
   const L = await whyCache();
   L.steps[L.steps.length - 1].callout = { kind: 'next', text: calloutHtml };
-  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title, planned: true }]), { 'why-cache': L });
-  return (r.byLesson['why-cache'] ?? []).some((m) => /does not name the next lesson/.test(m));
+  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title, planned: true }]), { 's/why-cache': L });
+  return (r.byLesson['s/why-cache'] ?? []).some((m) => /does not name the next lesson/.test(m));
 }
 
 test('B21 the "next lesson" check reads titles as a reader sees them', { todo: 'open: entities are decoded now, but typographic and straight quotes are not matched; shrunk: title "\\"a" written "Next up: “a." is reported as not naming it' }, async () => {
@@ -80,8 +79,8 @@ test('B21 the "next lesson" check reads titles as a reader sees them', { todo: '
 async function quizWarnings(quiz) {
   const L = await whyCache();
   L.quiz = quiz;
-  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 'why-cache': L });
-  return (r.byLesson['why-cache'] ?? []).filter((m) => m.startsWith('! quiz'));
+  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 's/why-cache': L });
+  return (r.byLesson['s/why-cache'] ?? []).filter((m) => m.startsWith('! quiz'));
 }
 
 test('B22 the quiz give-away check catches a right option that stands out either way', { todo: 'open: the 1.6× longer / 0.5× shorter thresholds miss a right option that is visibly the longest (the when-not-kafka Q2 case); shrunk: lengths [29, 5, 19], answer 0 → no warning' }, async () => {
@@ -118,13 +117,13 @@ test('B22 the quiz check warns when one position holds most right answers', asyn
 // planned lesson with a file is silently skipped) → fails at once.
 test('B24 the validator reports exactly the lessons whose file disagrees with planned', async () => {
   await fc.assert(
-    fc.asyncProperty(outlineArb(), async ({ topic, specs }) => {
-      const { lessons } = await lessonsFor(topic, specs);
-      const r = await validate(topic, lessons);
+    fc.asyncProperty(outlineArb(), async ({ site, specs }) => {
+      const { lessons } = await lessonsFor(site, specs);
+      const r = await validate(site, lessons);
       for (const s of specs) {
-        const msgs = r.byLesson[s.id] ?? [];
-        assert.equal(msgs.some((m) => /^✗ .*is missing/.test(m)), !s.planned && !s.file, `${s.id} planned=${s.planned} file=${s.file}: ${msgs}`);
-        assert.equal(msgs.some((m) => /^! .*still says planned/.test(m)), s.planned && s.file, `${s.id} planned=${s.planned} file=${s.file}: ${msgs}`);
+        const msgs = r.byLesson[s.key] ?? [];
+        assert.equal(msgs.some((m) => /^✗ .*is missing/.test(m)), !s.planned && !s.file, `${s.key} planned=${s.planned} file=${s.file}: ${msgs}`);
+        assert.equal(msgs.some((m) => /^! .*still says planned/.test(m)), s.planned && s.file, `${s.key} planned=${s.planned} file=${s.file}: ${msgs}`);
       }
       assert.equal(r.code, specs.some((s) => !s.planned && !s.file) ? 1 : r.code);
     }),
@@ -134,25 +133,25 @@ test('B24 the validator reports exactly the lessons whose file disagrees with pl
 
 // ── B27 ──────────────────────────────────────────────────────────────────────
 
-/** scripts/new-lesson.mjs in-process: the lesson source it writes for `id` in `topic`. */
-async function scaffold(topic, id) {
+/** scripts/new-lesson.mjs in-process: the lesson source it writes for `id` in the site's subject "s". */
+async function scaffold(site, id) {
   const written = {};
   const fs = {
     existsSync: () => false,
-    readFileSync: (p) => (String(p) === '/virtual/content/topic.js' ? topicSource(topic) : ''),
+    readFileSync: (p) => (String(p) === '/virtual/content/s/subject.js' ? subjectSource(site.subjects[0]) : ''),
     writeFileSync: (p, s) => (written[String(p)] = s),
   };
-  const outline = await outlineOf(topic);
-  await load('scripts/new-lesson.mjs', { inject: { 'node:fs': fs, '../engine/outline.js': outline }, argv: [id], url: `${VIRTUAL}scripts/new-lesson.mjs`, exports: false });
-  return { lesson: written[`/virtual/content/lessons/${id}.js`], outline: written['/virtual/content/topic.js'] };
+  const outline = await outlineOf(site);
+  await load('scripts/new-lesson.mjs', { inject: { 'node:fs': fs, '../engine/outline.js': outline }, argv: [`s/${id}`], url: `${VIRTUAL}scripts/new-lesson.mjs`, exports: false });
+  return { lesson: written[`/virtual/content/s/lessons/${id}.js`], outline: written['/virtual/content/s/subject.js'] };
 }
 
 // Confirmed: this failed against the skeleton that wrote `metrics: { a: TODO_NUMBER, b:
 // TODO_NUMBER }` with TODO_NUMBER = 0 (shrunk: every text TODO replaced, one metric left
 // at TODO_NUMBER → no warning). new-lesson now writes the string 'TODO' as a metric value.
 test('B27 a draft counts as a draft while any placeholder is left, numeric ones included', async () => {
-  const topic = single([{ id: 'draft', title: 'Draft', planned: true }]);
-  const { lesson: src } = await scaffold(topic, 'draft');
+  const site = single([{ id: 'draft', title: 'Draft', planned: true }]);
+  const { lesson: src } = await scaffold(site, 'draft');
   // placeholders: TODO_NUMBER (old skeleton), a quoted 'TODO' metric value, and TODO in text
   const decl = /const TODO_NUMBER = [^;]*;[^\n]*/.exec(src)?.[0];
   const body = decl ? src.replace(decl, '@DECL@') : src;
@@ -173,8 +172,8 @@ test('B27 a draft counts as a draft while any placeholder is left, numeric ones 
       out = out + body.slice(last);
       if (decl) out = out.replace('@DECL@', decl);
       const L = (await evalModule(out)).default;
-      const r = await validate(written, { draft: L });
-      const draft = (r.byLesson.draft ?? []).some((m) => /TODO/.test(m));
+      const r = await validate(written, { 's/draft': L });
+      const draft = (r.byLesson['s/draft'] ?? []).some((m) => /TODO/.test(m));
       assert.equal(draft, keep.size > 0, `kept ${keep.size} placeholders (${keepNum.length} metric values)`);
     }),
     { numRuns: 60 },
@@ -183,21 +182,21 @@ test('B27 a draft counts as a draft while any placeholder is left, numeric ones 
 
 // ── B29 ──────────────────────────────────────────────────────────────────────
 
-// Mutation: `const isFinal = entry.id === lessons[lessons.length - 1].id;` (last of the
-// whole site, not of its course) → fails: the last lesson of course 1 is told to name a next lesson.
-test('B29 a recap needs a "next" callout iff its course has a following lesson', async () => {
+// Mutation: `const next = lessons[lessons.indexOf(entry) + 1];` (next in the whole site,
+// not in its subject) → fails: the last lesson of subject 1 is told to name a next lesson.
+test('B29 a recap needs a "next" callout iff its subject has a following lesson', async () => {
   const written = fc.record({ planned: fc.constant(false), file: fc.constant(true), nextCallout: fc.boolean() });
   await fc.assert(
-    fc.asyncProperty(outlineArb(written), async ({ topic, specs }) => {
-      const { outline, lessons } = await lessonsFor(topic, specs);
-      const r = await validate(topic, lessons);
+    fc.asyncProperty(outlineArb(written), async ({ site, specs }) => {
+      const { outline, lessons } = await lessonsFor(site, specs);
+      const r = await validate(site, lessons);
       for (const s of specs) {
-        const next = outline.nextLesson(s.id);
-        const course = outline.findCourse(s.course);
-        assert.equal(next == null, course.lessons[course.lessons.length - 1].id === s.id, 'nextLesson is null exactly at the course end');
-        if (next) assert.equal(next.course.id, s.course, 'nextLesson stays in the course');
-        const asked = (r.byLesson[s.id] ?? []).some((m) => /needs a callout of kind "next"/.test(m));
-        assert.equal(asked, !!next && !s.nextCallout, `${s.id}: next=${next?.id} callout=${s.nextCallout}`);
+        const next = outline.nextLesson(s.subject, s.id);
+        const subject = outline.findSubject(s.subject);
+        assert.equal(next == null, subject.lessons[subject.lessons.length - 1].id === s.id, 'nextLesson is null exactly at the subject end');
+        if (next) assert.equal(next.subject.id, s.subject, 'nextLesson stays in the subject');
+        const asked = (r.byLesson[s.key] ?? []).some((m) => /needs a callout of kind "next"/.test(m));
+        assert.equal(asked, !!next && !s.nextCallout, `${s.key}: next=${next?.id} callout=${s.nextCallout}`);
       }
     }),
     { numRuns: 60 },
@@ -210,8 +209,8 @@ test('B29 a recap needs a "next" callout iff its course has a following lesson',
 async function sceneMessages(sc) {
   const L = await whyCache();
   L.steps[0].scene = sc;
-  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 'why-cache': L });
-  return (r.byLesson['why-cache'] ?? []).filter((m) => /^. step 1\b/.test(m));
+  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 's/why-cache': L });
+  return (r.byLesson['s/why-cache'] ?? []).filter((m) => /^. step 1\b/.test(m));
 }
 
 const onCanvas = (n) => {
@@ -337,24 +336,22 @@ test('B52 validate output is complete when piped, however long', async () => {
   await fc.assert(
     fc.asyncProperty(world, async ({ n, bad, tone }) => {
       const specs = Array.from({ length: n }, (_, i) => ({ id: `l${i + 1}`, title: `Lesson ${i + 1}` }));
-      const topic = single(specs);
-      const outline = await outlineOf(topic);
+      const site = single(specs);
+      const outline = await outlineOf(site);
       const lessons = {};
       for (const s of specs) {
-        const L = await lessonFor(s, outline.nextLesson(s.id));
+        const L = await lessonFor(s, outline.nextLesson('s', s.id));
         // many errors: every step gets `bad` nodes with an unknown tone, and a bad metric
         for (const step of L.steps) {
           for (let k = 0; k < bad; k++) step.scene.nodes[`bad${k}`] = box(60 + k * 2, 480, 'x', { tone });
           step.metrics.nope = 1;
         }
-        lessons[s.id] = L;
+        lessons[`s/${s.id}`] = L;
       }
-      const inproc = await validate(topic, lessons);
+      const inproc = await validate(site, lessons);
       const repo = tempRepo();
       try {
-        repo.rm('content/lessons');
-        repo.write('content/topic.js', topicSource(topic));
-        for (const [id, L] of Object.entries(lessons)) repo.write(`content/lessons/${id}.js`, lessonSource(L));
+        writeSite(repo, site, lessons);
         const cli = slowPipe(repo.dir, 'scripts/validate.mjs'); // a pipe whose reader lags, like `| less`
         assert.ok(inproc.text.length > 65536, `the report should outgrow a pipe buffer (${inproc.text.length} bytes)`);
         assert.equal(cli.out.trim().length, inproc.text.trim().length, `piped output was cut off: ${cli.out.length} of ${inproc.text.length} bytes; tail ${JSON.stringify(cli.out.slice(-200))}`);
@@ -378,8 +375,8 @@ async function stripErrors(nodes) {
   const s = L.steps[0];
   s.scene = scene({ ...s.scene.nodes, ...nodes }, {});
   s.scene.flows = [];
-  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 'why-cache': L });
-  return (r.byLesson['why-cache'] ?? []).filter((m) => /covers the label of zone/.test(m));
+  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 's/why-cache': L });
+  return (r.byLesson['s/why-cache'] ?? []).filter((m) => /covers the label of zone/.test(m));
 }
 
 test('B55 the zone-label check tests a down box and its ✕ badge apart', async () => {

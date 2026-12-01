@@ -3,10 +3,8 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- course:head (npm run new-topic rewrites title and description) -->
-    <title>Caching, step by step: an interactive course</title>
-    <meta name="description" content="An interactive course: each idea is an animated diagram you step through." />
-    <!-- /course:head -->
+    <title>anycourse, step by step: interactive courses</title>
+    <meta name="description" content="Interactive courses on technical subjects: each idea is an animated diagram you step through." />
     <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
     <meta name="theme-color" content="#eceef2" />
     <script>
@@ -26,7 +24,7 @@
     <link rel="stylesheet" href="content/theme.css" />
     <!-- Fetch the whole module graph in parallel instead of one import at a time. -->
     <link rel="modulepreload" href="engine/outline.js" />
-    <link rel="modulepreload" href="content/topic.js" />
+    <link rel="modulepreload" href="content/site.js" />
     <link rel="modulepreload" href="engine/pedagogy.js" />
     <link rel="modulepreload" href="engine/stage.js" />
     <link rel="modulepreload" href="engine/kinds.js" />
@@ -38,7 +36,7 @@
     <div id="app" class="app"></div>
     <noscript>
       <div style="max-width: 560px; margin: 15vh auto; padding: 0 24px; font: 15px/1.5 system-ui, sans-serif">
-        <p>This is an interactive course: each idea is an animated diagram you step through. It needs JavaScript to run.</p>
+        <p>These are interactive courses: each idea is an animated diagram you step through. They need JavaScript to run.</p>
       </div>
     </noscript>
   </body>

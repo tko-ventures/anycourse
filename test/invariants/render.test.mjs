@@ -7,6 +7,8 @@
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
+import { rmSync } from 'node:fs';
+import { join } from 'node:path';
 import { findBrowser, openBrowser } from '../../scripts/browser.mjs';
 import { fc, boxArb, logArb, zoneArb, panelArb, noteArb, linkOpts } from '../arb.mjs';
 import { validator, tempRepo } from '../support.mjs';
@@ -15,7 +17,7 @@ import { box, log, zone, panel, note, link, mark, scene } from '../../engine/kit
 
 // the sample site (test/fixtures), not the repo's content/ (B54)
 const site = tempRepo();
-const { courses, lessons, pages } = await import(`${site.url}engine/outline.js`);
+const { subjects, lessons, pages } = await import(`${site.url}engine/outline.js`);
 
 const browser = findBrowser();
 const skip = browser ? false : 'no Chromium-based browser found';
@@ -249,39 +251,43 @@ test('R5 a link whose ends meet is rejected by the validator and skipped by the 
 
 // ── R6, R7: routes in the real app ───────────────────────────────────────────
 
-test('R6 every route the outline produces renders its own target (exhaustive over the sample outline)', { skip }, async () => {
+test('R6 every route the outline produces renders its own target (exhaustive over the sample site)', { skip }, async () => {
   for (const l of lessons) {
+    const at = `#/${l.subject.id}/${l.id}`;
     if (l.planned) {
-      assert.ok(await b.goto(`#/${l.id}/1`));
+      assert.ok(await b.goto(`${at}/1`));
       assert.match(await b.eval(`document.querySelector('#head').textContent`), /isn’t written yet/);
       continue;
     }
-    const lesson = (await import(`${site.url}content/lessons/${l.id}.js`)).default;
+    const lesson = (await import(`${site.url}content/${l.subject.id}/lessons/${l.id}.js`)).default;
     for (let k = 1; k <= lesson.steps.length; k++) {
-      assert.ok(await b.goto(`#/${l.id}/${k}`));
+      assert.ok(await b.goto(`${at}/${k}`));
       assert.equal(await b.eval(`document.querySelector('.guide__meta .eyebrow').textContent`), `Step ${k} / ${lesson.steps.length}`);
       assert.equal(await b.eval(`document.querySelector('#head h1').textContent`), lesson.title);
+      assert.equal(await b.eval(`document.querySelector('#head .crumb a').getAttribute('href')`), `#/${l.subject.id}`);
     }
   }
-  for (const c of courses) {
-    assert.ok(await b.goto(`#/${c.id}`));
-    assert.equal(await b.eval(`document.querySelector('#home-view .hero h1').textContent`), c.title);
+  for (const x of subjects) {
+    assert.ok(await b.goto(`#/${x.id}`));
+    assert.equal(await b.eval(`document.querySelector('#home-view .hero h1').textContent`), x.title);
+    assert.equal(await b.eval(`document.querySelector('#tree-title').textContent`), x.title);
   }
   for (const p of pages) {
-    assert.ok(await b.goto(`#/${p.id}`));
+    assert.ok(await b.goto(`#/${p.subject.id}/${p.id}`));
     assert.equal(await b.eval(`document.documentElement.dataset.view`), 'page');
-    assert.equal(await b.eval(`document.querySelector('#home-view').dataset.page`), p.id);
+    assert.equal(await b.eval(`document.querySelector('#home-view').dataset.page`), `${p.subject.id}/${p.id}`);
   }
   assert.ok(await b.goto('#/'));
   assert.equal(await b.eval(`document.documentElement.dataset.view`), 'home');
+  assert.equal(await b.eval(`document.querySelectorAll('#home-view .subject-card').length`), subjects.length);
 });
 
 test('R7 every glossary letter link opens the glossary at its section', { skip }, async () => {
   // fixed: letters are A–Z, 0–9 (accents folded) or "#" with the anchor "other" (app.test.mjs A7b)
   for (const a of ['a', 'z', '0', 'other']) {
-    assert.ok(await b.goto(`#/glossary/${a}`));
+    assert.ok(await b.goto(`#/caching/glossary/${a}`));
     assert.equal(await b.eval(`document.documentElement.dataset.view`), 'page');
-    assert.equal(await b.eval(`document.querySelector('#home-view').dataset.page`), 'glossary');
+    assert.equal(await b.eval(`document.querySelector('#home-view').dataset.page`), 'caching/glossary');
   }
 });
 
@@ -295,8 +301,8 @@ async function click(sel) {
 }
 
 test('R9 the quiz shows the state of a simple model (question k / n, the pick locked once made, the score) under any sequence of real clicks and step changes', { skip }, async () => {
-  const lesson = (await import(`${site.url}content/lessons/why-cache.js`)).default;
-  const last = `#/why-cache/${lesson.steps.length}`;
+  const lesson = (await import(`${site.url}content/caching/lessons/why-cache.js`)).default;
+  const last = `#/caching/why-cache/${lesson.steps.length}`;
   const total = lesson.quiz.length;
   const action = fc.oneof(
     { arbitrary: fc.record({ pick: fc.nat(3) }), weight: 3 },
@@ -318,7 +324,7 @@ test('R9 the quiz shows the state of a simple model (question k / n, the pick lo
         } else if (a.again) {
           if ((await click('[data-quiz="again"]')) && m.at >= total) Object.assign(m, { at: 0, picks: [] }), seen.agains++;
         } else {
-          await b.goto('#/why-cache/1');
+          await b.goto('#/caching/why-cache/1');
           await b.goto(last);
         }
         const shown = await b.eval(`({ count: document.querySelector('.quiz__count')?.textContent, opts: [...document.querySelectorAll('.quiz__opt')].map((e) => ({ off: e.disabled, cls: e.className })) })`);
@@ -341,6 +347,56 @@ test('R9 the quiz shows the state of a simple model (question k / n, the pick lo
     { numRuns: 30, seed: 20261201 },
   );
   assert.ok(seen.picks > 20 && seen.results > 3 && seen.agains > 0, `the runs must reach every state: ${JSON.stringify(seen)}`);
+});
+
+// ── R11: the same lesson id in two subjects ─────────────────────────────────
+
+// Ids are unique within a subject, not site-wide: a second subject, "twin", gets a lesson
+// "why-cache" of its own (another title) in a module "first-cache" of its own. Model: which
+// subject's lesson is on screen, and which lessons are finished (reaching the last step).
+test('R11 a lesson id used in two subjects: each route shows its own subject’s lesson, menu and crumb, and progress is kept apart, under any sequence of routes', { skip }, async () => {
+  const src = site.read('content/caching/lessons/why-cache.js');
+  const n = (await import(`${site.url}content/caching/lessons/why-cache.js`)).default.steps.length;
+  const siteJs = site.read('content/site.js');
+  site.write('content/twin/lessons/why-cache.js', src.replace("title: 'Why Cache',", "title: 'Why Cache, Twice',"));
+  site.write('content/twin/subject.js', "export const meta = { id: 'twin', title: 'Twin', level: 'beginner', tone: 'violet', blurb: 'The same ids.' };\nexport const modules = [{ id: 'first-cache', title: 'Also First', lessons: [{ id: 'why-cache', title: 'Why Cache, Twice' }, { id: 'expiry-invalidation', title: 'Later', planned: true }] }];\nexport const pages = [{ builtin: 'glossary' }];\n");
+  site.write('content/site.js', siteJs.replace("import * as caching from './caching/subject.js';", "import * as caching from './caching/subject.js';\nimport * as twin from './twin/subject.js';").replace('export const subjects = [caching];', 'export const subjects = [caching, twin];'));
+  const TITLE = { caching: 'Why Cache', twin: 'Why Cache, Twice' };
+  const route = fc.oneof(
+    { arbitrary: fc.record({ s: fc.constantFrom('caching', 'twin'), k: fc.integer({ min: 1, max: n }) }), weight: 4 },
+    { arbitrary: fc.record({ s: fc.constantFrom('caching', 'twin'), map: fc.constant(true) }), weight: 1 },
+  );
+  try {
+    await fc.assert(
+      fc.asyncProperty(fc.array(route, { minLength: 2, maxLength: 10 }), async (seq) => {
+        await b.goto('#/', { reload: true });
+        await b.eval('localStorage.clear()');
+        await b.goto('#/', { reload: true });
+        const done = { caching: false, twin: false };
+        for (const r of seq) {
+          if (r.map) {
+            assert.ok(await b.goto(`#/${r.s}`));
+            assert.equal(await b.eval(`document.querySelector('#home-view .hero h1').textContent`), r.s === 'twin' ? 'Twin' : 'Caching');
+            const finished = await b.eval(`document.querySelector('#home-view .hero__meta').textContent`);
+            assert.ok(finished.startsWith(`${done[r.s] ? 1 : 0} of`), `${r.s}: "${finished}" with ${JSON.stringify(done)}`);
+            continue;
+          }
+          assert.ok(await b.goto(`#/${r.s}/why-cache/${r.k}`));
+          if (r.k === n) done[r.s] = true;
+          const shown = await b.eval(`({ h1: document.querySelector('#head h1').textContent, crumb: document.querySelector('#head .crumb a').getAttribute('href'), tree: document.querySelector('#tree-title').textContent, step: document.querySelector('.guide__meta .eyebrow').textContent, current: document.querySelector('#tree li.is-current')?.textContent.trim() })`);
+          assert.deepEqual(shown, { h1: TITLE[r.s], crumb: `#/${r.s}`, tree: r.s === 'twin' ? 'Twin' : 'Caching', step: `Step ${r.k} / ${n}`, current: TITLE[r.s] }, `${seq.map((x) => (x.map ? x.s : `${x.s}/${x.k}`)).join(' → ')}`);
+          const saved = await b.eval(`({ caching: JSON.parse(localStorage.getItem('anycourse:caching/why-cache'))?.done ?? false, twin: JSON.parse(localStorage.getItem('anycourse:twin/why-cache'))?.done ?? false })`);
+          assert.deepEqual(saved, done, 'each subject keeps its own progress');
+        }
+      }),
+      { numRuns: 12, seed: 20261201 },
+    );
+  } finally {
+    site.write('content/site.js', siteJs);
+    rmSync(join(site.dir, 'content/twin'), { recursive: true, force: true });
+    await b.eval('localStorage.clear()');
+    await b.goto('#/', { reload: true });
+  }
 });
 
 test('R8 the browser reported no script errors while rendering the cases above', { skip }, () => {

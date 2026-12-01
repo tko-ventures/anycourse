@@ -5,18 +5,18 @@
 //   the CLI runs. validateScene(scene) returns { errors, warnings }.
 // - mainFns(): small pure functions from engine/main.js (which needs a DOM to import),
 //   cut out of its source the same way: esc, formatMetric, changeRow, and the router
-//   (parseRoute, go, the page/course pattern) with `location` faked; plus `plain`, which
+//   (parseRoute, go) with `location` and the outline lookups faked; plus `plain`, which
 //   main.js imports (today: `text` from engine/digest.js).
 // - tempRepo(): a throwaway copy of the site for scripts that write files
-//   (new-lesson, new-topic, validate on generated lessons), with the sample content
+//   (new-lesson, new-subject, validate on generated lessons), with the sample content
 //   from test/fixtures/ in place of the repo's content/ (B54). Never touches the repo.
 //
 // If a refactor moves or renames one of these, the extraction throws with the name
 // of the anchor it could not find: update the anchor here, not the engine.
 
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { installSample } from './fixtures/sample.mjs';
@@ -65,7 +65,7 @@ export async function validator() {
 }
 
 let mainMod;
-/** Pure helpers from engine/main.js, verbatim, with `location` and `findLesson` injected. */
+/** Pure helpers from engine/main.js, verbatim, with `location` and the outline lookups injected. */
 export async function mainFns() {
   if (mainMod) return mainMod;
   const src = read('engine/main.js');
@@ -73,27 +73,35 @@ export async function mainFns() {
   // plain: defined in main.js, or imported into it as `plain`
   const imp = /import \{[^}]*\b(\w+) as plain\b[^}]*\} from '\.\/([\w.]+)';/.exec(src);
   const plain = imp ? (await import(pathToFileURL(join(ROOT, 'engine', imp[2])).href))[imp[1]] : null;
-  const pm = /const pm = (\/.*\/)\.exec\(location\.hash\);/.exec(src);
-  if (!pm) throw new Error('test/support.mjs: the page/course route pattern (const pm = /…/.exec(location.hash)) not found in engine/main.js');
-  const code = [take('esc'), ...(plain ? [] : [take('plain')]), take('compact'), take('formatMetric'), take('changeRow'), take('go'), take('parseRoute'), `const pagePattern = ${pm[1]};`].join('\n');
+  const code = [take('esc'), ...(plain ? [] : [take('plain')]), take('compact'), take('formatMetric'), take('changeRow'), take('go'), take('parseRoute')].join('\n');
   // eslint-disable-next-line no-new-func
-  const make = new Function('location', 'findLesson', `${code}\nreturn { esc, ${plain ? '' : 'plain, '}formatMetric, changeRow, go, parseRoute, pagePattern };`);
-  const esc0 = make({ hash: '' }, () => null);
+  const make = new Function('location', 'findSubject', 'findLesson', 'findPage', `${code}\nreturn { esc, ${plain ? '' : 'plain, '}formatMetric, changeRow, go, parseRoute };`);
+  const none = () => null;
+  const esc0 = make({ hash: '' }, none, none, none);
   mainMod = {
     esc: esc0.esc,
     plain: plain ?? esc0.plain,
     formatMetric: esc0.formatMetric,
     changeRow: esc0.changeRow,
-    pagePattern: esc0.pagePattern,
-    /** The hash go(lessonId, step) navigates to. */
-    hashOf(lessonId, step) {
+    /** The hash go(subjectId, lessonId, step) navigates to. */
+    hashOf(subjectId, lessonId, step) {
       const loc = { hash: '' };
-      make(loc, () => null).go(lessonId, step);
+      make(loc, none, none, none).go(subjectId, lessonId, step);
       return loc.hash;
     },
-    /** What parseRoute() returns for this hash, given the lesson ids that exist. */
-    parse(hash, ids) {
-      return make({ hash }, (id) => (ids.includes(id) ? { id } : undefined)).parseRoute();
+    /**
+     * What parseRoute() makes of this hash in a world of subjects, { <subject>: { lessons: [ids], pages: [ids] } },
+     * as plain ids: { view: 'home' } | { view: 'subject', subject } | { view: 'lesson', subject, lessonId, step } | { view: 'page', subject, page, anchor }.
+     */
+    parse(hash, world) {
+      const subject = (id) => (Object.hasOwn(world, id) ? { id } : null);
+      const has = (kind) => (s, id) => (subject(s?.id ?? s) && world[s?.id ?? s][kind]?.includes(id) ? { id } : null);
+      const r = make({ hash }, subject, has('lessons'), has('pages')).parseRoute();
+      const out = { view: r.view };
+      if (r.subject) out.subject = r.subject.id;
+      if (r.view === 'lesson') Object.assign(out, { lessonId: r.lessonId, step: r.step });
+      if (r.view === 'page') Object.assign(out, { page: r.page.id, anchor: r.anchor });
+      return out;
     },
   };
   return mainMod;
@@ -107,7 +115,10 @@ export function tempRepo() {
   return {
     dir,
     url: pathToFileURL(`${dir}/`).href,
-    write: (rel, text) => writeFileSync(join(dir, rel), text),
+    write: (rel, text) => {
+      mkdirSync(dirname(join(dir, rel)), { recursive: true });
+      writeFileSync(join(dir, rel), text);
+    },
     read: (rel) => readFileSync(join(dir, rel), 'utf8'),
     node: (script, args = []) => {
       const r = spawnSync(process.execPath, [join(dir, script), ...args], { cwd: dir, encoding: 'utf8' });

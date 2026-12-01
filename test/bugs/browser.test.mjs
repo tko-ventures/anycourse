@@ -14,7 +14,7 @@ import { findBrowser, openBrowser } from '../../scripts/browser.mjs';
 import { load, outlineOf, lessonModules, read, statement, tempRepo } from './harness.mjs';
 
 const skip = findBrowser() ? false : 'no Chromium-based browser (set CHROME_BIN)';
-const SAMPLE = ['#/', '#/basics', '#/at-scale', '#/glossary', '#/glossary/c', '#/glossary/h', '#/expiry-invalidation/1', ...Array.from({ length: 8 }, (_, i) => `#/why-cache/${i + 1}`)];
+const SAMPLE = ['#/', '#/caching', '#/caching/glossary', '#/caching/glossary/c', '#/caching/glossary/h', '#/caching/expiry-invalidation/1', ...Array.from({ length: 8 }, (_, i) => `#/caching/why-cache/${i + 1}`)];
 
 let b;
 let site; // a temp copy of the repo with the sample content (test/fixtures), served by the sessions here
@@ -91,15 +91,16 @@ test('B07 shot.mjs ends in time, writes the PNG and exits non-zero iff the page 
   const repo = tempRepo();
   const tmp = mkdtempSync(join(tmpdir(), 'anycourse-bugs-b07-'));
   try {
-    repo.write('content/pages/boom.js', "export function render(host) { host.innerHTML = '<p>boom</p>'; setTimeout(() => { throw new Error('boom'); }, 0); }\n");
-    repo.write('content/topic.js', repo.read('content/topic.js').replace("{ builtin: 'glossary' },", "{ builtin: 'glossary' },\n  { id: 'boom', title: 'Boom', load: () => import('./pages/boom.js') },"));
+    repo.write('content/caching/pages/boom.js', "export function render(host) { host.innerHTML = '<p>boom</p>'; setTimeout(() => { throw new Error('boom'); }, 0); }\n");
+    repo.write('content/caching/subject.js', repo.read('content/caching/subject.js').replace("{ builtin: 'glossary' },", "{ builtin: 'glossary' },\n  { id: 'boom', title: 'Boom', load: () => import('./pages/boom.js') },"));
     const targets = [
       [['home'], 0, 'home'],
-      [['why-cache', '2'], 0, 'why-cache-2'],
-      [['why-cache', '99'], 0, 'why-cache-99'],
-      [['nope'], 0, 'page-nope'],
-      [['glossary/c'], 0, 'page-glossary--c'],
-      [['boom'], 1, 'page-boom'],
+      [['caching'], 0, 'caching'],
+      [['caching/why-cache', '2'], 0, 'caching--why-cache--2'],
+      [['caching/why-cache', '99'], 0, 'caching--why-cache--99'],
+      [['nope'], 0, 'nope'],
+      [['caching/glossary/c'], 0, 'caching--glossary--c'],
+      [['caching/boom'], 1, 'caching--boom'],
     ];
     const runs = targets.map(
       ([args, , name], i) =>
@@ -189,14 +190,14 @@ test('B09 concurrent sessions each serve and see their own site', { skip }, asyn
     fc.asyncProperty(fc.integer({ min: 2, max: 3 }), async (k) => {
       const repos = Array.from({ length: k }, (_, i) => {
         const r = tempRepo();
-        r.write('content/topic.js', r.read('content/topic.js').replace("title: 'Caching',", `title: 'Caching ${i}x${process.pid}',`));
+        r.write('content/caching/subject.js', r.read('content/caching/subject.js').replace("title: 'Caching',", `title: 'Caching ${i}x${process.pid}',`));
         return r;
       });
       const sessions = await Promise.all(repos.map((r) => openBrowser({ root: r.dir })));
       try {
         assert.equal(new Set(sessions.map((s) => s.port)).size, k, 'distinct ports');
         for (const [i, s] of sessions.entries()) {
-          await s.goto('#/basics');
+          await s.goto('#/caching');
           const title = await s.eval('document.title');
           assert.ok(title.includes(`Caching ${i}x${process.pid}`), `session ${i} sees "${title}"`);
         }
@@ -211,25 +212,22 @@ test('B09 concurrent sessions each serve and see their own site', { skip }, asyn
 
 // ── B14 ──────────────────────────────────────────────────────────────────────
 
-/** How the app's router reads a hash: main.js's parseRoute and page/course pattern, verbatim. */
+/** How the app's router reads a hash: main.js's parseRoute, verbatim, over this outline. */
 function router(outline) {
   const src = read('engine/main.js');
-  const pm = /const pm = (\/.*\/)\.exec\(location\.hash\);/.exec(src);
-  assert.ok(pm, 'main.js page/course pattern not found; update the anchor');
   // eslint-disable-next-line no-new-func
-  const make = new Function('location', 'findLesson', `${statement(src, 'parseRoute')}\nreturn parseRoute;`);
+  const make = new Function('location', 'findSubject', 'findLesson', 'findPage', `${statement(src, 'parseRoute')}\nreturn parseRoute;`);
   return (hash) => {
-    const r = make({ hash }, outline.findLesson)();
-    if (r) return `lesson ${r.lessonId} ${r.step + 1}`;
-    // eslint-disable-next-line no-eval
-    const m = eval(pm[1]).exec(hash);
-    if (m && outline.findPage(m[1])) return `page ${m[1]}${m[2] ? ` ${m[2]}` : ''}`;
-    if (m && outline.findCourse(m[1])) return `course ${m[1]}`;
+    const r = make({ hash }, outline.findSubject, outline.findLesson, outline.findPage)();
+    if (r.view === 'lesson') return `lesson ${r.subject.id}/${r.lessonId} ${r.step + 1}`;
+    if (r.view === 'page') return `page ${r.subject.id}/${r.page.id}${r.anchor ? ` ${r.anchor}` : ''}`;
+    if (r.view === 'subject') return `subject ${r.subject.id}`;
     return 'home';
   };
 }
 
 const kebab = fc.stringMatching(/^[a-c]{1,2}(-[a-c12]{1,2}){0,2}$/);
+// subjects, then pages and lessons that every subject shares the ids of (ids repeat across subjects)
 const b14World = fc.uniqueArray(kebab, { minLength: 4, maxLength: 9 }).chain((ids) =>
   fc.record({
     ids: fc.constant(ids),
@@ -248,55 +246,55 @@ async function shotPlan(outline, lessons, args) {
   return gotos.map((h, i) => [h, files[i]]);
 }
 
-/** A world of courses, lessons and pages with generated kebab ids, and the screenshot targets for it. */
+/** A world of subjects, each with the same pages and lessons (generated kebab ids), and the screenshot targets for it. */
 async function b14Setup({ ids, split, steps, anchors }) {
-  const [nc, np] = split;
-  const courseIds = ids.slice(0, nc);
-  const pageIds = ids.slice(nc, nc + np);
-  const lessonIds = ids.slice(nc + np);
+  const [ns, np] = split;
+  const subjectIds = ids.slice(0, ns);
+  const pageIds = ids.slice(ns, ns + np);
+  const lessonIds = ids.slice(ns + np);
   fc.pre(lessonIds.length > 0);
-  const topic = {
+  const site = {
     meta: { id: 'gen', title: 'Gen' },
-    courses: courseIds.map((c, i) => ({ id: c, title: c, modules: [{ id: `${c}-mod`, title: 'M', lessons: lessonIds.filter((_, k) => k % nc === i).map((id) => ({ id, title: id })) }] })),
-    pages: pageIds.map((id) => ({ id, title: id, load: async () => ({}) })),
+    subjects: subjectIds.map((x) => ({ meta: { id: x, title: x }, modules: [{ id: 'mod', title: 'M', lessons: lessonIds.map((id) => ({ id, title: id })) }], pages: pageIds.map((id) => ({ id, title: id, load: async () => ({}) })) })),
   };
-  const outline = await outlineOf(topic);
-  const lessons = Object.fromEntries(lessonIds.map((id, k) => [id, { steps: Array.from({ length: steps[k] }, () => ({})) }]));
+  const outline = await outlineOf(site);
+  const lessons = Object.fromEntries(subjectIds.flatMap((x) => lessonIds.map((id, k) => [`${x}/${id}`, { steps: Array.from({ length: steps[k] }, () => ({})) }])));
   const targets = [
     ['home', 'home'],
-    ...courseIds.map((c) => [c, `course ${c}`]),
-    ...pageIds.flatMap((p) => [[p, `page ${p}`], ...anchors.map((a) => [`${p}/${a}`, `page ${p} ${a}`])]),
+    ...subjectIds.flatMap((x) => [[x, `subject ${x}`], ...pageIds.flatMap((p) => [[`${x}/${p}`, `page ${x}/${p}`], ...anchors.map((a) => [`${x}/${p}/${a}`, `page ${x}/${p} ${a}`])])]),
   ];
-  return { outline, lessons, lessonIds, steps, targets };
+  const lessonKeys = subjectIds.flatMap((x) => lessonIds.map((id, k) => ({ key: `${x}/${id}`, n: steps[k] })));
+  return { outline, lessons, lessonKeys, targets };
 }
 
 // Mutation: shot.mjs treats only lessons and 'home' as targets (Kafka: `lesson ===
-// 'cheatsheet'` was the only page) → fails: "glossary/c" opens the wrong view.
-test('B14 shot.mjs opens the view the app shows for every lesson, course, page and anchor', async () => {
+// 'cheatsheet'` was the only page) → fails: "caching/glossary/c" opens the wrong view.
+test('B14 shot.mjs opens the view the app shows for every lesson, subject, page and anchor', async () => {
   await fc.assert(
     fc.asyncProperty(b14World, async (w) => {
-      const { outline, lessons, lessonIds, steps, targets } = await b14Setup(w);
+      const { outline, lessons, lessonKeys, targets } = await b14Setup(w);
       const view = router(outline);
       for (const [arg, want] of targets) {
         const [[hash]] = await shotPlan(outline, lessons, [arg]);
         assert.equal(view(hash), want, `shot ${arg} → ${hash}`);
       }
-      for (const [k, id] of lessonIds.entries()) {
-        const plan = await shotPlan(outline, lessons, [id, 'all']);
-        assert.deepEqual(plan.map(([h]) => view(h)), Array.from({ length: steps[k] }, (_, s) => `lesson ${id} ${s + 1}`));
+      for (const { key, n } of lessonKeys) {
+        const plan = await shotPlan(outline, lessons, [key, 'all']);
+        assert.deepEqual(plan.map(([h]) => view(h)), Array.from({ length: n }, (_, s) => `lesson ${key} ${s + 1}`));
       }
     }),
     { numRuns: 60 },
   );
 });
 
-// B14b fixed: pages and courses are written as page-<id>.png, so they cannot collide with <lesson>-<step>.png
+// B14b fixed: file names are the route's parts joined by "--" (which kebab ids never hold),
+// so a page "b-2" cannot overwrite lesson b, step 2, nor one subject's file another's
 test('B14 screenshot file names are unique across targets', async () => {
   await fc.assert(
     fc.asyncProperty(b14World, async (w) => {
-      const { outline, lessons, lessonIds, targets } = await b14Setup(w);
+      const { outline, lessons, lessonKeys, targets } = await b14Setup(w);
       const seen = new Map();
-      const all = [...targets.map(([a]) => [a]), ...lessonIds.map((id) => [id, 'all'])];
+      const all = [...targets.map(([a]) => [a]), ...lessonKeys.map(({ key }) => [key, 'all'])];
       for (const args of all) {
         for (const [hash, file] of await shotPlan(outline, lessons, args)) {
           assert.ok(!seen.has(file) || seen.get(file) === hash, `${file} is written for ${seen.get(file)} and ${hash}`);
@@ -304,7 +302,7 @@ test('B14 screenshot file names are unique across targets', async () => {
         }
       }
     }),
-    // course b-c vs page b with anchor c: both were page-b-c.png (found by fast-check, seed 365900780)
+    // (old layout) course b-c vs page b with anchor c: both were page-b-c.png (found by fast-check, seed 365900780)
     { numRuns: 200, examples: [[{ ids: ['b-c', 'b', 'a', 'a-1'], split: [1, 1], steps: [7, 7], anchors: ['c'] }]] },
   );
 });

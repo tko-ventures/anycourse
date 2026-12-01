@@ -1,20 +1,21 @@
-// Checks the course against the format in docs/AUTHORING.md: the outline, every
-// lesson's fields, references between nodes, links and flows, the diagram's
-// geometry (nothing off the canvas, nothing drawn on top of something else) and
-// the quiz.
-//   node scripts/validate.mjs              all lessons in the outline
-//   node scripts/validate.mjs why-cache    just these
+// Checks the site against the format in docs/AUTHORING.md: the outline (site, subjects,
+// modules, lessons, pages), every lesson's fields, references between nodes, links and
+// flows, the diagram's geometry (nothing off the canvas, nothing drawn on top of
+// something else) and the quiz.
+//   node scripts/validate.mjs                      every lesson of every subject
+//   node scripts/validate.mjs caching              one subject's lessons
+//   node scripts/validate.mjs caching/why-cache    just these (several may be given)
 
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { meta, courses, lessons, pages, nextLesson, lessonUrl } from '../engine/outline.js';
+import { meta, subjects, lessons, nextLesson, lessonUrl, lessonKey, subjectUrl, RESERVED } from '../engine/outline.js';
 import { CHAPTERS, CALLOUTS, LEVELS, TONES } from '../engine/pedagogy.js';
 import { CANVAS, bbox, rectOf, anchorRect, linkPoints, linkLabelRect, size, overlaps, contains, textW, zoneLabelW } from '../engine/geometry.js';
 import { glyphs } from '../engine/icons.js';
 import { text } from '../engine/digest.js';
-import { KINDS as KIND_DEFS, SHAPES } from '../engine/kinds.js';
+import { KINDS as KIND_DEFS, SHAPES, mergeKinds } from '../engine/kinds.js';
 
-const KINDS = Object.keys(KIND_DEFS);
+let KINDS = Object.keys(KIND_DEFS); // the engine's kinds; each lesson is checked against its subject's
 const NODE_TYPES = ['box', 'log', 'zone', 'panel', 'note'];
 // the states each node type draws differently (styles.css); any other would look like no state
 const STATES = { box: ['down', 'dim', 'hot'], log: ['down', 'dim'], zone: ['down', 'dim'], panel: ['dim'], note: ['dim'] };
@@ -24,10 +25,11 @@ const SIDES = ['l', 'r', 't', 'b'];
 const PAIRED = ['b', 'em', 'i', 'code', 'span', 'ul', 'ol', 'li', 'table', 'tr', 'td', 'th', 'small', 'sup', 'pre', 'p', 'thead', 'tbody'];
 
 const only = process.argv.slice(2);
-const todo = lessons.filter((l) => !only.length || only.includes(l.id));
-const unknown = only.filter((id) => !lessons.some((l) => l.id === id));
+const todo = lessons.filter((l) => !only.length || only.includes(l.subject.id) || only.includes(lessonKey(l)));
+const unknown = only.filter((a) => !subjects.some((s) => s.id === a) && !lessons.some((l) => lessonKey(l) === a));
 if (unknown.length) {
-  console.error(`Not in the outline (content/topic.js): ${unknown.join(', ')}`);
+  const hint = (a) => lessons.filter((l) => l.id === a).map(lessonKey);
+  console.error(`Not in the outline (content/site.js, content/<subject>/subject.js): ${unknown.map((a) => (hint(a).length ? `${a} (did you mean ${hint(a).join(' or ')}?)` : a)).join(', ')}. Name a subject, or a lesson as <subject>/<lesson>.`);
   process.exit(1);
 }
 
@@ -240,20 +242,22 @@ function checkScene(scene, at, err, warn) {
 }
 
 for (const entry of todo) {
-  const file = new URL(lessonUrl(entry.id));
+  const key = lessonKey(entry);
+  const file = new URL(lessonUrl(entry.subject, entry.id));
+  KINDS = Object.keys(mergeKinds(entry.subject.kinds));
   if (!existsSync(fileURLToPath(file))) {
     if (entry.planned) {
       missing++;
-      console.log(`·  ${entry.id}: planned, not written yet`);
+      console.log(`·  ${key}: planned, not written yet`);
     } else {
       errors++;
-      console.log(`✗  ${entry.id}: content/lessons/${entry.id}.js is missing (write it, or mark the outline entry planned: true)`);
+      console.log(`✗  ${key}: content/${entry.subject.id}/lessons/${entry.id}.js is missing (write it, or mark the outline entry planned: true)`);
     }
     continue;
   }
   if (entry.planned) {
     warnings++;
-    console.log(`!  ${entry.id}: the file exists but the outline still says planned: true (the app will not load it)`);
+    console.log(`!  ${key}: the file exists but the outline still says planned: true (the app will not load it)`);
   }
   const found = [];
   const err = (m) => found.push(`  ✗ ${m}`) && errors++;
@@ -263,12 +267,12 @@ for (const entry of todo) {
     L = (await import(file.href)).default;
   } catch (e) {
     errors++;
-    console.log(`✗  ${entry.id}: does not load — ${e.message}`);
+    console.log(`✗  ${key}: does not load — ${e.message}`);
     continue;
   }
   if (!L || typeof L !== 'object') {
     errors++;
-    console.log(`✗  ${entry.id}: no default export`);
+    console.log(`✗  ${key}: no default export`);
     continue;
   }
 
@@ -333,9 +337,8 @@ for (const entry of todo) {
   if (last) {
     if (last.chapter !== 'recap') err('the last step must be the recap (chapter: "recap")');
     if (!last.body?.join('').includes('class="takeaways"')) err('the recap needs <ul class="takeaways">…</ul>');
-    const isFinal = !nextLesson(entry.id); // the last lesson of its course
-    if (!isFinal && last.callout?.kind !== 'next') err('the recap needs a callout of kind "next" pointing at the following lesson');
-    const next = nextLesson(entry.id);
+    const next = nextLesson(entry.subject, entry.id); // null for the last lesson of its subject
+    if (next && last.callout?.kind !== 'next') err('the recap needs a callout of kind "next" pointing at the following lesson');
     const said = text(last.callout?.text ?? '');
     const quotes = (s) => s.replace(/[“”„″]/g, '"').replace(/[‘’‚′]/g, "'").replace(/\s+/g, ' ').trim(); // B21: “a” names "a"
     if (next && last.callout?.kind === 'next' && !quotes(said).includes(quotes(next.title))) warn(`the recap's "next" callout does not name the next lesson, "${next.title}"`);
@@ -366,7 +369,7 @@ for (const entry of todo) {
   if (!steps.some((s) => s.chapter === 'problem')) warn('no "problem" step: lessons work best when something goes wrong first');
 
   stepsTotal += steps.length;
-  console.log(`${found.some((f) => f.startsWith('  ✗')) ? '✗' : found.length ? '!' : '✓'}  ${entry.id} (${steps.length} steps)`);
+  console.log(`${found.some((f) => f.startsWith('  ✗')) ? '✗' : found.length ? '!' : '✓'}  ${key} (${steps.length} steps)`);
   if (found.length) console.log(found.join('\n'));
 }
 
@@ -374,41 +377,41 @@ function plainLen(html) {
   return text(html).length;
 }
 
-// outline sanity
-const ids = lessons.map((l) => l.id);
-for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) {
-  console.log(`✗  outline: lesson id "${id}" appears twice`);
-  errors++;
-}
-const modules = courses.flatMap((c) => c.modules);
-const clash = (kind, list) => {
-  for (const id of new Set(list.filter((x, i) => list.indexOf(x) !== i))) console.log(`✗  outline: ${kind} id "${id}" is used twice (ids are unique site-wide)`), errors++;
-};
-clash('module', modules.map((m) => m.id));
-clash('course/lesson/page', [...courses.map((c) => c.id), ...ids, ...pages.map((p) => p.id)]);
-for (const c of courses) {
-  if (!isStr(c.id) || !isStr(c.title)) console.log(`✗  outline: course ${JSON.stringify(c.id)} needs id and title`), errors++;
-  if (!c.modules.length) console.log(`✗  outline: course "${c.id}" has no modules`), errors++;
-  if (c.tone && !TONES.includes(c.tone)) console.log(`✗  outline: course "${c.id}" has unknown tone "${c.tone}"`), errors++;
-  if (c.level && !LEVELS[c.level]) console.log(`✗  outline: course "${c.id}" level must be one of ${Object.keys(LEVELS).join(', ')}`), errors++;
-}
-for (const m of modules) {
-  if (!m.lessons.length) console.log(`!  outline: module "${m.id}" has no lessons`);
-  if (m.tone && !TONES.includes(m.tone)) console.log(`✗  outline: module "${m.id}" has unknown tone "${m.tone}"`), errors++;
-  for (const l of m.lessons) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(l.id)) console.log(`✗  outline: lesson id "${l.id}" must be kebab-case`), errors++;
-}
-// every id is a route (#/<id>), and the router only matches kebab-case
-for (const [kind, list] of [['course', courses], ['module', modules], ['page', pages]]) {
-  for (const x of list) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(x.id))) console.log(`✗  outline: ${kind} id "${x.id}" must be kebab-case`), errors++;
-}
-if (!isStr(meta?.id) || !/^[a-z0-9-]+$/.test(meta.id)) console.log('✗  outline: meta.id must be a short kebab-case name (it namespaces saved progress)'), errors++;
-if (!isStr(meta?.title)) console.log('✗  outline: meta.title is missing'), errors++;
-for (const p of pages) {
-  if (!isStr(p.id) || !isStr(p.title) || typeof p.load !== 'function') console.log(`✗  pages: ${JSON.stringify(p)} needs id, title and load()`), errors++;
-  if (p.icon && !glyphs[p.icon] && !['table', 'list', 'file'].includes(p.icon)) console.log(`!  pages: "${p.id}" icon "${p.icon}" is not in engine/icons.js`), warnings++;
-}
-for (const [k, v] of Object.entries(KIND_DEFS)) {
-  if (!SHAPES.includes(v.shape) || !TONES.includes(v.tone) || !isStr(v.label)) console.log(`✗  kinds: "${k}" needs shape (${SHAPES.join(' ')}), tone and label`), errors++;
+// outline sanity: the site, then each subject. Every id is part of a route (#/<subject>,
+// #/<subject>/<lesson>/<step>, #/<subject>/<page>), and the router only matches kebab-case.
+const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const bad = (m) => (console.log(`✗  ${m}`), errors++);
+const twice = (list) => [...new Set(list.filter((x, i) => list.indexOf(x) !== i))];
+if (!isStr(meta?.id) || !/^[a-z0-9-]+$/.test(meta.id)) bad('site: meta.id in content/site.js must be a short kebab-case name (it namespaces saved progress)');
+if (!isStr(meta?.title)) bad('site: meta.title in content/site.js is missing');
+if (!subjects.length) bad('site: content/site.js lists no subjects');
+for (const id of twice(subjects.map((s) => s.id))) bad(`outline: subject id "${id}" is used twice (subject ids are unique site-wide)`);
+for (const s of subjects) {
+  const where = `subject "${s.id}"`;
+  if (!isStr(s.id) || !isStr(s.title)) bad(`outline: subject ${JSON.stringify(s.id)} needs meta.id and meta.title`);
+  if (!KEBAB.test(String(s.id))) bad(`outline: subject id "${s.id}" must be kebab-case`);
+  else if (RESERVED.includes(s.id)) bad(`outline: subject id "${s.id}" is reserved for the site's own routes (${RESERVED.join(', ')})`);
+  else if (!existsSync(fileURLToPath(new URL('subject.js', subjectUrl(s))))) bad(`outline: ${where} must live in content/${s.id}/subject.js (meta.id is its folder's name)`);
+  if (s.tone && !TONES.includes(s.tone)) bad(`outline: ${where} has unknown tone "${s.tone}"`);
+  if (s.level && !LEVELS[s.level]) bad(`outline: ${where} level must be one of ${Object.keys(LEVELS).join(', ')}`);
+  if (!s.modules.length) bad(`outline: ${where} has no modules`);
+  // unique within the subject; lessons and pages share the URL segment after the subject
+  for (const id of twice(s.modules.map((m) => m.id))) bad(`outline: module id "${id}" is used twice in ${where} (ids are unique within a subject)`);
+  for (const id of twice([...s.lessons.map((l) => l.id), ...s.pages.map((p) => p.id)])) bad(`outline: lesson/page id "${id}" is used twice in ${where} (ids are unique within a subject)`);
+  for (const m of s.modules) {
+    if (!m.lessons?.length) console.log(`!  outline: module "${m.id}" of ${where} has no lessons`);
+    if (m.tone && !TONES.includes(m.tone)) bad(`outline: module "${m.id}" of ${where} has unknown tone "${m.tone}"`);
+    if (!KEBAB.test(String(m.id))) bad(`outline: module id "${m.id}" must be kebab-case (${where})`);
+  }
+  for (const l of s.lessons) if (!KEBAB.test(String(l.id))) bad(`outline: lesson id "${l.id}" must be kebab-case (${where})`);
+  for (const p of s.pages) {
+    if (!isStr(p.id) || !isStr(p.title) || typeof p.load !== 'function') bad(`pages: ${JSON.stringify({ ...p, subject: undefined })} of ${where} needs id, title and load()`);
+    else if (!KEBAB.test(p.id)) bad(`outline: page id "${p.id}" must be kebab-case (${where})`);
+    if (p.icon && !glyphs[p.icon] && !['table', 'list', 'file'].includes(p.icon)) console.log(`!  pages: "${p.id}" of ${where} icon "${p.icon}" is not in engine/icons.js`), warnings++;
+  }
+  for (const [k, v] of Object.entries(mergeKinds(s.kinds))) {
+    if (!SHAPES.includes(v.shape) || !TONES.includes(v.tone) || !isStr(v.label)) bad(`kinds: "${k}" of ${where} needs shape (${SHAPES.join(' ')}), tone and label`);
+  }
 }
 
 console.log(`\n${todo.length - missing} lessons checked, ${stepsTotal} steps · ${errors} errors · ${warnings} warnings${missing ? ` · ${missing} not written yet` : ''}`);

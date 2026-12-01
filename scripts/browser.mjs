@@ -4,7 +4,7 @@
 // and waiting for the app's ready signal, so a route costs milliseconds, not a reload.
 //
 //   const b = await openBrowser({ width: 1440, height: 900, dark: false });
-//   await b.goto('#/why-cache/3');          // resolves when the app has rendered it
+//   await b.goto('#/caching/why-cache/3');  // resolves when the app has rendered it
 //   await b.eval('document.title');         // evaluate in the page
 //   await b.shot('shots/x.png');            // after animations settle
 //   b.errors                                // script errors and failed requests so far

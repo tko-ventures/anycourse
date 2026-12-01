@@ -1,8 +1,8 @@
 // B54: the framework's tests depended on the sample topic in content/ ("Caching", the
-// why-cache lesson). A real site starts with `npm run new-topic`, which replaces content/
-// with an empty outline, and from then on about 16 tests failed. The tests now run on a
-// frozen copy of the sample (test/fixtures/content, installed by tempRepo() in both
-// helpers) and never read the repo's content/.
+// why-cache lesson). A real site replaced content/ with its own (then `npm run new-topic`),
+// and from then on about 16 tests failed. The tests now run on a frozen copy of the sample
+// site (test/fixtures/content, installed by tempRepo() in both helpers) and never read
+// the repo's content/: a site whose subjects are all its own still passes them.
 //
 // Confirmed against the pre-fix tests: the scan names harness.mjs (whyCache read
 // content/lessons/why-cache.js), app.test.mjs (restored the lesson from content/),
@@ -21,7 +21,7 @@ const LEAKS = [
   [/['"`](?:\.\.\/)+content\/[^'"`]*['"`](?!\s*:)/, "use test/fixtures/sample.mjs, or a tempRepo()'s content/"],
   [/join\(\s*ROOT\s*,\s*['"`]content\b/, "use test/fixtures/sample.mjs, or a tempRepo()'s content/"],
   [/(?<![.\w])read\(\s*['"`]content\//, "harness read() is the repo's file: use sampleFile() or repo.read()"],
-  // the real engine/outline.js imports the repo's content/topic.js
+  // the real engine/outline.js imports the repo's content/site.js
   [/(?:from\s+|import\(\s*)['"`](?:\.\.\/)+engine\/outline\.js/, 'use outlineOf(topic), or import engine/outline.js from a tempRepo()'],
   // without a root the browser serves the repo itself
   [/(?<![.\w])openBrowser\((?![^)]*\broot\b)/, 'pass { root: tempRepo().dir }'],
@@ -54,12 +54,15 @@ test("B54 no test reads the repo's content/: tests use the sample in test/fixtur
   assert.deepEqual(found, []);
 });
 
-test('B54 in a site made with new-topic, the test helpers still give the sample topic and lesson', () => {
+test('B54 in a site whose subjects are all its own, the test helpers still give the sample site and lesson', () => {
   const repo = tempRepo({ withTests: true });
   try {
-    const made = repo.node('scripts/new-topic.mjs', ['rust-async', 'Async Rust', '--force']);
+    // the sample subject gone, and a new one made with new-subject in its place
+    repo.rm('content/caching');
+    repo.write('content/site.js', "export const meta = { id: 'mine', title: 'Mine' };\nexport const subjects = [];\n");
+    const made = repo.node('scripts/new-subject.mjs', ['rust-async', 'Async Rust']);
     assert.equal(made.code, 0, made.out);
-    assert.doesNotMatch(repo.read('content/topic.js'), /why-cache/, 'new-topic replaced the sample');
+    assert.doesNotMatch(repo.read('content/site.js'), /caching/, 'the sample is gone');
     // the copy's own helpers, run from the copy: what they hand the tests
     repo.write(
       'test/b54-probe.mjs',
@@ -71,7 +74,7 @@ const out = { lesson: L.id, steps: L.steps.length };
 for (const [name, make] of [['bugs', bugsRepo], ['invariants', invRepo]]) {
   const r = make();
   const v = r.node('scripts/validate.mjs');
-  out[name] = { sameTopic: r.read('content/topic.js') === sampleFile('topic.js'), sameLesson: r.read('content/lessons/why-cache.js') === sampleFile('lessons/why-cache.js'), validates: v.code };
+  out[name] = { sameSite: r.read('content/site.js') === sampleFile('site.js'), sameSubject: r.read('content/caching/subject.js') === sampleFile('caching/subject.js'), sameLesson: r.read('content/caching/lessons/why-cache.js') === sampleFile('caching/lessons/why-cache.js'), validates: v.code };
   (r.dispose ?? r.rm)();
 }
 console.log(JSON.stringify(out));
@@ -80,7 +83,7 @@ console.log(JSON.stringify(out));
     const probe = repo.node('test/b54-probe.mjs');
     assert.equal(probe.code, 0, probe.out);
     const seen = JSON.parse(probe.out.trim().split('\n').pop());
-    const site = { sameTopic: true, sameLesson: true, validates: 0 };
+    const site = { sameSite: true, sameSubject: true, sameLesson: true, validates: 0 };
     assert.deepEqual(seen, { lesson: 'why-cache', steps: seen.steps, bugs: site, invariants: site });
     assert.ok(seen.steps > 3, `${seen.steps} steps`);
   } finally {

@@ -3,13 +3,15 @@
 // bug class the Kafka course actually shipped; test/bugs/content.test.mjs (B34–B49)
 // specifies them and test/bugs/LEDGER.md lists them.
 //
-//   node scripts/content-checks.mjs            every finding, grouped by lesson
-//   node scripts/content-checks.mjs <lesson>   one lesson
+//   node scripts/content-checks.mjs                       likely mistakes in every subject, grouped by lesson
+//   node scripts/content-checks.mjs caching               one subject
+//   node scripts/content-checks.mjs caching/why-cache     one lesson, every finding
+//   node scripts/content-checks.mjs [...] --all           review items too
 //
 // As a library: checkContent(lessons, ctx) → [{ rule, lesson, at, message }]
-//   lessons: lesson objects in course order
-//   ctx: { outline, truth, claims }
-//     outline: engine/outline.js (findLesson, lessons)
+//   lessons: lesson objects of one subject, in its order
+//   ctx: { subject, truth, claims }, one subject's (subjectContext() builds it)
+//     subject: the subject from engine/outline.js (its lessons and modules, in order)
 //     truth:   { name: { scope, default } } or { name: { <scope>: { default } } } (optional)
 //     claims:  [{ id, pattern, value }] canonical claims every lesson must agree with (optional)
 //
@@ -125,8 +127,8 @@ export function checkContent(lessons, ctx = {}) {
     }
 
     // cross-refs
-    const me = ctx.outline?.findLesson(L.id);
-    const order = me ? ctx.outline.lessons : [];
+    const me = ctx.subject?.lessons.find((l) => l.id === L.id);
+    const order = me ? ctx.subject.lessons : [];
     const EARLIER = /\b(earlier|already|previous|saw|met)\b/i;
     const LATER = /\b(later|next|coming|upcoming|will)\b/i;
     steps.forEach((s, i) => {
@@ -249,46 +251,57 @@ export function checkContent(lessons, ctx = {}) {
   return out;
 }
 
-/** Ground truth and claims for this site, from content/topic.js (`facts`, `claims`). */
-export async function siteContext() {
+/** A subject's checking context: its outline, ground truth (`facts`) and claims, from its subject.js. */
+export async function subjectContext(subject) {
   const { readFileSync } = await import('node:fs');
-  const outline = await import('../engine/outline.js');
-  const topic = await import('../content/topic.js');
+  const { subjectUrl } = await import('../engine/outline.js');
   let truth = {};
-  if (topic.facts?.source) {
-    const raw = JSON.parse(readFileSync(new URL(`../content/${topic.facts.source}`, import.meta.url)));
+  if (subject.facts?.source) {
+    const raw = JSON.parse(readFileSync(new URL(subject.facts.source, subjectUrl(subject))));
     truth = raw.names ?? raw.configs ?? raw;
   }
-  const claims = (topic.claims ?? []).map((c) => ({ ...c, pattern: new RegExp(c.pattern) }));
-  return { outline, truth, claims };
+  const claims = (subject.claims ?? []).map((c) => ({ ...c, pattern: new RegExp(c.pattern) }));
+  return { subject, truth, claims };
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const ctx = await siteContext();
+  const { subjects, lessonUrl } = await import('../engine/outline.js');
   const args = process.argv.slice(2);
   const listAll = args.includes('--all');
-  const only = args.find((a) => !a.startsWith('--'));
-  const lessons = [];
-  for (const entry of ctx.outline.lessons) {
-    if (entry.planned || (only && entry.id !== only)) continue;
-    lessons.push((await import(ctx.outline.lessonUrl(entry.id))).default);
+  const only = args.filter((a) => !a.startsWith('--'));
+  const picked = (s, l) => !only.length || only.includes(s.id) || only.includes(`${s.id}/${l.id}`);
+  const one = only.some((a) => a.includes('/'));
+  const unknown = only.filter((a) => !subjects.some((s) => s.id === a || s.lessons.some((l) => `${s.id}/${l.id}` === a)));
+  if (unknown.length) {
+    console.error(`Not in the outline: ${unknown.join(', ')}. Name a subject, or a lesson as <subject>/<lesson>.`);
+    process.exit(1);
   }
-  const all = checkContent(lessons, ctx);
-  const likely = all.filter((x) => x.level === 'likely');
-  const review = all.filter((x) => x.level === 'review');
-  const shown = listAll || only ? all : likely;
+  let checked = 0;
+  const likely = [];
+  const review = [];
+  const shown = [];
+  for (const subject of subjects) {
+    const lessons = [];
+    for (const entry of subject.lessons) if (!entry.planned && picked(subject, entry)) lessons.push((await import(lessonUrl(subject, entry.id))).default);
+    if (!lessons.length) continue;
+    checked += lessons.length;
+    const all = checkContent(lessons, await subjectContext(subject)).map((x) => ({ ...x, lesson: `${subject.id}/${x.lesson}` }));
+    likely.push(...all.filter((x) => x.level === 'likely'));
+    review.push(...all.filter((x) => x.level === 'review'));
+    shown.push(...all.filter((x) => listAll || one || x.level === 'likely'));
+  }
   const by = new Map();
   for (const x of shown) (by.get(x.lesson) ?? by.set(x.lesson, []).get(x.lesson)).push(x);
   for (const [id, list] of by) {
     console.log(`\n${id}`);
     for (const x of list) console.log(`  ${x.level === 'likely' ? '!' : '·'} ${x.rule.padEnd(22)} ${x.at.padEnd(8)} ${x.message}`);
   }
-  if (review.length && shown === likely) {
+  if (review.length && !listAll && !one) {
     const per = new Map();
     for (const x of review) per.set(x.rule, (per.get(x.rule) ?? 0) + 1);
     console.log(`\nto review (--all lists them): ${[...per].map(([r, n]) => `${r} ${n}`).join(' · ')}`);
   }
   const s = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
-  console.log(`\n${s(lessons.length, 'lesson')} · ${s(likely.length, 'likely mistake')} (!) · ${review.length} to review (·)`);
+  console.log(`\n${s(checked, 'lesson')} · ${s(likely.length, 'likely mistake')} (!) · ${review.length} to review (·)`);
   process.exitCode = likely.length ? 1 : 0;
 }

@@ -1,4 +1,4 @@
-// Generators for test/bugs: outlines (courses × modules × lessons), HTML encodings of
+// Generators for test/bugs: sites (subjects × modules × lessons), HTML encodings of
 // titles, and quiz items. Scenes and nodes come from ../arb.mjs.
 
 import { fc } from '../arb.mjs';
@@ -7,29 +7,34 @@ const word = fc.stringMatching(/^[A-Z][a-z]{1,8}$/);
 export const titleArb = fc.array(word, { minLength: 1, maxLength: 3 }).map((w) => w.join(' '));
 
 /**
- * An outline: 1–3 courses × 1–3 modules × 1–4 lessons. Each lesson spec carries
- * { planned, file, nextCallout } for the test to use. Ids are unique and kebab-case.
- * Returns { topic, specs: [{ id, title, planned, file, nextCallout, course }] }.
+ * A site: 1–3 subjects × 1–3 modules × 1–4 lessons. Each lesson spec carries
+ * { planned, file, nextCallout } for the test to use. Ids are kebab-case and unique
+ * within a subject, and they repeat across subjects (every subject has a lesson
+ * l1-1, a module m1…), as the subject model allows: "<subject>/<lesson>" names a lesson.
+ * Returns { site, specs: [{ id, key, subject, title, planned, file, nextCallout }] }.
  */
 export const outlineArb = (lessonSpec = fc.record({ planned: fc.boolean(), file: fc.boolean(), nextCallout: fc.boolean() })) =>
   fc
     .array(fc.array(fc.array(fc.record({ title: titleArb, spec: lessonSpec }), { minLength: 1, maxLength: 4 }), { minLength: 1, maxLength: 3 }), { minLength: 1, maxLength: 3 })
-    .map((cs) => {
+    .map((ss) => {
       const specs = [];
-      const courses = cs.map((ms, ci) => ({
-        id: `c${ci + 1}`,
-        title: `Course ${ci + 1}`,
-        modules: ms.map((ls, mi) => ({
-          id: `m${ci + 1}-${mi + 1}`,
-          title: `Module ${mi + 1}`,
-          lessons: ls.map(({ title, spec }, li) => {
-            const id = `l${ci + 1}-${mi + 1}-${li + 1}`;
-            specs.push({ id, title, course: `c${ci + 1}`, ...spec });
-            return { id, title, ...(spec.planned ? { planned: true } : {}) };
-          }),
-        })),
-      }));
-      return { topic: { meta: { id: 'gen', title: 'Generated' }, courses, pages: [] }, specs };
+      const subjects = ss.map((ms, si) => {
+        const sid = `s${si + 1}`;
+        return {
+          meta: { id: sid, title: `Subject ${si + 1}` },
+          modules: ms.map((ls, mi) => ({
+            id: `m${mi + 1}`,
+            title: `Module ${mi + 1}`,
+            lessons: ls.map(({ title, spec }, li) => {
+              const id = `l${mi + 1}-${li + 1}`;
+              specs.push({ id, key: `${sid}/${id}`, subject: sid, title, ...spec });
+              return { id, title, ...(spec.planned ? { planned: true } : {}) };
+            }),
+          })),
+          pages: [],
+        };
+      });
+      return { site: { meta: { id: 'gen', title: 'Generated' }, subjects }, specs };
     });
 
 // ── titles and their HTML encodings (B21) ────────────────────────────────────

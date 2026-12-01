@@ -13,6 +13,7 @@ import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { ROOT } from '../support.mjs';
+import { installSample } from '../fixtures/sample.mjs';
 import { findBrowser, openBrowser } from '../../scripts/browser.mjs';
 
 const skip = findBrowser() ? false : 'no Chromium-based browser (set CHROME_BIN)';
@@ -22,7 +23,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 /** Build a copy of the site into tmp/<name>, after edit(dir) changes its source. */
 function buildCopy(name, edit) {
   const src = join(tmp, `${name}-src`);
-  for (const p of ['engine', 'content', 'scripts', 'styles.css', 'index.html', 'package.json', 'assets']) cpSync(join(ROOT, p), join(src, p), { recursive: true });
+  for (const p of ['engine', 'scripts', 'styles.css', 'index.html', 'package.json', 'assets']) cpSync(join(ROOT, p), join(src, p), { recursive: true });
+  installSample(src); // the sample site (test/fixtures), not the repo's content/ (B54)
   symlinkSync(join(ROOT, 'node_modules'), join(src, 'node_modules'), 'dir');
   edit?.(src);
   const r = spawnSync(process.execPath, [join(src, 'scripts/build.mjs'), '--out', join(tmp, name)], { encoding: 'utf8' });
@@ -61,10 +63,10 @@ const stage = () => b.eval(`document.querySelector('#canvas svg')?.textContent ?
 
 before(() => {
   v1 = buildCopy('v1');
-  // a deploy that changes both the app bundle (the topic's hero) and a lesson file, whose name stays the same
+  // a deploy that changes both the app bundle (the site's hero) and a lesson file, whose name stays the same
   v2 = buildCopy('v2', (dir) => {
-    edit('content/topic.js', "title: 'Caching, one step at a time'", "title: 'Caching, second edition'")(dir);
-    edit('content/lessons/why-cache.js', "'Shoppers'", "'Buyers'")(dir);
+    edit('content/site.js', "title: 'Technical ideas, one step at a time'", "title: 'Technical ideas, second edition'")(dir);
+    edit('content/caching/lessons/why-cache.js', "'Shoppers'", "'Buyers'")(dir);
   });
   mkdirSync(join(tmp, 'www')); // holds only the symlink anycourse/
   deploy(v1.dir);
@@ -86,7 +88,7 @@ test('SW0 sw.js lists every file of the build with the sha-256 of its bytes; ind
   assert.deepEqual(Object.keys(listed).sort(), files.sort());
   for (const f of files) assert.equal(listed[f], createHash('sha256').update(readFileSync(join(v1.dir, f))).digest('hex').slice(0, 16), f);
   const html = readFileSync(join(v1.dir, 'index.html'), 'utf8');
-  for (const f of ['index.html', 'digest.json', ...[...html.matchAll(/(?:src|href)="([^"?#:]+)"/g)].map((m) => m[1])]) assert.ok(f in JSON.parse(pre), `${f} is precached`);
+  for (const f of ['index.html', 'digest/caching.json', ...[...html.matchAll(/(?:src|href)="([^"?#:]+)"/g)].map((m) => m[1])]) assert.ok(f in JSON.parse(pre), `${f} is precached`);
   assert.match(html, /<meta name="anycourse:sw" content="sw.js" \/>/);
   assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), /anycourse:sw/);
   assert.notEqual(v1.build, v2.build);
@@ -98,18 +100,18 @@ test('SW1 once the worker controls the page, home, a visited lesson and the glos
   b = await openBrowser({ root: join(tmp, 'www'), path: '/anycourse/' });
   await b.goto('#/');
   await until('!!navigator.serviceWorker.controller');
-  await b.goto('#/why-cache/2');
+  await b.goto('#/caching/why-cache/2');
   assert.deepEqual(await ours(), [`anycourse:${b.base.replace(/\?.*/, '')}:${v1.build}`], 'one cache, named by scope and build');
 
   await b.send('Network.enable');
   await b.send('Network.emulateNetworkConditions', { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
   try {
     assert.equal(await b.goto('#/', { reload: true, cache: true }), true);
-    assert.equal(await hero(), 'Caching, one step at a time');
-    assert.equal(await b.goto('#/why-cache/3', { reload: true, cache: true }), true);
+    assert.equal(await hero(), 'Technical ideas, one step at a time');
+    assert.equal(await b.goto('#/caching/why-cache/3', { reload: true, cache: true }), true);
     assert.equal(await b.eval(`document.querySelector('#head h1')?.textContent`), 'Why Cache');
     assert.match(await stage(), /Shoppers/);
-    assert.equal(await b.goto('#/glossary', { reload: true, cache: true }), true);
+    assert.equal(await b.goto('#/caching/glossary', { reload: true, cache: true }), true);
     assert.ok((await b.eval('document.querySelectorAll(".gloss__row").length')) > 0, 'glossary rows');
     assert.equal(await b.eval('navigator.onLine'), false, 'really offline');
   } finally {
@@ -133,17 +135,17 @@ test('SW2 a deploy is served whole: the old build until the page moves, at the n
   await until('!!navigator.serviceWorker.controller');
   deploy(v2.dir);
   // the server has v2 now; this page and every file it asks for stay v1
-  assert.match(await fetched('content/lessons/why-cache.js'), /Shoppers/);
+  assert.match(await fetched('content/caching/lessons/why-cache.js'), /Shoppers/);
   assert.match(await fetched('index.html'), new RegExp(readFileSync(join(v1.dir, 'index.html'), 'utf8').match(/engine\/main-\w+\.js/)[0]));
   await b.eval('navigator.serviceWorker.getRegistration().then((r) => r.update())');
   await until('navigator.serviceWorker.getRegistration().then((r) => !!r.waiting)');
-  assert.match(await fetched('content/lessons/why-cache.js'), /Shoppers/, 'a waiting build serves nothing');
+  assert.match(await fetched('content/caching/lessons/why-cache.js'), /Shoppers/, 'a waiting build serves nothing');
   assert.equal((await ours()).length, 2, 'both builds cached while v1 is still in use');
 
-  await b.goto('#/why-cache/2'); // the next route change moves the page to v2
+  await b.goto('#/caching/why-cache/2'); // the next route change moves the page to v2
   await until(`document.querySelector('#canvas svg')?.textContent.includes('Buyers')`);
   await b.goto('#/');
-  assert.equal(await hero(), 'Caching, second edition', 'the new bundle with the new lesson');
+  assert.equal(await hero(), 'Technical ideas, second edition', 'the new bundle with the new lesson');
   assert.deepEqual(await ours(), [`anycourse:${b.base.replace(/\?.*/, '')}:${v2.build}`], 'the old cache is deleted');
   assert.deepEqual(b.errors, []);
 });
@@ -154,8 +156,8 @@ test('SW3 an update downloaded earlier is picked up by the next reload', { skip 
   await b.eval('navigator.serviceWorker.getRegistration().then((r) => r.update())');
   await until('navigator.serviceWorker.getRegistration().then((r) => !!r.waiting)');
   await b.goto('#/', { reload: true, cache: true });
-  await until(`document.querySelector('.hero h1')?.textContent === 'Caching, one step at a time'`);
-  await b.goto('#/why-cache/1');
+  await until(`document.querySelector('.hero h1')?.textContent === 'Technical ideas, one step at a time'`);
+  await b.goto('#/caching/why-cache/1');
   assert.match(await stage(), /Shoppers/);
   assert.deepEqual(await ours(), [`anycourse:${b.base.replace(/\?.*/, '')}:${v1.build}`]);
   assert.deepEqual(b.errors, []);

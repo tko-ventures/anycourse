@@ -11,7 +11,7 @@ import { join, dirname } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { fc } from '../arb.mjs';
-import { ROOT, read, load, outlineOf, evalModule, parseImports, statement, lessonModules, whyCache, VIRTUAL } from './harness.mjs';
+import { ROOT, read, load, outlineOf, evalModule, parseImports, statement, lessonModules, lessonPath, whyCache, VIRTUAL } from './harness.mjs';
 import { outlineArb } from './gen.mjs';
 
 // ── B23 ──────────────────────────────────────────────────────────────────────
@@ -20,37 +20,42 @@ const optional = fc.record({
   pages: fc.constantFrom('absent', '[]', "[{ builtin: 'glossary' }]"),
   facts: fc.constantFrom('absent', 'null'),
   kinds: fc.constantFrom('absent', '{}', "{ miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } }"),
+  claims: fc.constantFrom('absent', '[]'),
 });
 
-/** A topic.js source with or without its optional exports. */
-const topicJs = (courses, o) =>
+/** A subject.js source with or without its optional exports. */
+const subjectJs = (subject, o) =>
   [
-    "export const meta = { id: 'gen', title: 'Gen' };",
-    `export const courses = ${JSON.stringify(courses)};`,
-    o.pages === 'absent' ? '' : `export const pages = ${o.pages};`,
-    o.facts === 'absent' ? '' : `export const facts = ${o.facts};`,
-    o.kinds === 'absent' ? '' : `export const kinds = ${o.kinds};`,
+    `export const meta = ${JSON.stringify(subject.meta)};`,
+    `export const modules = ${JSON.stringify(subject.modules)};`,
+    ...['pages', 'facts', 'kinds', 'claims'].map((k) => (o[k] === 'absent' ? '' : `export const ${k} = ${o[k]};`)),
   ].join('\n');
 
 // Mutation: outline.js imports `{ meta, modules, pages as coursePages = [] }` (the original
-// SyntaxError), or reads `topic.pages.map(…)` without `?? []` → fails at once.
-test('B23 engine/outline.js loads for every topic, with or without its optional exports', async () => {
+// SyntaxError), or reads `s.pages.map(…)` without `?? []` → fails at once.
+test('B23 engine/outline.js loads for every site, each subject with or without its optional exports', async () => {
   const dirs = [];
   try {
     await fc.assert(
-      fc.asyncProperty(outlineArb(), optional, async ({ topic }, o) => {
-        // a fresh copy per topic, so the real modules load (and link) from scratch
+      fc.asyncProperty(outlineArb(), fc.array(optional, { minLength: 3, maxLength: 3 }), async ({ site }, opts) => {
+        // a fresh copy per site, so the real modules load (and link) from scratch
         const dir = mkdtempSync(join(tmpdir(), 'anycourse-bugs-b23-'));
         dirs.push(dir);
         cpSync(join(ROOT, 'engine'), join(dir, 'engine'), { recursive: true });
-        mkdirSync(join(dir, 'content'));
-        writeFileSync(join(dir, 'content/topic.js'), topicJs(topic.courses, o));
+        site.subjects.forEach((x, i) => {
+          mkdirSync(join(dir, 'content', x.meta.id), { recursive: true });
+          writeFileSync(join(dir, 'content', x.meta.id, 'subject.js'), subjectJs(x, opts[i]));
+        });
+        writeFileSync(join(dir, 'content/site.js'), `${site.subjects.map((x, i) => `import * as s${i} from './${x.meta.id}/subject.js';`).join('\n')}\nexport const meta = { id: 'gen', title: 'Gen' };\nexport const subjects = [${site.subjects.map((_, i) => `s${i}`).join(', ')}];\n`);
         const m = await import(pathToFileURL(join(dir, 'engine/outline.js')).href);
-        assert.ok(Array.isArray(m.pages), 'pages is an array');
-        assert.equal(m.pages.length, o.pages.includes('glossary') ? 1 : 0);
-        assert.equal(m.lessons.length, topic.courses.flatMap((c) => c.modules.flatMap((x) => x.lessons)).length);
         const k = await import(pathToFileURL(join(dir, 'engine/kinds.js')).href);
-        assert.equal('miss' in k.KINDS, o.kinds.includes('miss'));
+        assert.ok(Array.isArray(m.pages), 'pages is an array');
+        assert.equal(m.lessons.length, site.subjects.flatMap((x) => x.modules.flatMap((y) => y.lessons)).length);
+        m.subjects.forEach((x, i) => {
+          assert.ok(Array.isArray(x.pages) && Array.isArray(x.claims), `${x.id}: pages and claims are arrays`);
+          assert.equal(x.pages.length, opts[i].pages.includes('glossary') ? 1 : 0);
+          assert.equal('miss' in k.mergeKinds(x.kinds), opts[i].kinds.includes('miss'));
+        });
       }),
       { numRuns: 25 },
     );
@@ -70,8 +75,8 @@ test('B23 engine/outline.js loads for every topic, with or without its optional 
 // Exhaustive over the repo: every import statement in engine/, scripts/ and the sample
 // content (test/fixtures/content, read as if it sat in content/: a site's own lessons are
 // not the framework's to test, B54).
-// Mutation: validate.mjs imports `modules` from ../engine/outline.js (the name the
-// multi-course outline dropped) → fails.
+// Mutation: validate.mjs imports `courses` from ../engine/outline.js (the name the
+// subject outline dropped) → fails.
 test('B31 every name a script imports from engine/ or content/ is exported there', async () => {
   const files = [];
   const walk = (rel) => {
@@ -120,6 +125,7 @@ function entryLine(id, e, isTarget) {
   return `          { ${keys.join(', ')} }${e.comma ? ',' : ''}${e.comment ? `${e.pad} ${e.comment}` : ''}`;
 }
 
+/** A subject.js source (subject "s") with one module of these entries. */
 function outlineSource(entries, target) {
   const lines = entries.map((e, i) => {
     const line = entryLine(`l${i}`, { ...e, comma: e.comma || i < entries.length - 1 }, i === target);
@@ -127,17 +133,12 @@ function outlineSource(entries, target) {
   });
   return [
     '// generated outline',
-    "export const meta = { id: 'gen', title: 'Gen' };",
-    'export const courses = [',
+    "export const meta = { id: 's', title: 'S' };",
+    'export const modules = [',
     '  {',
-    "    id: 'c', title: 'C',",
-    '    modules: [',
-    '      {',
-    "        id: 'm', title: 'M', // a module comment",
-    '        lessons: [',
+    "    id: 'm', title: 'M', // a module comment",
+    '    lessons: [',
     ...lines,
-    '        ],',
-    '      },',
     '    ],',
     '  },',
     '];',
@@ -146,14 +147,16 @@ function outlineSource(entries, target) {
   ].join('\n');
 }
 
-/** new-lesson.mjs in-process over this outline source; returns the rewritten outline source. */
+/** The site of one subject given as subject.js source. */
+const siteFrom = async (src) => ({ meta: { id: 'gen', title: 'Gen' }, subjects: [await evalModule(src)] });
+
+/** new-lesson.mjs in-process over this subject.js source; returns the rewritten source. */
 async function newLesson(src, id) {
-  const topic = await evalModule(src);
-  const outline = await outlineOf(topic);
+  const outline = await outlineOf(await siteFrom(src));
   const written = {};
   const fs = { existsSync: () => false, readFileSync: () => src, writeFileSync: (p, s) => (written[String(p)] = s) };
-  await load('scripts/new-lesson.mjs', { inject: { 'node:fs': fs, '../engine/outline.js': outline }, argv: [id], url: `${VIRTUAL}scripts/new-lesson.mjs`, exports: false });
-  return written['/virtual/content/topic.js'] ?? src;
+  await load('scripts/new-lesson.mjs', { inject: { 'node:fs': fs, '../engine/outline.js': outline }, argv: [`s/${id}`], url: `${VIRTUAL}scripts/new-lesson.mjs`, exports: false });
+  return written['/virtual/content/s/subject.js'] ?? src;
 }
 
 // Limitation the property documents: the regex only drops `planned: true` when it is the
@@ -168,9 +171,8 @@ test('B26 new-lesson unplans its entry and leaves the rest of the outline byte-i
       const before = outlineSource(entries, target);
       const after = await newLesson(before, id);
       // (i) still a module, (ii) the entry is no longer planned
-      const topic = await evalModule(after);
-      const outline = await outlineOf(topic);
-      assert.ok(!outline.findLesson(id).planned, `${id} is still planned:\n${after}`);
+      const outline = await outlineOf(await siteFrom(after));
+      assert.ok(!outline.findLesson('s', id).planned, `${id} is still planned:\n${after}`);
       assert.equal(outline.lessons.length, entries.length);
       // (iii) every other line is byte-identical
       const [b, a] = [before.split('\n'), after.split('\n')];
@@ -187,7 +189,7 @@ test('B26 new-lesson unplans its entry and leaves the rest of the outline byte-i
 
 // ── B25 ──────────────────────────────────────────────────────────────────────
 
-const NOUNS = /\b1 (course|module|lesson|step|question|term|minute)s\b/;
+const NOUNS = /\b1 (subject|module|lesson|step|question|term|minute)s\b/;
 
 // Mutation: `const count = (n, word) => \`${n} ${word}s\`;` → fails (n = 1).
 // The rendered pages are checked in the browser (app.test.mjs).
@@ -202,11 +204,11 @@ test('B25 counts are pluralised by their number (count() and the outline tool)',
   // scripts/outline.mjs over generated outlines, small ones included
   const written = fc.record({ planned: fc.boolean(), file: fc.constant(true), nextCallout: fc.constant(true) });
   await fc.assert(
-    fc.asyncProperty(outlineArb(written), async ({ topic, specs }) => {
-      const outline = await outlineOf(topic);
+    fc.asyncProperty(outlineArb(written), async ({ site, specs }) => {
+      const outline = await outlineOf(site);
       const lessons = {};
-      for (const s of specs) if (!s.planned) lessons[s.id] = { ...(await whyCache()), id: s.id, title: s.title };
-      const files = new Set(Object.keys(lessons).map((id) => `/virtual/content/lessons/${id}.js`));
+      for (const s of specs) if (!s.planned) lessons[s.key] = { ...(await whyCache()), id: s.id, title: s.title };
+      const files = new Set(Object.keys(lessons).map(lessonPath));
       const r = await load('scripts/outline.mjs', { inject: { '../engine/outline.js': outline, 'node:fs': { existsSync: (p) => files.has(String(p)) } }, modules: lessonModules(lessons) });
       assert.ok(!NOUNS.test(r.text), r.text.match(NOUNS)?.[0]);
     }),

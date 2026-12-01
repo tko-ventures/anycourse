@@ -1,5 +1,5 @@
 // From the Kafka course (https://intro2kafka.vercel.app), kept as a reference for voice and pacing.
-// In this repo a lesson imports from '../../engine/kit.js'.
+// In a site a lesson lives in content/<subject>/lessons/ and imports from '../../../engine/kit.js'.
 import { box, log, panel, link, tag, mark, scene } from '../engine/kit.js';
 
 // The cast: one producer, one log, two readers. Every step is a small change to these.

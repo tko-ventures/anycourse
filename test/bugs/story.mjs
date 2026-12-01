@@ -6,7 +6,7 @@
 // on. Each test injects one defect and expects the checker to flag it.
 //
 // storyArb → { lesson, ctx, meta } where ctx is what the checker gets besides the lessons:
-//   ctx.outline  engine/outline.js over a three-lesson course (prev, this, next)
+//   ctx.subject  the subject from engine/outline.js over SITE: three lessons (prev, this, next)
 //   ctx.truth    { name: { scope, default } } ground truth for settings
 //   ctx.claims   [{ id, pattern, value }] canonical claims (B48)
 // and meta says where things are (which step has the panel, the arithmetic…).
@@ -26,19 +26,19 @@ export const TRUTH = {
 
 export const CLAIMS = [{ id: 'send-full-buffer', pattern: /send\(\)\s+(throws|fails|blocks)/, value: 'blocks' }];
 
-export const TOPIC = {
+/** A site with one subject, "k", of three lessons; this lesson is k/consumer-lag. */
+export const SITE = {
   meta: { id: 'gen', title: 'Gen' },
-  courses: [
+  subjects: [
     {
-      id: 'c',
-      title: 'Course',
+      meta: { id: 'k', title: 'Subject' },
       modules: [
         { id: 'm1', title: 'Basics', lessons: [{ id: 'the-log', title: 'The Log', planned: true }, { id: 'consumer-lag', title: 'Consumer Lag' }] },
         { id: 'm2', title: 'Next', lessons: [{ id: 'offsets-commits', title: 'Offsets & Commits', planned: true }] },
       ],
+      pages: [],
     },
   ],
-  pages: [],
 };
 
 const POOL = ['Checkout writes more', 'Billing catches up', 'Another burst', 'A quiet minute', 'More orders arrive', 'Billing polls again', 'Steady traffic'];
@@ -168,8 +168,8 @@ function build(p) {
 }
 
 let outline;
-/** The checker's context: the outline (prev, this, next lesson), ground truth, claims. */
+/** The checker's context: the subject (prev, this, next lesson), ground truth, claims. */
 export async function storyCtx() {
-  outline ??= await outlineOf(TOPIC);
-  return { outline, truth: TRUTH, claims: CLAIMS };
+  outline ??= await outlineOf(SITE);
+  return { subject: outline.findSubject('k'), truth: TRUTH, claims: CLAIMS };
 }

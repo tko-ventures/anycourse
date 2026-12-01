@@ -1,22 +1,18 @@
 // Bugs in the ground-truth check and in turning HTML into text (B15–B18). facts.mjs runs
-// in-process (test/bugs/harness.mjs) with a generated topic, truth file and lesson.
+// in-process (test/bugs/harness.mjs) with a generated site, truth file and lesson.
 // Passing tests were confirmed against the pre-fix code by mutating a temp copy of the
 // repo and running this file there (mutation noted on each test).
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { fc } from '../arb.mjs';
-import { facts, whyCache, read, statement, OPEN } from './harness.mjs';
+import { facts, whyCache, siteOf, read, statement, OPEN } from './harness.mjs';
 import { collect } from '../../engine/pages/glossary.js';
 import { digest, text } from '../../engine/digest.js';
 
 const PATTERN = '[a-z][a-z0-9]*(?:\\.[a-z0-9]+)+';
-const topicWith = (cfg = {}) => ({
-  meta: { id: 'g', title: 'G' },
-  courses: [{ id: 'c', title: 'C', modules: [{ id: 'm', title: 'M', lessons: [{ id: 'why-cache', title: 'Why Cache' }] }] }],
-  pages: [],
-  facts: { source: 'facts/truth.json', pattern: PATTERN, allow: [], ...cfg },
-});
+/** A site of one subject, "s", whose one lesson is why-cache, with this ground-truth config. */
+const siteWith = (cfg = {}) => siteOf([{ id: 'm', title: 'M', lessons: [{ id: 'why-cache', title: 'Why Cache' }] }], { facts: { source: 'facts/truth.json', pattern: PATTERN, allow: [], ...cfg } });
 
 const dotted = fc.stringMatching(/^[a-z]{1,5}(\.[a-z]{1,5}){1,3}$/);
 const plainWord = fc.stringMatching(/^[a-z]{1,6}$/);
@@ -25,7 +21,7 @@ const plainWord = fc.stringMatching(/^[a-z]{1,6}$/);
 async function unknownIn(html, truth, cfg) {
   const L = await whyCache();
   L.steps[0].body = [html];
-  return facts(topicWith(cfg), { names: Object.fromEntries(truth.map((n) => [n, {}])) }, { 'why-cache': L });
+  return facts(siteWith(cfg), { names: Object.fromEntries(truth.map((n) => [n, {}])) }, { 's/why-cache': L });
 }
 
 const BLOCK = ['</td><td>', '</th><th>', '</li><li>', '<br>', '</p><p>'];
@@ -150,7 +146,7 @@ async function injectFails(paths, pick, name) {
   const L = await whyCache();
   const p = paths[pick % paths.length];
   setAt(L, p, (s) => `${s} ${name}`);
-  const r = await facts(topicWith(), { names: {} }, { 'why-cache': L });
+  const r = await facts(siteWith(), { names: {} }, { 's/why-cache': L });
   return { r, where: p.join('.') };
 }
 

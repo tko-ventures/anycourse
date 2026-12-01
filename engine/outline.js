@@ -1,48 +1,72 @@
-// The site's outline, flattened: every course, module and lesson with its place.
-// Read by the app and by every script, so all of them agree on the order.
+// The site's outline, flattened: every subject, its modules and lessons, each with its
+// place. Read by the app and by every script, so all of them agree on the order.
+// One site teaches many subjects (content/site.js lists them); a subject is split into
+// modules, a module into lessons. Subject ids are unique site-wide; lesson, module and
+// page ids are unique within their subject (they are URLs: #/<subject>/<lesson>/<step>,
+// #/<subject>/<page>), so two subjects may both have a lesson called "intro".
 
-import * as topic from '../content/topic.js';
+import * as site from '../content/site.js';
 
-export const { meta } = topic;
+export const meta = site.meta ?? {};
+
+/** Words a subject id may not be: kept for the site's own routes, now or later. */
+export const RESERVED = ['home', 'subjects', 'search', 'glossary', 'about', 'settings'];
 
 const pad = (n) => String(n).padStart(2, '0');
+const idOf = (s) => (typeof s === 'string' ? s : s?.id);
 
-/** Courses with their modules numbered (01, 02…) and their lessons in order. */
-export const courses = topic.courses.map((c) => {
-  const course = { ...c, modules: [] };
-  course.modules = c.modules.map((m, i) => ({ ...m, num: pad(i + 1), course }));
-  course.lessons = course.modules.flatMap((m) => m.lessons.map((l, i) => ({ ...l, course, module: m, index: i + 1, of: m.lessons.length })));
-  return course;
+/** Pages the engine provides. A subject lists the ones it wants in its `pages`. */
+const BUILTIN = {
+  glossary: { id: 'glossary', title: 'Glossary', icon: 'list', blurb: 'Every term the lessons define, with the sentence that defines it and a link to the step.', load: () => import('./pages/glossary.js') },
+};
+
+/**
+ * Subjects in site order: { ...meta, modules (numbered 01, 02… per subject, each with
+ * its lessons), lessons (all of them in order, each knowing its subject, module, index
+ * and of), pages, kinds, facts, claims }.
+ */
+export const subjects = (site.subjects ?? []).map((s) => {
+  const subject = { ...(s.meta ?? {}), kinds: s.kinds ?? {}, facts: s.facts ?? null, claims: s.claims ?? [] };
+  subject.modules = (s.modules ?? []).map((m, i) => ({ ...m, num: pad(i + 1), subject }));
+  for (const m of subject.modules) m.lessons = (m.lessons ?? []).map((l, i, all) => ({ ...l, subject, module: m, index: i + 1, of: all.length }));
+  subject.lessons = subject.modules.flatMap((m) => m.lessons);
+  // pages: `{ builtin: 'glossary' }`, or `{ id, title, icon, blurb, load }`
+  subject.pages = (s.pages ?? []).map((p) => ({ ...(p.builtin ? { ...BUILTIN[p.builtin], ...p } : p), subject }));
+  return subject;
 });
 
-export const lessons = courses.flatMap((c) => c.lessons);
-export const findLesson = (id) => lessons.find((l) => l.id === id);
-export const findCourse = (id) => courses.find((c) => c.id === id);
+/** Every lesson and page of every subject, in site order. */
+export const lessons = subjects.flatMap((s) => s.lessons);
+export const pages = subjects.flatMap((s) => s.pages);
 
-/** The lesson after this one in the same course; null at the course's end. */
-export const nextLesson = (id) => {
-  const l = findLesson(id);
-  return l ? (l.course.lessons[l.course.lessons.indexOf(l) + 1] ?? null) : null;
+/** Lookups take a subject or its id. */
+export const findSubject = (id) => subjects.find((s) => s.id === idOf(id)) ?? null;
+export const findLesson = (subject, id) => findSubject(subject)?.lessons.find((l) => l.id === id) ?? null;
+export const findPage = (subject, id) => findSubject(subject)?.pages.find((p) => p.id === id) ?? null;
+
+/** The lesson after this one in the same subject; null at the subject's end. */
+export const nextLesson = (subject, id) => {
+  const s = findSubject(subject);
+  const l = findLesson(s, id);
+  return l ? (s.lessons[s.lessons.indexOf(l) + 1] ?? null) : null;
 };
 
-/** Pages the engine provides. The topic lists the ones it wants in `pages`. */
-const BUILTIN = {
-  glossary: { id: 'glossary', title: 'Glossary', icon: 'list', blurb: 'Every term the courses define, with the sentence that defines it and a link to the step.', load: () => import('./pages/glossary.js') },
-};
-
-/** Extra pages beside the courses: `{ builtin: 'glossary' }` or `{ id, title, icon, blurb, load }`. */
-export const pages = (topic.pages ?? []).map((p) => (p.builtin ? { ...BUILTIN[p.builtin], ...p } : p));
-export const findPage = (id) => pages.find((p) => p.id === id);
+/** "<subject>/<lesson>": a lesson's name site-wide (progress, digests, script output). */
+export const lessonKey = (l) => `${l.subject.id}/${l.id}`;
 
 /** Lessons are loaded on demand, relative to this file. */
-export const lessonUrl = (id) => new URL(`../content/lessons/${id}.js`, import.meta.url).href;
+export const lessonUrl = (subject, id) => new URL(`../content/${idOf(subject)}/lessons/${id}.js`, import.meta.url).href;
 
-/** Every route of the site, in order: home, courses, pages, then every step of every lesson. */
+/** A subject's folder (its facts source and pages are relative to it). */
+export const subjectUrl = (subject) => new URL(`../content/${idOf(subject)}/`, import.meta.url).href;
+
+/** Every route of the site, in order: home, each subject and its pages, then every step of every lesson. */
 export async function routes() {
-  const out = ['#/', ...courses.map((c) => `#/${c.id}`), ...pages.map((p) => `#/${p.id}`)];
+  const out = ['#/'];
+  for (const s of subjects) out.push(`#/${s.id}`, ...s.pages.map((p) => `#/${s.id}/${p.id}`));
   for (const l of lessons) {
-    const n = l.planned ? 1 : (await import(lessonUrl(l.id))).default.steps.length;
-    for (let s = 1; s <= n; s++) out.push(`#/${l.id}/${s}`);
+    const n = l.planned ? 1 : (await import(lessonUrl(l.subject, l.id))).default.steps.length;
+    for (let k = 1; k <= n; k++) out.push(`#/${l.subject.id}/${l.id}/${k}`);
   }
   return out;
 }

@@ -14,11 +14,11 @@ import { box, log, zone, panel, note, scene } from '../../engine/kit.js';
 import { collect, render } from '../../engine/pages/glossary.js';
 import { digest, text } from '../../engine/digest.js';
 import { CHAPTERS, CALLOUTS, TONES } from '../../engine/pedagogy.js';
-import { BASE_KINDS, SHAPES } from '../../engine/kinds.js'; // the engine's own kinds: a site's (content/topic.js) are validate.mjs's to check
+import { BASE_KINDS, SHAPES } from '../../engine/kinds.js'; // the engine's own kinds: a subject's (content/<subject>/subject.js) are validate.mjs's to check
 import { glyphs, ui } from '../../engine/icons.js';
 import { swatch, keyTone } from '../../engine/stage.js';
 
-const { esc, plain, formatMetric, changeRow, pagePattern } = await mainFns();
+const { esc, plain, formatMetric, changeRow, parse } = await mainFns();
 const RUNS = 5000;
 const run = (prop, numRuns = RUNS) => fc.assert(prop, { numRuns, seed: 20261201 });
 const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
@@ -80,8 +80,10 @@ const ctxFor = (bodies) => {
   const lessons = bodies.map((_, i) => ({ id: `l${i}`, title: `Lesson ${i}` }));
   const loaded = bodies.map((body, i) => ({ id: `l${i}`, summary: '', steps: [{ title: 't', short: 's', body: [body] }] }));
   // the app's loadDigests() without a build: digest() of every loaded lesson
-  return { lessons, loadDigests: async () => loaded.map(digest), plain, esc };
+  return { subject: { id: 's', title: 'S' }, lessons, loadDigests: async () => loaded.map(digest), plain, esc };
 };
+/** The router's view of the glossary's own subject: subject "s" with lessons l0… and the page "glossary". */
+const WORLD = { s: { lessons: Array.from({ length: 300 }, (_, i) => `l${i}`), pages: ['glossary'] } };
 const glossary = async (body) => (await collect(ctxFor([body])))[0];
 
 // Bodies built from the pieces lessons are made of: words, sentence ends, inline tags, one term.
@@ -137,7 +139,7 @@ test('A5 the glossary sentence is the sentence that holds the definition, even w
 test('A6a the glossary shows &amp; &lt; &gt; &quot; in a term as the lesson shows them', async () => {
   for (const [entity, ch] of [['&amp;', '&'], ['&lt;', '<'], ['&gt;', '>'], ['&quot;', '"']]) {
     const host = { innerHTML: '' };
-    await render(host, { ...ctxFor([`Ask <span class="term">R${entity}D</span> first.`]), meta: {}, courses: [] });
+    await render(host, { ...ctxFor([`Ask <span class="term">R${entity}D</span> first.`]), meta: {} });
     assert.equal(unesc(/<dt>(.*?)<\/dt>/.exec(host.innerHTML)[1]), `R${ch}D`);
   }
 });
@@ -166,21 +168,20 @@ test('A7a every glossary letter anchor is a route the app opens, for terms start
   const chars = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789'];
   for (const c of chars) {
     const host = { innerHTML: '' };
-    await render(host, { ...ctxFor([`<span class="term">${c}x</span> is a term.`]), meta: {}, courses: [] });
-    for (const [, href] of host.innerHTML.matchAll(/href="(#\/glossary\/[^"]*)"/g)) {
-      const m = pagePattern.exec(href);
-      assert.ok(m && m[1] === 'glossary' && m[2] === c.toLowerCase(), href);
-    }
+    await render(host, { ...ctxFor([`<span class="term">${c}x</span> is a term.`]), meta: {} });
+    const hrefs = [...host.innerHTML.matchAll(/href="(#\/s\/glossary\/[^"]*)"/g)].map((m) => m[1]);
+    assert.ok(hrefs.length > 0, `no letter link for ${c}`);
+    for (const href of hrefs) assert.deepEqual(parse(href, WORLD), { view: 'page', subject: 's', page: 'glossary', anchor: c.toLowerCase() }, href);
   }
 });
 
 /** Render one glossary page with a term starting with each character; return its letter links, section ids and rows. */
 async function lettersFor(chars) {
   const host = { innerHTML: '' };
-  await render(host, { ...ctxFor(chars.map((c, k) => `<span class="term">${esc(c)}x${k}</span> is a term.`)), meta: {}, courses: [] });
+  await render(host, { ...ctxFor(chars.map((c, k) => `<span class="term">${esc(c)}x${k}</span> is a term.`)), meta: {} });
   return {
     ids: new Set([...host.innerHTML.matchAll(/id="([^"]*)"/g)].map((m) => m[1])),
-    links: [...host.innerHTML.matchAll(/<a class="chapter tone-slate" href="(#\/glossary\/[^"]*)">([^<]*)<\/a>/g)].map((m) => ({ href: m[1], letter: m[2] })),
+    links: [...host.innerHTML.matchAll(/<a class="chapter tone-slate" href="(#\/s\/glossary\/[^"]*)">([^<]*)<\/a>/g)].map((m) => ({ href: m[1], letter: m[2] })),
     rows: (host.innerHTML.match(/<dt>/g) ?? []).length,
   };
 }
@@ -192,8 +193,8 @@ test('A7b glossary letters: accented Latin letters file under their base letter,
   const { ids, links, rows } = await lettersFor(chars);
   assert.equal(rows, chars.length);
   for (const { href, letter } of links) {
-    const m = pagePattern.exec(href);
-    assert.ok(m && m[1] === 'glossary' && ids.has(`glossary-${m[2]}`), href);
+    const r = parse(href, WORLD);
+    assert.ok(r.view === 'page' && r.page === 'glossary' && ids.has(`glossary-${r.anchor}`), href);
     assert.match(letter, /^([A-Z0-9]|#)$/);
   }
   assert.deepEqual(links.map((l) => l.letter).filter((l) => l !== '#').sort().join(''), '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').sort().join(''));
@@ -202,7 +203,7 @@ test('A7b glossary letters: accented Latin letters file under their base letter,
 test('A7c every glossary letter is one of A–Z, 0–9 or # and its link is a route (exhaustive: ß, Latin Extended, Greek, Cyrillic, ligatures: U+0100–U+052F, U+1E00–U+1EFF, U+FB00–U+FB06)', async () => {
   // fixed: letterOf is anchored and takes one character after folding
   const { ids, links } = await lettersFor(['ß', ...range(0x100, 0x52f), ...range(0x1e00, 0x1eff), ...range(0xfb00, 0xfb06)]);
-  const bad = links.filter(({ href, letter }) => !/^([A-Z0-9]|#)$/.test(letter) || !pagePattern.test(href) || !ids.has(`glossary-${pagePattern.exec(href)?.[2]}`));
+  const bad = links.filter(({ href, letter }) => !/^([A-Z0-9]|#)$/.test(letter) || parse(href, WORLD).view !== 'page' || !ids.has(`glossary-${parse(href, WORLD).anchor}`));
   assert.deepEqual(bad.map((l) => l.letter), []);
 });
 
@@ -210,7 +211,7 @@ test('A8 the glossary renders for every lesson the validator accepts, empty term
   // fixed: digest() drops terms that are empty after text()
   for (const t of [' ', '<br>', '<b></b>', '&nbsp;']) {
     const host = { innerHTML: '' };
-    await render(host, { ...ctxFor([`An <span class="term">${t}</span> empty term, and a <span class="term">log</span>.`]), meta: {}, courses: [] });
+    await render(host, { ...ctxFor([`An <span class="term">${t}</span> empty term, and a <span class="term">log</span>.`]), meta: {} });
     assert.equal((host.innerHTML.match(/<dt>/g) ?? []).length, 1, t);
   }
 });

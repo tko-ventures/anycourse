@@ -5,7 +5,7 @@
 // The checker is scripts/content-checks.mjs:
 //
 //   export function checkContent(lessons, ctx) → [{ rule, lesson, at, message, level }]
-//     lessons: lesson objects in course order; ctx: { outline, truth, claims } (story.mjs)
+//     lessons: one subject's lesson objects in its order; ctx: { subject, truth, claims } (story.mjs)
 //
 // with one `rule` per class, specified in test/bugs/LEDGER.md. Set BUGS_CONTENT_CHECKS
 // to another module path to run these tests against a candidate implementation.
@@ -17,7 +17,7 @@ import { pathToFileURL } from 'node:url';
 import { fc } from '../arb.mjs';
 import { box, link } from '../../engine/kit.js';
 import { validate, facts } from './harness.mjs';
-import { storyArb, storyCtx, TOPIC, TRUTH } from './story.mjs';
+import { storyArb, storyCtx, SITE, TRUTH } from './story.mjs';
 
 const CHECKS = process.env.BUGS_CONTENT_CHECKS ? pathToFileURL(process.env.BUGS_CONTENT_CHECKS).href : new URL('../../scripts/content-checks.mjs', import.meta.url).href;
 const checker = async () => (await import(CHECKS)).checkContent;
@@ -49,14 +49,14 @@ function contentTest(name, rule, mutations, numRuns = 40) {
   });
 }
 
-const TOPIC_FACTS = { ...TOPIC, facts: { source: 'facts/truth.json', pattern: '[a-z][a-z0-9]*(?:\\.[a-z0-9]+)+', allow: [] } };
+const SITE_FACTS = { ...SITE, subjects: [{ ...SITE.subjects[0], facts: { source: 'facts/truth.json', pattern: '[a-z][a-z0-9]*(?:\\.[a-z0-9]+)+', allow: [] } }] };
 
 test('story lessons are valid lessons (the generator)', async () => {
   await fc.assert(
     fc.asyncProperty(storyArb, async ({ lesson }) => {
-      const r = await validate(TOPIC, { 'consumer-lag': lesson });
-      assert.deepEqual(r.byLesson['consumer-lag'], [], 'validator messages');
-      const f = await facts(TOPIC_FACTS, { names: TRUTH }, { 'consumer-lag': lesson });
+      const r = await validate(SITE, { 'k/consumer-lag': lesson });
+      assert.deepEqual(r.byLesson['k/consumer-lag'], [], 'validator messages');
+      const f = await facts(SITE_FACTS, { names: TRUTH }, { 'k/consumer-lag': lesson });
       assert.equal(f.code, 0, f.text);
     }),
     { numRuns: 30 },
@@ -159,7 +159,7 @@ test('B38 the recap names the lesson that really comes next (validate.mjs)', asy
   const titles = ['The Log', 'Consumer Lag', 'Expiry & Invalidation'];
   await fc.assert(
     fc.asyncProperty(storyArb, fc.constantFrom(...titles), async ({ lesson }, wrong) => {
-      const warned = async (L) => (await validate(TOPIC, { 'consumer-lag': L })).byLesson['consumer-lag'].some((m) => /does not name the next lesson/.test(m));
+      const warned = async (L) => (await validate(SITE, { 'k/consumer-lag': L })).byLesson['k/consumer-lag'].some((m) => /does not name the next lesson/.test(m));
       assert.equal(await warned(lesson), false);
       const bad = clone(lesson);
       bad.steps.at(-1).callout.text = `Next up: <b>${wrong.replace('&', '&amp;')}</b>. Where it goes next.`;
@@ -207,12 +207,12 @@ test('B41 an invented or abbreviated setting name fails facts.mjs', async () => 
     fc.asyncProperty(storyArb, fc.constantFrom('max.poll.records', 'fetch.min.bytes', 'retention.ms', 'segment.bytes'), fc.nat(), async ({ lesson, meta }, name, r) => {
       const short = abbrev(name, r);
       fc.pre(short.includes('.') && !TRUTH[short]);
-      assert.equal((await facts(TOPIC_FACTS, { names: TRUTH }, { 'consumer-lag': lesson })).code, 0);
+      assert.equal((await facts(SITE_FACTS, { names: TRUTH }, { 'k/consumer-lag': lesson })).code, 0);
       const bad = clone(lesson);
       const s = bad.steps[meta.panelStep];
       s.body = s.body.map((b) => b.replaceAll(`<code>${name}</code>`, `<code>${short}</code>`));
       for (const st of bad.steps) if (st.scene.nodes.cfg) st.scene.nodes.cfg.lines = st.scene.nodes.cfg.lines.map((l) => l.replace(name, short));
-      const f = await facts(TOPIC_FACTS, { names: TRUTH }, { 'consumer-lag': bad });
+      const f = await facts(SITE_FACTS, { names: TRUTH }, { 'k/consumer-lag': bad });
       assert.equal(f.code, 1, `"${short}" passed`);
       assert.ok(f.unknown.has(short));
     }),
@@ -283,7 +283,7 @@ contentTest('B47 every step changes something, and the recap repeats the last st
   recapDiffers: (L) => ((L.steps.at(-1).metrics.written += 1), L),
 });
 
-contentTest('B48 lessons agree with the course’s canonical claims', 'claims', {
+contentTest('B48 lessons agree with the subject’s canonical claims', 'claims', {
   contradicts: (L, m, r) => {
     const s = L.steps[3];
     s.body = s.body.map((b) => b.replace('</code> blocks', `</code> ${['throws', 'fails'][r % 2]}`));

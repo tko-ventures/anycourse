@@ -1,4 +1,4 @@
-// A tiny static server for the course (the site has no build step, but ES
+// A tiny static server for the site (it has no build step, but ES
 // modules need http://, not file://).   node scripts/serve.mjs [port]
 
 import { createServer } from 'node:http';
