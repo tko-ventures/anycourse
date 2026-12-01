@@ -8,7 +8,7 @@ description: Write one lesson of a subject (content/<subject>/lessons/<id>.js) f
 Input: one lesson, named `<subject>/<id>`, from `content/<subject>/subject.js`.
 
 1. Read `docs/AUTHORING.md` fully, `content/caching/lessons/why-cache.js`, and
-   `examples/kafka-the-log.js`. Read the lessons just before and after this one in its
+   `content/kafka/lessons/the-log.js`. Read the lessons just before and after this one in its
    subject (or their outline entries) to know what the reader already has and what
    comes next. Check `notes/<subject>/plan.md` for the planned story and shared world.
 2. `npm run new-lesson -- <subject>/<id>` (skip if the file exists). It writes a skeleton

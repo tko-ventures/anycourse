@@ -20,7 +20,6 @@ and a quiz. Zero-build static ES modules; Node 18+ for the scripts.
   everywhere: scripts, URLs, saved progress.
 - `docs/`: how to design, write, check and review a course. Read before writing.
 - `scripts/`: every check and tool (below).
-- `examples/`: reference material, not deployed.
 
 ## Commands
 
@@ -52,7 +51,7 @@ npm run dev                                  # http://127.0.0.1:5173/
    if it has them.
 3. **Write** each lesson (docs/AUTHORING.md): `npm run new-lesson -- <subject>/<id>`, then
    replace every TODO. Read `content/caching/lessons/why-cache.js` and
-   `examples/kafka-the-log.js` first.
+   `content/kafka/lessons/the-log.js` first.
 4. **Look**: `npm run shot -- <subject>/<id> all` and read every PNG. The validator catches
    overlaps, not ugliness.
 5. **Review** (docs/REVIEW.md) by a different agent than the writer, against evidence.

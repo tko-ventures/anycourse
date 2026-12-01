@@ -1,9 +1,7 @@
-// From the Kafka course (https://intro2kafka.vercel.app), kept as a reference for voice and pacing.
-// In a site a lesson lives in content/<subject>/lessons/ and imports from '../../../engine/kit.js'.
-import { box, log, panel, link, tag, mark, scene } from '../engine/kit.js';
+import { box, log, panel, link, tag, mark, scene } from '../../../engine/kit.js';
 
 // The cast: one producer, one log, two readers. Every step is a small change to these.
-const checkout = (o = {}) => box(80, 240, 'Checkout', { icon: 'cart', tone: 'orange', sub: 'producer', ...o });
+const checkout = (o = {}) => box(64, 240, 'Checkout', { icon: 'cart', tone: 'orange', sub: 'producer', ...o });
 const orders = (to, o = {}) => log(400, 240, 'orders', { slots: 10, to, ...o });
 const billing = (o = {}) => box(700, 110, 'Billing', { icon: 'card', tone: 'green', sub: 'consumer', ...o });
 const analytics = (o = {}) => box(700, 370, 'Analytics', { icon: 'chart', tone: 'violet', sub: 'consumer', ...o });

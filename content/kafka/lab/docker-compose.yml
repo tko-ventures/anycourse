@@ -1,0 +1,50 @@
+# A three-broker Kafka 4.3 cluster (KRaft, no ZooKeeper) for trying the course's
+# claims yourself.   docker compose -f lab/docker-compose.yml up -d
+# Every node is broker + controller, which is fine for a laptop and wrong for production.
+x-kafka: &kafka
+  image: apache/kafka:4.3.1
+  restart: "no"
+
+x-env: &env
+  KAFKA_PROCESS_ROLES: broker,controller
+  KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+  KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+  KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+  KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka-1:9093,2@kafka-2:9093,3@kafka-3:9093
+  CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+  KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+
+services:
+  kafka-1:
+    <<: *kafka
+    container_name: kafka-lab-1
+    hostname: kafka-1
+    ports: ["19092:19092"]
+    environment:
+      <<: *env
+      KAFKA_NODE_ID: 1
+      KAFKA_BROKER_RACK: az-a
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:19092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-1:9092,EXTERNAL://localhost:19092
+  kafka-2:
+    <<: *kafka
+    container_name: kafka-lab-2
+    hostname: kafka-2
+    ports: ["29092:29092"]
+    environment:
+      <<: *env
+      KAFKA_NODE_ID: 2
+      KAFKA_BROKER_RACK: az-b
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-2:9092,EXTERNAL://localhost:29092
+  kafka-3:
+    <<: *kafka
+    container_name: kafka-lab-3
+    hostname: kafka-3
+    ports: ["39092:39092"]
+    environment:
+      <<: *env
+      KAFKA_NODE_ID: 3
+      KAFKA_BROKER_RACK: az-c
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:39092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka-3:9092,EXTERNAL://localhost:39092

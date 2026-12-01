@@ -1,0 +1,10 @@
+#!/bin/sh
+# Run a Kafka command-line tool inside the lab cluster.
+#   ./content/kafka/lab/k topics --list              → kafka-topics.sh --bootstrap-server kafka-1:9092 --list
+#   ./content/kafka/lab/k console-producer --topic t
+# The bootstrap server is added for you, except for tools that do not take one (dump-log, run-class).
+tool="$1"; shift
+case "$tool" in
+  dump-log|run-class|storage) exec docker exec -i kafka-lab-1 /opt/kafka/bin/kafka-"$tool".sh "$@" ;;
+  *) exec docker exec -i kafka-lab-1 /opt/kafka/bin/kafka-"$tool".sh --bootstrap-server kafka-1:9092 "$@" ;;
+esac

@@ -1,3 +1,58 @@
 /* Site-wide styles, loaded after the engine's styles.css. Override tokens here,
    e.g. :root { --accent: #0f766e; } and :root[data-theme='dark'] { --accent: #2dd4bf; }
    Styles for subject pages (content/<subject>/pages/*.js) go here too. */
+
+/* ── the cheatsheet page (content/kafka/pages/cheatsheet.js) ── */
+.cheat__hero { max-width: 900px; }
+.cheat__toc { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; align-items: center; }
+.cheat__toc a { text-decoration: none; text-transform: none; letter-spacing: 0; font: 600 12px var(--sans); padding: 5px 10px; }
+.cheat__toc a:hover { filter: brightness(0.96); }
+.cheat__print { margin-left: 4px; }
+.cheat__warn { margin-top: 10px; color: var(--red-t); font-size: 13px; }
+.uc { padding: 18px; margin-bottom: 14px; scroll-margin-top: 12px; }
+.uc__head { display: flex; gap: 12px; align-items: flex-start; }
+.uc__mark { width: 10px; align-self: stretch; border-radius: 4px; background: var(--s); flex: none; }
+.uc h2 { font-size: 20px; letter-spacing: -0.02em; }
+.uc__when { color: var(--muted); font-size: 13.5px; margin-top: 2px; }
+.uc__goal { margin: 12px 0 14px; font-size: 14.5px; line-height: 1.5; max-width: 90ch; }
+.uc__cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.uc__col { border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 4px; background: var(--stage); min-width: 0; }
+.uc__col h3 { margin: 0 0 6px; font: 700 10.5px/1 var(--mono); letter-spacing: 0.09em; text-transform: uppercase; color: var(--faint); }
+.set { padding: 7px 0; border-top: 1px solid var(--line); }
+.set:first-child { border-top: 0; }
+.set__head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px; font-size: 13px; }
+.set__head code { background: none; padding: 0; color: var(--ink); font-weight: 600; font-size: 12.5px; overflow-wrap: anywhere; }
+.set__head b { font: 700 12.5px var(--mono); color: var(--accent); overflow-wrap: anywhere; }
+.set--advice .set__head b { font: 650 13.5px var(--sans); color: var(--ink); }
+.set__eq { color: var(--faint); font-family: var(--mono); }
+.set__def { font: 600 10.5px var(--mono); color: var(--faint); border: 1px solid var(--line); border-radius: 999px; padding: 1px 7px; white-space: nowrap; }
+.set__def--same { color: var(--green-t); border-color: var(--green-s); background: var(--green-f); }
+.set p { font-size: 12.5px; line-height: 1.45; color: var(--muted); margin-top: 2px; }
+.uc__watch { margin-top: 12px; padding: 9px 12px; border-radius: 10px; background: var(--amber-f); color: var(--amber-t); font-size: 13.5px; line-height: 1.5; }
+.uc__lessons { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; margin-top: 12px; }
+.uc__lessons a { font-size: 12.5px; font-weight: 600; text-decoration: none; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+.uc__lessons a:hover { color: var(--ink); border-color: var(--faint); }
+.cheat__section { margin: 26px 0 0; }
+.cheat__section > h2 { font-size: 22px; letter-spacing: -0.025em; margin: 0 4px 4px; }
+.cheat__lead { color: var(--muted); font-size: 14px; line-height: 1.5; margin: 0 4px 12px; max-width: 90ch; }
+.cheat__grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.cheat__table { margin: 0; padding: 12px 14px; overflow-x: auto; }
+.cheat__table figcaption { font-weight: 650; font-size: 14px; margin-bottom: 6px; }
+.cheat__table table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.cheat__table th { text-align: left; font: 700 10.5px var(--mono); text-transform: uppercase; letter-spacing: 0.05em; color: var(--faint); padding: 5px 10px 5px 0; border-bottom: 1px solid var(--line); }
+.cheat__table td { padding: 6px 10px 6px 0; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; }
+.cheat__table tr:last-child td { border-bottom: 0; }
+.cheat__table td code { font-size: 12px; white-space: nowrap; }
+.cheat__table p { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.cheat__def { font: 600 12px var(--mono); overflow-wrap: anywhere; }
+.cheat__ref table { table-layout: fixed; }
+.cheat__ref th:nth-child(1) { width: 40%; }
+.cheat__ref th:nth-child(2) { width: 21%; }
+.cheat__ref td code { white-space: normal; overflow-wrap: anywhere; }
+.cheat__lab { padding: 6px 14px; }
+.cheat__lab > div { padding: 9px 0; border-top: 1px solid var(--line); }
+.cheat__lab > div:first-child { border-top: 0; }
+.cheat__lab span { font-size: 13px; font-weight: 600; }
+.cheat__lab pre { margin: 4px 0 0; font: 12px/1.5 var(--mono); background: var(--slate-f); color: var(--slate-t); padding: 7px 10px; border-radius: 8px; overflow-x: auto; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media (max-width: 1100px) { .uc__cols, .cheat__grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media print { .cheat__toc { display: none !important; } .uc { break-inside: avoid; } }

@@ -11,9 +11,10 @@ Two reference lessons show the bar to meet. Read both before writing one:
 
 - `content/caching/lessons/why-cache.js`: the sample subject's lesson (boxes, a zone, a
   log used as a row of cache slots, panels, weighted flows, a metric that turns red).
-- `examples/kafka-the-log.js`: a lesson from the Kafka course this engine was extracted
-  from (marks on a log, replay, retention). Read it for voice and pacing; it is not
-  part of the sample site. See it rendered at https://intro2kafka.vercel.app/#/the-log/1.
+- `content/kafka/lessons/the-log.js`: a lesson of the Kafka subject, the 35-lesson
+  subject this engine was extracted from (marks on a log, replay, retention). Read it
+  for voice and pacing. See it rendered at
+  https://tko-ventures.github.io/anycourse/#/kafka/the-log/1.
 
 ```sh
 npm run new-lesson -- <subject>/<id>        # a skeleton that passes the format checks, full of TODOs

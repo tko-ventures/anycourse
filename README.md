@@ -10,9 +10,9 @@ and the requests, records and numbers respond. Every lesson ends with a short qu
 Postgres…) with your progress; each subject is split into modules, each module into
 lessons, and has its own glossary and pages. Search covers them all.
 
-- Example site: **https://tko-ventures.github.io/anycourse/** (one small subject,
-  "Caching": two modules, one finished lesson, three planned)
-- Extracted from [Kafka, step by step](https://intro2kafka.vercel.app) (35 lessons)
+- The site: **https://tko-ventures.github.io/anycourse/**, with two subjects:
+  **Apache Kafka** (9 modules, 35 lessons, checked against Kafka 4.3.1 and a Docker
+  lab) and **Caching** (a small sample: one finished lesson, three planned)
 - Built to be driven by AI agents as much as by people: every rule a lesson must follow
   is checked by a script, and the docs, skills and subagents walk an agent from
   "a course on X" to a reviewed, published subject. Start with [AGENTS.md](AGENTS.md).
@@ -86,7 +86,6 @@ scripts/      outline, new-subject, new-lesson, validate, facts, content-checks,
 test/         property tests (bugs/, invariants/) with fast-check and Z3
 docs/         COURSE-DESIGN · AUTHORING · GROUND-TRUTH · REVIEW · ENGINE · INVARIANTS
 .claude/      skills and subagents for Claude Code;  AGENTS.md for any agent
-examples/     reference lessons (not deployed)
 ```
 
 ## Publishing
