@@ -57,12 +57,14 @@ Progress (finished lessons, last position) is kept in `localStorage` under
 
 ## Performance notes
 
-- `index.html` modulepreloads the whole startup graph, so the browser fetches it in
-  parallel rather than one import at a time.
+- `index.html` modulepreloads the whole startup graph in dev; `npm run build` bundles it
+  into one hashed, minified file instead (15 → 6 requests for a cold lesson).
 - Lessons load on demand (`import()`), and the next lesson is prefetched when the
   browser is idle, so "Next lesson" is instant.
-- The search index and glossary load every lesson the first time they open. Fine for
-  tens of lessons; for hundreds, generate the index at build time (see the roadmap in
-  the README).
+- Search and the glossary read lesson digests (`engine/digest.js`): one `digest.json`
+  in a built site, computed from the lessons in dev.
 - The stage animates with one `requestAnimationFrame` loop, stops when the tab is
   hidden or paused, caps live packets, and honours `prefers-reduced-motion`.
+- The app sets `data-ready` on `<html>` and fires `anycourse:ready` after each route
+  renders; `scripts/browser.mjs` waits on it, which is what makes `npm run check` fast.
+- `npm run bench` measures all of this; numbers for the Kafka course are in the README.

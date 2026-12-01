@@ -325,7 +325,8 @@ for (const entry of todo) {
     if (!isFinal && last.callout?.kind !== 'next') err('the recap needs a callout of kind "next" pointing at the following lesson');
     const next = nextLesson(entry.id);
     const said = text(last.callout?.text ?? '');
-    if (next && last.callout?.kind === 'next' && !said.includes(next.title.replace(/\s+/g, " ").trim())) warn(`the recap's "next" callout does not name the next lesson, "${next.title}"`);
+    const quotes = (s) => s.replace(/[“”„″]/g, '"').replace(/[‘’‚′]/g, "'").replace(/\s+/g, ' ').trim(); // B21: “a” names "a"
+    if (next && last.callout?.kind === 'next' && !quotes(said).includes(quotes(next.title))) warn(`the recap's "next" callout does not name the next lesson, "${next.title}"`);
   }
   // check yourself: a few questions shown on the recap
   if (!Array.isArray(L.quiz) || L.quiz.length < 3 || L.quiz.length > 5) err('quiz must list 3 to 5 questions');

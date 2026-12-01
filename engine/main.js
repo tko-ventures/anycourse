@@ -452,7 +452,7 @@ function renderHome() {
       <div class="eyebrow">${esc(hero.eyebrow ?? 'Interactive courses')}</div>
       <h1>${esc(hero.title ?? meta.title)}</h1>
       <p>${hero.text ?? ''} ${count(courses.length, 'course')}, ${count(lessons.length, 'lesson')}.</p>
-      <div class="hero__row">${startOf(lessons)}<span class="hero__meta">${state.done.size} of ${lessons.length} lessons finished</span></div>
+      <div class="hero__row">${startOf(lessons)}<span class="hero__meta">${state.done.size} of ${count(lessons.length, 'lesson')} finished</span></div>
       ${chapterKey()}
     </section>
     <section class="courses">${courses
@@ -483,7 +483,7 @@ function renderCourse(course) {
       <div class="eyebrow"><a href="#/">${esc(meta.title)}</a> · ${LEVELS[course.level] ?? 'Course'}</div>
       <h1>${esc(course.title)}</h1>
       <p>${esc(course.blurb ?? '')} ${count(course.modules.length, 'module')}, ${count(course.lessons.length, 'lesson')}.</p>
-      <div class="hero__row">${startOf(course.lessons)}<span class="hero__meta">${doneIn(course.lessons)} of ${course.lessons.length} lessons finished</span></div>
+      <div class="hero__row">${startOf(course.lessons)}<span class="hero__meta">${doneIn(course.lessons)} of ${count(course.lessons.length, 'lesson')} finished</span></div>
       ${chapterKey()}
     </section>
     <section class="map">
@@ -572,6 +572,9 @@ async function render() {
     $('#head').innerHTML = `<div class="crumb">${entry.module.num} · ${esc(entry.module.title)}</div><h1>${esc(entry.title)}</h1><p class="subtitle">This lesson isn’t written yet.</p>`;
     for (const id of ['hud', 'legend', 'timeline', 'guide', 'goals']) $(`#${id}`).innerHTML = '';
     stage.clear();
+    // forget the lesson shown before, so returning to it renders it afresh (B53)
+    Object.assign(state, { lessonId: r.lessonId, lesson: null, step: 0 });
+    syncTree();
     return;
   }
 

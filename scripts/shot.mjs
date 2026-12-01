@@ -4,7 +4,7 @@
 //   node scripts/shot.mjs why-cache 6 | 1,4,7 | all     lesson steps
 //   node scripts/shot.mjs home | basics | glossary       the home page, a course map, a page (glossary/c: an anchor)
 //   node scripts/shot.mjs why-cache all --size 390x844   a phone
-// Screenshots land in shots/ (git-ignored).
+// Screenshots land in shots/ (git-ignored): <lesson>-<step>.png, home.png, page-<id>.png.
 
 import { join, resolve } from 'node:path';
 import { openBrowser } from './browser.mjs';
@@ -25,7 +25,7 @@ if (findLesson(id)) {
   const n = (await import(lessonUrl(id))).default.steps.length;
   const steps = which === 'all' ? Array.from({ length: n }, (_, i) => i + 1) : which.split(',').map(Number);
   for (const s of steps) targets.push([`#/${id}/${s}`, `${id}-${s}`]);
-} else targets.push([id === 'home' ? '#/' : `#/${id}`, id.replace('/', '-')]);
+} else targets.push([id === 'home' ? '#/' : `#/${id}`, id === 'home' ? 'home' : `page-${id.replace('/', '-')}`]); // page- prefix: a page "b-2" must not overwrite lesson b, step 2 (B14b)
 
 const b = await openBrowser({ width, height, dark });
 let failed = false;
