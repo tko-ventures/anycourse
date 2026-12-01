@@ -8,16 +8,18 @@
 //   (parseRoute, go, the page/course pattern) with `location` faked; plus `plain`, which
 //   main.js imports (today: `text` from engine/digest.js).
 // - tempRepo(): a throwaway copy of the site for scripts that write files
-//   (new-lesson, new-topic, validate on generated lessons). Never touches the repo.
+//   (new-lesson, new-topic, validate on generated lessons), with the sample content
+//   from test/fixtures/ in place of the repo's content/ (B54). Never touches the repo.
 //
 // If a refactor moves or renames one of these, the extraction throws with the name
 // of the anchor it could not find: update the anchor here, not the engine.
 
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { installSample } from './fixtures/sample.mjs';
 
 export const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (rel) => readFileSync(join(ROOT, rel), 'utf8');
@@ -97,12 +99,14 @@ export async function mainFns() {
   return mainMod;
 }
 
-/** A copy of the site in a temp directory (engine, content, scripts, styles, index.html). */
+/** A copy of the site in a temp directory (engine, scripts, styles, index.html, assets) with the sample content. */
 export function tempRepo() {
   const dir = mkdtempSync(join(tmpdir(), 'anycourse-repo-'));
-  for (const p of ['engine', 'content', 'scripts', 'styles.css', 'index.html', 'package.json']) cpSync(join(ROOT, p), join(dir, p), { recursive: true });
+  for (const p of ['engine', 'scripts', 'styles.css', 'index.html', 'package.json', 'assets']) if (existsSync(join(ROOT, p))) cpSync(join(ROOT, p), join(dir, p), { recursive: true });
+  installSample(dir);
   return {
     dir,
+    url: pathToFileURL(`${dir}/`).href,
     write: (rel, text) => writeFileSync(join(dir, rel), text),
     read: (rel) => readFileSync(join(dir, rel), 'utf8'),
     node: (script, args = []) => {

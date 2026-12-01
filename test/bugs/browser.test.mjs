@@ -17,11 +17,15 @@ const skip = findBrowser() ? false : 'no Chromium-based browser (set CHROME_BIN)
 const SAMPLE = ['#/', '#/basics', '#/at-scale', '#/glossary', '#/glossary/c', '#/glossary/h', '#/expiry-invalidation/1', ...Array.from({ length: 8 }, (_, i) => `#/why-cache/${i + 1}`)];
 
 let b;
+let site; // a temp copy of the repo with the sample content (test/fixtures), served by the sessions here
 before(async () => {
-  if (!skip) b = await openBrowser();
+  if (skip) return;
+  site = tempRepo();
+  b = await openBrowser({ root: site.dir });
 });
 after(async () => {
   await b?.close();
+  site?.dispose();
 });
 
 // ── launch arguments, in-process (no browser needed) ─────────────────────────
@@ -155,7 +159,7 @@ test('B08 each session gets its own fresh profile directory, removed on close', 
   await fc.assert(
     fc.asyncProperty(fc.integer({ min: 2, max: 3 }), fc.boolean(), async (k, throws) => {
       const [, dir] = await inTmp(async (d) => {
-        const sessions = await Promise.all(Array.from({ length: k }, () => openBrowser()));
+        const sessions = await Promise.all(Array.from({ length: k }, () => openBrowser({ root: site.dir })));
         try {
           const made = readdirSync(d).filter((f) => f.startsWith('anycourse-'));
           assert.equal(new Set(made).size, k, `${k} sessions, profiles: ${made}`);

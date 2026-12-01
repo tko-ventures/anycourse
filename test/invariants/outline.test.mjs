@@ -1,6 +1,6 @@
 // Invariants of the outline (engine/outline.js) and of the router built on it
 // (parseRoute, go and the page/course pattern, cut verbatim out of engine/main.js).
-// Methods: exhaustive over the real outline (proof for this content), fast-check over
+// Methods: exhaustive over the sample outline (test/fixtures), fast-check over
 // generated ids and generated outlines (evidence), one real validator run for the
 // counterexample.
 
@@ -12,13 +12,17 @@ import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { fc } from '../arb.mjs';
 import { mainFns, tempRepo, ROOT } from '../support.mjs';
-import * as outline from '../../engine/outline.js';
+
+// the sample outline (test/fixtures), loaded from a temp copy: never the repo's content/ (B54)
+const sample = tempRepo();
+const outline = await import(`${sample.url}engine/outline.js`);
+sample.rm();
 
 const { hashOf, parse, pagePattern } = await mainFns();
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/; // the validator's rule for lesson ids
 const kebab = fc.array(fc.stringMatching(/^[a-z0-9]{1,6}$/), { minLength: 1, maxLength: 4 }).map((p) => p.join('-'));
 
-test('O1 the real outline: ids are unique site-wide and every route parses back to its target (exhaustive: every lesson × steps 1–14, every course and page)', () => {
+test('O1 the sample outline: ids are unique site-wide and every route parses back to its target (exhaustive: every lesson × steps 1–14, every course and page)', () => {
   const { courses, lessons, pages } = outline;
   const ids = [...courses.map((c) => c.id), ...lessons.map((l) => l.id), ...pages.map((p) => p.id)];
   assert.equal(new Set(ids).size, ids.length);

@@ -68,10 +68,13 @@ checked by mutating a temp copy of the repo or by running before a fix landed) �
 | B51 | goto reload hung on hash-only change | browser | B51 goto with reload does a real load, even when only the hash differs | passes |
 | B52 | validate output cut off when piped | validator | B52 validate output is complete when piped, however long | passes |
 | B53 | *new*: back from a planned lesson to the lesson before throws | app | B53 leaving a planned lesson for any route renders without errors | passes (fixed: main.js forgets the previous lesson when a planned one opens) |
+| B54 | *new*: the tests needed the sample topic in content/, so `npm run check` failed (≈16 tests) on every site made with new-topic | sample | B54 no test reads the repo's content/: …; B54 in a site made with new-topic, the test helpers still give the sample topic and lesson | passes (fixed: tests run on a frozen sample in test/fixtures/content) |
 
 Helpers: `harness.mjs` (scripts run in-process on generated input; a test checks it
 matches the CLI), `gen.mjs` (outlines, HTML encodings, quiz rules), `geo.mjs`,
 `story.mjs` (clean generated lessons; a test checks they pass validate and facts).
+The sample topic and lesson the tests use (`whyCache()`, the content of every `tempRepo()`)
+are a frozen copy in `test/fixtures/content`, never the repo's own `content/` (B54).
 
 ## Rules the validator still needs
 

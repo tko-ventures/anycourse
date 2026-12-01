@@ -10,7 +10,11 @@
 //   URLs point into a virtual directory, file:///virtual/…
 // - internals(rel, names): a module's non-exported functions (stage.js drawLog…),
 //   from a temp copy of its source with an export line appended.
-// - tempRepo(): a throwaway copy of the site (never the repo itself).
+// - tempRepo(): a throwaway copy of the site (never the repo itself), with the sample
+//   content from test/fixtures/ in place of the repo's content/.
+// - whyCache(): the sample lesson (test/fixtures/content/lessons/why-cache.js).
+//
+// Nothing here reads the repo's content/: a site made with new-topic has its own (B54).
 //
 // Every path is relative to this file, so a mutated copy of the repo (see the comments
 // in each test) tests its own engine and scripts.
@@ -20,6 +24,7 @@ import { tmpdir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { installSample, sampleFile } from '../fixtures/sample.mjs';
 
 export const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const VIRTUAL = 'file:///virtual/';
@@ -247,14 +252,15 @@ export function statement(src, name) {
   return lines.slice(0, end + 1).join('\n');
 }
 
-/** A copy of the site in a temp directory, with node_modules linked. Never the repo. */
+/** A copy of the site in a temp directory, with node_modules linked and the sample content. Never the repo. */
 export function tempRepo({ withTests = false } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'anycourse-bugs-repo-'));
-  for (const p of ['engine', 'content', 'scripts', 'styles.css', 'index.html', 'package.json', 'assets', ...(withTests ? ['test'] : [])]) {
+  for (const p of ['engine', 'scripts', 'styles.css', 'index.html', 'package.json', 'assets', ...(withTests ? ['test'] : [])]) {
     try {
       cpSync(join(ROOT, p), join(dir, p), { recursive: true });
     } catch {}
   }
+  installSample(dir);
   try {
     symlinkSync(join(ROOT, 'node_modules'), join(dir, 'node_modules'), 'dir');
   } catch {}
@@ -275,10 +281,10 @@ export function tempRepo({ withTests = false } = {}) {
   };
 }
 
-/** The sample lesson, as plain data (a fresh copy each call). */
+/** The sample lesson (the fixture, loaded as if it sat in content/lessons/), as plain data (a fresh copy each call). */
 let sample;
 export async function whyCache() {
-  sample ??= (await import(pathToFileURL(join(ROOT, 'content/lessons/why-cache.js')).href)).default;
+  sample ??= (await evalModule(sampleFile('lessons/why-cache.js'), `${pathToFileURL(ROOT).href}content/lessons/why-cache.js`)).default;
   return structuredClone(sample);
 }
 
