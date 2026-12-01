@@ -497,7 +497,17 @@ function parseRoute() {
 }
 
 let routeToken = 0;
+
+/** Render the current hash, then mark the page ready for it (tests and tools wait on this). */
 async function route() {
+  const mine = routeToken + 1;
+  await render();
+  if (routeToken !== mine) return; // a newer route took over
+  document.documentElement.dataset.ready = location.hash || '#/';
+  window.dispatchEvent(new Event('anycourse:ready'));
+}
+
+async function render() {
   const r = parseRoute();
   const token = ++routeToken;
   const home = !r;

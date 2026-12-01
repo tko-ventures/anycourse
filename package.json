@@ -4,7 +4,9 @@
   "private": true,
   "description": "A framework for interactive, step-through courses on any technical topic: animated diagrams, live metrics and quizzes, with tooling for AI agents to plan, write, check and review lessons.",
   "type": "module",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "outline": "node scripts/outline.mjs",
@@ -13,6 +15,10 @@
     "validate": "node scripts/validate.mjs",
     "facts": "node scripts/facts.mjs",
     "shot": "node scripts/shot.mjs",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "test": "node --test \"test/**/*.test.mjs\""
+  },
+  "devDependencies": {
+    "fast-check": "4.3.0"
   }
 }

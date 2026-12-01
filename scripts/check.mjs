@@ -1,38 +1,43 @@
-// Everything a change must pass before it ships, in one command:
-// the format and geometry checks, the ground-truth check, and (when a Chromium
-// browser is installed) a headless run of every page and lesson step that fails on
-// any script error or failed request.
+// Everything a change must pass before it ships, in one command: the format and
+// geometry checks, the ground-truth check, the tests, and (when a Chromium browser
+// is installed) every route of the site (home, each course, each page, every step
+// of every lesson) in one headless session, failing on any script error.
 //   node scripts/check.mjs            all of it
-//   node scripts/check.mjs --fast     skip the browser run
+//   node scripts/check.mjs --fast     skip the browser
 
 import { spawnSync } from 'node:child_process';
-import { lessons, pages, lessonUrl } from '../engine/outline.js';
+import { courses, lessons, pages, lessonUrl } from '../engine/outline.js';
+import { findBrowser, openBrowser } from './browser.mjs';
 
-const run = (label, args) => {
+const run = (label, cmd, args) => {
   console.log(`\n── ${label} ──`);
-  const r = spawnSync(process.execPath, args, { stdio: 'inherit' });
-  return r.status === 0;
+  return spawnSync(cmd, args, { stdio: 'inherit' }).status === 0;
 };
 
-let ok = run('validate', ['scripts/validate.mjs']);
-ok = run('facts', ['scripts/facts.mjs']) && ok;
+let ok = run('validate', process.execPath, ['scripts/validate.mjs']);
+ok = run('facts', process.execPath, ['scripts/facts.mjs']) && ok;
+ok = run('tests', process.execPath, ['--test', '--test-reporter=dot', 'test/**/*.test.mjs']) && ok;
 
 if (!process.argv.includes('--fast')) {
-  console.log('\n── browser: every step and page, looking for script errors ──');
-  const targets = [['home'], ...pages.map((p) => [p.id])];
-  for (const l of lessons.filter((x) => !x.planned)) {
-    const n = (await import(lessonUrl(l.id))).default.steps.length;
-    targets.push([l.id, Array.from({ length: n }, (_, i) => i + 1).join(',')]);
-  }
-  for (const t of targets) {
-    const r = spawnSync(process.execPath, ['scripts/shot.mjs', ...t, '--no-shot'], { encoding: 'utf8' });
-    if (r.status !== 0 && /No Chromium-based browser/.test(r.stderr)) {
-      console.log('(skipped: no Chromium-based browser; set CHROME_BIN)');
-      break;
+  console.log('\n── every route in a headless browser ──');
+  if (!findBrowser()) console.log('(skipped: no Chromium-based browser; set CHROME_BIN)');
+  else {
+    const routes = ['#/', ...courses.map((c) => `#/${c.id}`), ...pages.map((p) => `#/${p.id}`)];
+    for (const l of lessons) {
+      const n = l.planned ? 1 : (await import(lessonUrl(l.id))).default.steps.length;
+      for (let s = 1; s <= n; s++) routes.push(`#/${l.id}/${s}`);
     }
-    const bad = r.stdout.split('\n').filter((x) => x.startsWith('✗'));
-    if (r.status !== 0) ok = false;
-    console.log(r.status === 0 ? `✓ ${t[0]}` : bad.join('\n') || r.stderr);
+    const t0 = performance.now();
+    const b = await openBrowser();
+    const bad = [];
+    for (const r of routes) {
+      b.errors.length = 0;
+      await b.goto(r);
+      if (b.errors.length) bad.push(`✗ ${r}: ${[...new Set(b.errors)].join(' | ')}`);
+    }
+    await b.close();
+    console.log(bad.length ? bad.join('\n') : `✓ ${routes.length} routes, no script errors (${Math.round(performance.now() - t0)} ms)`);
+    ok = !bad.length && ok;
   }
 }
 
