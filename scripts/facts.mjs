@@ -8,6 +8,7 @@
 import { readFileSync } from 'node:fs';
 import { lessons, pages, lessonUrl } from '../engine/outline.js';
 import * as topic from '../content/topic.js';
+import { text } from '../engine/digest.js';
 
 const cfg = topic.facts;
 if (!cfg) {
@@ -46,9 +47,11 @@ function scan(text, where) {
 for (const entry of lessons) {
   if (entry.planned) continue;
   const lesson = (await import(lessonUrl(entry.id))).default;
-  const clean = (s) => s.replace(/<[^>]+>/g, '').replace(/\s+/g, ' ');
-  lesson.steps.forEach((step, i) => strings(step).forEach((s) => scan(clean(s), `${entry.id}#${i + 1}`)));
-  (lesson.quiz ?? []).forEach((q, i) => strings(q).forEach((s) => scan(clean(s), `${entry.id}:quiz${i + 1}`)));
+  // every string a reader can see: title, summary, goals, metric and legend labels, steps, quiz
+  const { steps, quiz, ...rest } = lesson;
+  strings(rest).forEach((s) => scan(text(s), entry.id));
+  steps.forEach((step, i) => strings(step).forEach((s) => scan(text(s), `${entry.id}#${i + 1}`)));
+  (quiz ?? []).forEach((q, i) => strings(q).forEach((s) => scan(text(s), `${entry.id}:quiz${i + 1}`)));
 }
 
 // A course page can list the names it shows as data: export function factNames() → [[name, where]]
@@ -65,5 +68,5 @@ if (ask) {
 } else {
   for (const [name, where] of [...unknown].sort()) console.log(`? ${name.padEnd(40)} ${[...where].join(' ')}`);
   console.log(`\n${mentions} mentions of known names · ${unknown.size} names not in ${cfg.source}`);
-  process.exit(unknown.size ? 1 : 0);
+  process.exitCode = unknown.size ? 1 : 0;
 }

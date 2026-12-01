@@ -6,7 +6,7 @@
 //   node scripts/check.mjs --fast     skip the browser
 
 import { spawnSync } from 'node:child_process';
-import { courses, lessons, pages, lessonUrl } from '../engine/outline.js';
+import { pages, routes as allRoutes } from '../engine/outline.js';
 import { findBrowser, openBrowser } from './browser.mjs';
 
 const run = (label, cmd, args) => {
@@ -22,11 +22,7 @@ if (!process.argv.includes('--fast')) {
   console.log('\n── every route in a headless browser ──');
   if (!findBrowser()) console.log('(skipped: no Chromium-based browser; set CHROME_BIN)');
   else {
-    const routes = ['#/', ...courses.map((c) => `#/${c.id}`), ...pages.map((p) => `#/${p.id}`)];
-    for (const l of lessons) {
-      const n = l.planned ? 1 : (await import(lessonUrl(l.id))).default.steps.length;
-      for (let s = 1; s <= n; s++) routes.push(`#/${l.id}/${s}`);
-    }
+    const routes = await allRoutes();
     const t0 = performance.now();
     const b = await openBrowser();
     const bad = [];

@@ -20,18 +20,24 @@ export async function collect({ lessons, loadDigests }) {
 export async function render(host, ctx) {
   const { esc } = ctx;
   const items = await collect(ctx);
-  const letters = [...new Set(items.map((i) => i.term[0].toUpperCase()))];
+  // group by first letter, accents folded (é → E); anything else goes under #
+  const letterOf = (t) => {
+    const c = (t.normalize('NFD').replace(/\p{M}/gu, '')[0] ?? '').toUpperCase()[0] ?? '';
+    return /^[A-Z0-9]$/.test(c) ? c : '#';
+  };
+  const anchor = (l) => (l === '#' ? 'other' : l.toLowerCase());
+  const letters = [...new Set(items.map((i) => letterOf(i.term)))].sort((a, b) => (a === '#') - (b === '#') || a.localeCompare(b));
   host.innerHTML = `
     <section class="hero page__hero">
       <div class="eyebrow">Glossary</div>
       <h1>Every term, where it is defined</h1>
       <p>${items.length} terms from ${ctx.lessons.length} lessons. Each links to the step that introduces it, with its diagram.</p>
-      <nav class="page__toc">${letters.map((l) => `<a class="chapter tone-slate" href="#/glossary/${l.toLowerCase()}">${l}</a>`).join('')}</nav>
+      <nav class="page__toc">${letters.map((l) => `<a class="chapter tone-slate" href="#/glossary/${anchor(l)}">${l}</a>`).join('')}</nav>
     </section>
     ${letters
       .map(
-        (l) => `<section class="card gloss" id="glossary-${l.toLowerCase()}"><h2>${l}</h2><dl>${items
-          .filter((i) => i.term[0].toUpperCase() === l)
+        (l) => `<section class="card gloss" id="glossary-${anchor(l)}"><h2>${l}</h2><dl>${items
+          .filter((i) => letterOf(i.term) === l)
           .map(
             (i) => `<div class="gloss__row"><dt>${esc(i.term)}</dt><dd>${esc(i.sentence)} <a href="#/${i.lesson.id}/${i.step}">${esc(i.lesson.title)}, step ${i.step}</a></dd></div>`,
           )

@@ -14,18 +14,19 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // Saved on this device only; the page works without it (private windows, blocked storage).
+// The theme is shared by every anycourse site; progress belongs to this topic.
+const slot = (key) => (key === 'theme' ? 'anycourse:theme' : `${meta.id}:${key}`);
 const store = {
   get(key, fallback) {
     try {
-      const v = localStorage.getItem(key === 'theme' ? 'anycourse:theme' : `${meta.id}:${key}`);
-      return v == null ? fallback : JSON.parse(v);
+      return JSON.parse(localStorage.getItem(slot(key))) ?? fallback;
     } catch {
       return fallback;
     }
   },
   set(key, value) {
     try {
-      localStorage.setItem(key === 'theme' ? 'anycourse:theme' : `${meta.id}:${key}`, JSON.stringify(value));
+      localStorage.setItem(slot(key), JSON.stringify(value));
     } catch {}
   },
 };

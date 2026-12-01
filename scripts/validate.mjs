@@ -9,13 +9,15 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { meta, courses, lessons, pages, nextLesson, lessonUrl } from '../engine/outline.js';
 import { CHAPTERS, CALLOUTS, LEVELS, TONES } from '../engine/pedagogy.js';
-import { CANVAS, bbox, rectOf, overlaps, contains, textW } from '../engine/geometry.js';
+import { CANVAS, bbox, rectOf, anchorRect, linkPoints, linkLabelRect, size, overlaps, contains, textW, zoneLabelW } from '../engine/geometry.js';
 import { glyphs } from '../engine/icons.js';
+import { text } from '../engine/digest.js';
 import { KINDS as KIND_DEFS, SHAPES } from '../engine/kinds.js';
 
 const KINDS = Object.keys(KIND_DEFS);
 const NODE_TYPES = ['box', 'log', 'zone', 'panel', 'note'];
-const STATES = ['down', 'dim', 'hot'];
+// the states each node type draws differently (styles.css); any other would look like no state
+const STATES = { box: ['down', 'dim', 'hot'], log: ['down', 'dim'], zone: ['down', 'dim'], panel: ['dim'], note: ['dim'] };
 const CELL_STATES = ['dim', 'gone', 'tomb', 'open', 'abort', 'marker', 'hot'];
 const LINK_STYLES = ['solid', 'dashed', 'off', 'fail'];
 const SIDES = ['l', 'r', 't', 'b'];
@@ -58,7 +60,21 @@ function checkScene(scene, at, err, warn) {
     }
     if (!isNum(n.x) || !isNum(n.y)) err(`${w}: x and y must be numbers`);
     if (n.tone && !TONES.includes(n.tone)) err(`${w}: unknown tone "${n.tone}"`);
-    if (n.state && !STATES.includes(n.state)) err(`${w}: unknown state "${n.state}"`);
+    if (n.state && !STATES[n.type].includes(n.state)) err(`${w}: state "${n.state}" is not drawn for a ${n.type} (use ${STATES[n.type].join(', ')})`);
+    for (const k of ['w', 'h']) if (n[k] != null && !(isNum(n[k]) && n[k] > 0)) err(`${w}: ${k} must be a positive number`);
+    if (n.type === 'box' && isNum(n.h) && n.h < (n.sub ? 40 : 24)) err(`${w}: h ${n.h} is too short for its text (needs ≥ ${n.sub ? 40 : 24})`);
+    if ((n.type === 'box' || n.type === 'panel') && isNum(n.w)) {
+      // the text must fit inside the drawn rectangle with a few px to spare (see drawBox, drawPanel)
+      const text =
+        n.type === 'box'
+          ? Math.max(textW(n.label, 13), textW(n.sub, 10.5)) + (n.icon ? 44 : 12)
+          : Math.max(textW(n.title, 11.5), ...(Array.isArray(n.lines) ? n.lines : [n.lines]).map((l) => textW(l, 11))) + 20;
+      if (n.w < text) err(`${w}: w ${n.w} is narrower than its text (needs ≥ ${Math.ceil(text)})`);
+    }
+    if (n.type === 'zone' && isNum(n.w)) {
+      const need = Math.ceil(zoneLabelW(n.label) + 24 + (n.sub ? textW(n.sub, 10.5) + 12 : 0));
+      if (n.w < need) err(`${w}: the label${n.sub ? ' and sub' : ''} need w ≥ ${need}`);
+    }
     if (n.type === 'box') {
       if (!isStr(n.label)) err(`${w}: a box needs a label`);
       if (n.icon && !glyphs[n.icon]) err(`${w}: unknown icon "${n.icon}"`);
@@ -67,6 +83,8 @@ function checkScene(scene, at, err, warn) {
     }
     if (n.type === 'log') {
       const { from = 0, to = 0, slots = 8 } = n;
+      for (const [k, v] of Object.entries({ from, to, slots })) if (!Number.isInteger(v) || v < 0) err(`${w}: ${k} must be a whole number ≥ 0`);
+      if (slots < 1) err(`${w}: slots must be at least 1`);
       if (to < from) err(`${w}: to (${to}) is before from (${from})`);
       if (to - from > slots) err(`${w}: ${to - from} records do not fit in ${slots} slots`);
       if (n.keys && n.keys.length !== to - from) err(`${w}: keys has ${n.keys.length} entries for ${to - from} records`);
@@ -111,7 +129,7 @@ function checkScene(scene, at, err, warn) {
         const [zone, node] = za ? [a, b] : [b, a];
         if (!contains(zone.b, node.b)) err(`${at}: "${node.id}" sticks out of zone "${zone.id}" (move it fully inside or outside)`);
         else {
-          const strip = { x0: zone.b.x0, y0: zone.b.y0, x1: zone.b.x0 + textW(zone.n.label, 11) + 24, y1: zone.b.y0 + 26 };
+          const strip = { x0: zone.b.x0, y0: zone.b.y0, x1: zone.b.x0 + zoneLabelW(zone.n.label) + 24, y1: zone.b.y0 + 26 };
           if (overlaps(strip, node.b)) err(`${at}: "${node.id}" covers the label of zone "${zone.id}" (keep the top 26px clear)`);
         }
       } else {
@@ -121,6 +139,7 @@ function checkScene(scene, at, err, warn) {
   }
 
   const links = Object.entries(scene.links ?? {});
+  const labels = []; // link label pills, checked against nodes and each other below
   for (const [id, l] of links) {
     const w = `${at} link "${id}"`;
     const a = scene.nodes[l.from];
@@ -136,21 +155,46 @@ function checkScene(scene, at, err, warn) {
       if (n.type !== 'log') err(`${w}: ${k} needs a log on that end`);
       else if (l[k] < (n.from ?? 0) || l[k] >= (n.from ?? 0) + (n.slots ?? 8)) err(`${w}: ${k} ${l[k]} is outside the log's visible slots`);
     }
-    if (a && b && a.type !== 'zone' && b.type !== 'zone') {
-      // a link should not run through a third node's core
-      // (cheap check: straight, axis-aligned links only)
-      const ra = rectOf(a);
-      const rb = rectOf(b);
-      if (Math.abs(a.y - b.y) < 1 && !l.fromSide && !l.toSide && l.fromCell == null && l.toCell == null) {
-        const lo = Math.min(ra.x1, rb.x1);
-        const hi = Math.max(ra.x0, rb.x0);
-        for (const o of boxes) {
-          if (o.n === a || o.n === b || o.n.type === 'zone') continue;
-          if (o.b.x0 < hi && o.b.x1 > lo && o.b.y0 < a.y && o.b.y1 > a.y) warn(`${w}: runs straight through "${o.id}"`);
-        }
+    if (!a || !b) continue;
+    if (l.from === l.to) {
+      err(`${w}: goes from "${l.from}" to itself`);
+      continue;
+    }
+    for (const k of ['fromShift', 'toShift']) if (l[k] != null && !isNum(l[k])) err(`${w}: ${k} must be a number`);
+    const pts = linkPoints(l, a, b);
+    if (pts.length < 2) {
+      err(`${w}: its ends meet, so it has no length`);
+      continue;
+    }
+    // a shift must keep each end on its node's side, not slide past the corner
+    for (const [k, p, n] of [['fromShift', pts[0], a], ['toShift', pts[pts.length - 1], b]]) {
+      const r = anchorRect(n);
+      if (p.x < r.x0 - 0.5 || p.x > r.x1 + 0.5 || p.y < r.y0 - 0.5 || p.y > r.y1 + 0.5) err(`${w}: ${k} ${l[k] ?? 0} slides off the side of its node`);
+    }
+    // no segment may run through a node: neither a third one, nor back through its own ends
+    for (const o of boxes) {
+      if (o.n.type === 'zone' || o.n.type === 'note') continue;
+      const r = anchorRect(o.n);
+      const inside = (p) => p.x > r.x0 + 1 && p.x < r.x1 - 1 && p.y > r.y0 + 1 && p.y < r.y1 - 1;
+      let hit = false;
+      for (let i = 1; i < pts.length && !hit; i++) {
+        const [p, q] = [pts[i - 1], pts[i]];
+        for (let t = 0.02; t < 1 && !hit; t += 0.02) hit = inside({ x: p.x + (q.x - p.x) * t, y: p.y + (q.y - p.y) * t });
       }
+      if (hit) warn(`${w}: runs through "${o.id}"${o.n === a || o.n === b ? ' (one of its own ends: set fromSide/toSide)' : ''}`);
+    }
+    if (l.label) {
+      const r = linkLabelRect(l, pts);
+      labels.push({ id, r });
+      // a pill that reaches an end of the link hides the arrowhead or where the link starts
+      const covers = (p) => p.x > r.x0 - 2 && p.x < r.x1 + 2 && p.y > r.y0 - 2 && p.y < r.y1 + 2;
+      if (covers(pts[0]) || covers(pts[pts.length - 1])) warn(`${w}: label "${l.label}" is too long for the link: it covers an end (shorten it or move the nodes apart)`);
+      for (const o of boxes) if (o.n.type !== 'zone' && overlaps(r, anchorRect(o.n), -1)) warn(`${w}: label "${l.label}" is drawn over "${o.id}" (move labelAt or the nodes)`);
     }
   }
+  for (let i = 0; i < labels.length; i++)
+    for (let j = i + 1; j < labels.length; j++)
+      if (overlaps(labels[i].r, labels[j].r, -1)) warn(`${at}: the labels of links "${labels[i].id}" and "${labels[j].id}" overlap`);
 
   const linkMap = scene.links ?? {};
   (scene.flows ?? []).forEach((f, i) => {
@@ -280,8 +324,8 @@ for (const entry of todo) {
     const isFinal = !nextLesson(entry.id); // the last lesson of its course
     if (!isFinal && last.callout?.kind !== 'next') err('the recap needs a callout of kind "next" pointing at the following lesson');
     const next = nextLesson(entry.id);
-    const said = (last.callout?.text ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
-    if (next && last.callout?.kind === 'next' && !said.includes(next.title)) warn(`the recap's "next" callout does not name the next lesson, "${next.title}"`);
+    const said = text(last.callout?.text ?? '');
+    if (next && last.callout?.kind === 'next' && !said.includes(next.title.replace(/\s+/g, " ").trim())) warn(`the recap's "next" callout does not name the next lesson, "${next.title}"`);
   }
   // check yourself: a few questions shown on the recap
   if (!Array.isArray(L.quiz) || L.quiz.length < 3 || L.quiz.length > 5) err('quiz must list 3 to 5 questions');
@@ -295,11 +339,14 @@ for (const entry of todo) {
         const lens = item.options.map((o) => plainLen(o));
         const others = lens.filter((_, k) => k !== item.answer);
         if (lens[item.answer] > 1.6 * Math.max(...others)) warn(`${at}: the right option is much longer than the others, which gives it away`);
+        else if (lens[item.answer] < 0.5 * Math.min(...others)) warn(`${at}: the right option is much shorter than the others, which gives it away`);
       }
       if (!isStr(item.why)) err(`${at}: why (the explanation) is missing`);
       for (const text of [item.q, item.why, ...(item.options ?? [])]) if (isStr(text)) checkHtml(text, at, err);
     });
-    if (new Set(L.quiz.map((item) => item.answer)).size === 1) warn('quiz: every right answer is in the same position; vary it');
+    const most = Math.max(...[0, 1, 2, 3].map((k) => L.quiz.filter((item) => item.answer === k).length));
+    if (most === L.quiz.length) warn('quiz: every right answer is in the same position; vary it');
+    else if (L.quiz.length >= 4 && most / L.quiz.length >= 0.75) warn(`quiz: ${most} of ${L.quiz.length} right answers are in one position; vary it`);
   }
 
   if (steps[0] && !['setup', 'problem'].includes(steps[0].chapter)) warn('lessons usually open with a "setup" or "problem" step');
@@ -311,7 +358,7 @@ for (const entry of todo) {
 }
 
 function plainLen(html) {
-  return html.replace(/<[^>]+>/g, '').length;
+  return text(html).length;
 }
 
 // outline sanity
@@ -337,6 +384,10 @@ for (const m of modules) {
   if (m.tone && !TONES.includes(m.tone)) console.log(`✗  outline: module "${m.id}" has unknown tone "${m.tone}"`), errors++;
   for (const l of m.lessons) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(l.id)) console.log(`✗  outline: lesson id "${l.id}" must be kebab-case`), errors++;
 }
+// every id is a route (#/<id>), and the router only matches kebab-case
+for (const [kind, list] of [['course', courses], ['module', modules], ['page', pages]]) {
+  for (const x of list) if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(String(x.id))) console.log(`✗  outline: ${kind} id "${x.id}" must be kebab-case`), errors++;
+}
 if (!isStr(meta?.id) || !/^[a-z0-9-]+$/.test(meta.id)) console.log('✗  outline: meta.id must be a short kebab-case name (it namespaces saved progress)'), errors++;
 if (!isStr(meta?.title)) console.log('✗  outline: meta.title is missing'), errors++;
 for (const p of pages) {
@@ -348,4 +399,4 @@ for (const [k, v] of Object.entries(KIND_DEFS)) {
 }
 
 console.log(`\n${todo.length - missing} lessons checked, ${stepsTotal} steps · ${errors} errors · ${warnings} warnings${missing ? ` · ${missing} not written yet` : ''}`);
-process.exit(errors ? 1 : 0);
+process.exitCode = errors ? 1 : 0; // not process.exit(): it can cut off piped output that is still being written

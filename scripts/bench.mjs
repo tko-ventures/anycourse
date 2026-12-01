@@ -15,7 +15,7 @@ const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
 const root = resolve(opt('--root', new URL('..', import.meta.url).pathname));
 const runs = Number(opt('--runs', 5));
 const site = args.includes('--dist') ? `${root}/dist` : root;
-const { courses, lessons, pages, lessonUrl } = await import(pathToFileURL(`${root}/engine/outline.js`).href);
+const { lessons, lessonUrl, routes: allRoutes } = await import(pathToFileURL(`${root}/engine/outline.js`).href);
 const written = lessons.filter((l) => !l.planned);
 const steps = {};
 for (const l of written) steps[l.id] = (await import(lessonUrl(l.id))).default.steps.length;
@@ -82,8 +82,7 @@ for (let r = 0; r < runs; r++) {
   put('search requests', requests);
 
   // every route, as npm run check visits them
-  const routes = ['#/', ...courses.map((c) => `#/${c.id}`), ...pages.map((p) => `#/${p.id}`)];
-  for (const l of written) for (let s = 1; s <= steps[l.id]; s++) routes.push(`#/${l.id}/${s}`);
+  const routes = await allRoutes();
   const t1 = performance.now();
   for (const x of routes) await b.goto(x);
   put(`all ${routes.length} routes (ms)`, performance.now() - t1);

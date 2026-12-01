@@ -9,8 +9,10 @@ topic. Each lesson is one animated SVG diagram that changes step by step, with t
 live metrics and a quiz. Zero-build static ES modules; Node 18+ for the scripts.
 
 - `engine/`: the framework. Topic-agnostic. Do not put course content here.
-- `course/`: the one course this repo builds. `content/topic.js` (meta, outline,
-  pages, kinds, facts) and `content/lessons/<id>.js` (one lesson each).
+- `content/`: the one topic this site teaches. `content/topic.js` (meta, courses →
+  modules → lessons, pages, kinds, facts) and `content/lessons/<id>.js` (one lesson
+  each). One site = one topic, so learning stays focused; each course is a path
+  through it (e.g. basics, then at scale). Ids are unique site-wide: they are URLs.
 - `docs/`: how to design, write, check and review a course. Read before writing.
 - `scripts/`: every check and tool (below).
 - `examples/`: reference material, not deployed.
@@ -19,13 +21,16 @@ live metrics and a quiz. Zero-build static ES modules; Node 18+ for the scripts.
 
 ```sh
 npm run outline                  # where the course stands: every lesson, written or planned, size
-npm run new-course -- <id> "<Title>"   # turn the repo into a new course (removes the sample)
+npm run new-topic -- <id> "<Title>"    # turn the repo into a site for a new topic (removes the sample)
 npm run new-lesson -- <id>       # skeleton for an outline entry; passes format checks, full of TODOs
 npm run validate [-- <id>]       # format, geometry, quiz, TODOs left. Must end with 0 errors, 0 warnings
 npm run facts [-- <name>]        # names in lessons vs ground truth (if configured in course.js)
 npm run shot -- <id> all         # PNG of every step into shots/ (needs Chrome/Chromium/Brave/Edge)
 npm run shot -- <id> 3 --dark --size 390x844   # one step, dark, phone size
-npm run check                    # validate + facts + headless run of every step and page
+npm test                         # property tests and invariants (test/)
+npm run check                    # validate + facts + tests + every route headless + the production build
+npm run build                    # dist/: the production site (GitHub Pages publishes it from main)
+npm run bench [-- --slow]        # cold load, step change, animation, search, all routes
 npm run dev                      # http://127.0.0.1:5173/
 ```
 

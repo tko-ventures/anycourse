@@ -20,14 +20,15 @@ if (existsSync(file)) {
   process.exit(1);
 }
 const next = nextLesson(id);
-const q = (s) => JSON.stringify(s).replace(/^"|"$/g, '').replace(/'/g, "\\'");
+const q = (s) => JSON.stringify(s).replace(/^"|"$/g, '').replace(/'/g, "\\'"); // inside '…' in JS
+const html = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); // as HTML text
 
 const step = (short, chapter, title, extra = '') => `    {
       short: '${short}',
       chapter: '${chapter}',
       title: 'TODO ${title}',
       body: ['TODO One idea, 50–100 words. Define a <span class="term">term</span> where it first appears.'],${extra}
-      metrics: { a: TODO_NUMBER, b: TODO_NUMBER },
+      metrics: { a: 'TODO', b: 'TODO' },
       scene: scene({ src: src(), dst: dst() }, { flow: flow() }, [{ path: ['flow'], rate: 1 }]),
     },`;
 
@@ -39,7 +40,6 @@ const src = (o = {}) => box(120, 250, 'TODO source', { icon: 'service', tone: 'b
 const dst = (o = {}) => box(680, 250, 'TODO target', { icon: 'db', tone: 'violet', ...o });
 const flow = (o = {}) => link('src', 'dst', { label: 'TODO', ...o });
 
-const TODO_NUMBER = 0; // delete once every metric has a real value
 
 export default {
   id: '${id}',
@@ -75,9 +75,9 @@ ${step('Fix 2', 'solution', 'The fix for that', "\n      changes: ['+ TODO'],")}
       chapter: 'recap',
       title: 'TODO What to remember',
       body: ['<ul class="takeaways"><li>TODO takeaway</li><li>TODO takeaway</li><li>TODO takeaway</li><li>TODO takeaway</li><li>TODO takeaway</li></ul>'],${
-        next ? `\n      callout: { kind: 'next', text: 'Next up: <b>${q(next.title).replace(/&/g, '&amp;')}</b>. TODO one line of why.' },` : ''
+        next ? `\n      callout: { kind: 'next', text: 'Next up: <b>${q(html(next.title))}</b>. TODO one line of why.' },` : ''
       }
-      metrics: { a: TODO_NUMBER, b: TODO_NUMBER },
+      metrics: { a: 'TODO', b: 'TODO' },
       scene: scene({ src: src(), dst: dst() }, { flow: flow() }, [{ path: ['flow'], rate: 1 }]),
     },
   ],
@@ -87,7 +87,9 @@ writeFileSync(file, src);
 
 const coursePath = fileURLToPath(new URL('../content/topic.js', import.meta.url));
 const outline = readFileSync(coursePath, 'utf8');
-const line = new RegExp(`(\\{[^{}\\n]*id: '${id}'[^{}\\n]*?),\\s*planned: true\\s*\\},?[^\\S\\n]*(//[^\\n]*)?`);
-if (line.test(outline)) writeFileSync(coursePath, outline.replace(line, '$1 },'));
+// { id: '<id>', title: '…' or "…" (any characters, escaped quotes too), planned: true }, then an optional comment
+const quoted = `'(?:[^'\\\\\\n]|\\\\.)*'|"(?:[^"\\\\\\n]|\\\\.)*"`;
+const line = new RegExp(`(\\{\\s*id: '${id}',\\s*title: (?:${quoted}))\\s*,\\s*planned: true\\s*\\}(,?)[^\\S\\n]*(//[^\\n]*)?`);
+if (line.test(outline)) writeFileSync(coursePath, outline.replace(line, '$1 }$2'));
 
 console.log(`Wrote content/lessons/${id}.js. Next: replace every TODO (npm run validate -- ${id} lists them), then npm run shot -- ${id} all.`);

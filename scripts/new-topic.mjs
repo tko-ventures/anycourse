@@ -32,7 +32,8 @@ if (own.length && !force) {
 }
 for (const f of readdirSync(lessonsDir)) if (f.endsWith('.js')) rmSync(new URL(f, new URL('content/lessons/', root)));
 
-const js = (s) => s.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+const js = (s) => JSON.stringify(s); // a JS string literal for any text: quotes, backslashes, line breaks
+const htmlText = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const topicPath = new URL('content/topic.js', root);
 const old = readFileSync(topicPath, 'utf8');
 const tail = old.slice(old.indexOf('/** Extra pages beside the courses'));
@@ -44,11 +45,11 @@ writeFileSync(
 
 export const meta = {
   id: '${id}', // storage namespace for progress: keep it stable once published
-  title: '${js(title)}',
-  tagline: '${js(tagline)}',
+  title: ${js(title)},
+  tagline: ${js(tagline)},
   hero: {
     eyebrow: 'Interactive courses',
-    title: '${js(title)}, one step at a time',
+    title: ${js(`${title}, one step at a time`)},
     text: 'Every idea is a diagram you step through: a problem shows up, something changes, and you watch the system respond.',
   },
 };
@@ -56,7 +57,7 @@ export const meta = {
 export const courses = [
   {
     id: 'foundations',
-    title: '${js(title)} Foundations',
+    title: ${js(`${title} Foundations`)},
     level: 'beginner',
     tone: 'blue',
     blurb: 'TODO one line: who this course is for and what it covers.',
@@ -78,9 +79,10 @@ ${tail}`,
 const indexPath = new URL('index.html', root);
 const html = readFileSync(indexPath, 'utf8').replace(
   /<!-- course:head[^]*?<!-- \/course:head -->/,
-  `<!-- course:head (npm run new-topic rewrites title and description) -->
-    <title>${title}, ${tagline}: an interactive course</title>
-    <meta name="description" content="An interactive ${title} course: each idea is an animated diagram you step through." />
+  // a function, so "$&" and friends in the title are not replacement patterns
+  () => `<!-- course:head (npm run new-topic rewrites title and description) -->
+    <title>${htmlText(`${title}, ${tagline}`)}: an interactive course</title>
+    <meta name="description" content="An interactive ${htmlText(title)} course: each idea is an animated diagram you step through." />
     <!-- /course:head -->`,
 );
 writeFileSync(indexPath, html);

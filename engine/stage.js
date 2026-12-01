@@ -1,7 +1,7 @@
 // The diagram: draws a scene (nodes, links) as SVG, moves between scenes when
 // the step changes, and keeps packets flowing along the links.
 
-import { CANVAS, CELL, size, rectOf, bbox, cellX, markTiers, linkPoints, textW, tagsWidth } from './geometry.js';
+import { CANVAS, CELL, size, rectOf, bbox, cellX, markTiers, linkPoints, textW, tagsWidth, along, linkLabelRect } from './geometry.js';
 import { glyphAt } from './icons.js';
 import { KINDS } from './kinds.js';
 
@@ -215,37 +215,19 @@ function arrowHead(tip, from) {
   return `<path class="link__head" d="M${tip.x} ${tip.y}L${p(0.42, 9)}L${p(-0.42, 9)}Z"/>`;
 }
 
-/** The point a fraction `t` of the way along a polyline. */
-function along(pts, t) {
-  const segs = pts.slice(1).map((p, i) => Math.hypot(p.x - pts[i].x, p.y - pts[i].y));
-  let left = segs.reduce((a, b) => a + b, 0) * t;
-  for (let i = 0; i < segs.length; i++) {
-    if (left <= segs[i] || i === segs.length - 1) {
-      const k = segs[i] ? left / segs[i] : 0;
-      return { x: pts[i].x + (pts[i + 1].x - pts[i].x) * k, y: pts[i].y + (pts[i + 1].y - pts[i].y) * k };
-    }
-    left -= segs[i];
-  }
-  return pts[0];
-}
-
 function drawLink(l, pts) {
   const heads = l.heads ?? 'end';
   let s = `<path class="link__line" d="${roundedPath(pts)}"/>`;
   if (heads === 'end' || heads === 'both') s += arrowHead(pts[pts.length - 1], pts[pts.length - 2]);
   if (heads === 'both') s += arrowHead(pts[0], pts[1]);
-  const mid = along(pts, l.labelAt ?? 0.5);
   if (l.style === 'fail') {
     const c = along(pts, 0.55);
     s += `<g class="link__x" transform="translate(${c.x} ${c.y})"><circle r="8"/><path d="M-3 -3L3 3M3 -3L-3 3"/></g>`;
   }
   if (l.label) {
     // on a level stretch the label rides above the line, clear of the packets; otherwise it sits on it
-    const near = along(pts, Math.min(1, (l.labelAt ?? 0.5) + 0.02));
-    const level = Math.abs(near.y - mid.y) < 0.5;
-    const w = textW(l.label, 10.5) + 12;
-    const y = mid.y + (level ? -12 : 0);
-    s += `<g class="link__label${level ? ' link__label--above' : ''}"><rect x="${mid.x - w / 2}" y="${y - 9}" width="${w}" height="18" rx="5"/><text x="${mid.x}" y="${y + 3.6}">${esc(l.label)}</text></g>`;
+    const r = linkLabelRect(l, pts);
+    s += `<g class="link__label${r.level ? ' link__label--above' : ''}"><rect x="${r.x0}" y="${r.y0}" width="${r.x1 - r.x0}" height="18" rx="5"/><text x="${r.mid.x}" y="${r.y0 + 12.6}">${esc(l.label)}</text></g>`;
   }
   return s;
 }
@@ -348,6 +330,7 @@ export class Stage {
       const b = scene.nodes[l.to];
       if (!a || !b) continue;
       const pts = linkPoints(l, a, b);
+      if (pts.length < 2) continue; // its ends meet: nothing to draw (the validator rejects these)
       const d = roundedPath(pts);
       const el = document.createElementNS(NS, 'g');
       const same = before.get(id)?.d === d;

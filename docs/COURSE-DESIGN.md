@@ -1,6 +1,6 @@
 # Designing a course
 
-How to go from "a course on X" to an outline worth writing. Do this before any
+How to go from "courses on X" to an outline worth writing. Do this before any
 lesson exists: a weak outline cannot be rescued by good lessons.
 
 ## The shape that works
@@ -8,7 +8,10 @@ lesson exists: a weak outline cannot be rescued by good lessons.
 The format comes from studying interactive system-design courses that teach by
 stepping through a diagram, and from building a 35-lesson Kafka course with it.
 
-- **Modules** (5 to 10) group lessons by the question they answer, in the order a
+- **One topic per site**, so learning stays focused. The site offers **courses** (1 to
+  4) on that topic, each a path for a different stage: foundations, in depth, in
+  production. A learner should know which course to take from its title and level.
+- **Modules** (3 to 8 per course) group lessons by the question they answer, in the order a
   learner meets those questions: what it is → how data gets in → how it gets out →
   how it survives failure → guarantees → ecosystem → operating it → whole systems.
 - **Lessons** (3 to 5 per module, 7 to 14 steps each, 8 to 15 minutes) each follow
@@ -18,7 +21,7 @@ stepping through a diagram, and from building a 35-lesson Kafka course with it.
   come before the technique that solves them.
 - **Numbers on top** (2 to 5 metrics) move because of what the step changed.
 - **A quiz** (3 to 5 questions) on the recap tests understanding in the lesson's scenario.
-- **The last module** puts everything together: two or three whole-system designs, and
+- **The last module of a course** puts everything together: two or three whole-system designs, and
   one lesson on when *not* to use the thing.
 
 ## Step by step
@@ -38,7 +41,8 @@ stepping through a diagram, and from building a 35-lesson Kafka course with it.
 6. **Decide the metrics** for each lesson: numbers that the story moves.
 7. **Decide the ground truth** (docs/GROUND-TRUTH.md): where defaults, names and
    behaviour will be checked. A lab you can break beats a doc you can misread.
-8. **Write the outline** in `content/topic.js` with every lesson `planned: true`, then
+8. **Write the outline** in `content/topic.js` (courses → modules → lessons) with every
+   lesson `planned: true`, then
    `npm run outline` to see it. Ship lessons one at a time; planned ones show as "soon".
 
 ## What makes a lesson good

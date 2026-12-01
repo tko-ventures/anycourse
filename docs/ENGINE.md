@@ -8,8 +8,9 @@ Node 18+ runs the scripts.
 
 | file                     | what it does                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------- |
-| `engine/main.js`         | the app: top bar, course menu, lesson view, quiz, course map, pages, search, routing, theme, keyboard |
-| `engine/outline.js`      | reads `content/topic.js`; flattens modules into `lessons`; `findLesson`, `nextLesson`, `pages` |
+| `engine/main.js`         | the app: top bar, menu, home (courses), course maps, lesson view, quiz, pages, search, routing, theme, keyboard |
+| `engine/outline.js`      | reads `content/topic.js`; numbers modules; flattens lessons; `findLesson`, `findCourse`, `nextLesson` (within a course), `pages` |
+| `engine/digest.js`       | lesson → titles and defined terms, for search and the glossary; `text()` is the one HTML-to-text function |
 | `engine/stage.js`        | the diagram: draws a scene as SVG, morphs between scenes, animates packets along links |
 | `engine/geometry.js`     | sizes, bounding boxes and link routing. No DOM: the validator uses the same maths as the drawing |
 | `engine/kit.js`          | builders lessons use: `box log zone panel note link tag mark scene`           |
@@ -24,7 +25,8 @@ Node 18+ runs the scripts.
 
 ## Routes
 
-- `#/`: the course map
+- `#/`: the topic's home: its courses, with progress
+- `#/<course>`: a course map
 - `#/<lesson>/<step>`: a lesson at a step (1-based)
 - `#/<page>[/<anchor>]`: a page; the anchor scrolls to the element `#<page>-<anchor>`
 
@@ -34,14 +36,15 @@ Progress (finished lessons, last position) is kept in `localStorage` under
 ## Extension points (all in `course/`)
 
 - **`meta`**: `id`, `title`, `tagline`, `hero { eyebrow, title, text }`, optional `logo` (inline SVG).
-- **`modules`**: `{ id, num, title, tone, blurb, lessons: [{ id, title, planned? }] }`.
+- **`courses`**: `{ id, title, level, tone, blurb, modules: [{ id, title, tone, blurb, lessons: [{ id, title, planned? }] }] }`.
+  Module numbers are assigned per course. Course, module, lesson and page ids are unique site-wide.
 - **`pages`**: extra pages in the top bar and on the map.
   `{ builtin: 'glossary' }`, or your own:
   ```js
   { id: 'cheatsheet', title: 'Cheatsheet', icon: 'table', blurb: 'One line for the map card.',
     nav: true, card: true, load: () => import('./pages/cheatsheet.js') }
   ```
-  The module exports `render(host, ctx)` (ctx: `meta modules lessons loadLesson esc plain icon`),
+  The module exports `render(host, ctx)` (ctx: `meta courses lessons loadLesson loadDigests esc plain icon`),
   and optionally `search()` → `[{ title, text, anchor }]` for the search box and
   `factNames()` → `[[name, where]]` for `npm run facts`. Give anchored sections
   `id="<page>-<anchor>"`. Use the `.page__*` and `.ref-table` classes, or add styles to `content/theme.css`.

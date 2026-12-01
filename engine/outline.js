@@ -36,3 +36,13 @@ export const findPage = (id) => pages.find((p) => p.id === id);
 
 /** Lessons are loaded on demand, relative to this file. */
 export const lessonUrl = (id) => new URL(`../content/lessons/${id}.js`, import.meta.url).href;
+
+/** Every route of the site, in order: home, courses, pages, then every step of every lesson. */
+export async function routes() {
+  const out = ['#/', ...courses.map((c) => `#/${c.id}`), ...pages.map((p) => `#/${p.id}`)];
+  for (const l of lessons) {
+    const n = l.planned ? 1 : (await import(lessonUrl(l.id))).default.steps.length;
+    for (let s = 1; s <= n; s++) out.push(`#/${l.id}/${s}`);
+  }
+  return out;
+}
