@@ -304,7 +304,8 @@ test('B14 screenshot file names are unique across targets', async () => {
         }
       }
     }),
-    { numRuns: 200 },
+    // course b-c vs page b with anchor c: both were page-b-c.png (found by fast-check, seed 365900780)
+    { numRuns: 200, examples: [[{ ids: ['b-c', 'b', 'a', 'a-1'], split: [1, 1], steps: [7, 7], anchors: ['c'] }]] },
   );
 });
 

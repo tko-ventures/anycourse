@@ -367,3 +367,32 @@ test('B52 validate output is complete when piped, however long', async () => {
     { numRuns: 3 },
   );
 });
+
+// ── B55 ──────────────────────────────────────────────────────────────────────
+// Found moving the Kafka course: a down box's ✕ badge sits on its top-right corner, but
+// the zone-label check used the union of box and badge, a band across the whole box.
+// Mutation: coversStrip() → overlaps(strip, b) → fails (the badge is right of the label).
+
+async function stripErrors(nodes) {
+  const L = await whyCache();
+  const s = L.steps[0];
+  s.scene = scene({ ...s.scene.nodes, ...nodes }, {});
+  s.scene.flows = [];
+  const r = await validate(single([{ id: 'why-cache', title: 'Why Cache' }, { id: 'nxt', title: 'Expiry & Invalidation', planned: true }]), { 'why-cache': L });
+  return (r.byLesson['why-cache'] ?? []).filter((m) => /covers the label of zone/.test(m));
+}
+
+test('B55 the zone-label check tests a down box and its ✕ badge apart', async () => {
+  const { zone } = await import('../../engine/kit.js');
+  // a zone at the bottom of the canvas, clear of the sample's nodes; its label strip is
+  // the top 26 px from its left edge to just past the label
+  const z = zone(400, 452, 300, 120, 'Workers', { tone: 'slate' });
+  const top = 452 - 60;
+  // a wide box under the label, its body 4 px below the strip; the badge reaches 7 px
+  // above the body, onto the strip's height, but at the right end, past the label
+  assert.deepEqual(await stripErrors({ z, w: box(360, top + 26 + 4 + 20, 'Task', { w: 200, h: 40, state: 'down' }) }), []);
+  // the same box, but the body itself on the strip
+  assert.equal((await stripErrors({ z, w: box(330, top + 26 - 4 + 20, 'Task', { w: 120, h: 40 }) })).length, 1);
+  // the badge itself on the strip: a narrow down box right under the label
+  assert.equal((await stripErrors({ z, w: box(300, top + 26 + 2 + 20, 'T', { w: 60, h: 40, state: 'down' }) })).length, 1);
+});

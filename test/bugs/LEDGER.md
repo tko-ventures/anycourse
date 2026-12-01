@@ -69,6 +69,7 @@ checked by mutating a temp copy of the repo or by running before a fix landed) �
 | B52 | validate output cut off when piped | validator | B52 validate output is complete when piped, however long | passes |
 | B53 | *new*: back from a planned lesson to the lesson before throws | app | B53 leaving a planned lesson for any route renders without errors | passes (fixed: main.js forgets the previous lesson when a planned one opens) |
 | B54 | *new*: the tests needed the sample topic in content/, so `npm run check` failed (≈16 tests) on every site made with new-topic | sample | B54 no test reads the repo's content/: …; B54 in a site made with new-topic, the test helpers still give the sample topic and lesson | passes (fixed: tests run on a frozen sample in test/fixtures/content) |
+| B55 | *new*: zone-label check treated a down box's ✕ badge as a band across the box | validator | B55 the zone-label check tests a down box and its ✕ badge apart | passes (fixed while moving the Kafka course) |
 
 Helpers: `harness.mjs` (scripts run in-process on generated input; a test checks it
 matches the CLI), `gen.mjs` (outlines, HTML encodings, quiz rules), `geo.mjs`,
