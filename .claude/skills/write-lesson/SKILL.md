@@ -19,7 +19,9 @@ Input: one lesson id from `content/topic.js`.
 4. Check every fact as you write it (docs/GROUND-TRUTH.md): run the system or use
    `npm run facts -- <name>`. Recompute every number with `node -e`.
 5. Write 3–5 quiz questions (AUTHORING.md, "Check yourself").
-6. `npm run validate -- <id>` until 0 errors and 0 warnings (no TODOs left).
+6. `npm run validate -- <id>` until 0 errors and 0 warnings (no TODOs left), and
+   `npm run content -- <id>` until 0 likely mistakes; read each review item (·) and fix it
+   unless it is deliberate (silence a deliberate one with `checks: { ignore: ['<rule>@<at>'] }`).
 7. `npm run shot -- <id> all`, then read every PNG; fix anything cramped, overlapping
    or crossed by a link. Also check one busy step at `--size 390x844`. Delete your PNGs.
 8. Report: what the lesson covers, facts you verified and how, any doubts left open.

@@ -33,6 +33,8 @@ do not rewrite what already works.
 ## 4. Verify
 
 - `npm run validate -- <id>`: 0 errors, 0 warnings.
+- `npm run content -- <id>`: 0 likely mistakes (!). Judge each review item (·): fix it, or
+  keep it on purpose with `checks: { ignore: ['<rule>@<at>'] }` and say why in the notes.
 - `npm run shot -- <id> <steps>` for every step whose scene changed plus the two
   busiest steps; look at the PNGs; fix anything cramped, overlapping, crossed by a
   link, or misleading. Also one phone-size shot: `--size 390x844`.

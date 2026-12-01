@@ -7,7 +7,6 @@ Run with `node --test "test/bugs/*.test.mjs"` (about 20 s, browser tests include
 Status: **passes** (the property held on the current code and failed on the pre-fix code,
 checked by mutating a temp copy of the repo or by running before a fix landed) ·
 **todo-open** (the bug is still there; the todo message holds fast-check's minimal input) ·
-**todo-needs-checker** (no checker yet; the test is written against `checkContent()` below) ·
 **retired**.
 
 | id | bug | test file | test name | status |
@@ -49,22 +48,22 @@ checked by mutating a temp copy of the repo or by running before a fix landed) �
 | B31 | scripts imported names no longer exported | scaffold | B31 every name a script imports from engine/ or content/ is exported there | passes |
 | B32 | link/label collisions unchecked | validator | B32 (i) … through a third node; (ii) … labels that overlap; (iii) … label over a node; (iv) … label longer than its stretch | passes (fixed during this work) |
 | B33 | box text wider than explicit w | validator | B33 the validator flags box text wider than an explicit box width | passes (fixed during this work) |
-| B34 | numbers in text ≠ metrics | content | B34 numbers in the text agree with the step’s metrics | todo-needs-checker |
-| B35 | arithmetic does not compute | content | B35 arithmetic in the text computes | todo-needs-checker |
-| B36 | `changes` ≠ diff | content | B36 the changes list matches the diff between steps | todo-needs-checker |
-| B37 | state discontinuous across steps | content | B37 state is continuous across steps | todo-needs-checker |
-| B38 | cross-references point the wrong way | content | B38 cross-references point the right way, … (needs checker); B38 the recap names the lesson that really comes next (passes) | todo-needs-checker / passes |
-| B39 | term used before definition | content | B39 no term is used before the lesson defines it | todo-needs-checker |
-| B40 | quiz item with 0 or 2 answers; goal without question | content | B40 every quiz item has exactly one defensible answer, … | todo-needs-checker |
-| B41 | invented, abbreviated or split setting names | content | B41 an invented or abbreviated setting name fails facts.mjs (passes); B41 a setting name is never split across panel lines (needs checker) | passes / todo-needs-checker |
-| B42 | setting in the wrong scope (Kafka cheatsheet check retired) | content | B42 a setting is attributed to its own scope | todo-needs-checker |
-| B43 | quoted default or unit wrong | content | B43 a quoted default matches the ground truth | todo-needs-checker |
-| B44 | flat metric, invented value, unit/type mismatch | content | B44 metrics move, and a metric with a unit holds numbers | todo-needs-checker |
-| B45 | diagram contradicts the text | content | B45 the diagram agrees with the text: … | todo-needs-checker |
-| B46 | goal points at the wrong step | content | B46 each goal points at the step that covers it | todo-needs-checker |
-| B47 | step changes nothing; recap contradicts story | content | B47 every step changes something, … | todo-needs-checker |
-| B48 | lessons contradict each other | content | B48 lessons agree with the course’s canonical claims | todo-needs-checker |
-| B49 | unbreakable token or sentence too long | content | B49 no unbreakable token or sentence is too long | todo-needs-checker |
+| B34 | numbers in text ≠ metrics | content | B34 numbers in the text agree with the step’s metrics | passes |
+| B35 | arithmetic does not compute | content | B35 arithmetic in the text computes | passes |
+| B36 | `changes` ≠ diff | content | B36 the changes list matches the diff between steps | passes |
+| B37 | state discontinuous across steps | content | B37 state is continuous across steps | passes |
+| B38 | cross-references point the wrong way | content | B38 cross-references point the right way, … (needs checker); B38 the recap names the lesson that really comes next (passes) | passes |
+| B39 | term used before definition | content | B39 no term is used before the lesson defines it | passes |
+| B40 | quiz item with 0 or 2 answers; goal without question | content | B40 every quiz item has exactly one defensible answer, … | passes |
+| B41 | invented, abbreviated or split setting names | content | B41 an invented or abbreviated setting name fails facts.mjs (passes); B41 a setting name is never split across panel lines (needs checker) | passes |
+| B42 | setting in the wrong scope (Kafka cheatsheet check retired) | content | B42 a setting is attributed to its own scope | passes |
+| B43 | quoted default or unit wrong | content | B43 a quoted default matches the ground truth | passes |
+| B44 | flat metric, invented value, unit/type mismatch | content | B44 metrics move, and a metric with a unit holds numbers | passes |
+| B45 | diagram contradicts the text | content | B45 the diagram agrees with the text: … | passes |
+| B46 | goal points at the wrong step | content | B46 each goal points at the step that covers it | passes |
+| B47 | step changes nothing; recap contradicts story | content | B47 every step changes something, … | passes |
+| B48 | lessons contradict each other | content | B48 lessons agree with the course’s canonical claims | passes |
+| B49 | unbreakable token or sentence too long | content | B49 no unbreakable token or sentence is too long | passes |
 | B50 | check stalled after ~200 hash changes | browser | B50 hundreds of fast route changes in one session all land | passes |
 | B51 | goto reload hung on hash-only change | browser | B51 goto with reload does a real load, even when only the hash differs | passes |
 | B52 | validate output cut off when piped | validator | B52 validate output is complete when piped, however long | passes |
@@ -83,31 +82,36 @@ matches the CLI), `gen.mjs` (outlines, HTML encodings, quiz rules), `geo.mjs`,
 is the unique longest and ≥ 1.3 × the next longest and ≥ 10 characters longer, or the
 unique shortest and ≤ 0.7 × the next shortest and ≥ 10 characters shorter.
 
-**Content checks**: `scripts/content-checks.mjs` exports
-`checkContent(lessons, ctx) → [{ rule, lesson, at, message }]`, `ctx = { outline, truth: {name: {scope, default}}, claims: [{id, pattern, value}] }`.
-Plain text means `engine/digest.js` `text()`. One rule per class:
+**Content checks**: `scripts/content-checks.mjs` (`npm run content`, part of `npm run check`) exports
+`checkContent(lessons, ctx) → [{ rule, lesson, at, message, level }]`, `ctx = { outline, truth, claims: [{id, pattern, value}] }`;
+`truth[name]` is `{scope, default}` or `{<scope>: {default}}` (the Kafka dump's shape).
+Plain text means `engine/digest.js` `text()`; "significant words" are words of 4+ letters, not stop words, singular.
+A lesson silences a false alarm with `checks: { ignore: ['<rule>@<at>'] }`.
 
-- `numbers-match-metrics` (B34): in body and callout text, the first number within 6 tokens after a metric's label (case-insensitive), stopping at another metric's label, equals that step's numeric value.
-- `arithmetic` (B35): every `N [word] op N [word] (=|≈|→) N` (op × x * ÷ / + − -, N with thousands commas) evaluates within max(0.5, 1%).
-- `changes-match-diff` (B36): from step 2 on, a node id that appears needs a `+` line naming its label (either contains the other, after `norm`); one that disappears a `−`/`-`/`~` line; a metric whose value changes a line naming its label; a `+` line never names a node already in the previous step.
-- `continuity` (B37): for a log id in consecutive steps, `to` and `from` never decrease, and an offset visible in both keeps its key unless its cell is `gone` or `tomb`; a node absent from step i but present in steps i−1 and i+1 needs a change line naming it.
-- `cross-refs` (B38): another lesson's title (case-sensitive) preceded within 8 tokens by earlier/already/previous/saw/met must come before this lesson in the outline; by later/next/coming/upcoming/will, after it; "next module" requires module number + 1.
-- `term-before-definition` (B39): a term's first `<span class="term">` step is D; no earlier step's title, body or callout contains the term as a word (case-insensitive).
-- `quiz-answerable` (B40): if items declare `goal`, every goal index has one; options are distinct after `norm`; an item with `solve()` has exactly one option numerically equal to it, at `answer`.
-- `split-name` (B41): a panel line starting with `.` + letter after a line ending in a name character.
-- `setting-scope` (B42): in a panel titled `/(producer|consumer|topic|broker|streams|connect)\b.*config/i`, every known dotted name has that scope; likewise for "X is a <scope> setting". Needs `scope` in the truth file.
-- `quoted-default` (B43): "X defaults to V" and `X = V` lines in a panel titled "(defaults)" equal `truth[X].default` after units: ms/s/min/h/d for `.ms` names; B/KB/MB/GB (1000ⁿ if `lesson.units === 'decimal'`, else 1024ⁿ) and KiB/MiB/GiB (1024ⁿ) for `bytes` names.
-- `metric-shape` (B44): each metric takes ≥ 2 distinct values unless `constant: true`; a metric with `unit` holds only numbers or null.
-- `diagram-matches-text` (B45): a link labelled read/fetch/consume/poll never goes from a non-log into a log; one labelled write/produce/append/send never goes from a log to a non-log (`heads: 'both'` exempt).
-- `goal-step` (B46): with content words (stopwords dropped, trailing s stripped) from step titles and defined terms, the goal's step overlaps its text, and the first step of maximal overlap is ≥ goal.step − 1.
-- `step-changes-something` (B47): no step before the recap has the same nodes, links and metrics as the one before; the recap equals the step before it unless it has `changes`.
-- `claims` (B48): every match of a claim's pattern in step text captures the claim's value.
-- `long-text` (B49): no whitespace-free run over 36 characters in body or callout text; no sentence over 25 words.
+Each finding has a level. **likely** (fails `check`): the numbers, quiz or settings are
+probably wrong. **review** (listed by `npm run content -- --all`): storytelling and style,
+often deliberate. Run on the 35 reviewed Kafka lessons, the likely level reports 1 finding
+(a false alarm: "Billing 2 and Billing 3 sit at lag 0" next to Billing 1's lag metric) and
+the review level about 680, mostly `changes` lists that describe the story ("+ Two more
+orders") rather than every node and metric.
 
-A reference implementation of all sixteen passes `content.test.mjs` in both directions
-(`BUGS_CONTENT_CHECKS=<file>`). Run on the sample `why-cache`, it reports: step 4 drops the
-"Page views" panel with no `−` line, adds `entries` with no `+` line, and step 7 adds the
-price panel unlisted (B36); step 3's callout uses "cache" before step 4 defines it (B39);
-goal 5 points at step 7 while step 5 matches better (B46); and several metric changes are
-listed under shorter names ("Database" for "Database load"), which a real checker should
-accept through declared aliases.
+- `numbers-match-metrics` (B34, likely): in body and callout text, a metric's label (not inside another word or dotted name) followed by `:`/`=` or up to three of is/are/was/were/stays/stands/reaches/hits/now, then a number, must equal that step's numeric value.
+- `arithmetic` (B35, likely): every `N [word] op N [word] (=|≈|→) N` (op × x * ÷ / + − -, N with thousands commas) evaluates within max(0.5, 1%).
+- `changes-match-diff` (B36, review): from step 2 on, a node that appears needs a `+`/`~` line naming it (one contains the other, or they share a significant word), unless it sits inside a zone that appears in the same step; one that disappears a `−`/`-` line; a metric whose value changes (not from empty) a line naming it in full, a `~` line sharing a significant word with it, or a line quoting the new value that names no other metric; a `+` line is never exactly an existing node's label.
+- `continuity` (B37, review): for a log in consecutive steps whose shared offsets mostly keep their keys (otherwise it is a new scene), `to` and `from` never decrease and a shared offset keeps its key unless its cell is `gone` or `tomb`; a box, log or zone absent from step i but present in steps i−1 and i+1 needs a change line naming it.
+- `cross-refs` (B38, likely): another lesson's title (case-sensitive) preceded, in the same sentence and within 5 words, by earlier/already/previous/saw/met must come before this lesson in the outline; by later/next/coming/upcoming/will, after it; "next module" requires module number + 1.
+- `term-before-definition` (B39, review): a term's first `<span class="term">` step is D; no earlier step's title, body or callout contains it as a word, unless the lesson title names it.
+- `quiz-answerable` (B40, likely): if items declare `goal`, every goal index has one; options are distinct after `norm`; an item with `solve()` has exactly one option numerically equal to it, at `answer`.
+- `split-name` (B41, likely): a panel line that is a bare `.name…` (then space, `=` or end) after a line ending in a name character.
+- `setting-scope` (B42, likely): in a panel titled `/(producer|consumer|topic|broker|streams|connect)\b.*config/i`, every known dotted name exists in that scope, except on a `#` line that names another scope; likewise for "X is a <scope> setting".
+- `quoted-default` (B43, likely): "X defaults to V" and `X = V` lines in a panel titled "(defaults)" equal one of X's numeric defaults (the panel's scope's, when it has one) after units: ms/s/min/h/d for `.ms` names; B/KB/MB/GB (1000ⁿ if `lesson.units === 'decimal'`, else 1024ⁿ) and KiB/MiB/GiB (1024ⁿ) for `bytes` names.
+- `metric-shape` (B44): each metric takes ≥ 2 distinct values unless `constant: true` (likely); a metric with `unit` holds only numbers or null (review: a string is shown without the unit).
+- `diagram-matches-text` (B45, review): a link labelled read/fetch/consume/poll never goes from a non-log into a log; one labelled write/produce/append/send never goes from a log to a non-log (`heads: 'both'` exempt).
+- `goal-step` (B46, review): with content words (stopwords dropped, trailing s stripped) from step titles and defined terms, the goal's step overlaps its text at least half as much as the best-matching step.
+- `step-changes-something` (B47): no step before the recap has the same nodes, links and metrics as the one before (likely); the recap equals the step before it unless it has `changes` (review).
+- `claims` (B48, likely): every match of a claim's pattern in step text captures the claim's value. Sites declare claims as `export const claims = [{ id, pattern, value }]` in `content/topic.js`.
+- `long-text` (B49, review): no whitespace-free run over 36 characters in body or callout text; no sentence over 25 words.
+
+Run on the sample `why-cache` before it was fixed, the checker reported metric changes and a
+removed panel missing from `changes`, and goal 5 pointing past the step that covers it; the
+lesson now lists them and reports nothing.

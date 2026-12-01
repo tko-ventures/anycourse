@@ -13,7 +13,8 @@ Input: one lesson id. You did not write it; review it as a sceptic.
 2. Go through every step and quiz question per REVIEW.md: facts (test anything you are
    not certain of; recompute every number), learnability, quiz.
 3. Fix with small exact edits; keep the file valid after each. Do not rewrite what works.
-4. `npm run validate -- <id>` → 0 errors, 0 warnings. Screenshots of every step whose
+4. `npm run validate -- <id>` → 0 errors, 0 warnings; `npm run content -- <id>` → 0 likely
+   mistakes, and judge every review item (·) it lists: a `checks.ignore` entry needs a reason. Screenshots of every step whose
    scene changed plus the two busiest; read them; delete them after.
 5. Write `notes/reviews/<id>.md`: errors fixed (`#step: before → after (evidence)`),
    learnability edits, quiz changes, open doubts, experiments worth keeping.

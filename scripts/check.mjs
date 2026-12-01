@@ -1,5 +1,6 @@
 // Everything a change must pass before it ships, in one command: the format and
-// geometry checks, the ground-truth check, the tests, and (when a Chromium browser
+// geometry checks, the ground-truth check, the content checks (likely mistakes fail;
+// review items are listed by `npm run content -- --all`), the tests, and (when a Chromium browser
 // is installed) every route of the site (home, each course, each page, every step
 // of every lesson) in one headless session, failing on any script error.
 //   node scripts/check.mjs            all of it
@@ -16,6 +17,7 @@ const run = (label, cmd, args) => {
 
 let ok = run('validate', process.execPath, ['scripts/validate.mjs']);
 ok = run('facts', process.execPath, ['scripts/facts.mjs']) && ok;
+ok = run('content', process.execPath, ['scripts/content-checks.mjs']) && ok;
 ok = run('tests', process.execPath, ['--test', '--test-reporter=dot', 'test/**/*.test.mjs']) && ok;
 
 if (!process.argv.includes('--fast')) {

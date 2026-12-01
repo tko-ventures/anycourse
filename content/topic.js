@@ -83,3 +83,13 @@ export const facts = null;
 //   allow: [],                                  // right, but not in the source
 //   ignore: '^(orders|billing)\\.',             // matches the pattern but is not a name
 // };
+// Truth entries may also carry scopes, { "<name>": { "producer": { "default": "5" } } }, and
+// then `npm run content` checks that panels and sentences put each name in its own scope
+// and quote its real default.
+
+/**
+ * Optional canonical claims for `npm run content`: facts several lessons state, written
+ * once, so lessons cannot drift apart. `pattern` captures the varying word.
+ */
+export const claims = [];
+// export const claims = [{ id: 'full-buffer', pattern: 'send\\(\\)\\s+(blocks|throws|fails)', value: 'blocks' }];

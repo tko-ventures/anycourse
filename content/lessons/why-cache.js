@@ -56,7 +56,7 @@ export default {
     { text: 'Why caching works: reads are skewed towards a few items', step: 3 },
     { text: 'Cache-aside: look up, and on a miss read and store', step: 4 },
     { text: 'Hit rate, and how it sets the database load', step: 5 },
-    { text: 'The two costs: limited memory, and stale answers', step: 7 },
+    { text: 'The two costs: limited memory, and stale answers', step: 6 },
   ],
   quiz: [
     {
@@ -99,7 +99,7 @@ export default {
         'The extra reads queue up. Each one now waits behind the others, and read times climb past half a second. Pages time out.',
       ],
       callout: { kind: 'warn', text: 'Past its limit, a server does not get a little slower. Queues grow every second, so delays grow without end.' },
-      changes: ['~ Traffic 200 → 600 req/s', '~ Database overloaded'],
+      changes: ['~ Traffic 200 → 600 req/s', '~ Database overloaded', '~ Avg read time 20 → 500 ms'],
       metrics: { traffic: 600, db: 600, latency: { v: 500, tone: 'bad' }, hit: null, stale: null },
       scene: scene({ shoppers: shoppers(), app: app(), db: db({ load: 1, state: 'hot', tags: [tag('overloaded', 'red')] }) }, { req, toDb: toDb({ tone: 'red' }) }, [direct(3)]),
     },
@@ -125,7 +125,7 @@ export default {
         'The app now looks there first. If the product is not there, a <span class="term">cache miss</span>, it reads the database and stores the answer in the cache. Filling the cache only on a miss like this is called <span class="term">cache-aside</span>.',
         'The cache starts empty, so at first every request is a miss.',
       ],
-      changes: ['+ Cache, empty', '+ Look up before reading'],
+      changes: ['+ Cache, empty', '+ Look up before reading', '− Page views chart'],
       metrics: { traffic: 600, db: 600, latency: { v: 500, tone: 'bad' }, hit: 0, stale: null },
       scene: scene(
         { shoppers: shoppers(), app: app(), cache: cache(), entries: entries(''), db: db({ load: 1, state: 'hot' }) },
@@ -142,7 +142,7 @@ export default {
         'The cache has room for 200 products. Those 200 get 95% of the views, so the <span class="term">hit rate</span> is 95%.',
         'Only misses reach the database: 5% of 600 is 30 reads a second. A hit takes about 1 ms, so the average read drops to 2 ms.',
       ],
-      changes: ['+ Cache holds the popular products', '~ Hit rate 0 → 95%', '~ Database 600 → 30 q/s'],
+      changes: ['+ Cache holds the popular products', '~ Hit rate 0 → 95%', '~ Database 600 → 30 q/s', '~ Avg read time 500 → 2 ms'],
       metrics: { traffic: 600, db: 30, latency: 2, hit: 95, stale: 0 },
       scene: scene(
         { shoppers: shoppers(), app: app(), cache: cache(), entries: entries('ABCDE'), db: db({ load: 0.08 }) },
@@ -176,7 +176,7 @@ export default {
         'Every hit on A now returns the old price. The database is right, the page is wrong, and nothing in the cache knows.',
       ],
       callout: { kind: 'warn', text: 'A cache trades freshness for speed. Every cache needs an answer to “how does a copy get updated or removed?”' },
-      changes: ['~ Price of A changed in the database', '+ Cached copy of A is stale'],
+      changes: ['~ Price of A changed in the database', '+ Cached copy of A is stale', '~ Stale entries 0 → 1'],
       metrics: { traffic: 600, db: 30, latency: 2, hit: 95, stale: { v: 1, tone: 'bad' } },
       scene: staleScene,
     },

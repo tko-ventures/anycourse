@@ -2,17 +2,14 @@
 // checker: for all clean generated lessons (story.mjs) the checker reports nothing for
 // its rule, and for every injected defect it reports at least one finding.
 //
-// The checker does not exist yet for most classes. These tests are written against the
-// function the validator should export:
+// The checker is scripts/content-checks.mjs:
 //
-//   scripts/content-checks.mjs
-//   export function checkContent(lessons, ctx) → [{ rule, lesson, at, message }]
+//   export function checkContent(lessons, ctx) → [{ rule, lesson, at, message, level }]
 //     lessons: lesson objects in course order; ctx: { outline, truth, claims } (story.mjs)
 //
 // with one `rule` per class, specified in test/bugs/LEDGER.md. Set BUGS_CONTENT_CHECKS
-// to another module path to run these tests against a candidate implementation; they
-// were checked that way against a reference implementation (both directions hold).
-// Classes that an existing script already checks run against that script and pass.
+// to another module path to run these tests against a candidate implementation.
+// Classes that an existing script already checks run against that script.
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,7 +21,6 @@ import { storyArb, storyCtx, TOPIC, TRUTH } from './story.mjs';
 
 const CHECKS = process.env.BUGS_CONTENT_CHECKS ? pathToFileURL(process.env.BUGS_CONTENT_CHECKS).href : new URL('../../scripts/content-checks.mjs', import.meta.url).href;
 const checker = async () => (await import(CHECKS)).checkContent;
-const needs = (rule) => (process.env.BUGS_CONTENT_CHECKS ? {} : { todo: `needs checker: scripts/content-checks.mjs checkContent(), rule "${rule}" (test/bugs/LEDGER.md)` });
 
 /** Deep copy that keeps functions (quiz items' solve()). */
 const clone = (v) => (typeof v === 'function' ? v : Array.isArray(v) ? v.map(clone) : v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, clone(x)])) : v);
@@ -36,7 +32,7 @@ const bodyWith = (step, re) => step.body.findIndex((b) => re.test(b));
  * mutation (L, meta, r) → lesson | null is flagged by it.
  */
 function contentTest(name, rule, mutations, numRuns = 40) {
-  test(name, needs(rule), async () => {
+  test(name, async () => {
     const check = await checker();
     const ctx = await storyCtx();
     const names = Object.keys(mutations);

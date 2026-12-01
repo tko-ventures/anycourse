@@ -24,11 +24,12 @@ npm run outline                  # where the course stands: every lesson, writte
 npm run new-topic -- <id> "<Title>"    # turn the repo into a site for a new topic (removes the sample)
 npm run new-lesson -- <id>       # skeleton for an outline entry; passes format checks, full of TODOs
 npm run validate [-- <id>]       # format, geometry, quiz, TODOs left. Must end with 0 errors, 0 warnings
-npm run facts [-- <name>]        # names in lessons vs ground truth (if configured in course.js)
+npm run facts [-- <name>]        # names in lessons vs ground truth (if configured in topic.js)
+npm run content [-- <id>] [--all]   # what lessons say: numbers vs metrics, arithmetic, quiz, settings, changes lists
 npm run shot -- <id> all         # PNG of every step into shots/ (needs Chrome/Chromium/Brave/Edge)
 npm run shot -- <id> 3 --dark --size 390x844   # one step, dark, phone size
 npm test                         # property tests and invariants (test/)
-npm run check                    # validate + facts + tests + every route headless + the production build
+npm run check                    # validate + facts + content + tests + every route headless + the production build
 npm run build                    # dist/: the production site (GitHub Pages publishes it from main)
 npm run bench [-- --slow]        # cold load, step change, animation, search, all routes
 npm run dev                      # http://127.0.0.1:5173/
@@ -67,6 +68,7 @@ npm run dev                      # http://127.0.0.1:5173/
 
 ## Definition of done for a lesson
 
-`npm run validate -- <id>` → 0 errors, 0 warnings · screenshots read well at desktop
+`npm run validate -- <id>` → 0 errors, 0 warnings · `npm run content -- <id>` → 0 likely
+mistakes, and every review item read and either fixed or deliberate · screenshots read well at desktop
 and phone size · every claim checked (notes say how) · reviewed per docs/REVIEW.md ·
 `npm run check` passes.
