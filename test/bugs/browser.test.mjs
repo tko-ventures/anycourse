@@ -98,7 +98,7 @@ test('B07 shot.mjs ends in time, writes the PNG and exits non-zero iff the page 
       [['why-cache', '2'], 0, 'why-cache-2'],
       [['why-cache', '99'], 0, 'why-cache-99'],
       [['nope'], 0, 'page-nope'],
-      [['glossary/c'], 0, 'page-glossary-c'],
+      [['glossary/c'], 0, 'page-glossary--c'],
       [['boom'], 1, 'page-boom'],
     ];
     const runs = targets.map(
