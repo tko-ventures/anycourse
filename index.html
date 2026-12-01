@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <!-- course:head (npm run new-course rewrites title and description) -->
+    <!-- course:head (npm run new-topic rewrites title and description) -->
     <title>Caching, step by step: an interactive course</title>
     <meta name="description" content="An interactive course: each idea is an animated diagram you step through." />
     <!-- /course:head -->
@@ -23,10 +23,10 @@
       })();
     </script>
     <link rel="stylesheet" href="styles.css" />
-    <link rel="stylesheet" href="course/course.css" />
+    <link rel="stylesheet" href="content/theme.css" />
     <!-- Fetch the whole module graph in parallel instead of one import at a time. -->
     <link rel="modulepreload" href="engine/outline.js" />
-    <link rel="modulepreload" href="course/course.js" />
+    <link rel="modulepreload" href="content/topic.js" />
     <link rel="modulepreload" href="engine/pedagogy.js" />
     <link rel="modulepreload" href="engine/stage.js" />
     <link rel="modulepreload" href="engine/kinds.js" />

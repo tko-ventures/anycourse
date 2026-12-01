@@ -13,14 +13,14 @@ Each was caught by checking against the system itself, not against memory.
    should have been seen happening. Keep the commands that showed it.
 2. **Data dumped from the system.** Defaults, setting names, CLI flags, API names:
    dump them from the binaries or the source of the exact version the course
-   describes, into `course/facts/*.json`, and let `npm run facts` check every name the
+   describes, into `content/facts/*.json`, and let `npm run facts` check every name the
    lessons mention.
 3. **Primary documentation** for that version: release notes, design documents
    (KIPs, RFCs, PEPs). Secondary sources (blog posts, answers) only to find primary ones.
 
 ## `npm run facts`
 
-Configure it in `course/course.js`:
+Configure it in `content/topic.js`:
 
 ```js
 export const facts = {

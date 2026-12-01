@@ -1,12 +1,12 @@
 # Writing a lesson
 
-A lesson is one file, `course/lessons/<id>.js`, that default-exports a plain object.
-The outline in `course/course.js` decides which lessons exist and in what order;
+A lesson is one file, `content/lessons/<id>.js`, that default-exports a plain object.
+The outline in `content/topic.js` decides which lessons exist and in what order;
 the file's `id` and `title` must match its entry there.
 
 Two reference lessons show the bar to meet. Read both before writing one:
 
-- `course/lessons/why-cache.js`: the sample course's lesson (boxes, a zone, a log used
+- `content/lessons/why-cache.js`: the sample course's lesson (boxes, a zone, a log used
   as a row of cache slots, panels, weighted flows, a metric that turns red).
 - `examples/kafka-the-log.js`: a lesson from the Kafka course this engine was extracted
   from (marks on a log, replay, retention). Read it for voice and pacing; it is not
@@ -49,8 +49,8 @@ Each step is tagged with the part it plays (`chapter`):
 import { box, log, zone, panel, note, link, tag, mark, scene } from '../../engine/kit.js';
 
 export default {
-  id: 'the-log',                 // = file name = id in course/course.js
-  title: 'The Log',              // = title in course/course.js
+  id: 'the-log',                 // = file name = id in content/topic.js
+  title: 'The Log',              // = title in content/topic.js
   summary: 'One line under the title (≤ 110 characters).',
   minutes: 10,                   // honest reading time, about 1 minute per step
   level: 'beginner',             // beginner | intermediate | advanced

@@ -9,8 +9,8 @@ topic. Each lesson is one animated SVG diagram that changes step by step, with t
 live metrics and a quiz. Zero-build static ES modules; Node 18+ for the scripts.
 
 - `engine/`: the framework. Topic-agnostic. Do not put course content here.
-- `course/`: the one course this repo builds. `course/course.js` (meta, outline,
-  pages, kinds, facts) and `course/lessons/<id>.js` (one lesson each).
+- `course/`: the one course this repo builds. `content/topic.js` (meta, outline,
+  pages, kinds, facts) and `content/lessons/<id>.js` (one lesson each).
 - `docs/`: how to design, write, check and review a course. Read before writing.
 - `scripts/`: every check and tool (below).
 - `examples/`: reference material, not deployed.
@@ -32,12 +32,12 @@ npm run dev                      # http://127.0.0.1:5173/
 ## Building a course, in order
 
 1. **Plan** (docs/COURSE-DESIGN.md): scope, version, audience, modules, lessons, one
-   shared world. Write the outline in `course/course.js` with `planned: true` on every
+   shared world. Write the outline in `content/topic.js` with `planned: true` on every
    lesson. Get the outline approved by the user before writing lessons.
 2. **Ground truth** (docs/GROUND-TRUTH.md): decide how facts will be checked; dump
-   names and defaults into `course/facts/` and configure `facts` if the topic has them.
+   names and defaults into `content/facts/` and configure `facts` if the topic has them.
 3. **Write** each lesson (docs/AUTHORING.md): `npm run new-lesson -- <id>`, then replace
-   every TODO. Read `course/lessons/why-cache.js` and `examples/kafka-the-log.js` first.
+   every TODO. Read `content/lessons/why-cache.js` and `examples/kafka-the-log.js` first.
 4. **Look**: `npm run shot -- <id> all` and read every PNG. The validator catches
    overlaps, not ugliness.
 5. **Review** (docs/REVIEW.md) by a different agent than the writer, against evidence.

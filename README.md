@@ -28,7 +28,7 @@ npm run check                     # all checks, including a headless run of ever
 
 ```sh
 npm run new-course -- rust-async "Async Rust"   # replaces the sample with an empty outline
-# plan modules and lessons in course/course.js (docs/COURSE-DESIGN.md), every lesson planned: true
+# plan modules and lessons in content/topic.js (docs/COURSE-DESIGN.md), every lesson planned: true
 npm run new-lesson -- futures-and-polling        # a skeleton that passes the format checks
 npm run validate -- futures-and-polling          # until 0 errors, 0 warnings (no TODOs left)
 npm run shot -- futures-and-polling all          # look at every step

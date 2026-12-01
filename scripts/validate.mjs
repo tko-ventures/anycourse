@@ -7,7 +7,7 @@
 
 import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { meta, modules, lessons, pages, nextLesson, lessonUrl } from '../engine/outline.js';
+import { meta, courses, lessons, pages, nextLesson, lessonUrl } from '../engine/outline.js';
 import { CHAPTERS, CALLOUTS, LEVELS, TONES } from '../engine/pedagogy.js';
 import { CANVAS, bbox, rectOf, overlaps, contains, textW } from '../engine/geometry.js';
 import { glyphs } from '../engine/icons.js';
@@ -25,7 +25,7 @@ const only = process.argv.slice(2);
 const todo = lessons.filter((l) => !only.length || only.includes(l.id));
 const unknown = only.filter((id) => !lessons.some((l) => l.id === id));
 if (unknown.length) {
-  console.error(`Not in the outline (course/course.js): ${unknown.join(', ')}`);
+  console.error(`Not in the outline (content/topic.js): ${unknown.join(', ')}`);
   process.exit(1);
 }
 
@@ -191,7 +191,7 @@ for (const entry of todo) {
       console.log(`·  ${entry.id}: planned, not written yet`);
     } else {
       errors++;
-      console.log(`✗  ${entry.id}: course/lessons/${entry.id}.js is missing (write it, or mark the outline entry planned: true)`);
+      console.log(`✗  ${entry.id}: content/lessons/${entry.id}.js is missing (write it, or mark the outline entry planned: true)`);
     }
     continue;
   }
@@ -277,7 +277,7 @@ for (const entry of todo) {
   if (last) {
     if (last.chapter !== 'recap') err('the last step must be the recap (chapter: "recap")');
     if (!last.body?.join('').includes('class="takeaways"')) err('the recap needs <ul class="takeaways">…</ul>');
-    const isFinal = lessons[lessons.length - 1].id === entry.id;
+    const isFinal = !nextLesson(entry.id); // the last lesson of its course
     if (!isFinal && last.callout?.kind !== 'next') err('the recap needs a callout of kind "next" pointing at the following lesson');
     const next = nextLesson(entry.id);
     const said = (last.callout?.text ?? '').replace(/<[^>]+>/g, '').replace(/&amp;/g, '&');
@@ -320,6 +320,18 @@ for (const id of new Set(ids.filter((x, i) => ids.indexOf(x) !== i))) {
   console.log(`✗  outline: lesson id "${id}" appears twice`);
   errors++;
 }
+const modules = courses.flatMap((c) => c.modules);
+const clash = (kind, list) => {
+  for (const id of new Set(list.filter((x, i) => list.indexOf(x) !== i))) console.log(`✗  outline: ${kind} id "${id}" is used twice (ids are unique site-wide)`), errors++;
+};
+clash('module', modules.map((m) => m.id));
+clash('course/lesson/page', [...courses.map((c) => c.id), ...ids, ...pages.map((p) => p.id)]);
+for (const c of courses) {
+  if (!isStr(c.id) || !isStr(c.title)) console.log(`✗  outline: course ${JSON.stringify(c.id)} needs id and title`), errors++;
+  if (!c.modules.length) console.log(`✗  outline: course "${c.id}" has no modules`), errors++;
+  if (c.tone && !TONES.includes(c.tone)) console.log(`✗  outline: course "${c.id}" has unknown tone "${c.tone}"`), errors++;
+  if (c.level && !LEVELS[c.level]) console.log(`✗  outline: course "${c.id}" level must be one of ${Object.keys(LEVELS).join(', ')}`), errors++;
+}
 for (const m of modules) {
   if (!m.lessons.length) console.log(`!  outline: module "${m.id}" has no lessons`);
   if (m.tone && !TONES.includes(m.tone)) console.log(`✗  outline: module "${m.id}" has unknown tone "${m.tone}"`), errors++;
@@ -329,7 +341,6 @@ if (!isStr(meta?.id) || !/^[a-z0-9-]+$/.test(meta.id)) console.log('✗  outline
 if (!isStr(meta?.title)) console.log('✗  outline: meta.title is missing'), errors++;
 for (const p of pages) {
   if (!isStr(p.id) || !isStr(p.title) || typeof p.load !== 'function') console.log(`✗  pages: ${JSON.stringify(p)} needs id, title and load()`), errors++;
-  else if (ids.includes(p.id)) console.log(`✗  pages: "${p.id}" is also a lesson id; routes would clash`), errors++;
   if (p.icon && !glyphs[p.icon] && !['table', 'list', 'file'].includes(p.icon)) console.log(`!  pages: "${p.id}" icon "${p.icon}" is not in engine/icons.js`), warnings++;
 }
 for (const [k, v] of Object.entries(KIND_DEFS)) {

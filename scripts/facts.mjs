@@ -1,21 +1,21 @@
 // Checks the names a course mentions (settings, flags, commands, API calls…)
 // against ground truth dumped from the real system, so a misspelt or invented
 // name fails instead of reaching readers. Configure it with `facts` in
-// course/course.js; see docs/GROUND-TRUTH.md.
+// content/topic.js; see docs/GROUND-TRUTH.md.
 //   node scripts/facts.mjs           every name that is not in the ground truth
 //   node scripts/facts.mjs <name>    each place <name> is mentioned, next to what the source says about it
 
 import { readFileSync } from 'node:fs';
 import { lessons, pages, lessonUrl } from '../engine/outline.js';
-import * as course from '../course/course.js';
+import * as topic from '../content/topic.js';
 
-const cfg = course.facts;
+const cfg = topic.facts;
 if (!cfg) {
-  console.log('No ground truth configured (course/course.js exports facts = null). Nothing to check.');
+  console.log('No ground truth configured (content/topic.js exports facts = null). Nothing to check.');
   process.exit(0);
 }
 
-const raw = JSON.parse(readFileSync(new URL(`../course/${cfg.source}`, import.meta.url)));
+const raw = JSON.parse(readFileSync(new URL(`../content/${cfg.source}`, import.meta.url)));
 const truth = raw.names ?? raw.configs ?? raw; // { names: { "<name>": {…} } }
 const allow = new Set(cfg.allow ?? []);
 const ignore = cfg.ignore ? new RegExp(cfg.ignore) : null;

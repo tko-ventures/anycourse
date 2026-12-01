@@ -1,13 +1,13 @@
 ---
 name: write-lesson
-description: Write one lesson of the course (course/lessons/<id>.js) from its outline entry to a validated, screenshot-checked lesson. Use when asked to write, draft or finish a lesson.
+description: Write one lesson of the course (content/lessons/<id>.js) from its outline entry to a validated, screenshot-checked lesson. Use when asked to write, draft or finish a lesson.
 ---
 
 # Write a lesson
 
-Input: one lesson id from `course/course.js`.
+Input: one lesson id from `content/topic.js`.
 
-1. Read `docs/AUTHORING.md` fully, `course/lessons/why-cache.js`, and
+1. Read `docs/AUTHORING.md` fully, `content/lessons/why-cache.js`, and
    `examples/kafka-the-log.js`. Read the lessons just before and after this one (or their
    outline entries) to know what the reader already has and what comes next.
    Check `notes/plan.md` for the planned story.

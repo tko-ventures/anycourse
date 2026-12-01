@@ -38,7 +38,7 @@ stepping through a diagram, and from building a 35-lesson Kafka course with it.
 6. **Decide the metrics** for each lesson: numbers that the story moves.
 7. **Decide the ground truth** (docs/GROUND-TRUTH.md): where defaults, names and
    behaviour will be checked. A lab you can break beats a doc you can misread.
-8. **Write the outline** in `course/course.js` with every lesson `planned: true`, then
+8. **Write the outline** in `content/topic.js` with every lesson `planned: true`, then
    `npm run outline` to see it. Ship lessons one at a time; planned ones show as "soon".
 
 ## What makes a lesson good

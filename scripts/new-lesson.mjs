@@ -1,7 +1,7 @@
-// Starts a lesson: writes course/lessons/<id>.js as a skeleton that already passes
+// Starts a lesson: writes content/lessons/<id>.js as a skeleton that already passes
 // the format checks, so the work left is content, not structure. Every TODO in it
 // is a validator warning until replaced.
-//   node scripts/new-lesson.mjs <id>      the id must be in course/course.js (usually with planned: true)
+//   node scripts/new-lesson.mjs <id>      the id must be in content/topic.js (usually with planned: true)
 // It also drops `planned: true` from that outline entry, so the app loads the lesson.
 
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { findLesson, nextLesson, lessonUrl } from '../engine/outline.js';
 const id = process.argv[2];
 const entry = id && findLesson(id);
 if (!entry) {
-  console.error(id ? `"${id}" is not in the outline. Add { id: '${id}', title: '…', planned: true } to a module in course/course.js first.` : 'Usage: node scripts/new-lesson.mjs <lesson-id>');
+  console.error(id ? `"${id}" is not in the outline. Add { id: '${id}', title: '…', planned: true } to a module in content/topic.js first.` : 'Usage: node scripts/new-lesson.mjs <lesson-id>');
   process.exit(1);
 }
 const file = fileURLToPath(lessonUrl(id));
@@ -85,9 +85,9 @@ ${step('Fix 2', 'solution', 'The fix for that', "\n      changes: ['+ TODO'],")}
 `;
 writeFileSync(file, src);
 
-const coursePath = fileURLToPath(new URL('../course/course.js', import.meta.url));
+const coursePath = fileURLToPath(new URL('../content/topic.js', import.meta.url));
 const outline = readFileSync(coursePath, 'utf8');
 const line = new RegExp(`(\\{[^{}\\n]*id: '${id}'[^{}\\n]*?),\\s*planned: true\\s*\\},?[^\\S\\n]*(//[^\\n]*)?`);
 if (line.test(outline)) writeFileSync(coursePath, outline.replace(line, '$1 },'));
 
-console.log(`Wrote course/lessons/${id}.js. Next: replace every TODO (npm run validate -- ${id} lists them), then npm run shot -- ${id} all.`);
+console.log(`Wrote content/lessons/${id}.js. Next: replace every TODO (npm run validate -- ${id} lists them), then npm run shot -- ${id} all.`);

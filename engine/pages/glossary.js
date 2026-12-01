@@ -1,6 +1,6 @@
 // Built-in page: every term the course defines (<span class="term">…</span> in a
 // step body), with the sentence that defines it and a link to that step.
-// Turn it on with `{ builtin: 'glossary' }` in course/course.js `pages`.
+// Turn it on with `{ builtin: 'glossary' }` in content/topic.js `pages`.
 
 /** All definitions, in course order. Exported so scripts can check or print them. */
 export async function collect({ lessons, loadLesson, plain }) {

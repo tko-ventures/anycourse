@@ -8,7 +8,7 @@
   "scripts": {
     "dev": "node scripts/serve.mjs",
     "outline": "node scripts/outline.mjs",
-    "new-course": "node scripts/new-course.mjs",
+    "new-topic": "node scripts/new-topic.mjs",
     "new-lesson": "node scripts/new-lesson.mjs",
     "validate": "node scripts/validate.mjs",
     "facts": "node scripts/facts.mjs",

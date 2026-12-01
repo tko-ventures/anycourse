@@ -1,8 +1,8 @@
 // What can travel along a link in a diagram. No DOM here: the stage (browser) and
 // the validator (node) both read it. A course adds or relabels kinds with
-// `export const kinds = { … }` in course/course.js.
+// `export const kinds = { … }` in content/topic.js.
 
-import * as course from '../course/course.js';
+import * as topic from '../content/topic.js';
 
 /** Shapes: sq (small square), big (batch), dot, ring, diamond. Tones: see TONES. */
 export const BASE_KINDS = {
@@ -23,4 +23,4 @@ export const BASE_KINDS = {
 export const SHAPES = ['sq', 'big', 'dot', 'ring', 'diamond'];
 
 export const KINDS = { ...BASE_KINDS };
-for (const [k, v] of Object.entries(course.kinds ?? {})) KINDS[k] = { ...BASE_KINDS[k], ...v };
+for (const [k, v] of Object.entries(topic.kinds ?? {})) KINDS[k] = { ...BASE_KINDS[k], ...v };

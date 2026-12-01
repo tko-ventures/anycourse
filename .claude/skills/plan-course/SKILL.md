@@ -1,11 +1,11 @@
 ---
 name: plan-course
-description: Plan a new interactive course on a topic, from scope to an approved outline in course/course.js. Use when the user asks for a course on a new subject, or to restructure an existing outline.
+description: Plan a new interactive course on a topic, from scope to an approved outline in content/topic.js. Use when the user asks for a course on a new subject, or to restructure an existing outline.
 ---
 
 # Plan a course
 
-Goal: an outline in `course/course.js` that the user approves before any lesson is written.
+Goal: an outline in `content/topic.js` that the user approves before any lesson is written.
 
 1. Read `docs/COURSE-DESIGN.md` and `AGENTS.md`. Run `npm run outline` to see the current state.
 2. If the repo still holds the sample course (caching), run
@@ -22,7 +22,7 @@ Goal: an outline in `course/course.js` that the user approves before any lesson 
    under "One world per course", replacing the Kafka example.
 6. For each lesson, draft the story as one line per step (setup → problem → solution →
    technique → trade-off …) and its 2–5 metrics. Keep this in `notes/plan.md`.
-7. Write the outline into `course/course.js`: modules with `num`, `title`, `tone`,
+7. Write the outline into `content/topic.js`: modules with `num`, `title`, `tone`,
    `blurb`; every lesson `{ id, title, planned: true }`. Update `meta.hero.text`.
 8. `npm run validate` (0 errors) and `npm run outline`. Show the user the outline and
    the per-lesson stories, and ask for approval before writing lessons.

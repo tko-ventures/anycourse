@@ -9,7 +9,7 @@ Node 18+ runs the scripts.
 | file                     | what it does                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `engine/main.js`         | the app: top bar, course menu, lesson view, quiz, course map, pages, search, routing, theme, keyboard |
-| `engine/outline.js`      | reads `course/course.js`; flattens modules into `lessons`; `findLesson`, `nextLesson`, `pages` |
+| `engine/outline.js`      | reads `content/topic.js`; flattens modules into `lessons`; `findLesson`, `nextLesson`, `pages` |
 | `engine/stage.js`        | the diagram: draws a scene as SVG, morphs between scenes, animates packets along links |
 | `engine/geometry.js`     | sizes, bounding boxes and link routing. No DOM: the validator uses the same maths as the drawing |
 | `engine/kit.js`          | builders lessons use: `box log zone panel note link tag mark scene`           |
@@ -44,11 +44,11 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   The module exports `render(host, ctx)` (ctx: `meta modules lessons loadLesson esc plain icon`),
   and optionally `search()` → `[{ title, text, anchor }]` for the search box and
   `factNames()` → `[[name, where]]` for `npm run facts`. Give anchored sections
-  `id="<page>-<anchor>"`. Use the `.page__*` and `.ref-table` classes, or add styles to `course/course.css`.
+  `id="<page>-<anchor>"`. Use the `.page__*` and `.ref-table` classes, or add styles to `content/theme.css`.
 - **`kinds`**: new packet kinds or relabelled ones: `{ miss: { shape: 'ring', tone: 'amber', label: 'cache miss' } }`.
   Shapes: `sq big dot ring diamond`.
 - **`facts`**: ground truth for `npm run facts` (docs/GROUND-TRUTH.md).
-- **`course/course.css`**: token overrides (`--accent`…) and page styles.
+- **`content/theme.css`**: token overrides (`--accent`…) and page styles.
 - **Icons**: add a glyph to `engine/icons.js` only if it is generic enough for any course;
   otherwise draw with what exists.
 
