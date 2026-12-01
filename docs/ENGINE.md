@@ -8,11 +8,11 @@ Node 18+ runs the scripts.
 
 | file                     | what it does                                                                 |
 | ------------------------ | ---------------------------------------------------------------------------- |
-| `engine/main.js`         | the app: top bar, menu, home (courses), course maps, lesson view, quiz, pages, search, routing, theme, keyboard |
+| `engine/main.js`         | the app: top bar, menu, home (courses), course maps, lesson view, quiz, pages, search, routing, theme, keyboard, swipe |
 | `engine/outline.js`      | reads `content/topic.js`; numbers modules; flattens lessons; `findLesson`, `findCourse`, `nextLesson` (within a course), `pages` |
 | `engine/digest.js`       | lesson → titles and defined terms, for search and the glossary; `text()` is the one HTML-to-text function |
 | `engine/stage.js`        | the diagram: draws a scene as SVG, morphs between scenes, animates packets along links |
-| `engine/geometry.js`     | sizes, bounding boxes and link routing. No DOM: the validator uses the same maths as the drawing |
+| `engine/geometry.js`     | sizes, bounding boxes, link routing and what a step changed. No DOM: the validator uses the same maths as the drawing |
 | `engine/kit.js`          | builders lessons use: `box log zone panel note link tag mark scene`           |
 | `engine/kinds.js`        | packet kinds (shape, tone, label), merged with the course's `kinds`            |
 | `engine/pedagogy.js`     | the fixed vocabulary: chapters, callouts, levels, tones                        |
@@ -68,3 +68,25 @@ Progress (finished lessons, last position) is kept in `localStorage` under
 - The app sets `data-ready` on `<html>` and fires `anycourse:ready` after each route
   renders; `scripts/browser.mjs` waits on it, which is what makes `npm run check` fast.
 - `npm run bench` measures all of this; numbers for the Kafka course are in the README.
+
+## Phones
+
+- **The diagram.** Below 860 px the stage draws the lesson's frame (`Stage.frame`, the
+  same for every step, so the height never changes) at the width of the screen when
+  that keeps the smallest diagram text (an 8.5 px packet key) at 9 px or more, and
+  otherwise at `--legible` (1.06) and lets it pan sideways. `frame()` hands the frame's
+  size to CSS as `--vb-w` and `--vb-h`; the sizing itself is CSS (`styles.css`, the
+  859 px block). On each step the stage pans, on the next frame, to what changed
+  (`changedSpan` in `geometry.js`: nodes and links that are new or differ, else the
+  links of flows that move differently; from the step before when a lesson is opened
+  mid-way): centred if it fits, from its left edge if not; smoothly unless reduced
+  motion is on.
+  "Whole" (shown only while the diagram pans) fits it anyway, at the same height; a
+  tap on it zooms back in there. Wider screens are unchanged.
+- **Swipe.** A sideways touch swipe on the lesson steps like ← and → (`stepBy` in
+  `main.js`). Touch events only, so a mouse drag never steps. The gesture is decided
+  after 12 px: more than 1.5 × as far sideways as up or down is a swipe (≥ 56 px to
+  count), anything else is left to the browser as a scroll. A swipe that starts where
+  something can still scroll that way (the diagram, the step strip, a wide table or
+  code block) scrolls it instead; swipes from the outer 20 px (the browser's back and
+  forward), with two fingers, or on a pinch-zoomed page are ignored.

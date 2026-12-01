@@ -61,14 +61,24 @@ test('B10b no page is wider than the screen on the narrowest phones (320–374 p
   await fc.assert(noOverflow(fc.integer({ min: 320, max: 374 })), { numRuns: 10 });
 });
 
-test('B11 the diagram stays legible on a phone', { skip, todo: 'open: the 700 px pannable SVG is scaled to ~0.9, so 9 px offsets and 8.5 px packet keys fall below 9 px; shrunk: why-cache with its log offsets shown, step 4 at 320 px, smallest text 8.2 px' }, async () => {
-  // the sample hides its log's offsets; show them, as a partition log would
+// Was open: the 700 px pannable SVG was scaled to ~0.9, so 9 px offsets and 8.5 px packet
+// keys fell below 9 px (shrunk: why-cache with its log offsets shown, step 4 at 320 px,
+// smallest text 8.2 px). Fixed: a phone fits the frame when that keeps text at 9 px, else
+// draws it at --legible and pans to what each step changed.
+// Mutation: `--legible: 1.06` → `1` in styles.css → fails: 9 px offsets pass at 1, 8.5 px packet keys don't.
+test('B11 the diagram stays legible on a phone', { skip }, async () => {
+  // the sample hides its log's offsets and sends unkeyed packets; show offsets and key the
+  // packets, as a partition log would. Reduced motion places one packet on each flow at once.
   const { readFileSync } = await import('node:fs');
   const { whyCache } = await import('./harness.mjs');
   const L = await whyCache();
-  for (const st of L.steps) for (const n of Object.values(st.scene.nodes)) if (n.type === 'log') delete n.offsets;
+  for (const st of L.steps) {
+    for (const n of Object.values(st.scene.nodes)) if (n.type === 'log') delete n.offsets;
+    for (const f of st.scene.flows ?? []) f.keys = ['A1'];
+  }
   repo.write('content/lessons/why-cache.js', lessonSource(L));
   try {
+    await b.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await b.goto('#/', { reload: true });
     await fc.assert(
       fc.asyncProperty(fc.integer({ min: 320, max: 600 }), fc.constantFrom(...LESSON), async (w, r) => {
@@ -79,6 +89,7 @@ test('B11 the diagram stays legible on a phone', { skip, todo: 'open: the 700 px
           const k = svg.getScreenCTM().a;
           return Math.min(...[...svg.querySelectorAll('text')].map((t) => parseFloat(getComputedStyle(t).fontSize) * k));
         })()`);
+        assert.ok(await b.eval("!!document.querySelector('.stage-svg .pkt__key')"), `${r}: no keyed packet to measure`);
         assert.ok(px >= 9, `${r} at ${w} px: smallest diagram text is ${px.toFixed(1)} px`);
         const guide = await b.eval("(() => { const g = document.querySelector('#guide'); return g.scrollWidth <= g.clientWidth + 1; })()");
         assert.ok(guide, 'the step guide scrolls sideways');
@@ -87,6 +98,7 @@ test('B11 the diagram stays legible on a phone', { skip, todo: 'open: the 700 px
     );
   } finally {
     repo.write('content/lessons/why-cache.js', readFileSync(new URL('../../content/lessons/why-cache.js', import.meta.url), 'utf8'));
+    await b.send('Emulation.setEmulatedMedia', { features: [] });
     await b.goto('#/', { reload: true });
   }
 });

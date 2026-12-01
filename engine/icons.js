@@ -55,6 +55,7 @@ export const ui = {
   right: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   replay: '<path d="M4 12a8 8 0 1 0 2.600-5.900"/><path d="M4 4v5h5"/>',
   pause: '<path d="M8 5v14M16 5v14"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   play: '<path d="M7 4l13 8-13 8z"/>',
   clock: glyphs.clock,
   signal: '<path d="M5 20v-4M10 20v-8M15 20V8M20 20V4"/>',

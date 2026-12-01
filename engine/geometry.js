@@ -215,3 +215,36 @@ export function linkLabelRect(l, pts) {
   const y = mid.y + (level ? -12 : 0);
   return { x0: mid.x - w / 2, y0: y - 9, x1: mid.x + w / 2, y1: y + 9, level, mid };
 }
+
+/**
+ * The sideways span, in diagram units, of what changed from scene `a` to scene `b`
+ * (`a` null: everything in `b`): nodes that are new or differ, and links that are new,
+ * differ or are routed differently; if none, the links of flows that move differently.
+ * Null when nothing changed. A narrow screen pans the diagram to it.
+ */
+export function changedSpan(a, b) {
+  let x0 = Infinity;
+  let x1 = -Infinity;
+  const take = (lo, hi) => ((x0 = Math.min(x0, lo)), (x1 = Math.max(x1, hi)));
+  const same = (p, q) => p === q || (p != null && q != null && JSON.stringify(p) === JSON.stringify(q));
+  const route = (sc, l) => (sc && l && sc.nodes?.[l.from] && sc.nodes?.[l.to] ? linkPoints(l, sc.nodes[l.from], sc.nodes[l.to]) : null);
+  const span = (pts) => pts?.length && take(Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x)));
+  for (const [id, n] of Object.entries(b.nodes ?? {})) {
+    if (same(a?.nodes?.[id], n)) continue;
+    const r = bbox(n);
+    take(r.x0, r.x1);
+  }
+  for (const [id, l] of Object.entries(b.links ?? {})) {
+    const pts = route(b, l);
+    const was = a?.links?.[id];
+    if (!same(was, l) || !same(route(a, was), pts)) span(pts);
+  }
+  if (x0 > x1 && a) {
+    const before = new Set((a.flows ?? []).map((f) => JSON.stringify(f)));
+    for (const f of b.flows ?? []) {
+      if (before.has(JSON.stringify(f))) continue;
+      for (const ref of [f.path ?? [], ...(f.paths ?? []).map((p) => (Array.isArray(p) ? p : (p.path ?? [])))].flat()) span(route(b, b.links?.[ref.replace(/^-/, '')]));
+    }
+  }
+  return x0 <= x1 ? { x0, x1 } : null;
+}

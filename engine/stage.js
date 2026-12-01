@@ -1,7 +1,7 @@
 // The diagram: draws a scene (nodes, links) as SVG, moves between scenes when
 // the step changes, and keeps packets flowing along the links.
 
-import { CANVAS, CELL, size, rectOf, bbox, cellX, markTiers, linkPoints, textW, tagsWidth, along, linkLabelRect } from './geometry.js';
+import { CANVAS, CELL, size, rectOf, bbox, cellX, markTiers, linkPoints, textW, tagsWidth, along, linkLabelRect, changedSpan } from './geometry.js';
 import { glyphAt } from './icons.js';
 import { KINDS } from './kinds.js';
 
@@ -250,6 +250,58 @@ export class Stage {
     this.last = 0;
     this.raf = 0;
     this.tick = this.tick.bind(this);
+    this.whole = false;
+    this.focusRaf = 0;
+    // on a phone the diagram may be wider than its frame (styles.css): say so, for the tools
+    new ResizeObserver(() => this.syncPan()).observe(host);
+    host.addEventListener('click', (e) => this.whole && this.zoomAt(e));
+  }
+
+  /** Can the diagram be panned sideways (a phone, drawn at a legible size)? Sets data-pan on the host. */
+  syncPan() {
+    const pan = this.host.scrollWidth > this.host.clientWidth + 1;
+    if (pan !== 'pan' in this.host.dataset) this.host.toggleAttribute('data-pan', pan);
+    return pan;
+  }
+
+  /** Show the whole diagram (fitted, text small) or go back to the legible, pannable view. */
+  setWhole(on) {
+    this.whole = on;
+    this.host.classList.toggle('is-whole', on);
+    if (!on) this.syncPan();
+  }
+
+  /** In the whole view, a tap zooms back in on the spot tapped. */
+  zoomAt(e) {
+    const r = this.svg.getBoundingClientRect();
+    const f = (e.clientX - r.left) / r.width;
+    this.setWhole(false);
+    this.host.scrollLeft = f * this.host.scrollWidth - this.host.clientWidth / 2;
+  }
+
+  /**
+   * Pan the diagram, when it is wider than its frame, so that the span `spanOf()` returns
+   * (in diagram units) is in view: centred if it fits, else from its left edge. Runs on
+   * the next frame, when layout is due anyway, so a step change never waits for it, and
+   * works the span out only when there is something to pan.
+   */
+  focus(spanOf, smooth) {
+    cancelAnimationFrame(this.focusRaf);
+    if (!this.view) return;
+    this.focusRaf = requestAnimationFrame(() => {
+      if (this.whole || !this.syncPan()) return;
+      const box = spanOf();
+      if (!box) return;
+      const host = this.host;
+      const k = this.svg.getBoundingClientRect().width / this.view.w;
+      const x0 = (box.x0 - this.view.x) * k;
+      const x1 = (box.x1 - this.view.x) * k;
+      const pad = 16;
+      const w = host.clientWidth;
+      if (x0 >= host.scrollLeft && x1 <= host.scrollLeft + w) return; // already in view
+      const left = x1 - x0 <= w - 2 * pad ? (x0 + x1) / 2 - w / 2 : x0 - pad;
+      host.scrollTo({ left: Math.max(0, Math.min(host.scrollWidth - w, left)), behavior: smooth && !this.reduce ? 'smooth' : 'auto' });
+    });
   }
 
   /** Fix the view on everything the lesson will ever show, so steps don't jump about. */
@@ -272,7 +324,11 @@ export class Stage {
     const cy = (r.y0 + r.y1) / 2;
     w = Math.max(w, 600);
     h = Math.max(h, 360);
+    this.view = { x: cx - w / 2, y: cy - h / 2, w, h };
     this.svg.setAttribute('viewBox', `${cx - w / 2} ${cy - h / 2} ${w} ${h}`);
+    // the frame's size in diagram units: a phone draws the diagram at a legible scale from it (styles.css)
+    this.svg.style.setProperty('--vb-w', w);
+    this.svg.style.setProperty('--vb-h', h);
   }
 
   clear() {
@@ -284,7 +340,12 @@ export class Stage {
     this.scene = null;
   }
 
-  goTo(scene, label = '') {
+  /**
+   * Draw this scene, moving from the one shown. `from` is the scene to measure what
+   * changed against, for panning on a narrow screen: by default the one shown; on
+   * opening a lesson mid-way, the step before.
+   */
+  goTo(scene, label = '', from = this.scene) {
     const first = !this.scene;
     this.scene = scene;
     if (label) this.svg.setAttribute('aria-label', label);
@@ -342,6 +403,7 @@ export class Stage {
     }
 
     this.restartFlows();
+    this.focus(() => changedSpan(from, scene), !first);
   }
 
   restartFlows() {

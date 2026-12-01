@@ -129,6 +129,7 @@ $('#app').innerHTML = `
         <div class="hud" id="hud"></div>
         <div class="stage__tools">
           <button class="tool" id="replay" type="button" title="Replay this step (R)">${icon('replay', { size: 14 })}<span>Replay</span></button>
+          <button class="tool tool--whole" id="whole" type="button" title="Show the whole diagram" aria-pressed="false">${icon('expand', { size: 14 })}<span>Whole</span></button>
           <button class="tool" id="pause" type="button" title="Pause the traffic (Space)"></button>
         </div>
         <div class="stage__canvas" id="canvas"></div>
@@ -425,6 +426,12 @@ $('#pause').onclick = () => {
 };
 $('#replay').onclick = () => stage.replay();
 syncPause();
+// a phone pans a diagram it can't fit legibly; this shows all of it, small, and a tap zooms back in
+$('#whole').onclick = () => {
+  stage.setWhole(!stage.whole);
+  $('#whole').setAttribute('aria-pressed', stage.whole);
+};
+$('#canvas').addEventListener('click', () => $('#whole').setAttribute('aria-pressed', stage.whole));
 
 // ── home (the topic's courses) and course maps ──────────────────────────────
 
@@ -601,7 +608,8 @@ async function render() {
     stage.frame(lesson.steps.map((s) => s.scene));
   }
   const s = lesson.steps[step];
-  stage.goTo(s.scene, `Diagram: ${plain(s.title)}`);
+  // opened mid-way: a narrow screen pans to what this step changed, not to the whole diagram
+  stage.goTo(s.scene, `Diagram: ${plain(s.title)}`, fresh ? (lesson.steps[step - 1]?.scene ?? null) : undefined);
   renderGuide(lesson, step, direction);
   syncHud(lesson, s.metrics, !fresh);
   syncTree();
@@ -697,7 +705,67 @@ $('#search-input').addEventListener('input', () => {
 });
 $('#search-results').addEventListener('click', (e) => e.target.closest('a') && setSearch(false));
 
-// ── keyboard ────────────────────────────────────────────────────────────────
+// ── keyboard and swipe ──────────────────────────────────────────────────────
+
+/** The next or previous step of this lesson, if there is one (← →, a swipe). */
+function stepBy(d) {
+  const to = state.step + d;
+  if (state.lesson && state.lessonId && to >= 0 && to < state.lesson.steps.length) go(state.lessonId, to);
+}
+
+// A sideways swipe on a lesson steps like ← and →. Touch only: a mouse drag selects text.
+// The gesture is decided once the finger has moved LOCK px: mostly sideways (SLOPE) it is a
+// swipe, else a scroll, left to the browser. A swipe where something under the finger can
+// still pan that way (the diagram, the step strip, a wide table) pans it instead, and one
+// from a screen edge belongs to the browser (back, forward).
+const SWIPE = { LOCK: 12, SLOPE: 1.5, MIN: 56, EDGE: 20 };
+let swipe = null;
+
+/** Can this element, or one it sits in, scroll sideways in the direction a finger moving dx would push it? */
+function pansAway(el, dx) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth <= el.clientWidth + 1 || !/auto|scroll/.test(getComputedStyle(el).overflowX)) continue;
+    if (dx < 0 ? el.scrollLeft + el.clientWidth < el.scrollWidth - 1 : el.scrollLeft > 1) return true;
+  }
+  return false;
+}
+
+const lessonArea = (t) => t instanceof Element && t.closest('#lesson-view, #rail') && !t.closest('input, textarea, select, [contenteditable]');
+
+window.addEventListener(
+  'touchstart',
+  (e) => {
+    const t = e.touches[0];
+    const zoomed = (window.visualViewport?.scale ?? 1) > 1.01; // pinch-zoomed: a sideways move pans the page
+    swipe =
+      e.touches.length === 1 && !zoomed && state.lesson && $('#search').hidden && !document.documentElement.classList.contains('is-drawer') && lessonArea(e.target) && t.clientX > SWIPE.EDGE && t.clientX < innerWidth - SWIPE.EDGE
+        ? { x: t.clientX, y: t.clientY, el: e.target, way: null }
+        : null;
+  },
+  { passive: true },
+);
+window.addEventListener(
+  'touchmove',
+  (e) => {
+    if (!swipe) return;
+    if (e.touches.length !== 1) return void (swipe = null);
+    const dx = e.touches[0].clientX - swipe.x;
+    const dy = e.touches[0].clientY - swipe.y;
+    if (swipe.way || Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE.LOCK) return;
+    swipe = Math.abs(dx) > SWIPE.SLOPE * Math.abs(dy) && !pansAway(swipe.el, dx) ? { ...swipe, way: 'x' } : null;
+  },
+  { passive: true },
+);
+window.addEventListener(
+  'touchend',
+  (e) => {
+    const dx = swipe?.way ? e.changedTouches[0].clientX - swipe.x : 0;
+    swipe = null;
+    if (Math.abs(dx) >= SWIPE.MIN) stepBy(dx < 0 ? 1 : -1);
+  },
+  { passive: true },
+);
+window.addEventListener('touchcancel', () => (swipe = null), { passive: true });
 
 window.addEventListener('keydown', (e) => {
   const searching = !$('#search').hidden;
@@ -720,8 +788,8 @@ window.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') setDrawer(false);
   if (e.metaKey || e.ctrlKey || e.altKey || !state.lesson || !state.lessonId || e.target.closest('input, textarea, select')) return;
-  if (e.key === 'ArrowRight' && state.step < state.lesson.steps.length - 1) go(state.lessonId, state.step + 1);
-  else if (e.key === 'ArrowLeft' && state.step > 0) go(state.lessonId, state.step - 1);
+  if (e.key === 'ArrowRight') stepBy(1);
+  else if (e.key === 'ArrowLeft') stepBy(-1);
   else if (e.key.toLowerCase() === 'r') stage.replay();
   else if (e.key === ' ' && !e.target.closest('button, a')) {
     e.preventDefault();
