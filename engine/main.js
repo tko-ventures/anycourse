@@ -752,15 +752,17 @@ window.addEventListener(
     if (e.touches.length !== 1) return void (swipe = null);
     const dx = e.touches[0].clientX - swipe.x;
     const dy = e.touches[0].clientY - swipe.y;
+    swipe.dx = dx; // touchend's own position is not reliable everywhere: keep the last one seen
     if (swipe.way || Math.max(Math.abs(dx), Math.abs(dy)) < SWIPE.LOCK) return;
-    swipe = Math.abs(dx) > SWIPE.SLOPE * Math.abs(dy) && !pansAway(swipe.el, dx) ? { ...swipe, way: 'x' } : null;
+    swipe = Math.abs(dx) > SWIPE.SLOPE * Math.abs(dy) && !pansAway(swipe.el, dx) ? { ...swipe, way: 'x', dx } : null;
   },
   { passive: true },
 );
 window.addEventListener(
   'touchend',
   (e) => {
-    const dx = swipe?.way ? e.changedTouches[0].clientX - swipe.x : 0;
+    const end = e.changedTouches[0]?.clientX;
+    const dx = swipe?.way ? (Number.isFinite(end) ? end - swipe.x : swipe.dx) : 0;
     swipe = null;
     if (Math.abs(dx) >= SWIPE.MIN) stepBy(dx < 0 ? 1 : -1);
   },
