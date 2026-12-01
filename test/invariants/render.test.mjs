@@ -3,16 +3,19 @@
 // only, so they are sound exactly when every drawn node fits in its bbox().
 // One browser session for the whole file. Skipped when no Chromium-based browser is found.
 // Method: fast-check over generated nodes and scenes (evidence), and exhaustive checks
-// over the real outline's routes (proof for this outline).
+// over the sample outline's routes (test/fixtures, served from a temp copy of the repo).
 
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { findBrowser, openBrowser } from '../../scripts/browser.mjs';
 import { fc, boxArb, logArb, zoneArb, panelArb, noteArb, linkOpts } from '../arb.mjs';
-import { validator } from '../support.mjs';
+import { validator, tempRepo } from '../support.mjs';
 import { CANVAS, bbox, textW, zoneLabelW, overlaps, contains } from '../../engine/geometry.js';
 import { box, log, zone, panel, note, link, mark, scene } from '../../engine/kit.js';
-import { courses, lessons, pages } from '../../engine/outline.js';
+
+// the sample site (test/fixtures), not the repo's content/ (B54)
+const site = tempRepo();
+const { courses, lessons, pages } = await import(`${site.url}engine/outline.js`);
 
 const browser = findBrowser();
 const skip = browser ? false : 'no Chromium-based browser found';
@@ -24,7 +27,7 @@ let validateScene;
 before(async () => {
   ({ validateScene } = await validator());
   if (skip) return;
-  b = await openBrowser({ width: 1440, height: 900 });
+  b = await openBrowser({ width: 1440, height: 900, root: site.dir });
   await b.goto('#/');
   // Draw a scene with the real Stage (and the real styles), off to the side, and
   // return each node's drawn box in canvas coordinates (getBBox: fill geometry, no stroke).
@@ -49,6 +52,7 @@ before(async () => {
 });
 after(async () => {
   await b?.close();
+  site.rm();
 });
 
 const draw = (sc) => b.eval(`__draw(${JSON.stringify({ links: {}, flows: [], ...sc })})`);
@@ -245,14 +249,14 @@ test('R5 a link whose ends meet is rejected by the validator and skipped by the 
 
 // ── R6, R7: routes in the real app ───────────────────────────────────────────
 
-test('R6 every route the outline produces renders its own target (exhaustive over this outline)', { skip }, async () => {
+test('R6 every route the outline produces renders its own target (exhaustive over the sample outline)', { skip }, async () => {
   for (const l of lessons) {
     if (l.planned) {
       assert.ok(await b.goto(`#/${l.id}/1`));
       assert.match(await b.eval(`document.querySelector('#head').textContent`), /isn’t written yet/);
       continue;
     }
-    const lesson = (await import(`../../content/lessons/${l.id}.js`)).default;
+    const lesson = (await import(`${site.url}content/lessons/${l.id}.js`)).default;
     for (let k = 1; k <= lesson.steps.length; k++) {
       assert.ok(await b.goto(`#/${l.id}/${k}`));
       assert.equal(await b.eval(`document.querySelector('.guide__meta .eyebrow').textContent`), `Step ${k} / ${lesson.steps.length}`);
@@ -291,7 +295,7 @@ async function click(sel) {
 }
 
 test('R9 the quiz shows the state of a simple model (question k / n, the pick locked once made, the score) under any sequence of real clicks and step changes', { skip }, async () => {
-  const lesson = (await import('../../content/lessons/why-cache.js')).default;
+  const lesson = (await import(`${site.url}content/lessons/why-cache.js`)).default;
   const last = `#/why-cache/${lesson.steps.length}`;
   const total = lesson.quiz.length;
   const action = fc.oneof(

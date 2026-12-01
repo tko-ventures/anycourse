@@ -86,7 +86,7 @@ test('B11 the diagram stays legible on a phone', { skip, todo: 'open: the 700 px
       { numRuns: 20 },
     );
   } finally {
-    repo.write('content/lessons/why-cache.js', readFileSync(new URL('../../content/lessons/why-cache.js', import.meta.url), 'utf8'));
+    repo.write('content/lessons/why-cache.js', readFileSync(new URL('../fixtures/content/lessons/why-cache.js', import.meta.url), 'utf8'));
     await b.goto('#/', { reload: true });
   }
 });
@@ -197,7 +197,7 @@ test('B24 planned lessons are never fetched: no 404 and no error on any route', 
     );
   } finally {
     repo.rm('content/lessons');
-    repo.write('content/lessons/why-cache.js', (await import('node:fs')).readFileSync(new URL('../../content/lessons/why-cache.js', import.meta.url), 'utf8'));
+    repo.write('content/lessons/why-cache.js', (await import('node:fs')).readFileSync(new URL('../fixtures/content/lessons/why-cache.js', import.meta.url), 'utf8'));
     repo.write('content/topic.js', sampleTopic);
   }
 });
@@ -221,7 +221,7 @@ test('B25 rendered pages never say "1 <noun>s"', { skip }, async () => {
     );
   } finally {
     repo.rm('content/lessons');
-    repo.write('content/lessons/why-cache.js', (await import('node:fs')).readFileSync(new URL('../../content/lessons/why-cache.js', import.meta.url), 'utf8'));
+    repo.write('content/lessons/why-cache.js', (await import('node:fs')).readFileSync(new URL('../fixtures/content/lessons/why-cache.js', import.meta.url), 'utf8'));
     repo.write('content/topic.js', sampleTopic);
   }
 });

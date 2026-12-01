@@ -67,7 +67,9 @@ test('B23 engine/outline.js loads for every topic, with or without its optional 
 
 // ── B31 ──────────────────────────────────────────────────────────────────────
 
-// Exhaustive over the repo: every import statement in engine/, content/ and scripts/.
+// Exhaustive over the repo: every import statement in engine/, scripts/ and the sample
+// content (test/fixtures/content, read as if it sat in content/: a site's own lessons are
+// not the framework's to test, B54).
 // Mutation: validate.mjs imports `modules` from ../engine/outline.js (the name the
 // multi-course outline dropped) → fails.
 test('B31 every name a script imports from engine/ or content/ is exported there', async () => {
@@ -78,14 +80,15 @@ test('B31 every name a script imports from engine/ or content/ is exported there
       else if (/\.m?js$/.test(e.name)) files.push(`${rel}/${e.name}`);
     }
   };
-  for (const d of ['engine', 'content', 'scripts']) walk(d);
+  for (const d of ['engine', 'test/fixtures/content', 'scripts']) walk(d);
+  const root = pathToFileURL(ROOT).href;
   let checked = 0;
   for (const f of files) {
     for (const im of parseImports(read(f))) {
       if (!im.spec.startsWith('.')) continue;
-      const target = new URL(im.spec, pathToFileURL(join(ROOT, f))).href;
+      const target = new URL(im.spec, pathToFileURL(join(ROOT, f.replace(/^test\/fixtures\//, '')))).href;
       if (!/\/(engine|content)\//.test(target) || /\/engine\/main\.js$/.test(target)) continue;
-      const mod = await import(target);
+      const mod = await import(target.replace(`${root}content/`, `${root}test/fixtures/content/`));
       for (const b of im.binds) {
         if (b.imported === '*') continue;
         assert.ok(b.imported in mod, `${f}: '${im.spec}' does not export '${b.imported}'`);

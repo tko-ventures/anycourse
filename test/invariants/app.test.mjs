@@ -14,7 +14,7 @@ import { box, log, zone, panel, note, scene } from '../../engine/kit.js';
 import { collect, render } from '../../engine/pages/glossary.js';
 import { digest, text } from '../../engine/digest.js';
 import { CHAPTERS, CALLOUTS, TONES } from '../../engine/pedagogy.js';
-import { KINDS, BASE_KINDS, SHAPES } from '../../engine/kinds.js';
+import { BASE_KINDS, SHAPES } from '../../engine/kinds.js'; // the engine's own kinds: a site's (content/topic.js) are validate.mjs's to check
 import { glyphs, ui } from '../../engine/icons.js';
 import { swatch, keyTone } from '../../engine/stage.js';
 
@@ -232,7 +232,7 @@ test('T1 every tone in TONES has fill, stroke and text tokens in the light and t
 
 test('T2 every tone the engine names is in TONES: chapters, kinds, key colours (exhaustive, keyTone over all 65,536 UTF-16 code units)', () => {
   for (const [k, c] of Object.entries(CHAPTERS)) assert.ok(TONES.includes(c.tone), `chapter ${k}`);
-  for (const [k, v] of Object.entries(KINDS)) assert.ok(TONES.includes(v.tone), `kind ${k}`);
+  for (const [k, v] of Object.entries(BASE_KINDS)) assert.ok(TONES.includes(v.tone), `kind ${k}`);
   for (let u = 0; u < 0x10000; u++) assert.ok(TONES.includes(keyTone(String.fromCharCode(u))));
 });
 
@@ -249,7 +249,7 @@ test('T3 every icon the engine names exists: callouts, the app chrome, page defa
 });
 
 test('T4 every kind has a known shape and every shape draws differently (exhaustive)', () => {
-  for (const [k, v] of Object.entries(KINDS)) assert.ok(SHAPES.includes(v.shape), `${k}: ${v.shape}`);
+  for (const [k, v] of Object.entries(BASE_KINDS)) assert.ok(SHAPES.includes(v.shape), `${k}: ${v.shape}`);
   const byShape = new Map();
   for (const [k, v] of Object.entries(BASE_KINDS)) byShape.set(v.shape, swatch(k).replace(/tone-\w+/, ''));
   assert.deepEqual([...byShape.keys()].sort(), [...SHAPES].sort(), 'BASE_KINDS uses every shape');
