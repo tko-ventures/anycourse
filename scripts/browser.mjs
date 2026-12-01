@@ -40,7 +40,7 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
   // Chrome silently ignores hash changes past ~200 per 10 s ("throttling navigation"); a check makes hundreds.
   const flags = ['--headless=new', '--disable-gpu', '--hide-scrollbars', '--no-first-run', '--disable-ipc-flooding-protection', ...(process.env.CI ? ['--no-sandbox'] : [])];
   // TMPDIR inside the profile: Chrome's own temp files go wherever it points, and are removed with it
-  const child = spawn(bin, [...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore', env: { ...process.env, TMPDIR: profile } });
+  const child = spawn(bin, [...flags, `--user-data-dir=${profile}`, '--remote-debugging-port=0', 'about:blank'], { stdio: 'ignore', env: { ...process.env, TMPDIR: profile }, detached: process.platform !== 'win32' });
   const exited = new Promise((done) => child.once('exit', done));
 
   let target;
@@ -135,11 +135,17 @@ export async function openBrowser({ width = 1440, height = 900, dark = false, ro
       try {
         ws.close();
       } catch {}
-      child.kill();
+      // Chrome is a family of processes (renderers, GPU, zygote on Linux); stop the whole group, not just the parent
+      try {
+        if (process.platform === 'win32') child.kill();
+        else process.kill(-child.pid, 'SIGKILL');
+      } catch {
+        child.kill();
+      }
       server.close();
       // wait until Chrome has really gone: on Linux it is still writing to the profile for a moment
       await Promise.race([exited, sleep(5000)]);
-      rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 });
+      rmSync(profile, { recursive: true, force: true, maxRetries: 20, retryDelay: 100 });
     },
   };
   return api;
