@@ -47,7 +47,7 @@ With Claude Code: `/plan-course`, `/write-lesson <id>`, `/review-lesson <id>`,
 | `npm run validate` | format, references, diagram geometry (nothing off the canvas, overlapping, running through a node, or overflowing its box), link labels, quiz quality, TODOs left, outline ids |
 | `npm run facts` | names in lessons (settings, flags…) against data dumped from the real system |
 | `npm run content` | what lessons say: numbers in the text against the metrics, arithmetic, quiz answers, setting scopes and defaults, canonical claims (these fail the check); `--all` adds storytelling items to review: `changes` lists against the diagram, logs that shrink, goals and terms out of place, long sentences |
-| `npm test` | 161 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
+| `npm test` | 162 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
 | `npm run check` | all of the above, every route of the site in one headless browser, and the production build |
 | `npm run bench` | cold load, repeat visit, step change, animation cost, search, all routes (`--root`, `--dist`, `--slow`, `--no-sw`) |
 

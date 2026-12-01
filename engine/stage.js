@@ -259,7 +259,8 @@ export class Stage {
 
   /** Can the diagram be panned sideways (a phone, drawn at a legible size)? Sets data-pan on the host. */
   syncPan() {
-    const pan = this.host.scrollWidth > this.host.clientWidth + 1;
+    // wider than its frame, or taller (a phone pins a short frame at the top of the screen)
+    const pan = this.host.scrollWidth > this.host.clientWidth + 1 || this.host.scrollHeight > this.host.clientHeight + 1;
     if (pan !== 'pan' in this.host.dataset) this.host.toggleAttribute('data-pan', pan);
     return pan;
   }
@@ -275,8 +276,10 @@ export class Stage {
   zoomAt(e) {
     const r = this.svg.getBoundingClientRect();
     const f = (e.clientX - r.left) / r.width;
+    const g = (e.clientY - r.top) / r.height;
     this.setWhole(false);
     this.host.scrollLeft = f * this.host.scrollWidth - this.host.clientWidth / 2;
+    this.host.scrollTop = g * this.host.scrollHeight - this.host.clientHeight / 2;
   }
 
   /**
@@ -296,11 +299,17 @@ export class Stage {
       const k = this.svg.getBoundingClientRect().width / this.view.w;
       const x0 = (box.x0 - this.view.x) * k;
       const x1 = (box.x1 - this.view.x) * k;
+      const y0 = (box.y0 - this.view.y) * k;
+      const y1 = (box.y1 - this.view.y) * k;
       const pad = 16;
       const w = host.clientWidth;
-      if (x0 >= host.scrollLeft && x1 <= host.scrollLeft + w) return; // already in view
-      const left = x1 - x0 <= w - 2 * pad ? (x0 + x1) / 2 - w / 2 : x0 - pad;
-      host.scrollTo({ left: Math.max(0, Math.min(host.scrollWidth - w, left)), behavior: smooth && !this.reduce ? 'smooth' : 'auto' });
+      const h = host.clientHeight;
+      // per axis: keep the scroll if the span is in view, else centre it if it fits, else show its start
+      const along = (lo, hi, at, size, max) => (lo >= at && hi <= at + size ? at : Math.max(0, Math.min(max, hi - lo <= size - 2 * pad ? (lo + hi) / 2 - size / 2 : lo - pad)));
+      const left = along(x0, x1, host.scrollLeft, w, host.scrollWidth - w);
+      const top = along(y0, y1, host.scrollTop, h, host.scrollHeight - h);
+      if (left === host.scrollLeft && top === host.scrollTop) return; // already in view
+      host.scrollTo({ left, top, behavior: smooth && !this.reduce ? 'smooth' : 'auto' });
     });
   }
 

@@ -54,7 +54,8 @@ const settle = (n, ms = 400) =>
 /** Open a step with the step text in the middle of the screen. */
 async function openAt(n) {
   await b.goto(`#/why-cache/${n}`);
-  await b.eval("document.querySelector('#guide h2').scrollIntoView({ block: 'center' })");
+  // the step text in the lower part of the screen, clear of the diagram a tall phone pins at the top
+  await b.eval("scrollBy(0, document.querySelector('#guide h2').getBoundingClientRect().top - innerHeight * 0.62)");
   await frames();
 }
 
@@ -75,7 +76,8 @@ test('P1 a sideways swipe on the lesson steps like ← and →; a short, steep o
     fc.asyncProperty(fc.integer({ min: 320, max: 600 }), fc.integer({ min: 2, max: STEPS - 1 }), gestureArb, fc.boolean(), async (w, n, g, two) => {
       await viewport(w);
       await openAt(n);
-      await b.eval(`document.querySelector(${JSON.stringify(g.from)}).scrollIntoView({ block: 'center' })`);
+      // its top in the lower part of the screen, clear of the diagram a tall phone pins at the top
+      await b.eval(`scrollBy(0, document.querySelector(${JSON.stringify(g.from)}).getBoundingClientRect().top - innerHeight * 0.6)`);
       await frames();
       const r = await rect(g.from);
       const a = (g.angle * Math.PI) / 180;
@@ -240,4 +242,33 @@ test('P5 "Whole" fits the diagram at the same height, and a tap on it zooms back
     }),
     { numRuns: 12 },
   );
+});
+
+test('P6 held upright, the diagram stays pinned at the top in at most half the screen, and after Next the new step starts just under it; on its side the layout is plain', { skip }, async () => {
+  await fc.assert(
+    fc.asyncProperty(fc.integer({ min: 320, max: 600 }), fc.integer({ min: 640, max: 932 }), fc.integer({ min: 1, max: STEPS - 2 }), async (w, h, n) => {
+      await viewport(w, h);
+      await b.goto(`#/why-cache/${n}`);
+      // read to the end of the step, where the Next button is
+      await b.eval("[...document.querySelectorAll('#guide a, #guide button')].find((e) => /Next/.test(e.textContent)).scrollIntoView({ block: 'end' })");
+      await frames();
+      await b.eval("[...document.querySelectorAll('#guide a, #guide button')].find((e) => /Next/.test(e.textContent)).click()");
+      await settle(n + 1, 1500);
+      await frames();
+      const m = JSON.parse(await b.eval(`JSON.stringify({ stage: document.querySelector('#lesson-view .stage').getBoundingClientRect(), h2: document.querySelector('#guide h2').getBoundingClientRect(), vh: innerHeight, sw: document.documentElement.scrollWidth, vw: innerWidth })`));
+      const at = `${w}×${h}, step ${n} → ${n + 1}`;
+      assert.equal(await step(), n + 1, at);
+      // the whole card in view (pinned at the top, or not yet reaching it near the page top), in at most half the screen
+      assert.ok(m.stage.top >= -1, `${at}: diagram top at ${m.stage.top}`);
+      assert.ok(m.stage.height <= m.vh * 0.5 + 1, `${at}: diagram ${m.stage.height} tall of ${m.vh}`);
+      assert.ok(m.h2.top >= m.stage.bottom - 1 && m.h2.bottom <= m.vh, `${at}: step title at ${m.h2.top}…${m.h2.bottom}, diagram ends at ${m.stage.bottom}`);
+      assert.ok(m.sw <= m.vw, `${at}: page ${m.sw} wide`);
+    }),
+    { numRuns: 12 },
+  );
+  // a phone on its side: too short to pin anything
+  await viewport(844, 390);
+  await b.goto('#/why-cache/2');
+  assert.notEqual(await b.eval("getComputedStyle(document.querySelector('#lesson-view .stage')).position"), 'sticky');
+  await viewport(375);
 });

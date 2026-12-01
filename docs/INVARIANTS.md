@@ -97,6 +97,7 @@ as a property over everything the validator accepts.
 | P3 | a mouse drag never steps | desktop | browser, CDP mouse events, 1280 and 375 px | holds | |
 | P4 | on entering a step the part it changed is in the diagram’s view; the diagram keeps its height; no sideways page scroll | phones | browser, fast-check over widths and step pairs, an independent diff of the scenes | holds in 25 runs | |
 | P5 | “Whole” fits the diagram at the same height; a tap zooms back in around the spot tapped | phones | browser, CDP touch tap, fast-check over widths, steps and spots | holds in 12 runs | |
+| P6 | Held upright, the diagram card is in view in at most half the screen, and after Next the new step's title is just under it, on screen; on its side the layout is plain | phones | browser, fast-check over 320–600 × 640–932 px and steps | holds in 12 runs; fails with the card not sticky, or without `keepGuideInView` | |
 | V1 | extracted `checkScene` = the CLI | every validator test | 200 generated scenes, one CLI run | holds | |
 | V2 | every accepted node has a finite bbox, whatever is in w, h, slots, from, to | validator geometry | fast-check with junk values | **FIXED** (positive numbers, whole numbers); holds in 20,000 runs | |
 | A1 | “What changed” rows: kind = prefix, text = rest | `changeRow` | exhaustive prefixes × fast-check | holds in 4 × 1,000 runs | |

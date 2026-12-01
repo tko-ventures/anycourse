@@ -612,6 +612,7 @@ async function render() {
   // opened mid-way: a narrow screen pans to what this step changed, not to the whole diagram
   stage.goTo(s.scene, `Diagram: ${plain(s.title)}`, fresh ? (lesson.steps[step - 1]?.scene ?? null) : undefined);
   renderGuide(lesson, step, direction);
+  if (!fresh) keepGuideInView();
   syncHud(lesson, s.metrics, !fresh);
   syncTree();
   document.title = `${lesson.title} · ${brandTitle}`;
@@ -707,6 +708,18 @@ $('#search-input').addEventListener('input', () => {
 $('#search-results').addEventListener('click', (e) => e.target.closest('a') && setSearch(false));
 
 // ── keyboard and swipe ──────────────────────────────────────────────────────
+
+/**
+ * On a phone held upright the diagram is pinned at the top while the step text scrolls
+ * under it. After a step change, bring the new text's start out from under the diagram.
+ */
+function keepGuideInView() {
+  const card = $('#lesson-view .stage');
+  if (getComputedStyle(card).position !== 'sticky') return;
+  const below = card.getBoundingClientRect().bottom + 8;
+  const top = $('#guide').getBoundingClientRect().top;
+  if (top < below) window.scrollBy({ top: top - below });
+}
 
 /** The next or previous step of this lesson, if there is one (← →, a swipe). */
 function stepBy(d) {

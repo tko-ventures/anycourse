@@ -225,14 +225,16 @@ export function linkLabelRect(l, pts) {
 export function changedSpan(a, b) {
   let x0 = Infinity;
   let x1 = -Infinity;
-  const take = (lo, hi) => ((x0 = Math.min(x0, lo)), (x1 = Math.max(x1, hi)));
+  let y0 = Infinity;
+  let y1 = -Infinity;
+  const take = (lo, hi, top = Infinity, bottom = -Infinity) => ((x0 = Math.min(x0, lo)), (x1 = Math.max(x1, hi)), (y0 = Math.min(y0, top)), (y1 = Math.max(y1, bottom)));
   const same = (p, q) => p === q || (p != null && q != null && JSON.stringify(p) === JSON.stringify(q));
   const route = (sc, l) => (sc && l && sc.nodes?.[l.from] && sc.nodes?.[l.to] ? linkPoints(l, sc.nodes[l.from], sc.nodes[l.to]) : null);
-  const span = (pts) => pts?.length && take(Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x)));
+  const span = (pts) => pts?.length && take(Math.min(...pts.map((p) => p.x)), Math.max(...pts.map((p) => p.x)), Math.min(...pts.map((p) => p.y)), Math.max(...pts.map((p) => p.y)));
   for (const [id, n] of Object.entries(b.nodes ?? {})) {
     if (same(a?.nodes?.[id], n)) continue;
     const r = bbox(n);
-    take(r.x0, r.x1);
+    take(r.x0, r.x1, r.y0, r.y1);
   }
   for (const [id, l] of Object.entries(b.links ?? {})) {
     const pts = route(b, l);
@@ -246,5 +248,5 @@ export function changedSpan(a, b) {
       for (const ref of [f.path ?? [], ...(f.paths ?? []).map((p) => (Array.isArray(p) ? p : (p.path ?? [])))].flat()) span(route(b, b.links?.[ref.replace(/^-/, '')]));
     }
   }
-  return x0 <= x1 ? { x0, x1 } : null;
+  return x0 <= x1 ? { x0, x1, y0, y1 } : null;
 }

@@ -101,6 +101,15 @@ Progress (finished lessons, last position) is kept in `localStorage` under
   motion is on.
   "Whole" (shown only while the diagram pans) fits it anyway, at the same height; a
   tap on it zooms back in there. Wider screens are unchanged.
+- **Pinned on a phone held upright** (≤ 859 px wide and ≥ 600 px tall). `#lesson-view`
+  becomes `display: contents` so the diagram card can be `position: sticky` across the
+  whole page (a sticky element only sticks inside its parent), and it stays at the top
+  while the step text scrolls under it. Compact: metrics and legend each on one
+  scrolling row, icon-only tools, the diagram at most `min(36dvh, 50dvh − 110px)` tall,
+  so the card stays within half the screen. The diagram then pans both ways
+  (`changedSpan` returns `y0 y1` too). After a step change `keepGuideInView()` in
+  `main.js` scrolls the new step's start out from under the card. A phone on its side
+  keeps the plain layout.
 - **Swipe.** A sideways touch swipe on the lesson steps like ← and → (`stepBy` in
   `main.js`). Touch events only, so a mouse drag never steps. The gesture is decided
   after 12 px: more than 1.5 × as far sideways as up or down is a swipe (≥ 56 px to

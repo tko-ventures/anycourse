@@ -477,6 +477,28 @@ code { font: 0.92em var(--mono); background: var(--slate-f); color: var(--slate-
 }
 
 /* the smallest phones: the top bar keeps the menu, brand, search and theme; pages stay on the home page (B10b) */
+/* A phone held upright: the diagram card is pinned at the top while the step text scrolls
+   under it, so a step change is always in view. Compact: metrics and legend on one row
+   each, icon-only tools, and at most 36% of the screen for the diagram, which pans both
+   ways to each step's change (stage.js focus); "Whole" fits it into the same frame. Too
+   short a screen (a phone on its side) keeps the plain layout. */
+@media (max-width: 859px) and (min-height: 600px) {
+  #lesson-view:not([hidden]) { display: contents; }
+  .lesson-head { order: 1; }
+  #lesson-view .stage { order: 2; position: sticky; top: 0; z-index: 20; box-shadow: 0 8px 20px -10px rgba(10, 12, 16, 0.35); }
+  .timeline { order: 3; }
+  .rail { order: 4; }
+  .hud { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 8px 0 0 8px; margin-right: 118px; min-height: 0; } /* the row scrolls; it ends before the tools */
+  .chip { flex: none; min-width: 0; padding: 4px 8px 5px; }
+  .chip__label { font-size: 8.5px; }
+  .chip__value { font-size: 13px; }
+  .stage__tools { top: 8px; right: 8px; gap: 4px; }
+  .tool { padding: 0 8px; }
+  .tool span { display: none; }
+  .stage__canvas { min-height: 0; max-height: min(36dvh, 50dvh - 110px); overflow-y: hidden; margin: 8px 8px 0; } /* the card, metrics and legend included, stays within half the screen */
+  .stage__canvas.is-whole .stage-svg { height: min(36dvh, 50dvh - 110px, var(--vb-h, 430) * var(--legible) * 1px); }
+  .legend { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; min-height: 0; padding: 6px 12px 8px; font-size: 11px; white-space: nowrap; }
+}
 @media (max-width: 400px) {
   .top-link { display: none; }
   .topbar { gap: 6px; padding: 0 10px; }
