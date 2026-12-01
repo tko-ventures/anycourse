@@ -8,6 +8,7 @@ import { CHAPTERS, CALLOUTS, LEVELS } from './pedagogy.js';
 import { Stage, KINDS, swatch } from './stage.js';
 import { icon } from './icons.js';
 import { digest, text as plain } from './digest.js';
+import './offline.js'; // a built site works offline; registers after the first render
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);

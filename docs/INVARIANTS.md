@@ -125,6 +125,11 @@ as a property over everything the validator accepts.
 | SC2/SC3 | the old repros (`<b>` next title; braces) | scaffold | real scripts | **FIXED** | |
 | SC4 | `new-topic` for any title (line breaks, `$&` `$'` `` $` `` `$1`, `"`, `</title>`, unicode): topic.js loads and says it, 0 errors, `<title>` and description say it, one course:head block | scaffold | real scripts, fast-check | **FIXED** (JSON.stringify, replacer function, HTML escape); holds in 20 runs | |
 | SC5/SC6 | the old repros (line break, `$&`) | scaffold | real scripts | **FIXED** | |
+| SW0 | a build's `sw.js` lists every file of it with the sha-256 of its bytes and precaches what `index.html` loads; only the build's `index.html` names a worker | offline, updates | the real build | holds | |
+| SW1 | once the worker controls the page, home, a visited lesson and the glossary render offline, with no script errors, under a sub-path | offline | browser (`test/invariants/offline.test.mjs`) | holds | |
+| SW2 | after a deploy, an open page and every file it fetches stay on its build until the next route change, then move to the new one whole; the old cache goes | updates | browser, a rebuilt copy with a changed bundle and lesson | holds (30 runs in a row) | Chrome can activate a build early right after DevTools' offline emulation; the page then reloads into it |
+| SW3 | an update downloaded on an earlier visit is picked up by the next reload | updates | browser | holds | |
+| SW4 | the same origin serving the source tree drops the leftover worker and its caches, and dev mode registers none | authoring | browser | holds | |
 
 Totals: **21 proved** (4 by Z3 over a model, 17 exhaustive over a stated finite domain,
 two of them this site’s outline), **1 open counterexample** (G3c), the rest hold in

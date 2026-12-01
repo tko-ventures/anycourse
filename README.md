@@ -46,9 +46,9 @@ With Claude Code: `/plan-course`, `/write-lesson <id>`, `/review-lesson <id>`,
 | --- | --- |
 | `npm run validate` | format, references, diagram geometry (nothing off the canvas, overlapping, running through a node, or overflowing its box), link labels, quiz quality, TODOs left, outline ids |
 | `npm run facts` | names in lessons (settings, flags…) against data dumped from the real system |
-| `npm test` | 147 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
+| `npm test` | 152 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
 | `npm run check` | all of the above, every route of the site in one headless browser, and the production build |
-| `npm run bench` | cold load, step change, animation cost, search, all routes (`--root`, `--dist`, `--slow`) |
+| `npm run bench` | cold load, repeat visit, step change, animation cost, search, all routes (`--root`, `--dist`, `--slow`, `--no-sw`) |
 
 ## Performance
 
@@ -60,11 +60,12 @@ profile, gzip on):
 | `npm run check` (all 385 routes + validation) | 607 s | 4.2 s (and it now also builds and checks the production site) |
 | opening search | 1,949 ms · 236 KB · 34 requests | 404 ms · 17 KB · 2 requests |
 | first lesson, cold | 1,174 ms · 15 requests | 874 ms · 6 requests |
+| first lesson, repeat visit (built site) | 689 ms · 5 requests (all 304s) | 18 ms · 0 requests, from the service worker; works offline |
 | step change | 4 ms | 4 ms |
 | animation | ~1.5 ms of script per second | same |
 
 A step change and the animation are already well under a frame. A cold load on slow 4G
-is near its floor of about three round trips.
+is near its floor of about three round trips; a repeat visit skips the network entirely.
 
 ## Layout
 
@@ -81,6 +82,8 @@ examples/     reference lessons (not deployed)
 ## Publishing
 
 `npm run build` writes the production site to `dist/`: a hashed, minified app bundle,
-one file per lesson, one stylesheet and `digest.json` for search and the glossary. The
-`pages` workflow publishes it to GitHub Pages on every push to `main`. Any static host
-works: upload `dist/`.
+one file per lesson, one stylesheet, `digest.json` for search and the glossary, and
+`sw.js`, a service worker that makes the site work offline and repeat visits instant
+(new deploys are picked up on the next route change; docs/ENGINE.md). The `pages`
+workflow publishes it to GitHub Pages on every push to `main`. Any static host works,
+at `/` or under a sub-path: upload `dist/`. `npm run dev` never runs the worker.
