@@ -188,6 +188,7 @@
     },
     "batch.googleapis.com": {
       "scope": "api",
+      "service": "Cloud Batch",
       "default": "disabled in new projects",
       "versions": [
         "v1",
@@ -887,7 +888,8 @@
     },
     "iap.googleapis.com": {
       "scope": "api",
-      "default": "disabled in new projects",
+      "service": "Identity-Aware Proxy",
+      "default": "35.235.240.0/20 TCP forwarding range",
       "versions": [
         "v1",
         "v1beta1"
@@ -1080,6 +1082,7 @@
     },
     "networkconnectivity.googleapis.com": {
       "scope": "api",
+      "service": "Network Connectivity Center",
       "default": "disabled in new projects",
       "versions": [
         "v1",
@@ -1723,6 +1726,18 @@
       "default": "exchanges external tokens for short-lived GCP tokens",
       "provenance": "cloud.google.com"
     },
+    "restricted.googleapis.com": {
+      "scope": "api",
+      "service": "Restricted Google APIs VIP",
+      "default": "199.36.153.4/30 (VPC-SC supported APIs only)",
+      "provenance": "cloud.google.com"
+    },
+    "private.googleapis.com": {
+      "scope": "api",
+      "service": "Private Google APIs VIP",
+      "default": "199.36.153.8/30 (Private Google Access VIP)",
+      "provenance": "cloud.google.com"
+    },
     "roles/owner": {
       "scope": "iam",
       "kind": "basic",
@@ -1801,16 +1816,40 @@
       "default": "manage VPCs, subnets and routes",
       "provenance": "cloud.google.com/iam"
     },
+    "roles/compute.securityAdmin": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "manage VPC firewall rules and SSL policies",
+      "provenance": "cloud.google.com/iam"
+    },
     "roles/compute.xpnAdmin": {
       "scope": "iam",
       "kind": "predefined",
       "default": "administer Shared VPC host/service projects",
       "provenance": "cloud.google.com/iam"
     },
+    "roles/compute.instanceAdmin.v1": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "create, modify, and delete Compute Engine VMs",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/iap.tunnelResourceAccessor": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "SSH/RDP to private VMs through IAP",
+      "provenance": "cloud.google.com/iam"
+    },
     "roles/container.clusterAdmin": {
       "scope": "iam",
       "kind": "predefined",
       "default": "manage GKE clusters",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/container.developer": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "manage Kubernetes workloads inside GKE clusters",
       "provenance": "cloud.google.com/iam"
     },
     "roles/run.admin": {
@@ -1831,6 +1870,12 @@
       "default": "read/write/delete objects in existing buckets",
       "provenance": "cloud.google.com/iam"
     },
+    "roles/storage.objectCreator": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "upload new objects without reading or overwriting",
+      "provenance": "cloud.google.com/iam"
+    },
     "roles/storage.objectViewer": {
       "scope": "iam",
       "kind": "predefined",
@@ -1841,6 +1886,12 @@
       "scope": "iam",
       "kind": "predefined",
       "default": "connect to Cloud SQL instances",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/alloydb.client": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "connect to AlloyDB for PostgreSQL instances",
       "provenance": "cloud.google.com/iam"
     },
     "roles/spanner.databaseUser": {
@@ -1879,10 +1930,22 @@
       "default": "enqueue tasks onto Cloud Tasks queues",
       "provenance": "cloud.google.com/iam"
     },
+    "roles/eventarc.eventReceiver": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "receive CloudEvents from Eventarc triggers",
+      "provenance": "cloud.google.com/iam"
+    },
     "roles/workflows.invoker": {
       "scope": "iam",
       "kind": "predefined",
       "default": "trigger Workflows executions",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/bigquery.dataViewer": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "read BigQuery dataset metadata and table data",
       "provenance": "cloud.google.com/iam"
     },
     "roles/bigquery.dataEditor": {
@@ -1895,6 +1958,18 @@
       "scope": "iam",
       "kind": "predefined",
       "default": "submit BigQuery queries and load jobs",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/dataflow.worker": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "execute Dataflow pipeline worker tasks",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/aiplatform.user": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "use Vertex AI models, endpoints, and pipelines",
       "provenance": "cloud.google.com/iam"
     },
     "roles/secretmanager.secretAccessor": {
@@ -1915,6 +1990,18 @@
       "default": "pull container images and packages",
       "provenance": "cloud.google.com/iam"
     },
+    "roles/artifactregistry.writer": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "push and read container images and packages",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/cloudbuild.builds.builder": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "execute Cloud Build steps on behalf of a build",
+      "provenance": "cloud.google.com/iam"
+    },
     "roles/clouddeploy.releaser": {
       "scope": "iam",
       "kind": "predefined",
@@ -1931,6 +2018,18 @@
       "scope": "iam",
       "kind": "predefined",
       "default": "write metrics to Cloud Monitoring",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/cloudtrace.agent": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "write distributed trace spans to Cloud Trace",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/accesscontextmanager.policyAdmin": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "manage VPC Service Controls access policies and perimeters",
       "provenance": "cloud.google.com/iam"
     },
     "constraints/iam.disableServiceAccountKeyCreation": {

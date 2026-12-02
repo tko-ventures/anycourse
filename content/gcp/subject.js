@@ -1,5 +1,5 @@
 // Google Cloud Platform, from resource hierarchy and global VPCs to whole systems:
-// 9 modules, 35 lessons (Modules 01–02 written: 7/35 lessons + Cheatsheet + Ground Truth + Lab).
+// 9 modules, 35 lessons (Modules 01–04 written: 15/35 lessons + Cheatsheet + Ground Truth + Lab).
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -51,10 +51,10 @@ export const modules = [
     tone: 'blue',
     blurb: 'How packets travel inside a global VPC, reach Google APIs privately, and cross the edge.',
     lessons: [
-      { id: 'vpc-subnets', title: 'Global VPC & Regional Subnets', planned: true },
-      { id: 'firewalls-nat', title: 'Firewalls, Routes & Cloud NAT', planned: true },
-      { id: 'load-balancing', title: 'Global Load Balancing & Cloud CDN', planned: true },
-      { id: 'hybrid-networking', title: 'Shared VPC, Peering & Private Service Connect', planned: true },
+      { id: 'vpc-subnets', title: 'Global VPC & Regional Subnets' },
+      { id: 'firewalls-nat', title: 'Firewalls, Routes & Cloud NAT' },
+      { id: 'load-balancing', title: 'Global Load Balancing & Cloud CDN' },
+      { id: 'hybrid-networking', title: 'Shared VPC, Peering & Private Service Connect' },
     ],
   },
   {
@@ -63,10 +63,10 @@ export const modules = [
     tone: 'orange',
     blurb: 'Where application code runs: virtual machines, scale-to-zero containers, and managed Kubernetes.',
     lessons: [
-      { id: 'compute-engine', title: 'Compute Engine, Disks & MIGs', planned: true },
-      { id: 'cloud-run', title: 'Cloud Run & Serverless Containers', planned: true },
-      { id: 'gke-architecture', title: 'GKE: Control Plane, Nodes & Autopilot', planned: true },
-      { id: 'choosing-compute', title: 'Choosing Compute on GCP', planned: true },
+      { id: 'compute-engine', title: 'Compute Engine, Disks & MIGs' },
+      { id: 'cloud-run', title: 'Cloud Run & Serverless Containers' },
+      { id: 'gke-architecture', title: 'GKE: Control Plane, Nodes & Autopilot' },
+      { id: 'choosing-compute', title: 'Choosing Compute on GCP' },
     ],
   },
   {

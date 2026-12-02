@@ -183,3 +183,43 @@ Every lesson follows **Nimbus Shop**, an online retailer growing from a 4-server
 8. **Cloud KMS (`solution`):** For regulated ledgers, manage Customer-Managed Encryption Keys (CMEK) in Cloud KMS (`cloudkms.googleapis.com`: Key Ring → Key → Key Version) and grant the service agent `roles/cloudkms.cryptoKeyEncrypterDecrypter`.
 9. **Destroy key (`tradeoff`):** Predict-before-reveal: scheduling destruction on KMS key version `v1` blocks reads once disabled and causes permanent cryptographic loss after the soft-delete window (30-day default, configurable 24 h–120 d, enforced via `constraints/cloudkms.minimumDestroyScheduledDuration`).
 10. **Recap (`recap`):** Five takeaways + pointer to `Global VPC & Regional Subnets`.
+
+---
+
+## Modules 03–09 — Curriculum Storyboard Summaries (28 Lessons)
+
+- **Module 03 · Networking:**
+  - `08 vpc-subnets`: Global VPC software routing across regional subnets, custom vs auto (`10.128.0.0/9`) CIDR collisions, non-overlapping in-place subnet expansion, secondary Alias IP ranges for pods/services, Private Google Access (`private.googleapis.com` `199.36.153.8/30` / `restricted.googleapis.com` `199.36.153.4/30`).
+  - `09 firewalls-nat`: Stateful VPC firewall rules (priority `0–65535`, default `1000`, implied `65535` deny-ingress / allow-egress), service-account targets vs network tags, custom routes, LB health check probes (`130.211.0.0/22`, `35.191.0.0/16`), IAP TCP tunnels (`35.235.240.0/20`), Cloud NAT outbound SNAT without public VM IPs.
+  - `10 load-balancing`: Regional LB vs Global External ALB single Anycast IP at Google PoPs, edge TLS termination, URL maps & NEGs, health-check failover across regions, Cloud CDN cache offloading, Cloud Armor WAF at the edge.
+  - `11 hybrid-networking`: Multi-project Shared VPC (`roles/compute.xpnAdmin` Host + Service projects), non-transitive VPC Network Peering, Private Service Access (`servicenetworking.googleapis.com`), Private Service Connect endpoints across overlapping CIDRs, HA VPN & Cloud Interconnect + Cloud Router BGP.
+- **Module 04 · Compute:**
+  - `12 compute-engine`: Zonal VMs, Persistent Disk vs Hyperdisk decoupled IOPS/throughput, zonal vs synchronous regional PD replication, Instance Templates, Regional MIG autoscaling/autohealing, Spot VMs (60–91% savings vs 30 s preemption).
+  - `13 cloud-run`: Stateless HTTP containers, concurrency default `80` (up to `1000`), timeout default `300 s` (up to `3600 s`), scale-to-zero `min-instances = 0` vs cold starts, revisions & canary traffic splits, Cloud Run Jobs, `roles/run.invoker`.
+  - `14 gke-architecture`: Regional GKE HA control plane across 3 zones, VPC-native Alias IPs, Standard node pools vs Autopilot managed nodes & per-pod billing, HPA + autoscaling, GKE Gateway & Workload Identity.
+  - `15 choosing-compute`: Mapping Nimbus Shop workloads across Cloud Run, Cloud Run Jobs / Cloud Batch (`batch.googleapis.com`), GKE Autopilot, and Compute Engine Regional MIGs by statefulness, ops effort, and idle cost.
+- **Module 05 · Storage & Databases:**
+  - `16 cloud-storage`: Globally unique buckets, flat object namespaces, regional/dual/multi-region placement, uniform bucket-level access, storage classes & minimums (Standard `0-day`, Nearline `30-day`, Coldline `90-day`, Archive `365-day`) with early-deletion/retrieval fees, Autoclass & Lifecycle, Signed URLs.
+  - `17 cloud-sql-alloydb`: Managed Postgres/MySQL, zonal vs Regional HA standby failover, read replicas, Private IP + Auth Proxy (`roles/cloudsql.client`, `constraints/sql.restrictPublicIp`), AlloyDB (`alloydb.googleapis.com`) decoupled storage & columnar engine for mixed OLTP/BI.
+  - `18 firestore-bigtable`: Serverless Firestore (`firestore.googleapis.com`) documents & real-time listeners, in-VPC Memorystore (`redis.googleapis.com`) sub-ms cache, Cloud Bigtable (`bigtableadmin.googleapis.com`) 100k+ ops/s wide-column store and salted/reversed row keys vs hot-spotting.
+  - `19 cloud-spanner`: Horizontal Paxos splits, TrueTime external consistency, regional vs multi-region write quorum latency, interleaved parent-child tables, UUIDv4/bit-reversed PKs vs sequential hot-spots, when Cloud SQL suffices.
+- **Module 06 · Messaging & Events:**
+  - `20 pubsub-basics`: Decoupling Checkout from Billing/Fulfillment, global Pub/Sub Topics + independent Subscriptions fan-out vs competing consumers, pull vs push, at-least-once delivery, `10 s` ack deadline (`600 s` max), `7 days` retention.
+  - `21 pubsub-reliability`: Duplicates & idempotency keys, ack expiry & exponential backoff retries, poison pills → Dead-Letter Topics (`5` default max attempts), regional ordering keys & head-of-line blocking, Seek replay by timestamp/snapshot.
+  - `22 tasks-workflows`: Choosing Pub/Sub vs Cloud Tasks (`cloudtasks.googleapis.com` rate-limited/delayed HTTP queues) vs Eventarc (`eventarc.googleapis.com` CloudEvents triggers) vs Cloud Workflows (`workflows.googleapis.com` stateful multi-step sagas & compensations).
+- **Module 07 · Data & AI:**
+  - `23 bigquery-architecture`: Decoupled Capacitor columnar storage vs Dremel serverless slots, Storage Write API streaming ingestion, on-demand per-TiB scanned vs Editions autoscaling slots, `roles/bigquery.jobUser` vs `dataViewer`/`dataEditor`.
+  - `24 bigquery-modeling`: Eliminating `SELECT *` bill shock via column projection, DATE partitioning + `require_partition_filter`, 4-column clustering, dry-run & `maximum_bytes_billed`, materialized views & BI Engine.
+  - `25 dataflow-pipelines`: Apache Beam unified batch/stream DAGs on Dataflow (`dataflow.googleapis.com`), autoscaling workers, event-time vs processing-time, fixed/sliding/session windows, watermarks & allowed lateness, DLQ side outputs.
+  - `26 vertex-ai-ml`: In-place BigQuery ML SQL models vs Vertex AI (`aiplatform.googleapis.com`) model registry, endpoints, Feature Store, and grounded RAG with Gemini embeddings & Vector Search.
+- **Module 08 · Operating on GCP:**
+  - `27 cicd-deploy`: Keyless Cloud Build (`cloudbuild.googleapis.com`), Artifact Registry (`artifactregistry.googleapis.com`) immutable SHA256 digests + vulnerability scanning, Cloud Deploy (`clouddeploy.googleapis.com`) staged promotion, canary splits, and fast rollbacks.
+  - `28 observability`: Structured JSON logs, Cloud Logging sinks & exclusion filters, Cloud Monitoring golden signals & SLO error-budget burn alerts, Cloud Trace (`cloudtrace.googleapis.com`) latency spans.
+  - `29 security-vpc-sc`: Audit Logs (Admin Activity always-on vs Data Access opt-in), Cloud Armor edge WAF, VPC Service Controls (`accesscontextmanager.googleapis.com`) perimeters preventing credential exfiltration, dry-run perimeter testing.
+  - `30 finops-quotas`: Billing Export to BigQuery + `env`/`team` labels, pruning idle compute & cross-region egress with CDN/co-location, 1-yr/3-yr Spend vs Resource CUDs, proactive Cloud Quotas (`cloudquotas.googleapis.com`) headroom monitoring.
+  - `31 multi-region-dr`: RPO vs RTO across Cold Backup, Pilot Light, Warm Standby, Active-Active (Global ALB + Spanner vs Cloud SQL async replicas), residency & split-brain caveats, failover game days.
+- **Module 09 · Whole Systems:**
+  - `32 design-web-platform`: Global e-commerce reference (Global ALB + Cloud Armor + CDN → Multi-region Cloud Run → Memorystore + Cloud SQL/Spanner + GCS → Pub/Sub + Observability).
+  - `33 design-analytics-pipeline`: Real-time streaming analytics reference (Pub/Sub → Dataflow windows/DLQ → GCS cold lake + partitioned/clustered BigQuery → BigQuery ML + VPC-SC perimeter).
+  - `34 design-landing-zone`: Multi-team landing zone reference (Org → Folders → Projects, Shared VPC + Cloud NAT + IAP `35.235.240.0/20`, WIF keyless CI/CD + Cloud Deploy, Org Policies, centralized Billing + Audit Logs).
+  - `35 when-not-gcp`: When to keep GCP simple (Cloud SQL vs Spanner, Cloud Run vs GKE, BigQuery SQL vs Dataflow, Regional HA vs Active-Active, clean IAM before VPC-SC).
