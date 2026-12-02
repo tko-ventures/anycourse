@@ -1717,6 +1717,12 @@
       ],
       "provenance": "gcloud-sdk-generated-clients"
     },
+    "sts.googleapis.com": {
+      "scope": "api",
+      "service": "Security Token Service",
+      "default": "exchanges external tokens for short-lived GCP tokens",
+      "provenance": "cloud.google.com"
+    },
     "roles/owner": {
       "scope": "iam",
       "kind": "basic",
@@ -1777,6 +1783,18 @@
       "default": "impersonate or mint short-lived tokens",
       "provenance": "cloud.google.com/iam"
     },
+    "roles/iam.workloadIdentityUser": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "impersonate service account from Workload Identity Pool",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/iam.denyAdmin": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "create, update, and delete IAM deny policies",
+      "provenance": "cloud.google.com/iam"
+    },
     "roles/compute.networkAdmin": {
       "scope": "iam",
       "kind": "predefined",
@@ -1811,6 +1829,12 @@
       "scope": "iam",
       "kind": "predefined",
       "default": "read/write/delete objects in existing buckets",
+      "provenance": "cloud.google.com/iam"
+    },
+    "roles/storage.objectViewer": {
+      "scope": "iam",
+      "kind": "predefined",
+      "default": "read objects and object metadata in buckets",
       "provenance": "cloud.google.com/iam"
     },
     "roles/cloudsql.client": {
@@ -1945,6 +1969,24 @@
       "default": "not enforced (enforce to require Private IP)",
       "provenance": "cloud.google.com/org-policy"
     },
+    "constraints/cloudkms.minimumDestroyScheduledDuration": {
+      "scope": "org-policy",
+      "type": "list",
+      "default": "not enforced (enforce min key destroy window, up to 120 d)",
+      "provenance": "cloud.google.com/org-policy"
+    },
+    "iam.access-token-ttl": {
+      "scope": "iam",
+      "default": "3600 s (1 h)",
+      "note": "default short-lived OAuth 2.0 access token lifetime",
+      "provenance": "gcloud-and-docs"
+    },
+    "kms.destroy-scheduled-duration": {
+      "scope": "kms",
+      "default": "30 days",
+      "note": "default soft-delete window before key version destruction (24 h–120 d)",
+      "provenance": "gcloud-and-docs"
+    },
     "cloud-run.concurrency": {
       "scope": "run",
       "default": "80",
@@ -2043,6 +2085,16 @@
     }
   },
   "defaults": {
+    "iam.access-token-ttl": {
+      "scope": "iam",
+      "default": "3600 s (1 h)",
+      "note": "default short-lived OAuth 2.0 access token lifetime"
+    },
+    "kms.destroy-scheduled-duration": {
+      "scope": "kms",
+      "default": "30 days",
+      "note": "default soft-delete window before key version destruction (24 h–120 d)"
+    },
     "cloud-run.concurrency": {
       "scope": "run",
       "default": "80",

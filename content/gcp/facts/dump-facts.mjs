@@ -57,6 +57,7 @@ const API_NOTES = {
   'cloudresourcemanager.googleapis.com': { service: 'Cloud Resource Manager', default: 'manages orgs, folders, projects' },
   'iam.googleapis.com': { service: 'Identity and Access Management', default: 'manages roles and service accounts' },
   'iamcredentials.googleapis.com': { service: 'IAM Service Account Credentials', default: 'mints short-lived tokens (1 h default)' },
+  'sts.googleapis.com': { service: 'Security Token Service', default: 'exchanges external tokens for short-lived GCP tokens' },
   'orgpolicy.googleapis.com': { service: 'Organization Policy', default: 'enforces hierarchy constraints' },
   'secretmanager.googleapis.com': { service: 'Secret Manager', default: 'disabled in new projects' },
   'cloudkms.googleapis.com': { service: 'Cloud Key Management Service', default: 'disabled in new projects' },
@@ -97,12 +98,15 @@ const IAM_ROLES = {
   'roles/billing.viewer': { scope: 'iam', kind: 'predefined', default: 'view spend and budgets without editing' },
   'roles/iam.serviceAccountUser': { scope: 'iam', kind: 'predefined', default: 'attach a service account to a workload' },
   'roles/iam.serviceAccountTokenCreator': { scope: 'iam', kind: 'predefined', default: 'impersonate or mint short-lived tokens' },
+  'roles/iam.workloadIdentityUser': { scope: 'iam', kind: 'predefined', default: 'impersonate service account from Workload Identity Pool' },
+  'roles/iam.denyAdmin': { scope: 'iam', kind: 'predefined', default: 'create, update, and delete IAM deny policies' },
   'roles/compute.networkAdmin': { scope: 'iam', kind: 'predefined', default: 'manage VPCs, subnets and routes' },
   'roles/compute.xpnAdmin': { scope: 'iam', kind: 'predefined', default: 'administer Shared VPC host/service projects' },
   'roles/container.clusterAdmin': { scope: 'iam', kind: 'predefined', default: 'manage GKE clusters' },
   'roles/run.admin': { scope: 'iam', kind: 'predefined', default: 'manage Cloud Run services and jobs' },
   'roles/run.invoker': { scope: 'iam', kind: 'predefined', default: 'invoke authenticated Cloud Run services' },
   'roles/storage.objectAdmin': { scope: 'iam', kind: 'predefined', default: 'read/write/delete objects in existing buckets' },
+  'roles/storage.objectViewer': { scope: 'iam', kind: 'predefined', default: 'read objects and object metadata in buckets' },
   'roles/cloudsql.client': { scope: 'iam', kind: 'predefined', default: 'connect to Cloud SQL instances' },
   'roles/spanner.databaseUser': { scope: 'iam', kind: 'predefined', default: 'read and write Cloud Spanner databases' },
   'roles/datastore.user': { scope: 'iam', kind: 'predefined', default: 'read and write Firestore / Datastore entities' },
@@ -129,10 +133,13 @@ const ORG_CONSTRAINTS = {
   'constraints/compute.vmExternalIpAccess': { scope: 'org-policy', type: 'list', default: 'all values allowed (deny to ban public VM IPs)' },
   'constraints/storage.uniformBucketLevelAccess': { scope: 'org-policy', type: 'boolean', default: 'not enforced (enforce to disable legacy ACLs)' },
   'constraints/sql.restrictPublicIp': { scope: 'org-policy', type: 'boolean', default: 'not enforced (enforce to require Private IP)' },
+  'constraints/cloudkms.minimumDestroyScheduledDuration': { scope: 'org-policy', type: 'list', default: 'not enforced (enforce min key destroy window, up to 120 d)' },
 };
 
 // Core service defaults, CIDR ranges, and retention minimums verified against gcloud SDK & cloud.google.com docs.
 const DEFAULTS = {
+  'iam.access-token-ttl': { scope: 'iam', default: '3600 s (1 h)', note: 'default short-lived OAuth 2.0 access token lifetime' },
+  'kms.destroy-scheduled-duration': { scope: 'kms', default: '30 days', note: 'default soft-delete window before key version destruction (24 h–120 d)' },
   'cloud-run.concurrency': { scope: 'run', default: '80', note: 'concurrent requests per container instance (up to 1000)' },
   'cloud-run.timeout': { scope: 'run', default: '300 s', note: 'request timeout (configurable up to 3600 s)' },
   'cloud-run.min-instances': { scope: 'run', default: '0', note: 'scales to zero when idle unless min-instances > 0' },

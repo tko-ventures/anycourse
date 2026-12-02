@@ -1,5 +1,5 @@
 // Google Cloud Platform, from resource hierarchy and global VPCs to whole systems:
-// 9 modules, 35 lessons (vertical slice: Module 01 + Cheatsheet + Ground Truth + Lab).
+// 9 modules, 35 lessons (Modules 01–02 written: 7/35 lessons + Cheatsheet + Ground Truth + Lab).
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -40,9 +40,9 @@ export const modules = [
     tone: 'amber',
     blurb: 'Who can call which API, how workloads authenticate without static keys, and how guardrails hold.',
     lessons: [
-      { id: 'iam-basics', title: 'Principals, Roles & Policy Inheritance', planned: true },
-      { id: 'service-accounts', title: 'Service Accounts & Keyless Auth', planned: true },
-      { id: 'org-policies-kms', title: 'Org Policies, Secrets & Cloud KMS', planned: true },
+      { id: 'iam-basics', title: 'Principals, Roles & Policy Inheritance' },
+      { id: 'service-accounts', title: 'Service Accounts & Keyless Auth' },
+      { id: 'org-policies-kms', title: 'Org Policies, Secrets & Cloud KMS' },
     ],
   },
   {

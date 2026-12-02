@@ -143,3 +143,43 @@ Every lesson follows **Nimbus Shop**, an online retailer growing from a 4-server
 8. **Notify only (`insight`):** **Budgets & Alerts** (`billingbudgets.googleapis.com`) send emails or Pub/Sub events at thresholds (50%, 90%, 100%) — they do **not** shut down resources or cap spending automatically.
 9. **Real guardrails (`solution`):** Pair tight quotas (hard ceiling) with Pub/Sub budget notifications and careful automation — noting that automatically unlinking billing kills production too.
 10. **Recap (`recap`):** Five takeaways + pointer to `Principals, Roles & Policy Inheritance`.
+
+---
+
+## Module 02 — Step-by-Step Storyboards
+
+### 05 · `iam-basics` (10 steps)
+1. **IAM triple (`setup`):** Billing analyst needs read access to `prod-invoices`. Introduce IAM binding (Principal + Role + Resource) checked by `iam.googleapis.com`.
+2. **Basic role (`problem`):** Granting `roles/editor` at `nimbus-prod` gives broad modify access across Cloud SQL, Cloud Run, and buckets. Introduce basic roles (`roles/owner`, `roles/editor`, `roles/viewer`).
+3. **Predefined (`solution`):** Switch to predefined role `roles/storage.objectViewer` bound only on `prod-invoices`, enforcing least privilege.
+4. **Groups (`technique`):** Bind a Google Group (`billing-analysts@nimbus.shop`) instead of individual user emails so onboarding and offboarding stay synced automatically.
+5. **Additive (`technique`):** Show Org → Folder (`Production`) → Project (`nimbus-prod`) → Bucket (`prod-invoices`). Allow policies inherit downward additively; ask learners to predict whether a bucket policy can revoke `roles/storage.objectAdmin` inherited from the folder.
+6. **Stuck grant (`problem`):** Reveal: child allow policies cannot subtract parent grants. `prod-invoices` stays deletable because of the `Production` folder binding.
+7. **IAM Deny (`solution`):** Attach an IAM Deny policy (administered via `roles/iam.denyAdmin`), evaluated before allow policies and inherited downward, explicitly blocking object deletion.
+8. **Conditions (`technique`):** Add IAM Conditions to scope temporary or prefix-bounded grants (time expiry or `invoices/2026/` prefix).
+9. **Custom (`tradeoff`):** Compare predefined roles against custom roles (exact minimal permissions vs maintenance burden as GCP adds new permissions).
+10. **Recap (`recap`):** Five takeaways + pointer to `Service Accounts & Keyless Auth`.
+
+### 06 · `service-accounts` (10 steps)
+1. **Workload ID (`setup`):** Cloud Run Checkout must connect to Cloud SQL and read `prod-invoices` without a human login. Define service account (`checkout-sa`), both a principal and a resource.
+2. **Default SA (`problem`):** Leaving workloads on the shared default compute service account with `roles/editor` gives one compromised helper access to every database and bucket.
+3. **Dedicated (`solution`):** Split into dedicated service accounts (`checkout-sa` with `roles/cloudsql.client`, `fulfillment-sa` with `roles/pubsub.subscriber`). Deploying workloads with an attached identity requires `roles/iam.serviceAccountUser`.
+4. **JSON key (`problem`):** An engineer exports a static JSON private key for CI and local testing; keys do not auto-expire and one committed key leaks permanent prod access.
+5. **Metadata (`solution`):** Workloads running inside GCP call the link-local Metadata Server (`169.254.169.254`) with `Metadata-Flavor: Google` to fetch 1-hour (`3600 s`) OAuth 2.0 tokens with zero key files on disk.
+6. **Impersonate (`technique`):** Laptop debugging uses service account impersonation via `iamcredentials.googleapis.com` (`roles/iam.serviceAccountTokenCreator`), logging both caller and service account.
+7. **Federation (`solution`):** External CI (GitHub Actions) uses Workload Identity Federation: OIDC JWT → `sts.googleapis.com` → `iamcredentials.googleapis.com` (`roles/iam.workloadIdentityUser`) → 1-hour token without stored secrets.
+8. **GKE pods (`technique`):** GKE Workload Identity Federation binds a Kubernetes ServiceAccount directly to a GCP service account (`roles/iam.workloadIdentityUser`), isolating pod permissions from node pools.
+9. **Keyless ops (`tradeoff`):** Compare short-lived tokens (1 h window, repo/pod scoped, zero secret rotation) vs static keys (indefinite leak lifetime, manual rotation, reserved only for legacy external appliances).
+10. **Recap (`recap`):** Five takeaways + pointer to `Org Policies, Secrets & Cloud KMS`.
+
+### 07 · `org-policies-kms` (10 steps)
+1. **IAM gap (`setup`):** Even least-privilege project admins can create JSON keys, attach public VM IPs, or pick US buckets; IAM controls who can call APIs, not allowed resource configurations.
+2. **Org Policy (`solution`):** Enforce Organization Policies (`orgpolicy.googleapis.com`) down Org → Folder → Project: `constraints/iam.disableServiceAccountKeyCreation` and EU-only `constraints/gcp.resourceLocations` block non-compliant API creates immediately.
+3. **Guardrails (`technique`):** Show core landing-zone constraints (`constraints/iam.allowedPolicyMemberDomains`, `constraints/compute.vmExternalIpAccess`, `constraints/storage.uniformBucketLevelAccess`), with narrow scoped exceptions when truly needed.
+4. **Plain env (`problem`):** Checkout stores its payment key and DB password in container env vars committed in deployment manifests, exposing credentials in console views and logs.
+5. **Secrets (`solution`):** Move credentials into Secret Manager (`secretmanager.googleapis.com`) with immutable versions (`v1`, `v2`) and per-secret `roles/secretmanager.secretAccessor`.
+6. **Pin version (`tradeoff`):** Compare reading the floating `latest` alias vs pinning a specific version (`versions/2`): automatic pickup vs safe deploy rollouts and instant rollback.
+7. **Envelope (`technique`):** Explain default Google-managed encryption at rest via envelope encryption: per-object Data Encryption Keys wrapped by Key Encryption Keys automatically.
+8. **Cloud KMS (`solution`):** For regulated ledgers, manage Customer-Managed Encryption Keys (CMEK) in Cloud KMS (`cloudkms.googleapis.com`: Key Ring → Key → Key Version) and grant the service agent `roles/cloudkms.cryptoKeyEncrypterDecrypter`.
+9. **Destroy key (`tradeoff`):** Predict-before-reveal: scheduling destruction on KMS key version `v1` blocks reads once disabled and causes permanent cryptographic loss after the soft-delete window (30-day default, configurable 24 h–120 d, enforced via `constraints/cloudkms.minimumDestroyScheduledDuration`).
+10. **Recap (`recap`):** Five takeaways + pointer to `Global VPC & Regional Subnets`.
