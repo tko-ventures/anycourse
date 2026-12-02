@@ -11,6 +11,7 @@ export const meta = {
   id: 'anycourse', // storage namespace: progress is saved as anycourse:<subject>/<lesson>
   title: 'anycourse',
   tagline: 'step by step', // shown after the title in the top bar: "anycourse, step by step"
+  url: 'https://tko-ventures.github.io/anycourse/', // where the site is published: links shared on social media show its banners (npm run banners)
   hero: {
     eyebrow: 'Interactive courses',
     title: 'Technical ideas, one step at a time',

@@ -17,7 +17,7 @@ Node 18+ runs the scripts.
 | `engine/kit.js`          | builders lessons use: `box log zone panel note link tag mark scene`           |
 | `engine/kinds.js`        | packet kinds (shape, tone, label): `BASE_KINDS`, `mergeKinds(subject.kinds)`, and `KINDS`, which `useKinds()` switches to the current subject's |
 | `engine/pedagogy.js`     | the fixed vocabulary: chapters, callouts, levels, tones                        |
-| `engine/icons.js`        | line icons for boxes (`glyphs`) and the UI (`ui`)                              |
+| `engine/icons.js`        | line icons for boxes (`glyphs`) and the UI (`ui`); `SITE_LOGO`, the logo when the site sets none |
 | `engine/pages/glossary.js` | built-in page: every defined term, with its sentence and step               |
 | `engine/offline.js`      | a built site's service worker: registers it after the first render, moves the page to a new deploy; in dev, removes a leftover one |
 | `engine/sw.js`           | the service worker itself, written into `dist/sw.js` by the build with the build's file list and hashes |
@@ -55,7 +55,8 @@ fetch. `npm run new-subject -- <id> "<Title>"` adds a folder and the two lines.
 
 An unknown subject shows home; a known subject with an unknown rest shows its map.
 Subject ids are unique site-wide and are not one of `RESERVED` (`home subjects search
-glossary about settings`, kept for the site's own routes). Lesson, module and page ids
+glossary about settings`, kept for the site's own routes, and `assets content digest
+engine scripts`, the built site's folders: a subject's share page is `<id>/index.html`). Lesson, module and page ids
 are unique within their subject (lessons and pages share the URL segment, so they may
 not share an id either); the same lesson id in two subjects is two lessons, with two
 files, two routes and two progress entries. `npm run validate` checks all of this.
@@ -70,6 +71,35 @@ shows that subject's modules and lessons under an "All subjects" link back. The 
 bar's page links are the current subject's pages. "Next lesson" stays within the subject;
 the subject's last lesson finishes back on its map. Search indexes every subject and
 shows each result's subject.
+
+## Sharing on social media
+
+Social sites read a link's page without running it and without what follows `#`, so a
+hash route can't have a card of its own. `scripts/share.mjs` gives every subject, written
+lesson and page a real path in the build: `dist/<subject>/index.html`,
+`dist/<subject>/<lesson-or-page>/index.html`. Each holds Open Graph and X card tags (title,
+description from the subject's blurb, the lesson's summary or the page's blurb; `og:url`
+and `og:image` absolute, from `meta.url`) and a script that replaces itself with the
+route, appending whatever follows its own `#` (`kafka/the-log/#3` → `#/kafka/the-log/3`).
+The build also adds the site's tags to `index.html`. None of these files is in the
+service worker's list: the app never fetches them. `npm run dev` serves them from the
+source tree on request (`scripts/serve.mjs`).
+
+Banners: `scripts/banner.html` lays out a 1200×630 card (site name, the subject's logo,
+title, blurb, level and counts, its address) beside a real lesson step drawn by
+`Stage`, paused with requests in flight: `meta.banner = { lesson, step }`, else the
+step of the subject's first written lesson with the most nodes and links. The site's
+card shows its hero and the first subject's diagram. `scripts/banners.mjs` screenshots
+them (dark theme; `--light`) into `content/banner.png` and `content/<subject>/banner.png`,
+which are committed, so neither the build nor CI needs a browser. Each PNG carries the
+facts it shows in a `tEXt` chunk; `banners --check` (part of `npm run check`) fails when
+those facts changed, not when only the look did. A subject without a banner falls back
+to the site's; without `meta.url`, pages have no picture.
+
+The Share buttons (home, a subject's map, a lesson's header) link to those pages,
+resolved against the current address, with `#<step>` past step 1. On a touch screen
+they open the system share sheet; elsewhere they copy the link and say so (and announce
+it through a live region).
 
 ## Extension points (all in `content/`)
 

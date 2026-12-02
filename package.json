@@ -16,6 +16,7 @@
     "facts": "node scripts/facts.mjs",
     "content": "node scripts/content-checks.mjs",
     "shot": "node scripts/shot.mjs",
+    "banners": "node scripts/banners.mjs",
     "check": "node scripts/check.mjs",
     "test": "node --test \"test/**/*.test.mjs\"",
     "build": "node scripts/build.mjs",

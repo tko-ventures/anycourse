@@ -3,7 +3,8 @@
 // demand, at content/<subject>/lessons/<id>.js as in the source), one stylesheet,
 // digest/<subject>.json so search and each glossary fetch one small file per subject
 // instead of every lesson, and sw.js, the service worker that makes repeat visits instant and the
-// site work offline (engine/sw.js, engine/offline.js). `npm run dev` needs none of
+// site work offline (engine/sw.js, engine/offline.js), and a page per subject, lesson and
+// page for sharing on social media (scripts/share.mjs). `npm run dev` needs none of
 // this; the source tree works as it is.
 //   node scripts/build.mjs [--out dist]
 
@@ -13,6 +14,8 @@ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, write
 import { basename, join, relative, resolve } from 'node:path';
 import { subjects, lessons, lessonUrl } from '../engine/outline.js';
 import { digest } from '../engine/digest.js';
+import { sharePages, siteTags, bannerPath } from './share.mjs';
+import { bannerFile } from './banners.mjs';
 
 const root = new URL('..', import.meta.url).pathname;
 const out = resolve(root, process.argv.includes('--out') ? process.argv[process.argv.indexOf('--out') + 1] : 'dist');
@@ -52,7 +55,17 @@ let html = readFileSync(join(root, 'index.html'), 'utf8')
   .replace(/\s*<!-- Fetch the whole module graph[^>]*-->/, '')
   .replace(/<link rel="stylesheet" href="styles.css" \/>\s*<link rel="stylesheet" href="content\/theme.css" \/>/, `<link rel="stylesheet" href="${cssName}" />`)
   .replace('<script type="module" src="engine/main.js"></script>', `<meta name="anycourse:digest" content="digest/" />\n    <meta name="anycourse:sw" content="sw.js" />\n    ${RELOAD}\n    <script type="module" src="engine/${basename(main)}"></script>`);
-writeFileSync(join(out, 'index.html'), html);
+writeFileSync(join(out, 'index.html'), html.replace(/(<meta name="description"[^>]*>)/, `$1\n    ${siteTags()}`));
+
+// links for sharing (scripts/share.mjs): a page per subject, lesson and page at a real
+// path, with its own card tags and banner, that sends the reader on to the app
+const shared = new Set();
+for (const { file, html: page } of await sharePages()) {
+  mkdirSync(join(out, file, '..'), { recursive: true });
+  writeFileSync(join(out, file), page);
+  shared.add(file);
+}
+for (const s of [null, ...subjects]) if (existsSync(join(root, bannerFile(s)))) cpSync(join(root, bannerFile(s)), join(out, bannerPath(s))), shared.add(bannerPath(s));
 
 for (const dir of ['assets', ...subjects.map((s) => `content/${s.id}/facts`)]) if (existsSync(join(root, dir))) cpSync(join(root, dir), join(out, dir), { recursive: true, filter: (f) => !f.endsWith('.gitkeep') });
 writeFileSync(join(out, '.nojekyll'), ''); // GitHub Pages: serve files as they are
@@ -66,6 +79,7 @@ const LESSON_BUDGET = 2 * 1024 * 1024;
 const files = readdirSync(out, { recursive: true, withFileTypes: true })
   .filter((e) => e.isFile() && !e.name.startsWith('.'))
   .map((e) => relative(out, join(e.parentPath, e.name)).split('\\').join('/'))
+  .filter((f) => !shared.has(f)) // for social sites and first visits: the app never asks for them
   .sort();
 const bytes = (f) => readFileSync(join(out, f));
 const isLesson = (f) => /^content\/[^/]+\/lessons\//.test(f);

@@ -8,7 +8,7 @@ import { meta, subjects, lessons, pages, findSubject, findLesson, findPage, next
 import { CHAPTERS, CALLOUTS, LEVELS } from './pedagogy.js';
 import { Stage, KINDS, swatch } from './stage.js';
 import { useKinds } from './kinds.js';
-import { icon } from './icons.js';
+import { icon, SITE_LOGO } from './icons.js';
 import { digest, text as plain } from './digest.js';
 import './offline.js'; // a built site works offline; registers after the first render
 
@@ -123,13 +123,7 @@ function prefetch(entry) {
 // ── shell ───────────────────────────────────────────────────────────────────
 
 // A row of cells with one about to be added: the default mark. A site sets its own with meta.logo (inline SVG).
-const LOGO =
-  meta.logo ??
-  `<svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-  <rect x="2" y="11" width="28" height="10" rx="3" fill="var(--blue-f)" stroke="currentColor" stroke-width="1.8"/>
-  <path d="M9 11v10M16 11v10M23 11v10" stroke="currentColor" stroke-width="1.8"/>
-  <path d="M23 4v5M20.5 6.5l2.5 2.5 2.5-2.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-</svg>`;
+const LOGO = meta.logo ?? SITE_LOGO;
 const brandTitle = `${meta.title}${meta.tagline ? `, ${meta.tagline}` : ''}`;
 
 const isMac = /Mac|iPhone|iPad/.test(navigator.platform);
@@ -186,7 +180,8 @@ $('#app').innerHTML = `
       <div class="search__field">${icon('search', { size: 17 })}<input id="search-input" type="search" placeholder="Search lessons, steps and terms" autocomplete="off" spellcheck="false" /><kbd>Esc</kbd></div>
       <ul class="search__results" id="search-results"></ul>
     </div>
-  </div>`;
+  </div>
+  <div class="sr-only" id="announce" aria-live="polite"></div>`;
 
 const stage = new Stage($('#canvas'));
 
@@ -286,6 +281,7 @@ function renderHead(lesson, entry) {
         <span class="tag">${icon('clock', { size: 13 })}${lesson.minutes} min</span>
         <span class="tag">${icon('signal', { size: 13 })}${LEVELS[lesson.level] ?? lesson.level}</span>
         <span class="tag">${icon('list', { size: 13 })}${lesson.steps.length} steps</span>
+        <button class="tag tag--btn share-btn" type="button" data-share="${entry.subject.id}/${entry.id}/" title="Share a link to this step">${icon('share', { size: 13 })}<span>Share</span></button>
       </div>
     </div>
     <p class="subtitle">${lesson.summary}</p>`;
@@ -510,7 +506,7 @@ function renderHome() {
       <div class="eyebrow">${esc(hero.eyebrow ?? 'Interactive courses')}</div>
       <h1>${esc(hero.title ?? meta.title)}</h1>
       <p>${hero.text ?? ''} ${count(subjects.length, 'subject')}, ${count(lessons.length, 'lesson')}.</p>
-      <div class="hero__row">${startOf(lessons)}<span class="hero__meta">${done} of ${count(lessons.length, 'lesson')} finished</span></div>
+      <div class="hero__row">${startOf(lessons)}<button class="btn btn--ghost share-btn" type="button" data-share="" title="Share a link to this">${icon('share', { size: 15 })}<span>Share</span></button><span class="hero__meta">${done} of ${count(lessons.length, 'lesson')} finished</span></div>
       ${chapterKey()}
     </section>
     <section class="subjects">${subjects
@@ -531,7 +527,7 @@ function renderSubject(subject) {
       <div class="eyebrow"><a href="#/">${esc(meta.title)}</a> · ${LEVELS[subject.level] ?? 'Subject'}${subject.tagline ? ` · ${esc(subject.tagline)}` : ''}</div>
       <h1>${esc(subject.title)}</h1>
       <p>${esc(subject.blurb ?? '')} ${count(subject.modules.length, 'module')}, ${count(subject.lessons.length, 'lesson')}.</p>
-      <div class="hero__row">${startOf(subject.lessons)}<span class="hero__meta">${doneIn(subject.lessons)} of ${count(subject.lessons.length, 'lesson')} finished</span></div>
+      <div class="hero__row">${startOf(subject.lessons)}<button class="btn btn--ghost share-btn" type="button" data-share="${subject.id}/" title="Share a link to this">${icon('share', { size: 15 })}<span>Share</span></button><span class="hero__meta">${doneIn(subject.lessons)} of ${count(subject.lessons.length, 'lesson')} finished</span></div>
       ${chapterKey()}
     </section>
     <section class="map">
@@ -687,6 +683,57 @@ async function render() {
 }
 
 window.addEventListener('hashchange', route);
+
+// ── sharing ─────────────────────────────────────────────────────────────────
+
+/**
+ * The link a Share button gives: the page scripts/share.mjs writes for this subject,
+ * lesson or page at a real path (social sites never see what follows #, so a hash link
+ * would show the same card everywhere), which then opens the app here. A lesson's link
+ * keeps the step: <site>/kafka/the-log/#3.
+ */
+function shareUrl(path) {
+  const r = parseRoute();
+  const step = r.view === 'lesson' && path && r.step > 0 ? `#${r.step + 1}` : '';
+  return new URL(path, location.origin + location.pathname).href + step;
+}
+
+/** Phones get the system share sheet; elsewhere the link is copied, and the button says so. */
+async function share(btn) {
+  const url = shareUrl(btn.dataset.share);
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try {
+      await navigator.share({ title: document.title, url });
+    } catch {} // cancelled
+    return;
+  }
+  let copied = false;
+  try {
+    await navigator.clipboard.writeText(url);
+    copied = true;
+  } catch {
+    const t = Object.assign(document.createElement('textarea'), { value: url });
+    document.body.append(t);
+    t.select();
+    copied = document.execCommand('copy');
+    t.remove();
+  }
+  const said = copied ? 'Link copied' : url;
+  $('#announce').textContent = '';
+  requestAnimationFrame(() => ($('#announce').textContent = copied ? `Link copied: ${url}` : `Copy this link: ${url}`));
+  btn.dataset.html ??= btn.innerHTML;
+  btn.innerHTML = `${icon(copied ? 'check' : 'share', { size: btn.classList.contains('tag') ? 13 : 15 })}<span>${esc(said)}</span>`;
+  btn.classList.add('is-copied');
+  clearTimeout(btn.timer);
+  btn.timer = setTimeout(() => {
+    btn.innerHTML = btn.dataset.html;
+    btn.classList.remove('is-copied');
+  }, 2000);
+}
+document.addEventListener('click', (e) => {
+  const btn = e.target.closest('[data-share]');
+  if (btn) share(btn);
+});
 
 // ── theme ───────────────────────────────────────────────────────────────────
 

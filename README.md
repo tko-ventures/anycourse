@@ -55,7 +55,8 @@ and `lesson-reviewer` subagents.
 | `npm run validate` | format, references, diagram geometry (nothing off the canvas, overlapping, running through a node, or overflowing its box), link labels, quiz quality, TODOs left, outline ids |
 | `npm run facts` | names in lessons (settings, flags…) against data dumped from the real system, per subject |
 | `npm run content` | what lessons say: numbers in the text against the metrics, arithmetic, quiz answers, setting scopes and defaults, canonical claims (these fail the check); `--all` adds storytelling items to review: `changes` lists against the diagram, logs that shrink, goals and terms out of place, long sentences |
-| `npm test` | 166 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
+| `npm test` | 171 property tests: one per bug ever fixed ([test/bugs/LEDGER.md](test/bugs/LEDGER.md)) and every invariant the code relies on ([docs/INVARIANTS.md](docs/INVARIANTS.md), 21 proved with Z3 or exhaustively) |
+| `npm run banners -- --check` | the banners shared links show still say what is true (title, blurb, level, module and lesson counts); `npm run banners` redraws them |
 | `npm run check` | all of the above, every route of every subject in one headless browser, and the production build |
 | `npm run bench` | cold load, repeat visit, step change, animation cost, search, all routes (`--root`, `--dist`, `--slow`, `--no-sw`) |
 
@@ -97,3 +98,16 @@ docs/         COURSE-DESIGN · AUTHORING · GROUND-TRUTH · REVIEW · ENGINE · 
 (new deploys are picked up on the next route change; docs/ENGINE.md). The `pages`
 workflow publishes it to GitHub Pages on every push to `main`. Any static host works,
 at `/` or under a sub-path: upload `dist/`. `npm run dev` never runs the worker.
+
+### Sharing
+
+Links in the app live after `#` (`#/kafka/the-log/3`), which social sites never see, so
+the build also writes a small page at a real path for every subject, written lesson and
+page (`<site>/kafka/`, `<site>/kafka/the-log/`) with its own title, description and
+banner in Open Graph and X card tags; it sends readers on to the app, keeping the step
+(`<site>/kafka/the-log/#3`). The Share button on home, each subject and each lesson gives
+that link (the share sheet on phones; elsewhere it copies it). Banners are 1200×630
+PNGs drawn from a real lesson step by `npm run banners` (needs Chrome) into
+`content/banner.png` and `content/<subject>/banner.png`, and committed; set the site's
+address in `content/site.js` (`meta.url`) so cards can link to them. A subject can pick
+the step its banner shows: `meta.banner = { lesson: 'the-log', step: 6 }`.

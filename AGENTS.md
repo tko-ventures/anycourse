@@ -33,8 +33,9 @@ npm run content [-- <subject>|<subject>/<id>] [--all]   # what lessons say: numb
 npm run shot -- <subject>/<id> all           # PNG of every step into shots/ (needs Chrome/Chromium/Brave/Edge)
 npm run shot -- <subject>/<id> 3 --dark --size 390x844   # one step, dark, phone size
 npm run shot -- home | <subject> | <subject>/glossary     # the home page, a subject's map, a page
+npm run banners [-- <subject>|site] [--check]   # the pictures shared links show (content/**/banner.png); redraw after a title, blurb or lesson count changes
 npm test                                     # property tests and invariants (test/)
-npm run check                                # validate + facts + content + tests + every route of every subject headless + the production build
+npm run check                                # validate + facts + content + banners up to date + tests + every route of every subject headless + the production build
 npm run build                                # dist/: the production site (GitHub Pages publishes it from main)
 npm run bench [-- --slow]                    # cold load, step change, animation, search, all routes
 npm run dev                                  # http://127.0.0.1:5173/
@@ -55,7 +56,8 @@ npm run dev                                  # http://127.0.0.1:5173/
 4. **Look**: `npm run shot -- <subject>/<id> all` and read every PNG. The validator catches
    overlaps, not ugliness.
 5. **Review** (docs/REVIEW.md) by a different agent than the writer, against evidence.
-6. **Ship**: `npm run check`, then deploy (README, "Deploying").
+6. **Ship**: `npm run banners` if a subject's title, blurb or lesson count changed (or it is new),
+   then `npm run check`, then deploy (README, "Publishing").
 
 ## Rules that matter
 

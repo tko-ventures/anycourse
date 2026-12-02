@@ -78,13 +78,14 @@ after(async () => {
 
 // Mutation: drop a file from PRECACHE in build.mjs (say, the glossary chunk) or record a
 // wrong hash → fails here, and SW1 fails offline.
-test('SW0 sw.js lists every file of the build with the sha-256 of its bytes; index.html names it; the source index.html does not', () => {
+test('SW0 sw.js lists every file of the build (but the share pages) with the sha-256 of its bytes; index.html names it; the source index.html does not', () => {
   const sw = readFileSync(join(v1.dir, 'sw.js'), 'utf8');
   const [, pre, later] = /PRECACHE=(\{.*?\}),LATER=(\{.*?\});/.exec(sw);
   const listed = { ...JSON.parse(pre), ...JSON.parse(later) };
   const files = readdirSync(v1.dir, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && !e.name.startsWith('.') && e.name !== 'sw.js')
-    .map((e) => relative(v1.dir, join(e.parentPath, e.name)));
+    .map((e) => relative(v1.dir, join(e.parentPath, e.name)))
+    .filter((f) => !/^([^/]+\/){1,2}index\.html$|^([^/]+\/)?banner\.png$/.test(f)); // pages for sharing, which the app never asks for (SH3)
   assert.deepEqual(Object.keys(listed).sort(), files.sort());
   for (const f of files) assert.equal(listed[f], createHash('sha256').update(readFileSync(join(v1.dir, f))).digest('hex').slice(0, 16), f);
   const html = readFileSync(join(v1.dir, 'index.html'), 'utf8');

@@ -3,11 +3,13 @@
 
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
+import { realpathSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { createHash } from 'node:crypto';
 import { extname, join, normalize, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { meta } from '../engine/outline.js';
+import { shareFile } from './share.mjs';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.json': 'application/json', '.png': 'image/png' };
@@ -31,13 +33,16 @@ export function serve(port = 5173, base = root) {
       }
       res.writeHead(200, headers).end(body);
     } catch {
+      // the source tree has no share pages or banners at their published paths: make them (scripts/share.mjs)
+      const made = base === root ? await shareFile(path).catch(() => null) : null;
+      if (made) return res.writeHead(200, { 'content-type': made.type, 'cache-control': 'no-cache' }).end(made.body ?? (await readFile(made.file)));
       res.writeHead(404).end('not found');
     }
   });
   return new Promise((done) => server.listen(port, '127.0.0.1', () => done(server)));
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const port = Number(process.argv[2]) || 5173;
   await serve(port);
   console.log(`${meta.title} → http://127.0.0.1:${port}/`);

@@ -99,4 +99,4 @@ const after = site
   .replace(/^(?:import \* as \w+ from '\.\/[\w-]+\/subject\.js';\n)+|(?=^export const meta\b)/m, (m) => `${m}import * as ${name} from './${id}/subject.js';\n${m ? '' : '\n'}`);
 writeFileSync(sitePath, after);
 
-console.log(`Subject "${title}" (${id}) is in content/${id}/ and listed in content/site.js. Next: plan its modules and lessons in content/${id}/subject.js (docs/COURSE-DESIGN.md), then npm run new-lesson -- ${id}/<lesson-id>.`);
+console.log(`Subject "${title}" (${id}) is in content/${id}/ and listed in content/site.js. Next: plan its modules and lessons in content/${id}/subject.js (docs/COURSE-DESIGN.md), then npm run new-lesson -- ${id}/<lesson-id>. Draw its banner for shared links with npm run banners -- ${id} (npm run check asks for it).`);

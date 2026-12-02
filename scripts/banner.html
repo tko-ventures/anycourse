@@ -1,0 +1,129 @@
+<!doctype html>
+<!--
+  The picture a link to the site shows on social media (Open Graph / X cards): 1200×630.
+  scripts/banners.mjs screenshots it into content/banner.png (the site) and
+  content/<subject>/banner.png (each subject); not part of the built site.
+    /scripts/banner.html?theme=dark              the site's
+    /scripts/banner.html?theme=dark&subject=kafka   a subject's
+  The diagram is a real step of a real lesson, drawn by the engine: the subject's
+  meta.banner = { lesson, step } if it names one, else the busiest step of its first
+  written lesson. document.documentElement.dataset.ready = 'banner' once it is drawn.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1200" />
+    <title>banner</title>
+    <link rel="icon" type="image/svg+xml" href="../assets/icon.svg" />
+    <script>
+      var t = new URLSearchParams(location.search).get('theme');
+      document.documentElement.dataset.theme = t === 'light' ? 'light' : 'dark';
+    </script>
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="stylesheet" href="../content/theme.css" />
+    <style>
+      html, body { margin: 0; width: 1200px; height: 630px; overflow: hidden; }
+      body { background: var(--bg); }
+      .banner { position: relative; width: 1200px; height: 630px; overflow: hidden; isolation: isolate; font-family: var(--sans); color: var(--ink); }
+      /* a dot grid, fading out to the left, and a glow of the subject's colour behind the diagram */
+      .banner::before { content: ''; position: absolute; inset: 0; z-index: -2; background-image: radial-gradient(color-mix(in srgb, var(--ink) 14%, transparent) 1.2px, transparent 1.4px); background-size: 22px 22px; mask-image: linear-gradient(90deg, transparent 20%, #000 75%); }
+      .banner::after { content: ''; position: absolute; z-index: -1; width: 900px; height: 900px; right: -260px; top: -150px; background: radial-gradient(closest-side, color-mix(in srgb, var(--s) 34%, transparent), transparent); }
+      .copy { position: absolute; left: 72px; top: 64px; bottom: 60px; width: 520px; display: flex; flex-direction: column; }
+      .brand { display: flex; align-items: center; gap: 12px; font-weight: 720; font-size: 25px; letter-spacing: -0.02em; }
+      .brand .logo { width: 38px; height: 38px; }
+      .brand span { color: var(--muted); font-weight: 560; }
+      .brand b { font-weight: inherit; }
+      .mid { margin: auto 0; }
+      .eyebrow { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+      .tile { display: grid; place-items: center; width: 64px; height: 64px; border-radius: 17px; background: var(--f); border: 2px solid var(--s); color: var(--t); flex: none; }
+      .tile .logo, .tile svg { width: 40px; height: 40px; }
+      .kicker { font: 700 15px/1.3 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--t); }
+      h1 { margin: 0; font-size: 70px; line-height: 1.02; letter-spacing: -0.045em; font-weight: 790; text-wrap: balance; }
+      h1.long { font-size: 56px; }
+      p { margin: 20px 0 0; font-size: 22px; line-height: 1.42; color: var(--muted); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; text-wrap: pretty; }
+      .foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+      .chip { padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--card); font: 650 16px/1 var(--mono); color: var(--ink); }
+      .chip--go { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .url { width: 100%; margin-top: 18px; font: 600 17px var(--mono); color: var(--faint); }
+      /* the diagram: a card running off the right edge, as if the lesson continued */
+      .shot { position: absolute; left: 640px; top: 56px; width: 640px; height: 518px; border-radius: 26px; background: var(--card); border: 1.5px solid var(--line); box-shadow: 0 30px 80px -20px color-mix(in srgb, var(--s) 45%, transparent), 0 2px 0 color-mix(in srgb, var(--ink) 6%, transparent); overflow: hidden; }
+      .shot__bar { display: flex; align-items: center; gap: 8px; height: 46px; padding: 0 20px; border-bottom: 1.5px solid var(--line); font: 650 15px var(--mono); color: var(--muted); }
+      .shot__bar i { width: 11px; height: 11px; border-radius: 50%; background: var(--line); }
+      .shot__bar b { margin-left: 8px; color: var(--ink); font-weight: 700; }
+      .shot { background: var(--stage); }
+      .shot__bar { background: var(--card); }
+      .shot .stage__canvas { position: absolute; inset: 46px 0 0; margin: 0; min-height: 0; border: 0; border-radius: 0; padding: 4px 76px 6px 4px; }
+      .shot .stage-svg { width: 100%; height: 100%; }
+      .big-logo { position: absolute; inset: 46px 0 0; display: grid; place-items: center; color: var(--t); }
+      .big-logo svg { width: 260px; height: 260px; }
+    </style>
+  </head>
+  <body>
+    <div class="banner" id="banner"></div>
+    <script type="module">
+      import { meta, subjects, findSubject, lessonUrl } from '../engine/outline.js';
+      import { LEVELS } from '../engine/pedagogy.js';
+      import { Stage } from '../engine/stage.js';
+      import { useKinds } from '../engine/kinds.js';
+      import { SITE_LOGO } from '../engine/icons.js';
+
+      const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      const count = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const id = new URLSearchParams(location.search).get('subject');
+      const subject = id ? findSubject(id) : null;
+      if (id && !subject) throw new Error(`no subject "${id}"`);
+      const all = subjects.flatMap((s) => s.lessons);
+      const host = (meta.url ?? '').replace(/^https?:\/\//, '').replace(/\/$/, '');
+
+      // the diagram: one step of one lesson of this subject (the site's: of its first subject)
+      async function pick(s) {
+        if (!s) return null;
+        const want = s.banner ?? {};
+        const entry = s.lessons.find((l) => !l.planned && (!want.lesson || l.id === want.lesson));
+        if (!entry) return null;
+        const lesson = (await import(lessonUrl(s, entry.id))).default;
+        const size = (sc) => Object.keys(sc.nodes ?? {}).length + Object.keys(sc.links ?? {}).length;
+        let i = want.step ? want.step - 1 : 0;
+        if (!want.step) lesson.steps.forEach((st, k) => size(st.scene) >= size(lesson.steps[i].scene) && (i = k));
+        return { s, entry, lesson, step: lesson.steps[Math.min(i, lesson.steps.length - 1)] };
+      }
+      const shown = await pick(subject ?? subjects.find((s) => s.lessons.some((l) => !l.planned)));
+      const tone = (subject ?? shown?.s)?.tone ?? 'blue';
+      const title = subject ? subject.title : (meta.hero?.title ?? meta.title);
+      const text = subject ? subject.blurb : (meta.hero?.text ?? '').replace(/<[^>]*>/g, '');
+      const chips = subject
+        ? [LEVELS[subject.level], count(subject.modules.length, 'module'), count(subject.lessons.filter((l) => !l.planned).length, 'lesson')]
+        : [...subjects.slice(0, 3).map((s) => s.title), subjects.length > 3 ? `+${subjects.length - 3} more` : null, count(all.filter((l) => !l.planned).length, 'lesson')];
+
+      const banner = document.getElementById('banner');
+      banner.className = `banner tone-${tone}`;
+      banner.innerHTML = `
+        <div class="copy">
+          <div class="brand">${meta.logo ?? SITE_LOGO}<b>${esc(meta.title)}${meta.tagline ? `<span>, ${esc(meta.tagline)}</span>` : ''}</b></div>
+          <div class="mid">
+            <div class="eyebrow">${subject?.logo ? `<span class="tile">${subject.logo}</span>` : ''}<span class="kicker">${esc(subject ? 'Interactive course' : (meta.hero?.eyebrow ?? 'Interactive courses'))}</span></div>
+            <h1 class="${title.length > 26 ? 'long' : ''}">${esc(title)}</h1>
+            <p>${esc(text)}</p>
+          </div>
+          <div class="foot">${chips.filter(Boolean).map((c) => `<span class="chip">${esc(c)}</span>`).join('')}${host ? `<div class="url">${esc(host)}${subject ? `/${esc(subject.id)}` : ''}</div>` : ''}</div>
+        </div>
+        <div class="shot">
+          <div class="shot__bar"><i></i><i></i><i></i>${shown ? `<b>${esc(shown.lesson.title)}</b>` : ''}</div>
+          ${shown ? '<div class="stage__canvas" id="canvas"></div>' : `<div class="big-logo">${subject?.logo ?? meta.logo ?? SITE_LOGO}</div>`}
+        </div>`;
+
+      if (shown) {
+        useKinds(shown.s.kinds);
+        const stage = new Stage(document.getElementById('canvas'));
+        stage.frame([shown.step.scene]);
+        stage.goTo(shown.step.scene);
+        await sleep(1400); // entrances done, requests on their way
+        stage.setPaused(true);
+      }
+      await document.fonts.ready;
+      await Promise.all(document.getAnimations().filter((a) => a.effect?.getTiming().iterations !== Infinity).map((a) => a.finished.catch(() => {})));
+      document.documentElement.dataset.ready = 'banner';
+    </script>
+  </body>
+</html>

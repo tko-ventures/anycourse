@@ -46,6 +46,7 @@ export const glyphs = {
 export const ui = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  share: '<path d="M12 3v12M8 7l4-4 4 4"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/>',
   search: glyphs.search,
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.900 4.900l1.400 1.400M17.700 17.700l1.400 1.400M4.900 19.100l1.400-1.400M17.700 6.300l1.400-1.400"/>',
   moon: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
@@ -78,3 +79,10 @@ export function glyphAt(name, x, y, size = 20) {
   const k = size / 24;
   return `<g class="glyph" transform="translate(${x - size / 2} ${y - size / 2}) scale(${k})" fill="none" stroke-width="${1.8 / k}" stroke-linecap="round" stroke-linejoin="round">${glyphs[name] ?? ''}</g>`;
 }
+
+/** The site's logo when content/site.js gives none: a log of records, one being written. */
+export const SITE_LOGO = `<svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+  <rect x="2" y="11" width="28" height="10" rx="3" fill="var(--blue-f)" stroke="currentColor" stroke-width="1.8"/>
+  <path d="M9 11v10M16 11v10M23 11v10" stroke="currentColor" stroke-width="1.8"/>
+  <path d="M23 4v5M20.5 6.5l2.5 2.5 2.5-2.5" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>`;

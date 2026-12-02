@@ -9,8 +9,8 @@ import * as site from '../content/site.js';
 
 export const meta = site.meta ?? {};
 
-/** Words a subject id may not be: kept for the site's own routes, now or later. */
-export const RESERVED = ['home', 'subjects', 'search', 'glossary', 'about', 'settings'];
+/** Words a subject id may not be: kept for the site's own routes, now or later, and the built site's folders (a subject's share page is <id>/index.html). */
+export const RESERVED = ['home', 'subjects', 'search', 'glossary', 'about', 'settings', 'assets', 'content', 'digest', 'engine', 'scripts'];
 
 const pad = (n) => String(n).padStart(2, '0');
 const idOf = (s) => (typeof s === 'string' ? s : s?.id);
