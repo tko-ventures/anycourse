@@ -1,8 +1,9 @@
 import { box, zone, panel, link, tag, scene } from '../../../engine/kit.js';
 
-// The cast: shoppers/callers on the left, Cloud Run Proxy/IAM in the middle, revisions/jobs on the right.
+// The cast: shoppers/callers on the left, the service's HTTPS endpoint (TLS, traffic split, IAM check) in the
+// middle, revisions/jobs on the right. "HTTPS endpoint" is the docs' own name for a service's run.app URL.
 const shoppers = (y = 185, o = {}) => box(82, y, 'EU Shoppers', { icon: 'users', tone: 'slate', sub: 'HTTPS', ...o });
-const proxy = (y = 185, o = {}) => box(316, y, 'Cloud Run Proxy', { icon: 'globe', tone: 'blue', sub: 'managed TLS', ...o });
+const proxy = (y = 185, o = {}) => box(316, y, 'HTTPS endpoint', { icon: 'globe', tone: 'blue', sub: 'managed TLS', ...o });
 const rev1 = (y = 195, o = {}) => box(610, y, 'Storefront rev-1', { icon: 'cart', tone: 'orange', ...o });
 
 export default {
@@ -20,58 +21,57 @@ export default {
   legend: [
     ['http', 'HTTP request'],
     ['ack', 'response / ready'],
-    ['token', 'IAM invoker token'],
-    ['event', 'batch job run'],
-    ['fail', 'timeout / blocked'],
-    ['denied', 'waste / bottleneck'],
+    ['token', 'ID token'],
+    ['event', 'job execution'],
+    ['fail', 'cut off / denied'],
   ],
   goals: [
     { text: 'How Cloud Run runs stateless containers without managing VMs or clusters', step: 1 },
-    { text: 'How request concurrency shares one container across 80 to 1000 requests', step: 3 },
+    { text: 'How request concurrency lets one container serve 80 requests at once', step: 3 },
     { text: 'Why scale-to-zero triggers cold starts and how min-instances avoids them', step: 5 },
-    { text: 'How immutable revisions support canary splits and instant traffic rollbacks', step: 7 },
+    { text: 'How immutable revisions support canary splits and traffic rollbacks', step: 7 },
     { text: 'How Cloud Run Jobs run finite batch tasks and roles/run.invoker secures APIs', step: 9 },
   ],
   quiz: [
     {
-      q: 'Overnight traffic drops to zero, and the first morning shopper hits an 850 ms boot delay. Which Cloud Run setting prevents that delay?',
+      q: 'Overnight traffic drops to zero, and the first morning shopper waits 850 ms for a cold start. Which change removes that wait?',
       options: [
-        'Lower the request timeout from 300 s down to 10 s on the proxy',
-        'Set min-instances to 1 so at least one container stays warm in memory',
-        'Grant roles/run.invoker to allUsers so IAM checks skip authentication',
+        'Raise concurrency from 80 to 1000 so one container takes the morning rush',
+        'Set min-instances to 1 so that one container stays started all night',
+        'Deploy a fresh revision every evening so its container is still running',
       ],
       answer: 1,
-      why: 'Setting min-instances above zero keeps warm containers resident to eliminate cold starts, trading a small idle fee for consistent morning latency.',
+      why: 'The wait comes from starting a container after scale-to-zero. <code>min-instances = 1</code> keeps one started, for an idle fee. Concurrency only matters once an instance exists, and a new revision still scales to zero when idle.',
     },
     {
-      q: 'A canary deploy sending 10% of traffic to <code>rev-2</code> begins throwing HTTP 500 errors. How do you restore production fastest on Cloud Run?',
+      q: 'A canary sends 10% of traffic to <code>rev-2</code>, which starts returning HTTP 500. What restores Storefront fastest?',
       options: [
-        'Delete the entire Cloud Run service and rebuild a fresh container image from Git',
-        'SSH into the failing rev-2 container and patch the environment variables live',
-        'Shift 100% of traffic back to the intact immutable rev-1 snapshot immediately',
+        'Revert the commit, rebuild the image in CI and deploy it as a new revision',
+        'Edit rev-2 in place so that it points back at the previous container image',
+        'Send 100% of traffic back to rev-1, which the rev-2 deploy never changed',
       ],
       answer: 2,
-      why: 'Cloud Run revisions are immutable snapshots of image and config. Routing 100% traffic back to rev-1 recovers production in seconds without rebuilding.',
+      why: 'Revisions are immutable, so <code>rev-1</code> is still there exactly as it was, and one traffic change brings it back. A rebuild also works but takes a whole pipeline run. No revision can be edited in place.',
     },
     {
-      q: 'Storefront is an async I/O web app serving 80 simultaneous shoppers. Why does Cloud Run default concurrency to <code>80</code> instead of <code>1</code>?',
+      q: 'Storefront waits on its database for most of each request, and 80 shoppers arrive at once. What does the default concurrency of 80 change compared with concurrency 1?',
       options: [
-        'One warm container handles up to 80 concurrent requests, cutting memory cost and boots',
-        'Setting concurrency to 80 routes traffic directly to Compute Engine Spot VMs instead',
-        'Cloud Run forbids containers from opening outbound connections when concurrency is 1',
+        'One instance can serve all 80 requests at once instead of starting 80',
+        'One instance queues the 80 requests and serves them one after another',
+        'Only 80 shoppers can be served at all, so the 81st request is refused',
       ],
       answer: 0,
-      why: 'Multiplexing up to 80 concurrent requests (configurable up to 1000) inside one container avoids spinning up 80 separate instances and cold boots.',
+      why: 'Concurrency is how many requests one instance handles at the same time. At 80 they overlap inside one container, which works because each mostly waits on I/O. An 81st request is not refused: Cloud Run starts another instance.',
     },
     {
-      q: 'Nimbus Shop has an internal Checkout API and a 45-minute nightly invoice PDF batch script. Which Cloud Run pairing fits best?',
+      q: 'Nimbus Shop has an internal Checkout API and a nightly invoice PDF run that takes 45 minutes. Which Cloud Run setup fits both?',
       options: [
-        'Put the 45-minute PDF script on an unauthenticated Service with default 300 s timeout',
-        'Deploy Checkout as a Service with roles/run.invoker and invoices as a Cloud Run Job',
-        'Allow allUsers on Checkout and manually trigger curl against a sleeping web container',
+        'Checkout as a Service open to allUsers; invoices as a request with a 3600 s timeout',
+        'Checkout as a Service that requires roles/run.invoker; invoices as a Cloud Run Job',
+        'Checkout as a Job that is executed per order; invoices as a Service kept warm at night',
       ],
       answer: 1,
-      why: 'Cloud Run Services with roles/run.invoker enforce IAM on private HTTP APIs, while Cloud Run Jobs run finite batch tasks without HTTP timeout limits.',
+      why: 'An internal API should accept only callers that hold <code>roles/run.invoker</code>, not <code>allUsers</code>. The 45-minute run needs no HTTP server and no connection held open, which is what a Job is for. A Job cannot answer Checkout’s requests.',
     },
   ],
   steps: [
@@ -81,10 +81,10 @@ export default {
       title: 'Deploy a stateless container onto Cloud Run',
       body: [
         'Nimbus Shop moves Storefront to <span class="term">Cloud Run</span> (<code>run.googleapis.com</code>), Google Cloud’s serverless platform for stateless containers.',
-        'Push any OCI container listening on HTTP. Google manages servers, OS patches, TLS certificates, and regional scaling across zones.',
+        'Give it a standard (OCI) container image that listens for HTTP on port 8080. Each running copy of the container is an <span class="term">instance</span>. Google runs and patches the servers, issues the TLS certificate, and spreads instances across the zones of one region.',
       ],
       callout: { kind: 'tip', text: 'Cloud Run runs standard containers, so the same image works locally, in CI, and on Kubernetes.' },
-      metrics: { inst: 1, cold: 0, conc: '1 req/inst', route: '100% public' },
+      metrics: { inst: 1, cold: 0, conc: '80 req/inst', route: '100% public' },
       scene: scene(
         {
           shoppers: shoppers(185),
@@ -93,7 +93,7 @@ export default {
           rev1: rev1(195, { sub: 'OCI container :8080' }),
           info: panel(400, 405, 'Serverless container runtime', [
             '+ artifact : standard OCI container on port 8080',
-            '+ platform : managed HTTPS, TLS & multi-zone scale',
+            '+ platform : HTTPS URL on run.app, TLS, multi-zone scale',
             '> zero VM OS patching or cluster upgrades',
           ], { w: 485 }),
         },
@@ -109,33 +109,33 @@ export default {
       chapter: 'problem',
       title: 'One request per container wastes memory and spikes latency',
       body: [
-        'Suppose Nimbus Shop restricts each container to 1 request at a time, mimicking old function-per-request behavior.',
-        'When 80 shoppers load product pages together, Cloud Run must launch 80 separate containers at once, multiplying RAM bills and startup waits.',
+        'Suppose Nimbus Shop limits each instance to one request at a time, as older function platforms did.',
+        'When 80 shoppers arrive together, Cloud Run needs 80 instances. Each new instance adds a <span class="term">cold start</span>: the wait while a container starts and begins listening on its port, 850 ms in this example.',
       ],
-      callout: { kind: 'warn', text: 'Limiting containers to 1 request each turns every traffic burst into dozens of redundant cold container boots.' },
+      callout: { kind: 'warn', text: 'One request per instance turns every traffic burst into a burst of cold starts, and each instance holds its memory for one shopper.' },
       changes: [
         '+ Single-request overhead panel',
-        '− Serverless container runtime panel removed',
-        '~ Storefront rev-1 fans out to 80 containers',
-        '~ Instances 1 → 80 · Cold start 0 → 650',
+        '− Serverless container runtime panel',
+        '~ Storefront rev-1 runs as 80 instances',
+        '~ Instances 1 → 80 · Cold start 0 → 850 · Concurrency 80 → 1 req/inst',
       ],
-      metrics: { inst: 80, cold: { v: 650, tone: 'bad' }, conc: { v: '1 req/inst', tone: 'bad' }, route: '100% public' },
+      metrics: { inst: 80, cold: { v: 850, tone: 'bad' }, conc: { v: '1 req/inst', tone: 'bad' }, route: '100% public' },
       scene: scene(
         {
           shoppers: shoppers(185),
           proxy: proxy(185),
-          runZone: zone(610, 185, 310, 200, 'Cloud Run', { tone: 'red', sub: '80x container fan-out' }),
-          rev1: rev1(195, { state: 'hot', load: 0.92, sub: '80 containers active', tags: [tag('1 req/container!', 'red')] }),
+          runZone: zone(610, 185, 310, 200, 'Cloud Run', { tone: 'amber', sub: '1 request per instance' }),
+          rev1: rev1(195, { state: 'hot', load: 0.92, sub: '80 instances · 1 request each', tags: [tag('80 cold starts', 'amber')] }),
           capPanel: panel(400, 405, 'Single-request overhead', [
-            '! 80 concurrent shoppers force 80 separate containers',
-            '! wastes memory while waiting on downstream SQL/HTTP',
+            '! 80 shoppers at once need 80 separate instances',
+            '! each instance cold-starts, then serves one request',
           ], { w: 505 }),
         },
         {
-          in1: link('shoppers', 'proxy', { tone: 'red', label: 'burst 80' }),
-          in2: link('proxy', 'rev1', { tone: 'red', label: '80 boots' }),
+          in1: link('shoppers', 'proxy', { tone: 'amber', label: 'burst 80' }),
+          in2: link('proxy', 'rev1', { tone: 'amber', label: '+850 ms' }),
         },
-        [{ path: ['in1', 'in2'], kind: 'denied', rate: 1.5 }],
+        [{ path: ['in1', 'in2'], kind: 'http', bounce: true, back: 'ack', rate: 1.5 }],
       ),
     },
     {
@@ -143,31 +143,31 @@ export default {
       chapter: 'solution',
       title: 'Request concurrency shares one container across 80 requests',
       body: [
-        'Restore Cloud Run’s default <span class="term">concurrency</span> of <code>80</code> (configurable up to <code>1000</code> concurrent requests per container instance).',
-        'Because Storefront spends most of each request waiting on database or API I/O, one warm container multiplexes all 80 shoppers cleanly.',
+        '<span class="term">Concurrency</span> is the maximum number of requests one instance handles at the same time. Nimbus Shop had set <code>--concurrency=1</code>. The default is <code>80</code> and the ceiling is <code>1000</code>.',
+        'Back on the default, one warm instance can serve all 80 shoppers at once, because Storefront spends most of each request waiting on its database.',
       ],
-      callout: { kind: 'insight', text: 'Raise concurrency for async I/O web apps, and lower it toward 1–10 only for heavy CPU-bound work.' },
+      callout: { kind: 'insight', text: 'Lower concurrency, down to 1, only when each request needs most of an instance’s CPU or memory.' },
       changes: [
-        '+ Concurrency & timeout defaults panel',
-        '− Single-request overhead panel removed',
-        '~ Storefront rev-1 handles 80 concurrent requests',
-        '~ Instances 80 → 1 · Cold start 650 → 0 · Concurrency 1 req/inst → 80 req/inst',
+        '+ Concurrency setting panel',
+        '− Single-request overhead panel',
+        '~ Storefront rev-1 serves 80 requests in 1 instance',
+        '~ Instances 80 → 1 · Cold start 850 → 0 · Concurrency 1 → 80 req/inst',
       ],
       metrics: { inst: 1, cold: 0, conc: { v: '80 req/inst', tone: 'good' }, route: '100% public' },
       scene: scene(
         {
           shoppers: shoppers(185),
           proxy: proxy(185),
-          runZone: zone(610, 185, 310, 200, 'Cloud Run', { tone: 'blue', sub: 'multiplexed' }),
-          rev1: rev1(195, { load: 0.35, sub: '80 concurrent reqs', tags: [tag('1 warm container', 'green')] }),
-          concPanel: panel(400, 405, 'Concurrency & timeout defaults', [
-            '+ concurrency : 80 default (up to 1000 per instance)',
-            '+ timeout     : 300 s default (up to 3600 s max)',
+          runZone: zone(610, 185, 310, 200, 'Cloud Run', { tone: 'blue', sub: 'concurrency 80' }),
+          rev1: rev1(195, { load: 0.35, sub: '80 requests at once', tags: [tag('1 warm instance', 'green')] }),
+          concPanel: panel(400, 405, 'Concurrency setting', [
+            '+ concurrency : default 80, maximum 1000 per instance',
+            '> 80 requests at once fit in 1 instance, not 80',
           ], { w: 505 }),
         },
         {
           in1: link('shoppers', 'proxy', { label: '80 reqs' }),
-          in2: link('proxy', 'rev1', { tone: 'green', label: 'multiplex' }),
+          in2: link('proxy', 'rev1', { tone: 'green', label: 'shared' }),
         },
         [{ path: ['in1', 'in2'], kind: 'http', bounce: true, back: 'ack', rate: 1.1 }],
       ),
@@ -175,34 +175,35 @@ export default {
     {
       short: 'Timeout',
       chapter: 'tradeoff',
-      title: 'Request timeouts kill long work past 300 seconds',
+      title: 'A request timeout cuts off long work at 300 seconds',
       body: [
-        'Storefront thrives at 80 concurrent requests, yet an engineer triggers a 45-minute catalog PDF export inside an HTTP handler.',
-        'Cloud Run enforces a <code>300 s</code> default request timeout (configurable up to <code>3600 s</code> max) and aborts the connection mid-export.',
+        'An engineer adds the nightly invoice PDF export to Storefront as one more HTTP handler. The export needs 45 minutes.',
+        'Every Cloud Run request has a <span class="term">request timeout</span>: <code>300 s</code> by default, <code>3600 s</code> at most. When it expires, Cloud Run closes the connection and returns HTTP <code>504</code>. The export never finishes.',
       ],
-      callout: { kind: 'warn', text: 'HTTP request handlers are built for fast responses, not multi-hour background exports.' },
+      callout: { kind: 'warn', text: 'A 3600 s timeout would fit 45 minutes, but the caller must hold one connection open that long. Long work belongs outside a request.' },
       changes: [
-        '+ PDF Export HTTP & request timeout boundary panel',
-        '− Concurrency & timeout defaults panel removed',
-        '~ Instances 1 → 2 · Traffic & auth → 300 s timeout!',
+        '+ Export request & request timeout panel',
+        '− Concurrency setting panel',
+        '~ Traffic & auth → 504 at 300 s',
       ],
-      metrics: { inst: 2, cold: 0, conc: '80 req/inst', route: { v: '300 s timeout!', tone: 'bad' } },
+      metrics: { inst: 1, cold: 0, conc: '80 req/inst', route: { v: '504 at 300 s', tone: 'bad' } },
       scene: scene(
         {
           shoppers: shoppers(196),
           proxy: proxy(196),
-          runZone: zone(610, 196, 310, 276, 'Cloud Run', { tone: 'blue', sub: '300 s HTTP cap' }),
-          rev1: rev1(130, { sub: 'fast web HTTP ok', load: 0.35 }),
-          pdfReq: box(610, 260, 'PDF Export HTTP', { icon: 'file', tone: 'red', state: 'down', sub: 'aborted at 300 s' }),
-          toPanel: panel(400, 420, 'Request timeout boundary', [
-            '+ web pages   : finish in ~40 ms well under cap',
-            '! 45-min task : killed at 300 s default (3600 s max)',
+          runZone: zone(610, 196, 310, 276, 'Cloud Run', { tone: 'blue', sub: 'request timeout 300 s' }),
+          rev1: rev1(130, { sub: 'page request: 40 ms', load: 0.35 }),
+          pdfReq: box(610, 260, 'Export request', { icon: 'file', tone: 'red', state: 'down', sub: '504 after 300 s' }),
+          toPanel: panel(400, 420, 'Request timeout', [
+            '+ page request  : ~40 ms here, far under the limit',
+            '! 45-min export : cut off at 300 s with HTTP 504',
+            '# --timeout : default 300 s, maximum 3600 s',
           ], { w: 505 }),
         },
         {
           in1: link('shoppers', 'proxy', { label: 'HTTPS' }),
           in2: link('proxy', 'rev1', { tone: 'green', label: '40 ms ok', mid: 0.4 }),
-          inFail: link('proxy', 'pdfReq', { style: 'fail', label: '300 s cap', mid: 0.4 }),
+          inFail: link('proxy', 'pdfReq', { style: 'fail', label: '504 at 300 s', mid: 0.4 }),
         },
         [
           { path: ['in1', 'in2'], kind: 'http', bounce: true, back: 'ack', rate: 0.8 },
@@ -215,48 +216,48 @@ export default {
       chapter: 'problem',
       title: 'Scale-to-zero saves idle spend but triggers cold starts',
       body: [
-        'Overnight, Storefront traffic drops to zero. Because Cloud Run defaults to <code>min-instances = 0</code>, <span class="term">scale-to-zero</span> shuts every container down and stops billing.',
-        'When the first morning shopper clicks, waiting to pull and boot a fresh container causes an 850 ms <span class="term">cold start</span>.',
+        'Overnight, Storefront gets no requests. Cloud Run’s default is <code>min-instances = 0</code>, so within about 15 idle minutes it removes the last instance. That is <span class="term">scale-to-zero</span>: no instances, and nothing billed.',
+        'The first morning shopper has to wait while Cloud Run starts a new instance. That cold start adds 850 ms to the request.',
       ],
-      callout: { kind: 'insight', text: 'Scale-to-zero cuts dev and low-traffic bills to $0, yet heavy frameworks slow that first wake-up request.' },
+      callout: { kind: 'insight', text: 'Scale-to-zero makes idle hours free, which suits dev and low-traffic services. The slower an app starts, the longer each cold start.' },
       changes: [
-        '+ Scale-to-zero cold start panel',
-        '− PDF Export HTTP & request timeout boundary panel removed',
-        '~ Storefront rev-1 scaled down to 0 idle instances',
-        '~ Instances 2 → 0 · Cold start 0 → 850 · Traffic & auth → 0 to cold boot',
+        '+ Scale-to-zero panel',
+        '− Export request & request timeout panel',
+        '~ Storefront rev-1 scaled to 0 instances',
+        '~ Instances 1 → 0 · Cold start 0 → 850 · Traffic & auth → first hit waits',
       ],
-      metrics: { inst: 0, cold: { v: 850, tone: 'bad' }, conc: '80 req/inst', route: { v: '0 to cold boot', tone: 'warn' } },
+      metrics: { inst: 0, cold: { v: 850, tone: 'bad' }, conc: '80 req/inst', route: { v: 'first hit waits', tone: 'warn' } },
       scene: scene(
         {
           shoppers: shoppers(185),
           proxy: proxy(185),
           runZone: zone(610, 185, 310, 200, 'Cloud Run', { tone: 'slate', sub: 'min-instances = 0' }),
-          rev1: rev1(195, { state: 'dim', sub: 'scaled to 0 idle', tags: [tag('850 ms cold boot', 'red')] }),
-          coldPanel: panel(400, 405, 'Scale-to-zero vs cold start latency', [
-            '+ min-instances = 0 : $0 billed when overnight traffic is 0',
-            '! first morning hit : waits 850 ms to start container',
+          rev1: rev1(195, { state: 'dim', sub: '0 instances overnight', tags: [tag('cold start 850 ms', 'amber')] }),
+          coldPanel: panel(400, 405, 'Scale-to-zero and the cold start', [
+            '+ min-instances = 0     : no instances, $0 billed overnight',
+            '! first morning request : waits 850 ms for a cold start',
           ], { w: 515 }),
         },
         {
           in1: link('shoppers', 'proxy', { label: '1st click' }),
-          in2: link('proxy', 'rev1', { tone: 'red', label: 'boot 850 ms' }),
+          in2: link('proxy', 'rev1', { tone: 'amber', label: '+850 ms' }),
         },
-        [{ path: ['in1', 'in2'], kind: 'http', rate: 0.6 }],
+        [{ path: ['in1', 'in2'], kind: 'http', bounce: true, back: 'ack', rate: 0.6 }],
       ),
     },
     {
       short: 'Min warm',
       chapter: 'solution',
-      title: 'Set min-instances to keep storefront containers warm',
+      title: 'Set min-instances to keep one Storefront instance warm',
       body: [
-        'For latency-sensitive Storefront endpoints, set <code>min-instances = 1</code>.',
-        'Cloud Run keeps one idle container resident in memory around the clock. Morning requests land with zero cold start, trading a modest idle fee.',
+        'Storefront faces customers, so set <code>min-instances = 1</code> on it.',
+        'Cloud Run now keeps one instance started even when no requests arrive. The first morning request lands on it with no cold start. The price is an idle fee for that instance, every hour of the night.',
       ],
-      callout: { kind: 'tip', text: 'Keep <code>min-instances = 0</code> in dev/staging and set <code>min-instances >= 1</code> only on customer-facing production services.' },
+      callout: { kind: 'tip', text: 'Keep <code>min-instances = 0</code> in dev and staging. Set <code>min-instances ≥ 1</code> only on customer-facing production services.' },
       changes: [
-        '+ Warm instance trade-off panel',
-        '− Scale-to-zero cold start panel removed',
-        '~ Storefront rev-1 pinned warm with min-instances = 1',
+        '+ Warm instance panel',
+        '− Scale-to-zero panel',
+        '~ Storefront rev-1 kept warm by min-instances = 1',
         '~ Instances 0 → 1 · Cold start 850 → 0 · Traffic & auth → 100% warm',
       ],
       metrics: { inst: 1, cold: { v: 0, tone: 'good' }, conc: '80 req/inst', route: { v: '100% warm', tone: 'good' } },
@@ -283,27 +284,28 @@ export default {
       chapter: 'technique',
       title: 'Immutable revisions split traffic for safe canary rollouts',
       body: [
-        'Every deploy creates an <span class="term">immutable revision</span>, a frozen snapshot of container digest, environment variables, and scaling flags.',
-        'Nimbus Shop deploys <code>rev-2</code> with zero downtime and routes 10% canary traffic to it while <code>rev-1</code> handles 90%.',
+        'Every deploy creates an <span class="term">immutable revision</span>, a frozen snapshot of the container image, environment variables, and scaling settings.',
+        'Nimbus Shop deploys <code>rev-2</code> with <code>--no-traffic</code>, then sends it 10% of requests. This is a <span class="term">canary</span>: a small share of real traffic that tests a new version. <code>rev-1</code> keeps the other 90%.',
       ],
-      callout: { kind: 'insight', text: 'Because revisions never mutate in place, traffic percentages can shift safely across versions in seconds.' },
+      callout: { kind: 'insight', text: 'A revision never changes after it is created, so moving traffic between revisions always means moving between known versions.' },
       changes: [
-        '+ Storefront rev-2 & canary split panel added',
-        '− Warm instances panel removed',
-        '~ Cloud Run Proxy splits 90% v1 and 10% v2',
-        '~ Instances 1 → 2 · Traffic & auth → 90% v1 / 10% v2',
+        '+ Storefront rev-2 & canary panel',
+        '− Warm instance panel',
+        '~ HTTPS endpoint splits traffic 90% / 10%',
+        '~ Instances 1 → 2 · Traffic & auth → 90% / 10% canary',
       ],
-      metrics: { inst: 2, cold: 0, conc: '80 req/inst', route: '90% v1 / 10% v2' },
+      metrics: { inst: 2, cold: 0, conc: '80 req/inst', route: '90% / 10% canary' },
       scene: scene(
         {
           shoppers: shoppers(196),
-          proxy: proxy(196, { icon: 'split', sub: 'traffic splitting' }),
-          runZone: zone(610, 196, 310, 276, 'Cloud Run', { tone: 'blue', sub: '2 revisions live' }),
-          rev1: rev1(130, { sub: '90% traffic · stable', tags: [tag('90% v1', 'green')] }),
-          rev2: box(610, 260, 'Storefront rev-2', { icon: 'cart', tone: 'blue', sub: '10% canary deploy', tags: [tag('10% canary', 'blue')] }),
-          revPanel: panel(400, 420, 'Immutable revisions & canary splits', [
-            '+ deploy creates rev-2 without overwriting rev-1',
-            '> shift 10% traffic first to verify errors & latency',
+          proxy: proxy(196, { icon: 'split', sub: 'traffic split' }),
+          runZone: zone(610, 196, 310, 276, 'Cloud Run', { tone: 'blue', sub: '2 revisions serving' }),
+          rev1: rev1(130, { sub: '90% of traffic', tags: [tag('stable', 'green')] }),
+          rev2: box(610, 260, 'Storefront rev-2', { icon: 'cart', tone: 'blue', sub: '10% of traffic', tags: [tag('canary', 'blue')] }),
+          revPanel: panel(400, 420, 'Immutable revisions & canary split', [
+            '+ the deploy adds rev-2 and leaves rev-1 untouched',
+            '> send 10% first, watch errors and latency',
+            '# real revision names start with the service name',
           ], { w: 505 }),
         },
         {
@@ -320,40 +322,38 @@ export default {
     {
       short: 'Rollback',
       chapter: 'solution',
-      title: 'Instant traffic rollback restores healthy revisions in seconds',
+      title: 'A traffic rollback restores the healthy revision without a rebuild',
       body: [
-        'Canary <code>rev-2</code> hits a bug and starts returning HTTP <code>500</code> errors.',
-        'Because <code>rev-1</code> stayed frozen and ready, shifting 100% of traffic back to <code>rev-1</code> restores healthy Storefront service immediately without rebuilding containers.',
+        'Canary <code>rev-2</code> hits a bug and returns HTTP <code>500</code> to its 10% of shoppers.',
+        '<code>rev-1</code> was never changed, so one command, <code>gcloud run services update-traffic</code>, sends 100% of traffic back to it. Nothing is rebuilt, and requests already running finish normally.',
       ],
-      callout: { kind: 'tip', text: 'Cloud Run keeps prior revisions ready for traffic routing so rollback is one traffic command, not a CI redeploy.' },
+      callout: { kind: 'tip', text: 'Old revisions stay available to receive traffic, so a rollback is a routing change, not a new build in CI.' },
       changes: [
-        '+ Instant revision rollback panel',
-        '− Immutable revisions & canary splits panel removed',
-        '~ Storefront rev-2 hits 500 errors and drops to 0% traffic',
-        '~ Instances 2 → 1 · Traffic & auth → 100% v1 rollback',
+        '+ Revision rollback panel',
+        '− Immutable revisions & canary split panel',
+        '~ Storefront rev-2 returns 500s, traffic 10% → 0%',
+        '~ Instances 2 → 1 · Traffic & auth → 100% rev-1',
       ],
-      metrics: { inst: 1, cold: 0, conc: '80 req/inst', route: { v: '100% v1 rollback', tone: 'good' } },
+      metrics: { inst: 1, cold: 0, conc: '80 req/inst', route: { v: '100% rev-1', tone: 'good' } },
       scene: scene(
         {
           shoppers: shoppers(196),
-          proxy: proxy(196, { icon: 'split', sub: '100% -> rev-1' }),
-          runZone: zone(610, 196, 310, 276, 'Cloud Run', { tone: 'blue', sub: 'rollback complete' }),
-          rev1: rev1(130, { sub: '100% restored', tags: [tag('100% healthy', 'green')] }),
-          rev2: box(610, 260, 'Storefront rev-2', { icon: 'cart', tone: 'red', state: 'down', sub: '500 errors · 0%' }),
-          rbPanel: panel(400, 420, 'Instant revision rollback', [
-            '! rev-2 threw HTTP 500s on 10% canary traffic',
-            '+ routed 100% back to intact rev-1 in seconds',
+          proxy: proxy(196, { icon: 'split', sub: '100% → rev-1' }),
+          runZone: zone(610, 196, 310, 276, 'Cloud Run', { tone: 'blue', sub: 'rolled back' }),
+          rev1: rev1(130, { sub: '100% of traffic', tags: [tag('healthy', 'green')] }),
+          rev2: box(610, 260, 'Storefront rev-2', { icon: 'cart', tone: 'red', state: 'down', sub: 'returned 500s · 0%' }),
+          rbPanel: panel(400, 420, 'Revision rollback', [
+            '! rev-2 returned HTTP 500 to its 10% of requests',
+            '+ one update-traffic command: 100% back to rev-1',
+            '# rev-1 was never changed, so nothing is rebuilt',
           ], { w: 505 }),
         },
         {
           in1: link('shoppers', 'proxy', { label: 'HTTPS' }),
           toV1: link('proxy', 'rev1', { tone: 'green', label: '100%', mid: 0.4 }),
-          toV2: link('proxy', 'rev2', { style: 'fail', label: '0% (500s)', mid: 0.4 }),
+          toV2: link('proxy', 'rev2', { style: 'off', label: '0%', mid: 0.4 }),
         },
-        [
-          { path: ['in1', 'toV1'], kind: 'http', bounce: true, back: 'ack', rate: 1.0 },
-          { path: ['toV2'], kind: 'fail', rate: 0.5 },
-        ],
+        [{ path: ['in1', 'toV1'], kind: 'http', bounce: true, back: 'ack', rate: 1.0 }],
       ),
     },
     {
@@ -361,34 +361,35 @@ export default {
       chapter: 'technique',
       title: 'Run finite batch tasks as Jobs and gate APIs with IAM',
       body: [
-        'Move the 45-minute PDF script into a <span class="term">Cloud Run Job</span>, which executes containerized batch tasks to completion and exits with no HTTP server.',
-        'Lock internal Checkout services with Cloud Run IAM (<code>roles/run.invoker</code>) so Google’s proxy blocks unauthenticated callers before containers wake.',
+        'Move the invoice export into a <span class="term">Cloud Run Job</span>: a container that runs a task to completion and exits, with no HTTP server. Its limit is <code>--task-timeout</code>, 10 minutes by default, so set it to an hour.',
+        'Checkout is internal. Storefront’s service account holds <code>roles/run.invoker</code> on it and sends an <span class="term">ID token</span>, a Google-signed proof of who is calling. Callers without one get <code>403</code> before reaching a container.',
       ],
-      callout: { kind: 'insight', text: 'Only grant <code>roles/run.invoker</code> to <code>allUsers</code> on public edge services; internal APIs stay strictly IAM-authenticated.' },
+      callout: { kind: 'insight', text: '<code>allUsers</code> means anyone, signed in or not. Grant it <code>roles/run.invoker</code> on a public service like Storefront, never on an internal API.' },
       changes: [
-        '+ Storefront SA, Public Caller, Batch Trigger, Run IAM Proxy, Checkout Service, PDF Invoice Job & panel added',
-        '− EU Shoppers, Cloud Run Proxy, Storefront rev-1, Storefront rev-2 & rollback panel removed',
+        '+ Storefront SA, Public Caller, Cloud Scheduler, Checkout Service, PDF Invoice Job & panel',
+        '− EU Shoppers, Storefront rev-1 and rev-2, rollback panel',
+        '~ HTTPS endpoint is now Checkout’s and checks IAM',
         '~ Instances 1 → 2 · Traffic & auth → IAM invoker + Job',
       ],
       metrics: { inst: 2, cold: 0, conc: '80 req/inst', route: { v: 'IAM invoker + Job', tone: 'good' } },
       scene: scene(
         {
-          caller: box(92, 108, 'Storefront SA', { icon: 'cart', tone: 'orange', sub: 'signed OIDC token' }),
-          anon: box(92, 214, 'Public Caller', { icon: 'user', tone: 'red', sub: 'no invoker role' }),
-          cron: box(92, 326, 'Batch Trigger', { icon: 'clock', tone: 'slate', sub: 'nightly schedule' }),
-          iamGate: box(348, 160, 'Run IAM Proxy', { icon: 'shield', tone: 'amber', sub: 'roles/run.invoker' }),
+          caller: box(92, 108, 'Storefront SA', { icon: 'cart', tone: 'orange', sub: 'has run.invoker' }),
+          anon: box(92, 214, 'Public Caller', { icon: 'user', tone: 'red', sub: 'no ID token' }),
+          cron: box(92, 326, 'Cloud Scheduler', { icon: 'clock', tone: 'slate', sub: 'nightly schedule' }),
+          proxy: box(348, 160, 'HTTPS endpoint', { icon: 'shield', tone: 'amber', sub: 'IAM: roles/run.invoker' }),
           runZone: zone(626, 222, 276, 316, 'Cloud Run (run.googleapis.com)', { tone: 'blue' }),
-          checkoutSvc: box(626, 160, 'Checkout Service', { icon: 'service', tone: 'blue', sub: 'private HTTP API', tags: [tag('IAM protected', 'green')] }),
-          pdfJob: box(626, 304, 'PDF Invoice Job', { icon: 'truck', tone: 'teal', sub: 'Cloud Run Job', tags: [tag('runs to exit', 'green')] }),
-          jobPanel: panel(400, 440, 'Services with IAM vs Cloud Run Jobs', [
-            '+ Checkout Service : blocks callers missing roles/run.invoker',
-            '+ PDF Invoice Job  : runs finite batch tasks and exits cleanly',
+          checkoutSvc: box(626, 160, 'Checkout Service', { icon: 'service', tone: 'blue', sub: 'private HTTP API', tags: [tag('1 instance', 'green')] }),
+          pdfJob: box(626, 304, 'PDF Invoice Job', { icon: 'truck', tone: 'teal', sub: 'Cloud Run Job', tags: [tag('1 task · runs to exit', 'green')] }),
+          jobPanel: panel(400, 440, 'A Service behind IAM, and a Cloud Run Job', [
+            '+ Checkout Service : 403 unless caller has roles/run.invoker',
+            '+ PDF Invoice Job  : runs 45 min, exits; --task-timeout=60m',
           ], { w: 560 }),
         },
         {
-          okIn: link('caller', 'iamGate', { tone: 'amber', label: 'OIDC', toShift: -12 }),
-          badIn: link('anon', 'iamGate', { style: 'fail', label: '403 denied', toShift: 12 }),
-          toSvc: link('iamGate', 'checkoutSvc', { tone: 'green', label: 'allowed' }),
+          okIn: link('caller', 'proxy', { tone: 'amber', label: 'ID token', toShift: -12 }),
+          badIn: link('anon', 'proxy', { style: 'fail', label: '403 denied', toShift: 12 }),
+          toSvc: link('proxy', 'checkoutSvc', { tone: 'green', label: 'allowed' }),
           toJob: link('cron', 'pdfJob', { tone: 'teal', label: 'run job' }),
         },
         [
@@ -404,33 +405,34 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li><b>Cloud Run</b> runs stateless OCI containers over HTTPS with managed TLS and regional scaling.</li>
-          <li>Default <b>concurrency</b> (80, up to 1000) shares warm containers across requests; HTTP timeout defaults to 300 s.</li>
-          <li><b>Scale-to-zero</b> (<code>min-instances = 0</code>) eliminates idle cost; set <code>min-instances >= 1</code> to prevent <b>cold starts</b>.</li>
-          <li><b>Immutable revisions</b> let you split canary percentages and roll back traffic in seconds.</li>
-          <li>Use a <b>Cloud Run Job</b> for finite tasks and <code>roles/run.invoker</code> to guard private APIs.</li>
+          <li><b>Cloud Run</b> runs stateless containers; Google runs the servers, TLS and scaling.</li>
+          <li><b>Concurrency</b> (default 80, up to 1000) lets one instance serve many requests at once.</li>
+          <li><b>Scale-to-zero</b> (<code>min-instances = 0</code>) makes idle time free; <code>min-instances ≥ 1</code> removes the <b>cold start</b>.</li>
+          <li><b>Immutable revisions</b> allow canary splits, and a rollback that only moves traffic.</li>
+          <li>Requests end at the <b>request timeout</b> (300 s default); long work runs as a <b>Cloud Run Job</b>.</li>
+          <li><code>roles/run.invoker</code> gates private services.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>GKE: Control Plane, Nodes & Autopilot</b>. Managed Kubernetes clusters, VPC-native pods, and hands-off node operations.' },
       metrics: { inst: 2, cold: 0, conc: '80 req/inst', route: { v: 'IAM invoker + Job', tone: 'good' } },
       scene: scene(
         {
-          caller: box(92, 108, 'Storefront SA', { icon: 'cart', tone: 'orange', sub: 'signed OIDC token' }),
-          anon: box(92, 214, 'Public Caller', { icon: 'user', tone: 'red', sub: 'no invoker role' }),
-          cron: box(92, 326, 'Batch Trigger', { icon: 'clock', tone: 'slate', sub: 'nightly schedule' }),
-          iamGate: box(348, 160, 'Run IAM Proxy', { icon: 'shield', tone: 'amber', sub: 'roles/run.invoker' }),
+          caller: box(92, 108, 'Storefront SA', { icon: 'cart', tone: 'orange', sub: 'has run.invoker' }),
+          anon: box(92, 214, 'Public Caller', { icon: 'user', tone: 'red', sub: 'no ID token' }),
+          cron: box(92, 326, 'Cloud Scheduler', { icon: 'clock', tone: 'slate', sub: 'nightly schedule' }),
+          proxy: box(348, 160, 'HTTPS endpoint', { icon: 'shield', tone: 'amber', sub: 'IAM: roles/run.invoker' }),
           runZone: zone(626, 222, 276, 316, 'Cloud Run (run.googleapis.com)', { tone: 'blue' }),
-          checkoutSvc: box(626, 160, 'Checkout Service', { icon: 'service', tone: 'blue', sub: 'private HTTP API', tags: [tag('IAM protected', 'green')] }),
-          pdfJob: box(626, 304, 'PDF Invoice Job', { icon: 'truck', tone: 'teal', sub: 'Cloud Run Job', tags: [tag('runs to exit', 'green')] }),
-          jobPanel: panel(400, 440, 'Services with IAM vs Cloud Run Jobs', [
-            '+ Checkout Service : blocks callers missing roles/run.invoker',
-            '+ PDF Invoice Job  : runs finite batch tasks and exits cleanly',
+          checkoutSvc: box(626, 160, 'Checkout Service', { icon: 'service', tone: 'blue', sub: 'private HTTP API', tags: [tag('1 instance', 'green')] }),
+          pdfJob: box(626, 304, 'PDF Invoice Job', { icon: 'truck', tone: 'teal', sub: 'Cloud Run Job', tags: [tag('1 task · runs to exit', 'green')] }),
+          jobPanel: panel(400, 440, 'A Service behind IAM, and a Cloud Run Job', [
+            '+ Checkout Service : 403 unless caller has roles/run.invoker',
+            '+ PDF Invoice Job  : runs 45 min, exits; --task-timeout=60m',
           ], { w: 560 }),
         },
         {
-          okIn: link('caller', 'iamGate', { tone: 'amber', label: 'OIDC', toShift: -12 }),
-          badIn: link('anon', 'iamGate', { style: 'fail', label: '403 denied', toShift: 12 }),
-          toSvc: link('iamGate', 'checkoutSvc', { tone: 'green', label: 'allowed' }),
+          okIn: link('caller', 'proxy', { tone: 'amber', label: 'ID token', toShift: -12 }),
+          badIn: link('anon', 'proxy', { style: 'fail', label: '403 denied', toShift: 12 }),
+          toSvc: link('proxy', 'checkoutSvc', { tone: 'green', label: 'allowed' }),
           toJob: link('cron', 'pdfJob', { tone: 'teal', label: 'run job' }),
         },
         [
