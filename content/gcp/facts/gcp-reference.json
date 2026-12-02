@@ -2125,7 +2125,7 @@
     "lb-health-check.cidrs": {
       "scope": "vpc",
       "default": "130.211.0.0/22, 35.191.0.0/16",
-      "note": "Google Cloud Load Balancer probe ranges",
+      "note": "allow both on backends: the load-balancing docs list 35.191.0.0/16 for health-check probes and both ranges for Google Front End proxied requests; the MIG autohealing guide lists both for probes",
       "provenance": "gcloud-and-docs"
     },
     "iap.cidr": {
@@ -2227,7 +2227,7 @@
     "lb-health-check.cidrs": {
       "scope": "vpc",
       "default": "130.211.0.0/22, 35.191.0.0/16",
-      "note": "Google Cloud Load Balancer probe ranges"
+      "note": "allow both on backends: the load-balancing docs list 35.191.0.0/16 for health-check probes and both ranges for Google Front End proxied requests; the MIG autohealing guide lists both for probes"
     },
     "iap.cidr": {
       "scope": "vpc",

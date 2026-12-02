@@ -8,7 +8,7 @@ const usReg = (y = 250, o = {}) => box(678, y, 'US Backends', { icon: 'service',
 export default {
   id: 'load-balancing',
   title: 'Global Load Balancing & Cloud CDN',
-  summary: 'Terminate TLS at Anycast PoPs, route URL maps to NEGs, cache at the edge with Cloud CDN, and block attacks.',
+  summary: 'One Anycast IP: TLS at edge PoPs, URL maps, health-check failover, Cloud CDN caching and Cloud Armor.',
   minutes: 11,
   level: 'intermediate',
   metrics: [
@@ -22,78 +22,88 @@ export default {
     ['ack', 'edge / origin ok'],
     ['beat', 'health probe'],
     ['denied', 'L7 flood'],
-    ['fail', 'dropped at edge'],
+    ['fail', 'failed / dropped'],
   ],
   goals: [
     { text: 'How a Global External ALB terminates TLS at edge PoPs on one IP', step: 2 },
-    { text: 'How a URL map routes paths across Network Endpoint Group backends', step: 3 },
+    { text: 'How a URL map routes paths to backend services and their NEGs', step: 3 },
     { text: 'How health checks trigger automatic cross-region failover', step: 5 },
-    { text: 'How Cloud CDN edge caching cuts backend load and egress', step: 6 },
-    { text: 'How Cloud Armor blocks floods before traffic reaches backends', step: 8 },
+    { text: 'How Cloud CDN answers cacheable requests at the edge', step: 6 },
+    { text: 'How Cloud Armor drops floods before they reach backends', step: 8 },
     { text: 'When to choose a Regional External ALB over global routing', step: 9 },
   ],
   quiz: [
     {
-      q: 'Why do US shoppers experience noticeably lower TLS handshake latency through a Global External ALB than a regional proxy in Belgium?',
+      q: 'Nimbus Shop moves from a regional load balancer in Belgium to a Global External ALB. Why do US shoppers’ connections open faster?',
       options: [
-        'Global ALB disables HTTPS encryption across transatlantic fiber links',
-        'TLS terminates at the nearest US edge PoP before entering Google fiber',
-        'Every US browser caches the shop’s private database tables locally',
+        'DNS now gives each US browser the address of a proxy in a US region',
+        'TCP and TLS handshakes now end at a nearby US PoP, not in Belgium',
+        'The Belgian proxy now skips the TLS handshake for returning browsers',
       ],
       answer: 1,
-      why: 'The Global External ALB advertises one Anycast IP worldwide, terminating TLS at the closest Google PoP and riding Google’s private backbone.',
+      why: 'The IP is the same everywhere (Anycast); the network delivers each shopper to the nearest PoP, where TLS terminates. DNS plays no part: there is one address, not one per region.',
     },
     {
-      q: 'Nimbus Shop routes <code>/api/*</code> to Cloud Run Checkout and <code>/*</code> to Compute Engine Storefront VMs behind one load balancer. Which two pieces wire this up?',
+      q: 'One load balancer must send <code>/api/*</code> to Checkout on Cloud Run and <code>/*</code> to Storefront VMs. What wires this up?',
       options: [
-        'Two separate Anycast IP addresses plus manual client DNS round-robin',
-        'An auto-mode VPC peering mesh bridging Belgium and Iowa subnets',
-        'A URL map routing paths to a serverless NEG and an instance NEG',
+        'Two load balancers, one per path, published under one DNS name',
+        'A Cloud CDN cache rule that forwards each path to its own origin',
+        'A URL map that sends each path to a backend service with its own NEG',
       ],
       answer: 2,
-      why: 'A URL map inspects HTTP paths and forwards requests to distinct backend services backed by serverless NEGs (Cloud Run) and instance NEGs.',
+      why: 'The URL map matches host and path and picks a backend service: a serverless NEG for Cloud Run, a zonal NEG for the VMs. DNS cannot route by path, and Cloud CDN only caches what a backend returns.',
     },
     {
-      q: 'An entire <code>europe-west1</code> backend pool fails during peak traffic. How does the Global External ALB recover EU shoppers?',
+      q: 'Every <code>europe-west1</code> backend crashes at peak. What brings EU shoppers back within seconds?',
       options: [
-        'Probes from 130.211.0.0/22 and 35.191.0.0/16 drain EU and route to US',
-        'Clients wait up to 24 hours for global DNS TTL caches to expire first',
-        'Cloud CDN serves live POST checkout mutations directly from edge RAM',
+        'Health checks mark EU unhealthy, so EU PoPs forward to us-central1',
+        'DNS drops the EU address, so browsers re-resolve to a US address',
+        'Cloud CDN answers checkout calls from cache until Belgium recovers',
       ],
       answer: 0,
-      why: 'Health checks continuously probe backends from Google ranges and steer edge PoPs immediately to healthy regions over Google’s backbone without DNS changes.',
+      why: 'After two failed probes the load balancer stops using the EU backends, and the same PoPs forward over the backbone to the US. The Anycast IP never changes, so nothing waits on DNS. Checkout POSTs are never cached.',
     },
     {
-      q: 'When would a team pick a Regional External ALB instead of the Global External ALB?',
+      q: 'Cloud CDN serves 78% of requests from cache when a botnet starts POSTing to <code>/api/checkout</code>. Why does the cache not absorb the flood?',
       options: [
-        'When the team wants one shared Anycast IP across Europe, US and Asia',
-        'When strict compliance requires TLS termination inside one region only',
-        'When Cloud CDN needs to cache static assets across worldwide edge PoPs',
+        'The cache is keyed by client IP, and the bots use thousands of IPs',
+        'The cache is full of product images and has no room for more',
+        'Only GET responses are cached, so each POST goes to a backend',
+      ],
+      answer: 2,
+      why: 'Cloud CDN caches responses to GET requests only. A POST always travels to a backend, which is why the flood needs a Cloud Armor rate-limit rule, not a bigger cache.',
+    },
+    {
+      q: 'A regulator requires Nimbus Shop’s EU card traffic to be decrypted only inside <code>europe-west1</code>. Which change meets that?',
+      options: [
+        'Keep the global ALB and add a Cloud Armor rule denying non-EU clients',
+        'Move that traffic to a Regional External ALB in europe-west1',
+        'Keep the global ALB and remove the backends in us-central1',
       ],
       answer: 1,
-      why: 'A Regional External ALB keeps proxy infrastructure, TLS termination and failure isolation strictly within a single region rather than distributing globally.',
+      why: 'A global ALB terminates TLS at whichever PoP is nearest the shopper, wherever the backends are and whoever is allowed in. Only the regional load balancer keeps its proxies, and so TLS termination, inside one region.',
     },
   ],
   steps: [
     {
       short: 'Regional LB',
       chapter: 'setup',
-      title: 'A regional proxy leaves distant shoppers on slow public paths',
+      title: 'A regional load balancer is a long way from US shoppers',
       body: [
-        'Nimbus Shop starts with a regional Layer 7 load balancer inside <code>europe-west1</code>. EU shoppers reach Checkout in <code>25 ms</code>.',
-        'US shoppers, however, cross the Atlantic over the public internet before terminating TLS in Belgium, seeing <code>115 ms</code> round-trip latency.',
+        'Nimbus Shop starts with a regional load balancer in <code>europe-west1</code>. It works at <span class="term">Layer 7</span>: it reads HTTP requests, not just IP addresses and ports. EU shoppers see a <code>25 ms</code> round-trip time (RTT).',
+        'US shoppers must connect to that proxy in Belgium, so every round trip of the TCP and TLS handshakes crosses the Atlantic. Their RTT in this example: <code>115 ms</code>.',
       ],
-      callout: { kind: 'tip', text: 'A single-region proxy keeps traffic simple, yet every distant user pays public internet round trips for TLS and TCP handshakes.' },
+      callout: { kind: 'tip', text: 'A single-region proxy is simple, but distant shoppers pay a long round trip for every handshake step.' },
       metrics: { rtt: 115, cacheHit: 0, backends: 1, edge: 'regional proxy' },
       scene: scene(
         {
           eu: euUsers(126),
-          us: usUsers(250, { tags: [tag('115 ms public hop', 'amber')] }),
+          us: usUsers(250, { tags: [tag('115 ms to Belgium', 'amber')] }),
           regLb: box(382, 184, 'Regional LB', { icon: 'split', tone: 'blue', sub: 'europe-west1 IP only' }),
           euReg: euReg(184, { tags: [tag('single region', 'amber')] }),
           info: panel(400, 404, 'Regional load balancer path', [
             '+ EU shoppers -> Belgium proxy (25 ms)',
-            '! US shoppers -> Atlantic public internet -> Belgium (115 ms)',
+            '! US shoppers -> across the Atlantic -> Belgium (115 ms)',
           ], { w: 560 }),
         },
         {
@@ -112,12 +122,12 @@ export default {
       chapter: 'solution',
       title: 'A Global External ALB terminates TLS at the nearest Google PoP',
       body: [
-        'Upgrade to a <span class="term">Global External ALB</span>, Google Cloud’s global Layer 7 proxy load balancer fronted by one Anycast IP.',
-        'Every shopper terminates TLS at the nearest Google edge Point of Presence (PoP). Requests then ride Google’s private backbone to the closest healthy region, cutting US RTT to <code>35 ms</code>.',
+        'Nimbus Shop adds backends in <code>us-central1</code>. A <span class="term">Global External ALB</span> (global external Application Load Balancer) now fronts both regions: a Layer 7 proxy on one Anycast IP.',
+        'TLS now terminates (is decrypted) at a <span class="term">Point of Presence</span> (PoP) near each shopper: a site where Google’s network meets the internet. Requests ride Google’s backbone to the closest healthy region. US RTT drops to <code>35 ms</code>.',
       ],
-      callout: { kind: 'insight', text: 'Terminating TLS at a local PoP cuts three slow transatlantic handshake trips down to one fast local handshake.' },
+      callout: { kind: 'insight', text: 'A new HTTPS connection costs two or three round trips (TCP, then TLS) before any request. To a nearby PoP, each is short.' },
       changes: [
-        '+ Google Edge (1 Anycast IP), US Backends & Global External ALB edge termination',
+        '+ Google Edge (1 Anycast IP), EU Edge PoP, US Edge PoP, US Backends & Global External ALB edge termination',
         '− Regional LB & Regional load balancer path removed',
         '~ Shopper RTT 115 → 35 ms · Healthy regions 1 → 2 · Edge layer → Anycast PoPs',
       ],
@@ -134,6 +144,7 @@ export default {
           globPanel: panel(400, 404, 'Global External ALB edge termination', [
             '+ 1 global Anycast IP serves both EU and US shoppers',
             '+ TLS terminates at nearest PoP -> Google private backbone',
+            '# US: 14 ms to the PoP + backbone + backend = 35 ms',
           ], { w: 560 }),
         },
         {
@@ -151,12 +162,12 @@ export default {
     {
       short: 'URL maps',
       chapter: 'technique',
-      title: 'URL maps route paths to serverless and instance NEGs',
+      title: 'A URL map routes each path to its own backend',
       body: [
-        'Inside the load balancer, a <span class="term">URL map</span> inspects hostnames and paths to split traffic across backend services.',
-        'A <span class="term">Network Endpoint Group</span> (NEG) defines backend targets for those rules. Route <code>/api/*</code> to a Cloud Run serverless NEG, <code>/*</code> to a Storefront instance NEG, and <code>/assets/*</code> to Cloud Storage.',
+        'Inside the load balancer, a <span class="term">URL map</span> matches each request’s hostname and path to a backend service. A <span class="term">backend service</span> is a named group of backends plus their settings.',
+        'A <span class="term">Network Endpoint Group</span> (NEG) lists the endpoints of a backend service. A serverless NEG points at a Cloud Run service; a zonal NEG lists VM addresses and ports. Static files need no NEG: <code>/assets/*</code> goes to a backend bucket in Cloud Storage.',
       ],
-      callout: { kind: 'tip', text: 'One global Anycast IP can unify Cloud Run services, Compute Engine VMs and Cloud Storage buckets behind clean URL routes.' },
+      callout: { kind: 'tip', text: 'One Anycast IP can front Cloud Run services, Compute Engine VMs and Cloud Storage buckets behind clean URL routes.' },
       changes: [
         '+ Shoppers, URL Map, Storefront NEG, Checkout NEG, Media Bucket & Path-based routing with NEGs',
         '− EU shoppers, US shoppers, Google Edge (1 Anycast IP), EU Edge PoP, US Edge PoP, EU Backends, US Backends & Global External ALB edge termination',
@@ -167,11 +178,11 @@ export default {
         {
           users: box(82, 186, 'Shoppers', { icon: 'users', tone: 'slate', sub: 'nimbus.shop' }),
           urlMap: box(334, 186, 'URL Map', { icon: 'split', tone: 'blue', sub: 'host + path rules' }),
-          storeNeg: box(656, 94, 'Storefront NEG', { icon: 'cart', tone: 'orange', sub: 'instance NEG (/*)' }),
+          storeNeg: box(656, 94, 'Storefront NEG', { icon: 'cart', tone: 'orange', sub: 'zonal NEG (/*)' }),
           chkNeg: box(656, 188, 'Checkout NEG', { icon: 'service', tone: 'blue', sub: 'serverless NEG (/api/*)' }),
-          gcsBk: box(656, 282, 'Media Bucket', { icon: 'disk', tone: 'teal', sub: 'GCS (/assets/*)' }),
+          gcsBk: box(656, 282, 'Media Bucket', { icon: 'disk', tone: 'teal', sub: 'backend bucket (/assets/*)' }),
           urlPanel: panel(400, 404, 'Path-based routing with NEGs', [
-            '> /*        -> Storefront instance NEG (VMs / GKE)',
+            '> /*        -> Storefront zonal NEG (VM IP:port)',
             '> /api/*    -> Checkout serverless NEG (Cloud Run)',
             '> /assets/* -> Cloud Storage backend bucket',
           ], { w: 540 }),
@@ -192,14 +203,14 @@ export default {
     {
       short: 'EU outage',
       chapter: 'problem',
-      title: 'A regional outage stalls shoppers unless probes detect it',
+      title: 'A regional outage fails EU requests until it is detected',
       body: [
-        'Now suppose <code>europe-west1</code> suffers a backend crash while Google’s edge probers are blocked or unconfigured.',
-        'Without active probing reporting the failure back to edge PoPs, EU requests still route into the dead Belgian backend pool and fail with <code>502</code> errors.',
+        'Every backend in <code>europe-west1</code> crashes. For the first seconds the load balancer does not know.',
+        'EU PoPs keep sending EU requests to the dead Belgian pool. Those requests fail with <code>502</code>, the proxy’s error for a backend that gave no valid answer. US shoppers, served from <code>us-central1</code>, notice nothing.',
       ],
-      callout: { kind: 'warn', text: 'Remember from firewalls: VPC rules must allow probe ranges 130.211.0.0/22 and 35.191.0.0/16 to reach backend ports.' },
+      callout: { kind: 'warn', text: 'Half the shop is down while the other half works: nothing has yet told the edge to stop using europe-west1.' },
       changes: [
-        '+ EU shoppers, US shoppers, Global Edge, EU Backends, US Backends & Outage without active health-check failover',
+        '+ EU shoppers, US shoppers, Global Edge, EU Backends, US Backends & Outage before health checks react',
         '− Shoppers, URL Map, Storefront NEG, Checkout NEG, Media Bucket & Path-based routing with NEGs',
         '~ Shopper RTT 35 → none · Healthy regions 2 → 1 · Edge layer → outage (502)',
       ],
@@ -209,17 +220,17 @@ export default {
           eu: euUsers(126),
           us: usUsers(250),
           edge: box(368, 188, 'Global Edge', { icon: 'globe', tone: 'blue', sub: 'Anycast PoPs' }),
-          euReg: euReg(126, { state: 'down', sub: 'crashed · 502', tags: [tag('blackholed', 'red')] }),
+          euReg: euReg(126, { state: 'down', sub: 'crashed · 502', tags: [tag('not detected yet', 'red')] }),
           usReg: usReg(250, { tags: [tag('healthy', 'green')] }),
-          outPanel: panel(400, 404, 'Outage without active health-check failover', [
+          outPanel: panel(400, 404, 'Outage before health checks react', [
             '! europe-west1 backend pool crashed',
-            '! without healthy probing, edge keeps hitting EU (502)',
+            '! not detected yet: edge still sends EU there (502)',
           ], { w: 545 }),
         },
         {
           eIn: link('eu', 'edge', { fromSide: 'r', toSide: 'l', label: 'HTTPS' }),
           uIn: link('us', 'edge', { fromSide: 'r', toSide: 'l', label: 'HTTPS' }),
-          eFail: link('edge', 'euReg', { fromSide: 'r', toSide: 'l', style: 'fail', label: '502 drop' }),
+          eFail: link('edge', 'euReg', { fromSide: 'r', toSide: 'l', style: 'fail', label: '502' }),
           uOk: link('edge', 'usReg', { fromSide: 'r', toSide: 'l', tone: 'teal', label: 'ok' }),
         },
         [
@@ -233,14 +244,14 @@ export default {
       chapter: 'solution',
       title: 'Health checks drive automatic cross-region failover',
       body: [
-        'Enable active <b>health checks</b>, continuous HTTP/TCP probes sent from <code>130.211.0.0/22</code> and <code>35.191.0.0/16</code>.',
-        'When EU fails its probe threshold, the Global External ALB drains EU PoPs cleanly. It shifts European traffic over Google’s backbone to healthy <code>us-central1</code> with zero DNS delay.',
+        'The backend service’s <span class="term">health check</span> notices. Google probes every backend, by default every 5 seconds, and two failed probes in a row mark it unhealthy.',
+        'About 10 seconds after the crash, EU PoPs stop using the EU backends and forward over the backbone to <code>us-central1</code>. The Anycast IP never changes, so nothing waits on DNS. The cost: EU RTT rises to <code>95 ms</code>.',
       ],
-      callout: { kind: 'insight', text: 'Global failover happens at Google’s edge proxies in seconds rather than waiting on stale client DNS caches.' },
+      callout: { kind: 'warn', text: 'From the firewalls lesson: backends must allow ingress from 130.211.0.0/22 and 35.191.0.0/16, the source of probes and of the load balancer’s requests.' },
       changes: [
-        '+ Automatic cross-region health-check failover replaces outage panel',
-        '− Outage without active health-check failover removed',
-        '~ EU shoppers steered over backbone to US Backends',
+        '+ Automatic cross-region health-check failover',
+        '− Outage before health checks react',
+        '~ EU Backends marked unhealthy · EU shoppers steered over backbone to US Backends',
         '~ Shopper RTT none → 95 ms · Edge layer → auto failover',
       ],
       metrics: { rtt: { v: 95, tone: 'warn' }, cacheHit: 0, backends: 1, edge: { v: 'auto failover', tone: 'good' } },
@@ -248,13 +259,14 @@ export default {
         {
           eu: euUsers(126),
           us: usUsers(250),
-          edge: box(368, 188, 'Global Edge', { icon: 'globe', tone: 'blue', sub: '130.211/22 + 35.191/16' }),
-          euReg: euReg(126, { state: 'down', sub: 'drained by probes' }),
+          edge: box(368, 188, 'Global Edge', { icon: 'globe', tone: 'blue', sub: 'Anycast PoPs' }),
+          euReg: euReg(126, { state: 'down', sub: 'marked unhealthy' }),
           usReg: usReg(250, { tags: [tag('absorbs EU + US', 'green')] }),
           hcPanel: panel(400, 404, 'Automatic cross-region health-check failover', [
-            '+ probers (130.211.0.0/22, 35.191.0.0/16) detect EU down',
+            '+ 2 failed probes, 5 s apart, mark EU unhealthy',
             '+ edge steers EU requests over backbone -> us-central1',
-            '# zero DNS propagation wait; shoppers stay online',
+            '# same Anycast IP: no DNS change, shoppers stay online',
+            '# Cloud Run (serverless NEG) backends are not probed',
           ], { w: 565 }),
         },
         {
@@ -275,17 +287,17 @@ export default {
       chapter: 'solution',
       title: 'Cloud CDN caches static assets right at Google edge PoPs',
       body: [
-        'Belgium recovers, and a product launch triples asset traffic. Without edge caching, every photo and script traverses back to regional origins, burning compute and egress.',
-        'Enable <span class="term">Cloud CDN</span>, Google Cloud’s distributed edge cache integrated directly into the Global External ALB. Static hits return in ~12 ms at the PoP (<code>78%</code> overall cache hit rate).',
+        'Belgium recovers, and a product launch triples asset traffic. Every photo and script is still fetched from a backend.',
+        'Enable <span class="term">Cloud CDN</span>, the cache at the load balancer’s edge, per backend service or backend bucket. A hit is answered at the PoP in about 12 ms; a miss still takes 35 ms. At a <code>78%</code> hit rate, the average RTT is about <code>17 ms</code>.',
       ],
-      callout: { kind: 'tip', text: 'Caching product images and static bundles at PoPs cuts both origin backend load and regional internet egress charges.' },
+      callout: { kind: 'tip', text: 'In its default mode, CACHE_ALL_STATIC, Cloud CDN caches static files such as images, CSS and JavaScript, not HTML or API responses.' },
       changes: [
         '+ Edge PoPs + Cloud CDN & Cloud CDN offload behavior panel added',
         '− Automatic cross-region health-check failover removed',
         '~ EU Backends recovered · Global Edge upgraded to Cloud CDN Cache',
-        '~ Shopper RTT 95 → 18 ms · Cache hit 0 → 78% · Healthy regions 1 → 2 · Edge layer → Global ALB + CDN',
+        '~ Shopper RTT 95 → 17 ms · Cache hit 0 → 78% · Healthy regions 1 → 2 · Edge layer → Global ALB + CDN',
       ],
-      metrics: { rtt: { v: 18, tone: 'good' }, cacheHit: { v: 78, tone: 'good' }, backends: { v: 2, tone: 'good' }, edge: 'Global ALB + CDN' },
+      metrics: { rtt: { v: 17, tone: 'good' }, cacheHit: { v: 78, tone: 'good' }, backends: { v: 2, tone: 'good' }, edge: 'Global ALB + CDN' },
       scene: scene(
         {
           eu: euUsers(126),
@@ -314,24 +326,24 @@ export default {
     {
       short: 'Bot flood',
       chapter: 'problem',
-      title: 'Layer 7 bot floods hit origins unless filtered at the edge',
+      title: 'A flood of POST requests goes straight through the cache',
       body: [
-        'A botnet floods <code>/api/checkout</code> with credential-stuffing POST requests. Because dynamic checkout calls must bypass the cache, Cloud CDN passes the flood straight through.',
-        'Origin backends saturate and shopper latency jumps to <code>140 ms</code> while cache efficiency collapses.',
+        'A botnet floods <code>/api/checkout</code> with 10,000 junk POST requests a second. Cloud CDN caches only responses to GET requests, so it passes every one of them to a backend.',
+        'Backends saturate and shopper RTT jumps to <code>140 ms</code>. The share of requests answered from cache falls to <code>22%</code> in this example, because none of the flood can be cached.',
       ],
-      callout: { kind: 'warn', text: 'Caching alone cannot shield dynamic POST or login APIs from Layer 7 bot floods and OWASP payloads.' },
+      callout: { kind: 'warn', text: 'A cache only helps with requests it can answer itself. Checkout, login and other dynamic calls always reach a backend.' },
       changes: [
         '+ Botnet Flood & Why dynamic floods pass CDN straight to backends added',
         '− US shoppers & Cloud CDN offload behavior removed',
         '~ EU Backends & US Backends overloaded',
-        '~ Shopper RTT 18 → 140 ms · Cache hit 78 → 22% · Edge layer → L7 flood!',
+        '~ Shopper RTT 17 → 140 ms · Cache hit 78 → 22% · Edge layer → L7 flood!',
       ],
       metrics: { rtt: { v: 140, tone: 'bad' }, cacheHit: { v: 22, tone: 'warn' }, backends: 2, edge: { v: 'L7 flood!', tone: 'bad' } },
       scene: scene(
         {
           eu: euUsers(118),
-          bots: box(90, 248, 'Botnet Flood', { icon: 'alert', tone: 'red', sub: '10k POST /api' }),
-          cdnZone: zone(368, 184, 280, 236, 'Edge PoPs + Cloud CDN', { tone: 'red', sub: 'no WAF filter' }),
+          bots: box(90, 248, 'Botnet Flood', { icon: 'alert', tone: 'red', sub: '10k POST/s' }),
+          cdnZone: zone(368, 184, 280, 236, 'Edge PoPs + Cloud CDN', { tone: 'red', sub: 'no filtering' }),
           edge: box(368, 184, 'Cloud CDN Cache', { icon: 'globe', tone: 'red', sub: 'passes /api/* flood' }),
           euReg: euReg(118, { state: 'hot', tags: [tag('CPU 100%', 'red')] }),
           usReg: usReg(248, { state: 'hot', tags: [tag('saturated', 'red')] }),
@@ -356,66 +368,71 @@ export default {
     {
       short: 'Cloud Armor',
       chapter: 'solution',
-      title: 'Cloud Armor filters floods and OWASP attacks at the edge',
+      title: 'Cloud Armor drops the flood at the edge',
       body: [
-        'Attach <span class="term">Cloud Armor</span>, Google Cloud’s edge Web Application Firewall and DDoS defense, directly to the Global External ALB backend service.',
-        'Rate-limiting rules and preconfigured OWASP signatures drop abusive floods at Google’s edge PoPs before packets ever enter Nimbus Shop’s VPC backends.',
+        'Attach a <span class="term">Cloud Armor</span> security policy to the Checkout backend service. Cloud Armor is Google Cloud’s web application firewall (WAF): rules that inspect each HTTP request at the edge, before a backend sees it.',
+        'A <code>throttle</code> rule caps the request rate per client IP and answers the excess with <code>429</code>. Preconfigured WAF rules reject attacks such as SQL injection with <code>403</code>.',
       ],
-      callout: { kind: 'insight', text: 'Stopping floods at Google edge PoPs saves both origin CPU and cloud egress bills.' },
+      callout: { kind: 'insight', text: 'Cache hits are answered before the policy runs: it checks only misses and dynamic calls. A dropped request costs no backend CPU.' },
       changes: [
-        '+ Google Edge PoPs, Cloud Armor WAF & Edge defense before VPC entry added',
-        '− Edge PoPs + Cloud CDN, Cloud CDN Cache & Why dynamic floods pass CDN straight to backends removed',
-        '~ Shopper RTT 140 → 18 ms · Cache hit 22 → 78% · Edge layer → Armor + CDN',
+        '+ Cloud Armor & Edge defense before backends',
+        '− Why dynamic floods pass CDN straight to backends',
+        '~ Botnet Flood blocked at Cloud Armor · EU Backends & US Backends recover',
+        '~ Shopper RTT 140 → 17 ms · Cache hit 22 → 78% · Edge layer → CDN + Armor',
       ],
-      metrics: { rtt: { v: 18, tone: 'good' }, cacheHit: { v: 78, tone: 'good' }, backends: 2, edge: { v: 'Armor + CDN', tone: 'good' } },
+      metrics: { rtt: { v: 17, tone: 'good' }, cacheHit: { v: 78, tone: 'good' }, backends: 2, edge: { v: 'CDN + Armor', tone: 'good' } },
       scene: scene(
         {
           eu: euUsers(118),
-          bots: box(90, 248, 'Botnet Flood', { icon: 'alert', tone: 'red', sub: '10k POST /api' }),
-          edgeZ: zone(370, 184, 266, 240, 'Google Edge PoPs', { tone: 'amber', sub: 'WAF + CDN active' }),
-          armor: box(370, 130, 'Cloud Armor WAF', { icon: 'shield', tone: 'amber', sub: 'rate limit + OWASP' }),
-          cdn: box(370, 244, 'Cloud CDN Cache', { icon: 'globe', tone: 'blue', sub: '78% cache offload' }),
+          bots: box(90, 248, 'Botnet Flood', { icon: 'alert', tone: 'red', sub: '10k POST/s' }),
+          cdnZone: zone(368, 184, 280, 236, 'Edge PoPs + Cloud CDN', { tone: 'amber', sub: 'Cloud Armor on' }),
+          edge: box(368, 130, 'Cloud CDN Cache', { icon: 'globe', tone: 'blue', sub: '78% answered here' }),
+          armor: box(368, 244, 'Cloud Armor', { icon: 'shield', tone: 'amber', sub: 'throttle + WAF rules' }),
           euReg: euReg(118, { tags: [tag('clean traffic', 'green')] }),
           usReg: usReg(248, { tags: [tag('protected', 'green')] }),
-          armPanel: panel(400, 404, 'Edge defense before VPC entry', [
-            '+ Cloud Armor drops DDoS, bots & SQLi/XSS at PoP',
-            '+ only legitimate requests cross backbone to backends',
+          armPanel: panel(400, 404, 'Edge defense before backends', [
+            '+ cache hits are answered at the PoP',
+            '+ misses and /api/* pass Cloud Armor rules first',
+            '+ flood over the rate limit gets 429, attacks 403',
           ], { w: 540 }),
         },
         {
-          eIn: link('eu', 'armor', { fromSide: 'r', toSide: 'l', label: 'HTTPS' }),
+          eIn: link('eu', 'edge', { fromSide: 'r', toSide: 'l', label: 'shoppers' }),
           bBlk: link('bots', 'armor', { fromSide: 'r', toSide: 'l', style: 'fail', label: '429 / 403' }),
-          aToC: link('armor', 'cdn', { fromSide: 'b', toSide: 't', label: 'clean' }),
-          toEu: link('armor', 'euReg', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'API ok' }),
-          toUs: link('cdn', 'usReg', { fromSide: 'r', toSide: 'l', tone: 'teal', label: 'miss' }),
+          cToA: link('edge', 'armor', { fromSide: 'b', toSide: 't', label: 'miss + /api' }),
+          toEu: link('armor', 'euReg', { fromSide: 'r', toSide: 'l', fromShift: -8, tone: 'green', label: 'clean' }),
+          toUs: link('armor', 'usReg', { fromSide: 'r', toSide: 'l', fromShift: 8, tone: 'teal', label: 'clean' }),
         },
         [
           { path: ['bBlk'], kind: 'fail', rate: 1.1 },
-          { path: ['eIn', 'toEu'], kind: 'http', bounce: true, back: 'ack', rate: 0.9 },
-          { path: ['eIn', 'aToC', 'toUs'], kind: 'ack', rate: 0.6 },
+          { path: ['eIn'], kind: 'http', bounce: true, back: 'ack', rate: 1.0 },
+          { path: ['eIn', 'cToA', 'toEu'], kind: 'http', bounce: true, back: 'ack', rate: 0.6 },
+          { path: ['eIn', 'cToA', 'toUs'], kind: 'http', bounce: true, back: 'ack', rate: 0.3 },
         ],
       ),
     },
     {
       short: 'Trade-off',
       chapter: 'tradeoff',
-      title: 'Regional External ALB trades global reach for strict regional isolation',
+      title: 'A Regional External ALB trades reach for isolation',
       body: [
-        'Global routing is not always right. A <span class="term">Regional External ALB</span> keeps all Envoy proxies, TLS termination, and data paths strictly inside one GCP region.',
-        'If regulated EU payments forbid edge TLS termination outside regional jurisdiction or require isolated regional failure domains, choose Regional External ALB with regional IPs.',
+        'Global routing is not always right. A <span class="term">Regional External ALB</span> keeps its proxies, TLS termination and backends inside one region.',
+        'Suppose a regulator requires EU card traffic to be decrypted only in <code>europe-west1</code>. A global ALB terminates TLS at whichever PoP is nearest the shopper. The regional one complies, at a price: no Anycast IP, no cross-region failover, no Cloud CDN.',
+        'The numbers above describe that regional pool.',
       ],
       callout: { kind: 'warn', text: 'Global External ALB terminates TLS at worldwide PoPs; pick Regional External ALB when compliance restricts proxy location.' },
       changes: [
         '+ Global External ALB, Regional External ALB, Regulated EU Pool & Choosing Global vs Regional External ALB',
-        '− EU shoppers, Botnet Flood, Google Edge PoPs, Cloud Armor WAF, Cloud CDN Cache, US Backends & Edge defense before VPC entry',
-        '~ Shopper RTT 18 → 25 ms · Cache hit 78 → 0% · Healthy regions 2 → 1 · Edge layer → regional vs global',
+        '− EU shoppers, Botnet Flood, Edge PoPs + Cloud CDN, Cloud CDN Cache, Cloud Armor, US Backends & Edge defense before backends',
+        '~ EU Backends → EU + US Backends (the global side)',
+        '~ Shopper RTT 17 → 25 ms · Cache hit 78 → 0% · Healthy regions 2 → 1 · Edge layer → regional vs global',
       ],
       metrics: { rtt: 25, cacheHit: 0, backends: 1, edge: 'regional vs global' },
       scene: scene(
         {
           globBox: box(160, 128, 'Global External ALB', { icon: 'globe', tone: 'blue', sub: '1 Anycast IP · PoPs + CDN' }),
           regBox: box(160, 248, 'Regional External ALB', { icon: 'split', tone: 'teal', sub: '1 regional IP · strict boundary' }),
-          euReg: euReg(128, { x: 636, sub: 'multi-region failover' }),
+          euReg: euReg(128, { x: 636, label: 'EU + US Backends', sub: 'failover across regions' }),
           strictReg: box(636, 248, 'Regulated EU Pool', { icon: 'lock', tone: 'amber', sub: 'TLS stays in europe-west1', tags: [tag('data residency', 'green')] }),
           cmpPanel: panel(400, 404, 'Choosing Global vs Regional External ALB', [
             '+ Global   : lowest worldwide RTT, Anycast failover, Cloud CDN',
@@ -429,7 +446,7 @@ export default {
         },
         [
           { path: ['gLink'], kind: 'http', bounce: true, back: 'ack', rate: 0.7 },
-          { path: ['rLink'], kind: 'ack', rate: 0.7 },
+          { path: ['rLink'], kind: 'http', bounce: true, back: 'ack', rate: 0.7 },
         ],
       ),
     },
@@ -439,11 +456,11 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>A <b>Global External ALB</b> uses one Anycast IP to terminate TLS at Google edge PoPs and traverse Google fiber.</li>
-          <li><b>URL maps</b> steer requests to backend services backed by instance <b>NEGs</b>, serverless <b>NEGs</b>, or GCS buckets.</li>
-          <li><b>Health checks</b> (<code>130.211.0.0/22</code>, <code>35.191.0.0/16</code>) trigger automatic cross-region failover in seconds.</li>
-          <li><b>Cloud CDN</b> caches static content at PoPs, while <b>Cloud Armor</b> drops Layer 7 floods and OWASP threats at the edge.</li>
-          <li>Choose a <b>Regional External ALB</b> when compliance or isolation requires keeping proxies inside one region.</li>
+          <li>A <b>Global External ALB</b> answers on one Anycast IP and terminates TLS at the PoP nearest each shopper, then uses Google’s backbone.</li>
+          <li>A <b>URL map</b> sends each host and path to a backend service: a zonal <b>NEG</b> of VMs, a serverless <b>NEG</b>, or a backend bucket.</li>
+          <li><b>Health checks</b> take a failed region out of rotation in seconds, with no DNS change. Backends must allow <code>130.211.0.0/22</code> and <code>35.191.0.0/16</code>.</li>
+          <li><b>Cloud CDN</b> answers cacheable GET requests at the PoP; <b>Cloud Armor</b> rate-limits and filters what goes on to backends.</li>
+          <li>Choose a <b>Regional External ALB</b> when compliance or isolation requires keeping proxies and TLS inside one region.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Shared VPC, Peering & Private Service Connect</b>. Connecting teams, managed databases, and on-prem networks.' },
@@ -452,7 +469,7 @@ export default {
         {
           globBox: box(160, 128, 'Global External ALB', { icon: 'globe', tone: 'blue', sub: '1 Anycast IP · PoPs + CDN' }),
           regBox: box(160, 248, 'Regional External ALB', { icon: 'split', tone: 'teal', sub: '1 regional IP · strict boundary' }),
-          euReg: euReg(128, { x: 636, sub: 'multi-region failover' }),
+          euReg: euReg(128, { x: 636, label: 'EU + US Backends', sub: 'failover across regions' }),
           strictReg: box(636, 248, 'Regulated EU Pool', { icon: 'lock', tone: 'amber', sub: 'TLS stays in europe-west1', tags: [tag('data residency', 'green')] }),
           cmpPanel: panel(400, 404, 'Choosing Global vs Regional External ALB', [
             '+ Global   : lowest worldwide RTT, Anycast failover, Cloud CDN',
@@ -466,7 +483,7 @@ export default {
         },
         [
           { path: ['gLink'], kind: 'http', bounce: true, back: 'ack', rate: 0.7 },
-          { path: ['rLink'], kind: 'ack', rate: 0.7 },
+          { path: ['rLink'], kind: 'http', bounce: true, back: 'ack', rate: 0.7 },
         ],
       ),
     },

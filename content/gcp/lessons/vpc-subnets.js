@@ -7,13 +7,13 @@ const fulfill = (x = 600, y = 205, o = {}) => box(x, y, 'Fulfillment', { icon: '
 export default {
   id: 'vpc-subnets',
   title: 'Global VPC & Regional Subnets',
-  summary: 'Connect regional subnets in one global VPC, avoid CIDR clashes, add Alias IPs, and call APIs privately.',
+  summary: 'One global VPC, regional subnets: avoid CIDR clashes, widen a full subnet, add pod ranges, use APIs privately.',
   minutes: 10,
   level: 'beginner',
   metrics: [
     { key: 'ranges', label: 'IP ranges', better: 'higher' },
     { key: 'freeIps', label: 'EU free IPs', better: 'higher' },
-    { key: 'hops', label: 'Network hops' },
+    { key: 'hops', label: 'Network status' },
     { key: 'mode', label: 'VPC mode' },
   ],
   legend: [
@@ -27,49 +27,59 @@ export default {
     { text: 'How one global VPC connects regional subnets without manual peering', step: 1 },
     { text: 'Why auto-mode VPCs cause 10.128.0.0/9 CIDR collisions across networks', step: 2 },
     { text: 'How to expand a subnet primary range in place without downtime', step: 5 },
-    { text: 'How secondary Alias IP ranges separate pod and service traffic', step: 7 },
+    { text: 'How secondary ranges and alias IPs give pods their own VPC addresses', step: 7 },
     { text: 'How Private Google Access reaches Google APIs without public IPs', step: 9 },
   ],
   quiz: [
     {
       q: 'Nimbus Shop places Checkout in <code>europe-west1</code> and Fulfillment in <code>us-central1</code> inside one custom VPC. How do their packets travel?',
       options: [
-        'Privately over Google internal routing without peering or VPNs',
-        'Over public internet gateways between each region’s edge firewall',
-        'Through a mandatory Cloud NAT gateway attached to every regional subnet',
+        'Privately over Google’s network, with no peering or VPN to set up',
+        'Over the public internet, between the external IPs of both regions',
+        'Through a VPC Network Peering link that joins the two regional subnets',
       ],
       answer: 0,
-      why: 'A GCP VPC network is global, while its subnets are regional. Subnets in the same VPC route to each other privately by default.',
+      why: 'A VPC network is global, while its subnets are regional. Subnets of one VPC route to each other privately by default. Peering joins two separate VPCs; it is not needed between regions of one.',
     },
     {
-      q: 'Why does Nimbus Shop avoid default auto-mode VPCs when linking multiple projects or on-prem warehouses?',
+      q: 'The partner and warehouse teams each kept their project’s auto-mode <code>default</code> network. Why can those two VPCs not be peered?',
       options: [
-        'Auto-mode networks block traffic between subnets in different regions',
-        'Every auto-mode VPC reuses 10.128.0.0/9 and collides on peering',
-        'Auto-mode subnets charge extra hourly fees for internal IP routing',
+        'Auto-mode networks only route between subnets of the same region',
+        'Both hold the same /20 per region, cut from 10.128.0.0/9',
+        'A default network is tied to its own project and cannot be peered',
       ],
       answer: 1,
-      why: 'Auto-mode VPCs allocate identical regional /20 ranges out of 10.128.0.0/9, causing IP overlaps during VPC peering or hybrid VPN links.',
+      why: 'Every auto-mode VPC creates the same <code>/20</code> per region inside <code>10.128.0.0/9</code>, and peering fails when subnet ranges overlap. Auto-mode networks are global too; the mode only decides who picks the ranges.',
     },
     {
-      q: 'Checkout’s primary subnet <code>10.10.0.0/28</code> runs out of host addresses during a sale. What is the clean zero-downtime fix?',
+      q: 'During a sale, <code>eu-subnet</code> (<code>10.10.0.0/28</code>) has no free address left for a new VM. Which fix causes no downtime?',
       options: [
-        'Shrink an unused neighboring subnet back down to donate free blocks',
-        'Create a second overlapping /28 range with identical gateway addresses',
-        'Expand the primary subnet range in place to /24 without VM restarts',
+        'Shrink the larger us-subnet and hand its spare addresses to Europe',
+        'Recreate the subnet as a /24 and move the twelve VMs across to it',
+        'Expand the subnet’s primary range in place to /24, VMs untouched',
       ],
       answer: 2,
-      why: 'GCP lets you widen an existing primary CIDR range in place without downtime as long as it stays non-overlapping; shrinking is never supported.',
+      why: 'A primary range can be widened in place while VMs keep running, as long as the wider range overlaps no other subnet. Recreating the subnet means deleting its VMs first, and no subnet can ever shrink.',
     },
     {
-      q: 'A private Fulfillment VM with zero external IP needs to upload receipts to Cloud Storage. Which subnet setting enables this?',
+      q: 'Nimbus Shop adds a GKE cluster to <code>eu-subnet</code>. How do its pods get addresses that other VMs in the VPC can reach directly?',
       options: [
-        'Attaching a temporary public IP so Cloud Storage accepts HTTPS calls',
-        'Enabling Private Google Access to route via Google internal VIPs',
-        'Switching the project VPC back from custom mode into auto mode',
+        'From a secondary range of the subnet, handed to each node as alias IPs',
+        'From the primary range, where each pod takes one address like a VM does',
+        'From a private range that exists only inside the cluster, behind node NAT',
+      ],
+      answer: 0,
+      why: 'Pods draw from a secondary range of the subnet. Each node holds a slice of it as an alias IP range, so the VPC routes pod IPs natively and the primary range is spent only on nodes.',
+    },
+    {
+      q: 'A Fulfillment VM with no external IP must upload receipts to Cloud Storage. What is the smallest change that makes the upload work?',
+      options: [
+        'Add a private DNS zone for private.googleapis.com in the VPC',
+        'Turn on Private Google Access for the VM’s us-central1 subnet',
+        'Convert nimbus-vpc from custom mode back to auto mode',
       ],
       answer: 1,
-      why: 'Private Google Access lets internal-only VMs reach Google APIs over Google’s backbone via private.googleapis.com or restricted.googleapis.com.',
+      why: 'Private Google Access is a per-subnet setting: once on, internal-only VMs reach Google APIs over Google’s network under the usual names. The <code>private.googleapis.com</code> zone is optional and does not help while the setting is off.',
     },
   ],
   steps: [
@@ -78,23 +88,24 @@ export default {
       chapter: 'setup',
       title: 'One global VPC connects regional subnets without manual peering',
       body: [
-        'Nimbus Shop creates <code>nimbus-vpc</code> via <code>compute.googleapis.com</code>. A <span class="term">VPC network</span> is a global software-defined virtual private network spanning every Google Cloud region.',
-        'Regional <span class="term">subnets</span> assign IP ranges per region across all zones. Here <code>eu-subnet</code> in Belgium and <code>us-subnet</code> in Iowa route natively.',
+        'Nimbus Shop creates <code>nimbus-vpc</code> through the Compute Engine API, <code>compute.googleapis.com</code>. A <span class="term">VPC network</span> (Virtual Private Cloud) is a private, software-defined network. It is global: one network spans every Google Cloud region.',
+        'A <span class="term">subnet</span> is a regional slice of the VPC with its own IP range, usable from every zone of that region. <code>eu-subnet</code> in <code>europe-west1</code> (Belgium) and <code>us-subnet</code> in <code>us-central1</code> (Iowa) reach each other privately, with no peering or VPN.',
       ],
-      callout: { kind: 'tip', text: 'Every primary IPv4 subnet reserves four addresses (.0, .1 gateway, second-to-last, .255), leaving 252 usable IPs in a /24.' },
-      metrics: { ranges: 2, freeIps: 252, hops: '1 global VPC', mode: 'custom' },
+      callout: { kind: 'tip', text: 'Every subnet’s primary IPv4 range loses four addresses: the first two (network, gateway) and the last two (reserved, broadcast). A /24 keeps 252 usable; a /28 keeps 12.' },
+      metrics: { ranges: 2, freeIps: 10, hops: '1 global VPC', mode: 'custom' },
       scene: scene(
         {
           vpc: zone(400, 190, 740, 290, 'Global VPC: nimbus-vpc', { tone: 'blue', sub: 'compute.googleapis.com' }),
-          euSub: zone(210, 200, 330, 232, 'Subnet: europe-west1', { tone: 'teal', sub: '10.10.0.0/24' }),
+          euSub: zone(210, 200, 330, 232, 'Subnet: europe-west1', { tone: 'teal', sub: '10.10.0.0/28' }),
           store: store(210, 148),
           chk: chk(210, 262),
           usSub: zone(600, 200, 310, 232, 'Subnet: us-central1', { tone: 'blue', sub: '10.20.0.0/24' }),
           fulfill: fulfill(600, 205, { tags: [tag('no peering needed', 'green')] }),
           info: panel(400, 418, 'Global VPC routing & reserved IPs', [
-            '+ 10.10.0.0/24 <-> 10.20.0.0/24 : direct private fiber',
-            '+ usable IPs per /24 : 256 - 4 reserved = 252 hosts',
-            '# subnets span all zones in a region automatically',
+            '+ 10.10.0.0/28 <-> 10.20.0.0/24 : routed privately',
+            '+ eu-subnet /28 : 16 - 4 reserved = 12 usable, 2 in use',
+            '+ us-subnet /24 : 256 - 4 reserved = 252 usable',
+            '# a subnet covers every zone of its region',
           ], { w: 540 }),
         },
         {
@@ -112,31 +123,32 @@ export default {
       chapter: 'problem',
       title: 'Auto-mode VPCs collide on 10.128.0.0/9 across networks',
       body: [
-        'Another team launches a partner project using an <span class="term">auto-mode VPC</span>, a default network that automatically creates one <code>/20</code> subnet per region inside <code>10.128.0.0/9</code>.',
-        'Both networks assign identical <span class="term">CIDR ranges</span> (IPv4 address blocks such as <code>10.132.0.0/20</code> in Belgium). When Nimbus Shop connects them, routing fails completely.',
+        'The partner team and the warehouse team each kept their project’s <code>default</code> network. It is an <span class="term">auto-mode VPC</span>: a network that creates one <code>/20</code> subnet in every region by itself, always inside <code>10.128.0.0/9</code>.',
+        'So both networks own the same <span class="term">CIDR range</span> (an IP address block written as address/prefix length) in Belgium: <code>10.132.0.0/20</code>. When the teams try to join the two VPCs with VPC Network Peering, a private link between VPCs covered later, Google Cloud refuses.',
       ],
-      callout: { kind: 'warn', text: 'Avoid auto-mode VPCs in production: identical 10.128.0.0/9 blocks prevent peering and collide with on-prem ranges.' },
+      callout: { kind: 'warn', text: 'Avoid auto-mode VPCs in production. Their ranges are the same in every project, so two of them can never peer, and they can clash with office ranges over VPN.' },
       changes: [
-        '+ Auto VPC: partner-vpc, On-Prem / Auto VPC 2 & Why auto-mode VPCs collide',
+        '+ Auto VPC: partner-vpc, Auto VPC: warehouse-vpc, their Belgium subnets & Why auto-mode VPCs collide',
         '− Global VPC: nimbus-vpc, Subnet: europe-west1 & Subnet: us-central1 hidden',
         '− Storefront, Checkout API, Fulfillment & Global VPC routing & reserved IPs hidden',
-        '~ EU free IPs 252 → 0 · Network hops → CIDR clash! · VPC mode → auto (10.128/9)',
+        '~ EU free IPs 10 → — (nimbus-vpc is off screen) · Network status → CIDR clash! · VPC mode → auto',
       ],
-      metrics: { ranges: 2, freeIps: { v: 0, tone: 'bad' }, hops: { v: 'CIDR clash!', tone: 'bad' }, mode: { v: 'auto (10.128/9)', tone: 'warn' } },
+      metrics: { ranges: 2, freeIps: null, hops: { v: 'CIDR clash!', tone: 'bad' }, mode: { v: 'auto', tone: 'warn' } },
       scene: scene(
         {
           autoA: zone(185, 190, 310, 232, 'Auto VPC: partner-vpc', { tone: 'red', sub: '10.128.0.0/9' }),
-          autoSubA: box(185, 200, 'eu auto subnet', { icon: 'layers', tone: 'red', sub: '10.132.0.0/20', tags: [tag('same IP block!', 'red')] }),
-          autoB: zone(615, 190, 310, 232, 'On-Prem / Auto VPC 2', { tone: 'red', sub: '10.128.0.0/9' }),
-          autoSubB: box(615, 200, 'Warehouse LAN', { icon: 'layers', tone: 'red', sub: '10.132.0.0/20', tags: [tag('overlap!', 'red')] }),
+          autoSubA: box(185, 200, 'Partner EU subnet', { icon: 'layers', tone: 'red', sub: '10.132.0.0/20', tags: [tag('same IP block!', 'red')] }),
+          autoB: zone(615, 190, 310, 232, 'Auto VPC: warehouse-vpc', { tone: 'red', sub: '10.128.0.0/9' }),
+          autoSubB: box(615, 200, 'Warehouse EU subnet', { icon: 'layers', tone: 'red', sub: '10.132.0.0/20', tags: [tag('overlap!', 'red')] }),
           clashPanel: panel(400, 412, 'Why auto-mode VPCs collide', [
-            '! both sides own 10.132.0.0/20 (from 10.128.0.0/9)',
-            '! peering & hybrid VPN reject overlapping IP blocks',
-            '# fix: plan disjoint custom blocks per environment',
+            '! both own 10.132.0.0/20 in europe-west1',
+            '! peering fails when subnet ranges overlap',
+            '! over VPN, a route into a local range is ignored',
+            '# fix: plan ranges that never overlap',
           ], { w: 540 }),
         },
         {
-          clash: link('autoSubA', 'autoSubB', { style: 'fail', label: 'overlap blocked' }),
+          clash: link('autoSubA', 'autoSubB', { style: 'fail', label: 'peering refused' }),
         },
         [{ path: ['clash'], kind: 'denied', rate: 0.9 }],
       ),
@@ -146,28 +158,28 @@ export default {
       chapter: 'solution',
       title: 'Custom-mode VPCs reserve clean non-overlapping ranges',
       body: [
-        'A network admin with <code>roles/compute.networkAdmin</code> creates a <span class="term">custom-mode VPC</span>, a network where you allocate exact regional IP blocks manually.',
-        'Nimbus Shop assigns <code>10.10.0.0/24</code> to Europe, <code>10.20.0.0/24</code> to the US, and keeps <code>10.100.0.0/16</code> free for on-prem. Every route stays unambiguous.',
+        '<code>nimbus-vpc</code> avoids the clash because it is a <span class="term">custom-mode VPC</span>: a network that starts with no subnets, where you choose each subnet’s region and range. Its admin holds <code>roles/compute.networkAdmin</code> and created it with <code>--subnet-mode=custom</code>. Without that flag, <code>gcloud</code> creates an auto-mode network.',
+        'Europe got <code>10.10.0.0/28</code>, small on purpose to save addresses. The US got <code>10.20.0.0/24</code>, and <code>10.100.0.0/16</code> stays free for on-prem. No range overlaps another.',
       ],
       callout: { kind: 'insight', text: 'Plan a central IP address spreadsheet before creating production VPCs so regions, clouds and offices never overlap.' },
       changes: [
         '+ Custom VPC: nimbus-vpc, Subnet: europe-west1, Subnet: us-central1 & Disjoint custom IP plan',
-        '− Auto VPC: partner-vpc, eu auto subnet, On-Prem / Auto VPC 2, Warehouse LAN & Why auto-mode VPCs collide',
-        '~ EU free IPs 0 → 252 · Network hops → 1 global VPC · VPC mode → custom',
+        '− Auto VPC: partner-vpc, Partner EU subnet, Auto VPC: warehouse-vpc, Warehouse EU subnet & Why auto-mode VPCs collide',
+        '~ EU free IPs — → 10 · Network status → 1 global VPC · VPC mode → custom',
       ],
-      metrics: { ranges: 2, freeIps: { v: 252, tone: 'good' }, hops: '1 global VPC', mode: { v: 'custom', tone: 'good' } },
+      metrics: { ranges: 2, freeIps: 10, hops: '1 global VPC', mode: { v: 'custom', tone: 'good' } },
       scene: scene(
         {
           vpc: zone(400, 190, 740, 290, 'Custom VPC: nimbus-vpc', { tone: 'blue', sub: 'roles/compute.networkAdmin' }),
-          euSub: zone(210, 200, 330, 232, 'Subnet: europe-west1', { tone: 'teal', sub: '10.10.0.0/24' }),
+          euSub: zone(210, 200, 330, 232, 'Subnet: europe-west1', { tone: 'teal', sub: '10.10.0.0/28' }),
           store: store(210, 148),
           chk: chk(210, 262),
           usSub: zone(600, 200, 310, 232, 'Subnet: us-central1', { tone: 'blue', sub: '10.20.0.0/24' }),
           fulfill: fulfill(600, 205, { tags: [tag('disjoint CIDRs', 'green')] }),
           planPanel: panel(400, 418, 'Disjoint custom IP plan', [
-            '+ europe-west1 : 10.10.0.0/24 (252 usable IPs)',
+            '+ europe-west1 : 10.10.0.0/28 (12 usable IPs)',
             '+ us-central1  : 10.20.0.0/24 (252 usable IPs)',
-            '+ on-prem pool : 10.100.0.0/16 reserved cleanly',
+            '+ on-prem pool : 10.100.0.0/16 kept free',
           ], { w: 515 }),
         },
         {
@@ -184,16 +196,16 @@ export default {
       chapter: 'problem',
       title: 'A tight /28 subnet exhausts free IPs during traffic spikes',
       body: [
-        'To save address space, someone sized <code>eu-subnet</code> too tightly at <code>10.10.0.0/28</code>: 16 addresses minus 4 reserved leaves only 12 usable host IPs.',
-        'All 12 IPs fill up across Storefront and Checkout. When Black Friday tries to launch a 13th backend instance, provisioning fails immediately.',
+        'The small <code>eu-subnet</code> now bites. <code>10.10.0.0/28</code> holds 16 addresses, and 4 are reserved. That leaves only 12 usable host IPs.',
+        'For Black Friday, Nimbus Shop grows Storefront and Checkout from 2 VMs to 12, and every usable IP is taken. Creating VM 13 fails at once with <code>IP_SPACE_EXHAUSTED</code>: the subnet has no address left to give.',
       ],
-      callout: { kind: 'warn', text: 'Tiny /28 or /29 subnets run out fast once load balancers, health proxies or autoscalers claim addresses.' },
+      callout: { kind: 'warn', text: 'Tiny /28 or /29 subnets run out fast: every VM and every internal load balancer address takes one IP from the subnet.' },
       changes: [
         '+ 12 Active VMs, Scale Instance #13 & Why /28 ran dry',
         '− Storefront, Checkout API & Disjoint custom IP plan',
-        '~ EU free IPs 252 → 0 · Network hops → scale blocked · VPC mode → custom (/28)',
+        '~ EU free IPs 10 → 0 · Network status → subnet full',
       ],
-      metrics: { ranges: 2, freeIps: { v: 0, tone: 'bad' }, hops: { v: 'scale blocked', tone: 'bad' }, mode: 'custom (/28)' },
+      metrics: { ranges: 2, freeIps: { v: 0, tone: 'bad' }, hops: { v: 'subnet full', tone: 'bad' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(400, 190, 740, 290, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
@@ -205,6 +217,7 @@ export default {
           fullPanel: panel(400, 418, 'Why /28 ran dry', [
             '! 10.10.0.0/28 = 16 total - 4 reserved = 12 usable',
             '! 12 running instances leave 0 free addresses',
+            '! VM 13 is refused: IP_SPACE_EXHAUSTED',
           ], { w: 530 }),
         },
         {
@@ -221,16 +234,16 @@ export default {
       chapter: 'solution',
       title: 'Expand a primary subnet range in place without downtime',
       body: [
-        'Instead of draining VMs into a brand-new subnet, GCP lets you widen a primary subnet range in place without restarting running workloads.',
-        'Nimbus Shop expands <code>eu-subnet</code> from <code>10.10.0.0/28</code> to <code>10.10.0.0/24</code> (252 usable IPs minus 12 running = 240 free). Scaling resumes instantly.',
+        'Nimbus Shop does not need a new subnet. Google Cloud can widen a subnet’s primary range in place: running VMs keep their IPs, and traffic is not interrupted.',
+        '<code>gcloud compute networks subnets expand-ip-range</code> with <code>--prefix-length=24</code> grows <code>eu-subnet</code> from <code>10.10.0.0/28</code> to <code>10.10.0.0/24</code>, which has 252 usable IPs. VM 13 starts. Now 13 IPs are in use and 239 are free.',
       ],
-      callout: { kind: 'tip', text: 'In-place subnet expansion keeps existing VM IPs and active TCP connections untouched.' },
+      callout: { kind: 'tip', text: 'The wider range must not overlap any other subnet in this VPC or in a network peered with it. The change can take a few minutes.' },
       changes: [
         '+ In-place primary CIDR expansion replaces failure panel',
         '− Why /28 ran dry removed · Scale Instance #13 now running',
-        '~ EU free IPs 0 → 240 · Network hops → 1 global VPC · VPC mode → expanded /24',
+        '~ EU free IPs 0 → 239 · Network status → widened to /24',
       ],
-      metrics: { ranges: 2, freeIps: { v: 240, tone: 'good' }, hops: '1 global VPC', mode: { v: 'expanded /24', tone: 'good' } },
+      metrics: { ranges: 2, freeIps: { v: 239, tone: 'good' }, hops: { v: 'widened to /24', tone: 'good' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(400, 190, 740, 290, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
@@ -241,16 +254,17 @@ export default {
           fulfill: fulfill(600, 205),
           expPanel: panel(400, 418, 'In-place primary CIDR expansion', [
             '+ 10.10.0.0/28 -> 10.10.0.0/24 : 252 usable IPs',
-            '+ 252 usable - 12 active = 240 free host IPs',
+            '+ 252 usable - 13 in use = 239 free host IPs',
+            '> subnets expand-ip-range eu-subnet --prefix-length=24',
             '# existing VMs keep IPs and live sessions',
           ], { w: 515 }),
         },
         {
-          cToF: link('usedVms', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'healthy' }),
-          nToF: link('newVm', 'fulfill', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'new VM online' }),
+          cToF: link('usedVms', 'fulfill', { fromSide: 'r', toSide: 'l', toShift: -12, label: 'healthy' }),
+          nToF: link('newVm', 'fulfill', { fromSide: 'r', toSide: 'l', toShift: 12, tone: 'green', label: 'new VM online' }),
         },
         [
-          { path: ['nToF'], kind: 'ack', rate: 0.8 },
+          { path: ['nToF'], kind: 'http', rate: 0.8 },
           { path: ['cToF'], kind: 'http', rate: 0.6 },
         ],
       ),
@@ -260,31 +274,31 @@ export default {
       chapter: 'tradeoff',
       title: 'Subnets expand forward cleanly, never shrink back down',
       body: [
-        'Before reading on, predict: after widening <code>eu-subnet</code> to <code>10.10.0.0/22</code> (1,020 usable IPs), can you shrink it back to <code>/24</code> later?',
-        'No. GCP subnets can only expand to a larger mask; shrinking or renaming a prefix requires deleting every resource inside and recreating the subnet.',
+        'Before reading on, predict: Nimbus Shop later widens <code>eu-subnet</code> again, to <code>10.10.0.0/22</code> (1,020 usable IPs). Can it shrink back to <code>/24</code> if that proves too big?',
+        'No. A primary range can only grow, to a shorter prefix such as <code>/24</code> → <code>/22</code>, and an expansion cannot be undone. Getting a smaller range means deleting the VMs in the subnet and recreating it.',
       ],
-      callout: { kind: 'warn', text: 'Size subnets thoughtfully (such as /22 or /20): you can widen later, but never reclaim over-allocated space in place.' },
+      callout: { kind: 'warn', text: 'Size subnets thoughtfully (such as /22 or /20). You can widen later only while the neighbouring addresses are unused, and you can never reclaim space in place.' },
       changes: [
-        '+ EU Checkout Fleet & One-way subnet sizing rule',
+        '+ EU VM fleet & One-way subnet sizing rule',
         '− 12 Active VMs, Scale Instance #13 & In-place primary CIDR expansion',
-        '~ EU free IPs 240 → 1008 · VPC mode → locked /22',
+        '~ EU free IPs 239 → 1007 · Network status → /22, no shrink',
       ],
-      metrics: { ranges: 2, freeIps: 1008, hops: '1 global VPC', mode: { v: 'locked /22', tone: 'warn' } },
+      metrics: { ranges: 2, freeIps: 1007, hops: { v: '/22, no shrink', tone: 'warn' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(400, 190, 740, 290, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
           euSub: zone(210, 200, 330, 232, 'Subnet: europe-west1', { tone: 'amber', sub: '10.10.0.0/22' }),
-          fleet: box(210, 200, 'EU Checkout Fleet', { icon: 'service', tone: 'blue', sub: '1,008 free / 1,020', tags: [tag('cannot shrink!', 'amber')] }),
+          fleet: box(210, 200, 'EU VM fleet', { icon: 'service', tone: 'blue', sub: '13 VMs · 1,007 IPs free', tags: [tag('cannot shrink!', 'amber')] }),
           usSub: zone(600, 200, 310, 232, 'Subnet: us-central1', { tone: 'blue', sub: '10.20.0.0/24' }),
           fulfill: fulfill(600, 205),
           lockPanel: panel(400, 418, 'One-way subnet sizing rule', [
-            '+ /28 -> /24 -> /22 : allowed in place anytime',
+            '+ /28 -> /24 -> /22 : allowed in place',
             '! /22 -> /24        : blocked (must delete & rebuild)',
             '# start balanced (/22 or /20) before peering VPCs',
           ], { w: 540 }),
         },
         {
-          fToU: link('fleet', 'fulfill', { fromSide: 'r', toSide: 'l', label: '10.10.0.0/22' }),
+          fToU: link('fleet', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'still routed' }),
         },
         [{ path: ['fToU'], kind: 'http', bounce: true, back: 'ack', rate: 0.7 }],
       ),
@@ -292,35 +306,35 @@ export default {
     {
       short: 'Alias IPs',
       chapter: 'technique',
-      title: 'Secondary Alias IP ranges separate pod and service traffic',
+      title: 'Secondary ranges and alias IPs give pods their own VPC addresses',
       body: [
-        'Nimbus Shop plans to run Kubernetes pods alongside VMs in <code>europe-west1</code> without burning primary VM addresses.',
-        'Add secondary <span class="term">Alias IP ranges</span>, extra non-overlapping CIDR blocks attached to one subnet for container pods and services, making pods natively routable inside the VPC.',
+        'Nimbus Shop plans to run Kubernetes (GKE, a later module) in <code>europe-west1</code>. Each node VM hosts many pods, small groups of containers, and every pod needs its own IP. Taking those from the primary range would drain it again.',
+        'So <code>eu-subnet</code> gets two <span class="term">secondary ranges</span>: extra CIDR blocks on the same subnet, one for pods and one for Services. Each node receives a slice of the pod range as an <span class="term">alias IP range</span>. These are extra addresses on the node’s network interface, and the VPC routes them straight to that VM.',
       ],
-      callout: { kind: 'insight', text: 'Alias IPs give every container pod a real VPC address, avoiding overlay NAT and letting firewalls filter pods directly.' },
+      callout: { kind: 'insight', text: 'Pod IPs are real VPC addresses: other VMs reach pods without extra routes or NAT, and firewall rules can target the pod range. Service IPs work only inside the cluster.' },
       changes: [
-        '+ Primary: Nodes, Alias: Pods, Alias: Services & VPC-native secondary Alias IP ranges',
-        '− EU Checkout Fleet & One-way subnet sizing rule',
-        '~ IP ranges 2 → 4 · Network hops → VPC-native · VPC mode → primary + alias',
+        '+ Primary: Nodes, Secondary: Pods, Secondary: Services & Secondary ranges on eu-subnet',
+        '− EU VM fleet & One-way subnet sizing rule',
+        '~ IP ranges 2 → 4 · Network status → pod IPs routable',
       ],
-      metrics: { ranges: { v: 4, tone: 'good' }, freeIps: 1008, hops: 'VPC-native', mode: { v: 'primary + alias', tone: 'good' } },
+      metrics: { ranges: { v: 4, tone: 'good' }, freeIps: 1007, hops: { v: 'pod IPs routable', tone: 'good' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(400, 190, 740, 290, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
           euSub: zone(210, 196, 338, 250, 'Subnet: europe-west1', { tone: 'teal', sub: 'primary + 2 secondaries' }),
           priRange: box(210, 128, 'Primary: Nodes', { icon: 'broker', tone: 'blue', sub: '10.10.0.0/22' }),
-          podRange: box(210, 202, 'Alias: Pods', { icon: 'layers', tone: 'orange', sub: '10.40.0.0/16' }),
-          svcRange: box(210, 276, 'Alias: Services', { icon: 'split', tone: 'teal', sub: '10.41.0.0/20' }),
+          podRange: box(210, 202, 'Secondary: Pods', { icon: 'layers', tone: 'orange', sub: '10.40.0.0/16' }),
+          svcRange: box(210, 276, 'Secondary: Services', { icon: 'split', tone: 'teal', sub: '10.41.0.0/20' }),
           usSub: zone(600, 196, 310, 250, 'Subnet: us-central1', { tone: 'blue', sub: '10.20.0.0/24' }),
           fulfill: fulfill(600, 202, { tags: [tag('routes to pods', 'green')] }),
-          aliasPanel: panel(400, 418, 'VPC-native secondary Alias IP ranges', [
-            '+ Primary   : 10.10.0.0/22 (VM & node hosts)',
-            '+ Pods      : 10.40.0.0/16 (native pod IPs)',
-            '+ Services  : 10.41.0.0/20 (ClusterIP block)',
+          aliasPanel: panel(400, 418, 'Secondary ranges on eu-subnet', [
+            '+ Primary   : 10.10.0.0/22 (VMs & nodes)',
+            '+ Pods      : 10.40.0.0/16 (alias IPs per node)',
+            '+ Services  : 10.41.0.0/20 (cluster-internal)',
           ], { w: 505 }),
         },
         {
-          pToF: link('podRange', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'native pod IP' }),
+          pToF: link('podRange', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'pod IP, no NAT' }),
         },
         [{ path: ['pToF'], kind: 'http', bounce: true, back: 'ack', rate: 0.8 }],
       ),
@@ -330,32 +344,33 @@ export default {
       chapter: 'problem',
       title: 'Private VMs without external IPs fail to reach Google APIs',
       body: [
-        'Org Policy strips public IPs from Fulfillment VMs in <code>us-central1</code>. Now a private Fulfillment worker tries to archive shipping manifests to <code>storage.googleapis.com</code>.',
-        'Because the worker has only an internal IP and no internet route, outbound packets to Google’s public API endpoints drop silently.',
+        'An Organization Policy from the previous lesson now denies external IPs, so Fulfillment VMs in <code>us-central1</code> have internal addresses only. A Fulfillment worker tries to archive shipping manifests to <code>storage.googleapis.com</code>.',
+        'That name resolves to a public Google address. The VPC has a route to the internet, but its default internet gateway only serves VMs that have an external IP. The upload times out.',
       ],
-      callout: { kind: 'warn', text: 'Removing external VM IPs blocks internet-bound API calls unless the subnet enables an internal API route.' },
+      callout: { kind: 'warn', text: 'Removing external IPs shrinks the attack surface, but it also cuts VMs off from Google APIs until the subnet is told otherwise.' },
       changes: [
         '+ EU Checkout, Cloud Storage & Private VM blocked from Google APIs',
-        '− Primary: Nodes, Alias: Pods, Alias: Services & VPC-native secondary Alias IP ranges',
-        '~ IP ranges 4 → 2 · Network hops → no API path · VPC mode → private only',
+        '− Primary: Nodes, Secondary: Pods, Secondary: Services & Secondary ranges on eu-subnet (still there, off screen)',
+        '~ Network status → no API path',
       ],
-      metrics: { ranges: 2, freeIps: 1008, hops: { v: 'no API path', tone: 'bad' }, mode: 'private only' },
+      metrics: { ranges: 4, freeIps: 1007, hops: { v: 'no API path', tone: 'bad' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(298, 190, 540, 276, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
           euSub: zone(156, 196, 224, 210, 'europe-west1', { tone: 'teal', sub: '10.10.0.0/22' }),
           fleet: box(156, 200, 'EU Checkout', { icon: 'service', tone: 'blue', sub: '10.10.0.2' }),
-          usSub: zone(434, 196, 240, 210, 'us-central1', { tone: 'red', sub: 'PGA off · private' }),
-          fulfill: fulfill(434, 200, { sub: 'no public IP', tags: [tag('isolated', 'red')] }),
+          usSub: zone(434, 196, 240, 210, 'us-central1', { tone: 'red', sub: 'internal IPs only' }),
+          fulfill: fulfill(434, 200, { sub: 'no external IP', tags: [tag('isolated', 'red')] }),
           gcs: box(700, 196, 'Cloud Storage', { icon: 'disk', tone: 'teal', sub: 'storage.googleapis.com' }),
           noPgaPanel: panel(400, 412, 'Private VM blocked from Google APIs', [
+            '! constraints/compute.vmExternalIpAccess: deny all',
             '! Fulfillment holds only 10.20.0.2 (no external IP)',
-            '! default internet gateway drops packets with private src',
+            '! the internet gateway only serves external IPs',
           ], { w: 545 }),
         },
         {
           internal: link('fleet', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'ok' }),
-          blockedApi: link('fulfill', 'gcs', { fromSide: 'r', toSide: 'l', style: 'fail', label: 'no ext IP' }),
+          blockedApi: link('fulfill', 'gcs', { fromSide: 'r', toSide: 'l', style: 'fail', label: 'times out' }),
         },
         [
           { path: ['internal'], kind: 'http', rate: 0.5 },
@@ -364,38 +379,40 @@ export default {
       ),
     },
     {
-      short: 'Private PGA',
+      short: 'Private APIs',
       chapter: 'solution',
       title: 'Private Google Access routes API traffic inside Google’s network',
       body: [
-        'Enable <span class="term">Private Google Access</span> on the subnet, a toggle allowing VMs with only private internal IPs to reach Google APIs over Google’s internal network.',
-        'Point DNS to <code>private.googleapis.com</code> (<code>199.36.153.8/30</code>) for broad Google APIs, or <code>restricted.googleapis.com</code> (<code>199.36.153.4/30</code>) to permit only VPC Service Controls APIs.',
+        'Nimbus Shop turns on <span class="term">Private Google Access</span> (PGA) for <code>us-subnet</code>: a per-subnet setting that lets VMs with only internal IPs reach Google APIs. The packets stay on Google’s network.',
+        'Nothing else changes: <code>storage.googleapis.com</code> keeps its usual addresses, and the default route now carries the call. Optionally, private DNS can pin API names to a fixed address block. <code>private.googleapis.com</code> serves most Google APIs. <code>restricted.googleapis.com</code> serves only the APIs that VPC Service Controls, a later module, can protect.',
       ],
-      callout: { kind: 'insight', text: 'Traffic stays off the public internet while Fulfillment keeps zero external IPs.' },
+      callout: { kind: 'insight', text: 'Fulfillment keeps zero external IPs. The setting changes nothing for VMs that do have an external IP.' },
       changes: [
-        '+ Private Google Access VIP options replaces failure panel',
+        '+ Private Google Access on us-subnet replaces failure panel',
         '− Private VM blocked from Google APIs removed',
-        '~ Cloud Storage reached internally via Google VIP',
-        '~ Network hops → internal VIP · VPC mode → PGA enabled',
+        '~ us-central1 subnet: PGA on · Cloud Storage reached over Google’s network',
+        '~ Network status → private API path',
       ],
-      metrics: { ranges: 2, freeIps: 1008, hops: { v: 'internal VIP', tone: 'good' }, mode: { v: 'PGA enabled', tone: 'good' } },
+      metrics: { ranges: 4, freeIps: 1007, hops: { v: 'private API path', tone: 'good' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(298, 190, 540, 276, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
           euSub: zone(156, 196, 224, 210, 'europe-west1', { tone: 'teal', sub: '10.10.0.0/22' }),
           fleet: box(156, 200, 'EU Checkout', { icon: 'service', tone: 'blue', sub: '10.10.0.2' }),
-          usSub: zone(434, 196, 240, 210, 'us-central1', { tone: 'blue', sub: 'PGA enabled' }),
-          fulfill: fulfill(434, 200, { sub: 'no public IP', tags: [tag('PGA on', 'green')] }),
-          gcs: box(700, 196, 'Cloud Storage', { icon: 'disk', tone: 'teal', sub: 'internal VIP', tags: [tag('zero internet', 'green')] }),
-          pgaPanel: panel(400, 412, 'Private Google Access VIP options', [
-            '+ private.googleapis.com    : 199.36.153.8/30 (all Google APIs)',
+          usSub: zone(434, 196, 240, 210, 'us-central1', { tone: 'blue', sub: 'PGA on' }),
+          fulfill: fulfill(434, 200, { sub: 'no external IP', tags: [tag('PGA on', 'green')] }),
+          gcs: box(700, 196, 'Cloud Storage', { icon: 'disk', tone: 'teal', sub: 'storage.googleapis.com', tags: [tag('zero internet', 'green')] }),
+          pgaPanel: panel(400, 412, 'Private Google Access on us-subnet', [
+            '> subnets update us-subnet --enable-private-ip-google-access',
+            '+ default API names work as they are: no DNS change',
+            '# optional fixed VIPs, set up with private DNS:',
+            '+ private.googleapis.com    : 199.36.153.8/30 (most Google APIs)',
             '+ restricted.googleapis.com : 199.36.153.4/30 (VPC-SC APIs only)',
-            '# traffic traverses Google internal backbone only',
           ], { w: 590 }),
         },
         {
           internal: link('fleet', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'ok' }),
-          pgaPath: link('fulfill', 'gcs', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'PGA VIP' }),
+          pgaPath: link('fulfill', 'gcs', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'PGA' }),
         },
         [
           { path: ['internal'], kind: 'http', rate: 0.5 },
@@ -411,30 +428,32 @@ export default {
         `<ul class="takeaways">
           <li>A GCP <b>VPC network</b> is global while its <b>subnets</b> are regional; subnets in one VPC route privately without peering.</li>
           <li>Use <b>custom-mode VPCs</b> instead of <b>auto-mode</b> so overlapping <code>10.128.0.0/9</code> ranges never break peering or hybrid links.</li>
-          <li>Every primary IPv4 subnet reserves four addresses, expands cleanly in place, and can never shrink after allocation.</li>
-          <li>Secondary <b>Alias IP ranges</b> allocate VPC-native blocks for container pods and services without eating node IPs.</li>
-          <li><b>Private Google Access</b> lets internal-only VMs reach Google APIs over <code>199.36.153.8/30</code> or <code>199.36.153.4/30</code>.</li>
+          <li>Every primary IPv4 range loses four addresses, can be widened in place without downtime, and can never shrink.</li>
+          <li>A subnet’s <b>secondary ranges</b> hold pod and Service addresses; nodes get pod IPs as <b>alias IP ranges</b>, so node IPs are not used up.</li>
+          <li><b>Private Google Access</b>, a per-subnet setting, lets internal-only VMs reach Google APIs over Google’s network, with no DNS change.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Firewalls, Routes & Cloud NAT</b>. Controlling packet flow, IAP tunnels without public IPs, and outbound NAT.' },
-      metrics: { ranges: 2, freeIps: 1008, hops: { v: 'internal VIP', tone: 'good' }, mode: { v: 'PGA enabled', tone: 'good' } },
+      metrics: { ranges: 4, freeIps: 1007, hops: { v: 'private API path', tone: 'good' }, mode: 'custom' },
       scene: scene(
         {
           vpc: zone(298, 190, 540, 276, 'Custom VPC: nimbus-vpc', { tone: 'blue' }),
           euSub: zone(156, 196, 224, 210, 'europe-west1', { tone: 'teal', sub: '10.10.0.0/22' }),
           fleet: box(156, 200, 'EU Checkout', { icon: 'service', tone: 'blue', sub: '10.10.0.2' }),
-          usSub: zone(434, 196, 240, 210, 'us-central1', { tone: 'blue', sub: 'PGA enabled' }),
-          fulfill: fulfill(434, 200, { sub: 'no public IP', tags: [tag('PGA on', 'green')] }),
-          gcs: box(700, 196, 'Cloud Storage', { icon: 'disk', tone: 'teal', sub: 'internal VIP', tags: [tag('zero internet', 'green')] }),
-          pgaPanel: panel(400, 412, 'Private Google Access VIP options', [
-            '+ private.googleapis.com    : 199.36.153.8/30 (all Google APIs)',
+          usSub: zone(434, 196, 240, 210, 'us-central1', { tone: 'blue', sub: 'PGA on' }),
+          fulfill: fulfill(434, 200, { sub: 'no external IP', tags: [tag('PGA on', 'green')] }),
+          gcs: box(700, 196, 'Cloud Storage', { icon: 'disk', tone: 'teal', sub: 'storage.googleapis.com', tags: [tag('zero internet', 'green')] }),
+          pgaPanel: panel(400, 412, 'Private Google Access on us-subnet', [
+            '> subnets update us-subnet --enable-private-ip-google-access',
+            '+ default API names work as they are: no DNS change',
+            '# optional fixed VIPs, set up with private DNS:',
+            '+ private.googleapis.com    : 199.36.153.8/30 (most Google APIs)',
             '+ restricted.googleapis.com : 199.36.153.4/30 (VPC-SC APIs only)',
-            '# traffic traverses Google internal backbone only',
           ], { w: 590 }),
         },
         {
           internal: link('fleet', 'fulfill', { fromSide: 'r', toSide: 'l', label: 'ok' }),
-          pgaPath: link('fulfill', 'gcs', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'PGA VIP' }),
+          pgaPath: link('fulfill', 'gcs', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'PGA' }),
         },
         [
           { path: ['internal'], kind: 'http', rate: 0.5 },

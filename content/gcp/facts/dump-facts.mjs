@@ -165,7 +165,7 @@ const DEFAULTS = {
   'vpc-firewall.priority-range': { scope: 'vpc', default: '0–65535', note: 'lower number wins; explicit rules default to 1000' },
   'vpc-firewall.default-priority': { scope: 'vpc', default: '1000', note: 'default priority when omitted on gcloud create' },
   'vpc-firewall.implied-rules': { scope: 'vpc', default: '65535', note: 'implied deny-all ingress, implied allow-all egress' },
-  'lb-health-check.cidrs': { scope: 'vpc', default: '130.211.0.0/22, 35.191.0.0/16', note: 'Google Cloud Load Balancer probe ranges' },
+  'lb-health-check.cidrs': { scope: 'vpc', default: '130.211.0.0/22, 35.191.0.0/16', note: 'allow both on backends: the load-balancing docs list 35.191.0.0/16 for health-check probes and both ranges for Google Front End proxied requests; the MIG autohealing guide lists both for probes' },
   'iap.cidr': { scope: 'vpc', default: '35.235.240.0/20', note: 'Identity-Aware Proxy TCP forwarding range' },
   'metadata-server.ip': { scope: 'compute', default: '169.254.169.254', note: 'link-local metadata & token endpoint inside VMs' },
   'storage.standard.min-days': { scope: 'storage', default: '0 days', note: 'no minimum storage duration' },

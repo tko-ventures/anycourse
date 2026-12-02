@@ -195,7 +195,7 @@ export const claims = [
   },
   {
     id: 'firewall-max-priority',
-    pattern: 'priorit(?:y|ies)[^.\\n]{0,20}0[^.\\n]{0,6}(\\d+)',
+    pattern: 'priorit(?:y|ies)[^.\\n]{0,20}\\b0\\D{0,6}(\\d+)',
     value: '65535',
   },
 ];
