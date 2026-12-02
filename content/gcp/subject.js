@@ -1,5 +1,5 @@
 // Google Cloud Platform, from resource hierarchy and global VPCs to whole systems:
-// 9 modules, 35 lessons (Modules 01–06 written: 22/35 lessons + Cheatsheet + Ground Truth + Lab).
+// 9 modules, 35 lessons (Modules 01–08 written: 31/35 lessons + Cheatsheet + Ground Truth + Lab).
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -98,10 +98,10 @@ export const modules = [
     tone: 'teal',
     blurb: 'Columnar warehousing, cost control, unified batch/stream pipelines, and applied ML.',
     lessons: [
-      { id: 'bigquery-architecture', title: 'BigQuery: Storage, Slots & Dremel', planned: true },
-      { id: 'bigquery-modeling', title: 'Partitioning, Clustering & Cost Control', planned: true },
-      { id: 'dataflow-pipelines', title: 'Dataflow: Batch & Streaming Pipelines', planned: true },
-      { id: 'vertex-ai-ml', title: 'BigQuery ML & Vertex AI', planned: true },
+      { id: 'bigquery-architecture', title: 'BigQuery: Storage, Slots & Dremel' },
+      { id: 'bigquery-modeling', title: 'Partitioning, Clustering & Cost Control' },
+      { id: 'dataflow-pipelines', title: 'Dataflow: Batch & Streaming Pipelines' },
+      { id: 'vertex-ai-ml', title: 'BigQuery ML & Vertex AI' },
     ],
   },
   {
@@ -110,11 +110,11 @@ export const modules = [
     tone: 'pink',
     blurb: 'Shipping safely, tracing latency, stopping data exfiltration, controlling spend, and surviving outages.',
     lessons: [
-      { id: 'cicd-deploy', title: 'Cloud Build, Artifact Registry & Cloud Deploy', planned: true },
-      { id: 'observability', title: 'Cloud Logging, Monitoring & Trace', planned: true },
-      { id: 'security-vpc-sc', title: 'Audit Logs, Cloud Armor & VPC Service Controls', planned: true },
-      { id: 'finops-quotas', title: 'Cost Control, CUDs & Quotas', planned: true },
-      { id: 'multi-region-dr', title: 'Multi-Region & Disaster Recovery', planned: true },
+      { id: 'cicd-deploy', title: 'Cloud Build, Artifact Registry & Cloud Deploy' },
+      { id: 'observability', title: 'Cloud Logging, Monitoring & Trace' },
+      { id: 'security-vpc-sc', title: 'Audit Logs, Cloud Armor & VPC Service Controls' },
+      { id: 'finops-quotas', title: 'Cost Control, CUDs & Quotas' },
+      { id: 'multi-region-dr', title: 'Multi-Region & Disaster Recovery' },
     ],
   },
   {
