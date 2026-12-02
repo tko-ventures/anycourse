@@ -1,5 +1,5 @@
 // Google Cloud Platform, from resource hierarchy and global VPCs to whole systems:
-// 9 modules, 35 lessons (Modules 01–08 written: 31/35 lessons + Cheatsheet + Ground Truth + Lab).
+// 9 modules, 35 lessons (all written) + Cheatsheet + Ground Truth + Lab.
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -123,10 +123,10 @@ export const modules = [
     tone: 'red',
     blurb: 'Everything together: three end-to-end designs, and when to choose a simpler architecture.',
     lessons: [
-      { id: 'design-web-platform', title: 'Design a Global E-Commerce Platform', planned: true },
-      { id: 'design-analytics-pipeline', title: 'Design a Real-Time Analytics Pipeline', planned: true },
-      { id: 'design-landing-zone', title: 'Design a Multi-Team Landing Zone', planned: true },
-      { id: 'when-not-gcp', title: 'When Not to Over-Engineer on GCP', planned: true },
+      { id: 'design-web-platform', title: 'Design a Global E-Commerce Platform' },
+      { id: 'design-analytics-pipeline', title: 'Design a Real-Time Analytics Pipeline' },
+      { id: 'design-landing-zone', title: 'Design a Multi-Team Landing Zone' },
+      { id: 'when-not-gcp', title: 'When Not to Over-Engineer on GCP' },
     ],
   },
 ];
