@@ -1,5 +1,5 @@
 // Google Cloud Platform, from resource hierarchy and global VPCs to whole systems:
-// 9 modules, 35 lessons (Modules 01–04 written: 15/35 lessons + Cheatsheet + Ground Truth + Lab).
+// 9 modules, 35 lessons (Modules 01–06 written: 22/35 lessons + Cheatsheet + Ground Truth + Lab).
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -75,10 +75,10 @@ export const modules = [
     tone: 'violet',
     blurb: 'Objects, relational tables, caches, wide-column stores, and globally consistent SQL.',
     lessons: [
-      { id: 'cloud-storage', title: 'Cloud Storage: Buckets, Classes & Lifecycle', planned: true },
-      { id: 'cloud-sql-alloydb', title: 'Cloud SQL & AlloyDB', planned: true },
-      { id: 'firestore-bigtable', title: 'Firestore, Memorystore & Bigtable', planned: true },
-      { id: 'cloud-spanner', title: 'Cloud Spanner: Global ACID', planned: true },
+      { id: 'cloud-storage', title: 'Cloud Storage: Buckets, Classes & Lifecycle' },
+      { id: 'cloud-sql-alloydb', title: 'Cloud SQL & AlloyDB' },
+      { id: 'firestore-bigtable', title: 'Firestore, Memorystore & Bigtable' },
+      { id: 'cloud-spanner', title: 'Cloud Spanner: Global ACID' },
     ],
   },
   {
@@ -87,9 +87,9 @@ export const modules = [
     tone: 'green',
     blurb: 'Decoupling services asynchronously: global fan-out, ordered delivery, dead letters, and sagas.',
     lessons: [
-      { id: 'pubsub-basics', title: 'Pub/Sub: Topics, Subscriptions & Fan-Out', planned: true },
-      { id: 'pubsub-reliability', title: 'Ordering, Retries & Dead Letters', planned: true },
-      { id: 'tasks-workflows', title: 'Cloud Tasks, Eventarc & Workflows', planned: true },
+      { id: 'pubsub-basics', title: 'Pub/Sub: Topics, Subscriptions & Fan-Out' },
+      { id: 'pubsub-reliability', title: 'Ordering, Retries & Dead Letters' },
+      { id: 'tasks-workflows', title: 'Cloud Tasks, Eventarc & Workflows' },
     ],
   },
   {
