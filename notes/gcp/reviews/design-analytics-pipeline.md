@@ -108,5 +108,5 @@ Independent second pass. The first-pass text above is unchanged. Only `content/g
 ### Open doubts
 
 - `$620`, `$540`, and `$190` are scenario totals, not a formula from $6.25/TiB. Exact 20 × $24.4140625 is $488.28. The lesson keeps $480 so it matches “about $24” in `bigquery-modeling`.
-- `roles/bigquery.dataViewer` does not include `bigquery.jobs.create` (facts: dataViewer reads data; `roles/bigquery.jobUser` submits jobs). The stolen-token `bq cp` story is unchanged so it stays consistent with `security-vpc-sc`. It works only if that principal can also run a job in `attacker-proj`.
+- `roles/bigquery.dataViewer` does not include `bigquery.jobs.create` (facts: dataViewer reads data; `roles/bigquery.jobUser` submits jobs). Fixed (2026-12-03): #8 and the quiz now say the attacker owns `attacker-proj` and grants the stolen identity `roles/bigquery.jobUser` there, so the copy job can run; `security-vpc-sc` says the same.
 - `docs.cloud.google.com/dataflow/docs/guides/pubsub-bigquery-best-practices` still says “Enable exponential backoff.” The concepts page updated 2026-12-01 says backoff does not work with Dataflow. This lesson follows the concepts page and `dataflow-pipelines`.

@@ -356,7 +356,7 @@ export default {
       title: 'A failing verify job halts canary and rollback restores prod',
       body: [
         'During the 25% canary phase, an edge-case bug causes Checkout <code>@sha256:4c18</code> to return <code>500</code> errors, so the verify job fails.',
-        'The rollout halts before 100%. You run <code>gcloud deploy targets rollback prod</code>, or an Automation rule runs.',
+        'The rollout halts before 100%. You run <code>gcloud deploy targets rollback prod --delivery-pipeline=checkout --region=europe-west1</code>, or an Automation rule runs.',
         'A <span class="term">rollback</span> is a new rollout of the last successful prod release (<code>@sha256:1b03</code>), with no rebuild.',
       ],
       callout: { kind: 'insight', text: 'Older releases and their @sha256 digests stay intact in Artifact Registry, so rollback avoids a slow rebuild while in-flight requests finish.' },
@@ -376,6 +376,7 @@ export default {
           rbPanel: panel(400, 412, 'Rollback recovery', [
             '! verify job failed at 25% -> canary rollout halted',
             '+ gcloud deploy targets rollback prod',
+            '+   --delivery-pipeline=checkout --region=europe-west1',
             '+ new rollout restores prior @sha256:1b03 (no rebuild)',
           ], { w: 540 }),
         },

@@ -83,7 +83,7 @@ Rechecked the first-pass fixes against gcloud 499.0.0 and docs.cloud.google.com 
 
 ### Open doubts
 
-- `gcloud deploy targets rollback prod` still omits required `--delivery-pipeline` and `--region` (or the `deploy/region` property). The subcommand and target name are right; a pasted one-liner would not run.
+- Fixed (2026-12-03): #8 body and panel now give `gcloud deploy targets rollback prod --delivery-pipeline=checkout --region=europe-west1`, so the command runs as pasted. The pipeline name `checkout` is the lesson's example.
 - Automatic scanning is enabled with the Container Scanning API (`containerscanning.googleapis.com`). Findings are stored through Artifact Analysis (`containeranalysis.googleapis.com`), which the lesson names. December 2026 docs still say Artifact Analysis scans OS and language packages on push and only reports.
 - `roles/clouddeploy.runner` is still absent from `gcp-reference.json`, so the lesson still does not name the Cloud Deploy execution service account.
 - An organization can opt out of the May–June 2024 Cloud Build service-account change. The lesson says “defaults”, which matches projects that do not opt out.

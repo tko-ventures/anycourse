@@ -102,7 +102,7 @@ export default {
       why: 'Setting <code>require_partition_filter = true</code> rejects any query lacking a usable filter on the partitioning column before execution starts, billing $0. BigQuery never picks a default date window automatically.',
     },
     {
-      q: 'An attacker steals an OAuth token holding <code>roles/bigquery.dataViewer</code> and runs <code>bq cp</code> from an external project to copy PII out. What blocks it?',
+      q: 'An attacker steals an OAuth token holding <code>roles/bigquery.dataViewer</code> and runs <code>bq cp</code> as a job in an external project, where the attacker granted that identity <code>roles/bigquery.jobUser</code>. What blocks it?',
       options: [
         'VPC ingress firewall rules blocking port 22 on Dataflow worker subnets',
         'Pointing internal VPC Cloud DNS to private.googleapis.com (199.36.153.8/30)',
@@ -379,7 +379,7 @@ export default {
       title: 'Predict whether IAM stops a stolen token copying BigQuery PII',
       body: [
         'Clickstreams, PII tables, and GCS archives live in <code>nimbus-analytics</code>. Suppose an attacker steals an OAuth token holding <code>roles/bigquery.dataViewer</code>.',
-        'Using a job in <code>attacker-proj</code>, can VPC firewalls or IAM block copying BigQuery tables out via <code>bq cp</code>?',
+        'The attacker owns <code>attacker-proj</code> and grants the stolen identity <code>roles/bigquery.jobUser</code> there. Using a job in <code>attacker-proj</code>, can VPC firewalls or IAM block copying BigQuery tables out via <code>bq cp</code>?',
       ],
       callout: { kind: 'warn', text: 'Predict first: IAM checks read access on nimbus-analytics, yet what stops outbound copies across projects?' },
       changes: [

@@ -82,7 +82,7 @@ First-pass fixes still hold. Dry-run perimeters are still documented (`vpc-servi
 ### Open doubts
 
 - Some BigQuery APIs, such as the Reservation API, still need an explicit `ADMIN_READ` config (`configure-data-access`). The lesson’s “cannot be disabled” follows the overview sentence for BigQuery Data Access, not that reservation exception.
-- `roles/bigquery.dataViewer` does not include `bigquery.jobs.create`. `bq cp` needs a job in some project. The step says that job runs in `attacker-proj`. Left as the classic stolen-read-token case.
+- `roles/bigquery.dataViewer` does not include `bigquery.jobs.create`. `bq cp` needs a job in some project. Fixed (2026-12-03): #5 and Q1 now say the attacker owns `attacker-proj` and grants the stolen identity `roles/bigquery.jobUser` there, which supplies `bigquery.jobs.create`.
 - A throttle rule’s exceed action is chosen. `deny-429` is the recommendation, not the only code (`armor/docs/rate-limiting-overview`; gcloud lists `deny-403`, `deny-404`, `deny-429`, `deny-502`).
 - Service patterns can narrow which unsupported APIs `private.googleapis.com` reaches. The lesson describes the default. Restricted VIP also has IPv6 `2600:2d00:0002:1000::/56`; the lesson keeps the IPv4 `/30` that `vpc-subnets` teaches.
 - Policy Denied logs cannot be disabled, but an exclusion filter can keep them out of `_Default`. The callout already limits “cannot be excluded” to Admin Activity and System Event.

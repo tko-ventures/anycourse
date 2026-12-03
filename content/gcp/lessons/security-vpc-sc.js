@@ -35,7 +35,7 @@ export default {
   quiz: [
     {
       goal: 2,
-      q: 'An attacker steals a valid OAuth token holding <code>roles/bigquery.dataViewer</code> on <code>nimbus-prod</code> and copies customer tables to <code>attacker-proj</code>. What blocks this?',
+      q: 'An attacker steals a valid OAuth token holding <code>roles/bigquery.dataViewer</code> on <code>nimbus-prod</code> and copies customer tables with a job in <code>attacker-proj</code>, where the attacker granted that identity <code>roles/bigquery.jobUser</code>. What blocks this?',
       options: [
         'Attaching a Cloud Armor security policy to the Global External ALB',
         'A VPC Service Controls perimeter isolating nimbus-prod BigQuery APIs',
@@ -245,7 +245,7 @@ export default {
       title: 'A stolen IAM token still leaks BigQuery data across projects',
       body: [
         'Cloud Armor guards ALB HTTP endpoints, not direct Google Cloud API calls. Suppose an attacker steals a token holding <code>roles/bigquery.dataViewer</code> on <code>nimbus-prod</code>.',
-        'Calling Google’s public BigQuery API from outside, the attacker runs a job in <code>attacker-proj</code> to copy customer tables straight out.',
+        'The attacker owns <code>attacker-proj</code>, so they grant the stolen identity <code>roles/bigquery.jobUser</code> there. Calling Google’s public BigQuery API from outside, they run a copy job in <code>attacker-proj</code> that pulls customer tables straight out.',
       ],
       callout: { kind: 'warn', text: 'IAM checks whether the caller can read nimbus-prod; it never stops copying data outward to an attacker project.' },
       changes: [
