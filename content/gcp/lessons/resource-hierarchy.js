@@ -69,12 +69,12 @@ export default {
     {
       q: 'A contractor creates a project using a personal Gmail account outside Nimbus Shop’s Organization, then leaves the company. What is the risk?',
       options: [
-        'The project belongs to no Organization, so corporate admins cannot govern it',
+        'It stays owned by that personal account, outside corporate policies',
         'No risk: Google moves personal projects into your Org automatically',
         'Personal projects can never enable billing or store customer data',
       ],
       answer: 0,
-      why: 'Without an Organization root tied to Google Workspace or Cloud Identity, projects are owned by individual creators and sit outside central policies.',
+      why: 'Projects created outside Nimbus Shop’s Organization stay owned by the creator’s personal account, so corporate admins cannot enforce policies or reclaim access.',
     },
   ],
   steps: [
@@ -97,7 +97,7 @@ export default {
           devApi: devApi(415, 305, { sub: 'dev tests' }),
         },
         {
-          d1: link('dev', 'devApi', { tone: 'orange', label: 'test traffic' }),
+          d1: link('dev', 'devApi', { tone: 'orange', label: 'test traffic', labelAt: 0.2 }),
           p1: link('prodApi', 'prodBucket', { label: 'save PDF' }),
         },
         [
@@ -126,7 +126,7 @@ export default {
           devApi: devApi(415, 305, { state: 'hot', load: 1 }),
         },
         {
-          d1: link('dev', 'devApi', { tone: 'red', label: 'flood' }),
+          d1: link('dev', 'devApi', { tone: 'red', label: 'flood', labelAt: 0.2 }),
           p1: link('prodApi', 'prodBucket', { style: 'fail', label: '429' }),
         },
         [
@@ -144,7 +144,7 @@ export default {
         'Because IAM permissions on a project reach every resource inside it, the script deletes <code>Prod Invoices</code>. Sharing one <span class="term">blast radius</span>, the scope a single mistake can reach, lets dev errors wipe customer data.',
       ],
       callout: { kind: 'warn', text: 'A single project gives you a single failure boundary: access granted for dev work can touch production.' },
-      changes: ['− Prod Invoices deleted by dev cleanup script', '~ Shared quota recovers, blast radius remains all envs'],
+      changes: ['~ Prod Invoices deleted by dev cleanup script', '~ Shared quota recovers, blast radius remains all envs'],
       metrics: { projects: 1, blast: { v: 'all envs', tone: 'bad' }, sharedQuota: 'yes', policyPts: 1 },
       scene: scene(
         {
@@ -155,8 +155,8 @@ export default {
           devApi: devApi(415, 305),
         },
         {
-          d1: link('dev', 'devApi', { tone: 'orange' }),
-          oops: link('dev', 'prodBucket', { style: 'fail', label: 'rm bucket', fromSide: 'r', toSide: 'b' }),
+          d1: link('dev', 'devApi', { tone: 'orange', fromShift: 10 }),
+          oops: link('dev', 'prodBucket', { tone: 'red', label: 'rm bucket', fromSide: 'r', toSide: 'b', fromShift: -10, toShift: -52 }),
         },
         [{ path: ['oops'], kind: 'fail', rate: 1.0 }],
       ),
@@ -167,10 +167,10 @@ export default {
       title: 'Separate environments into their own projects',
       body: [
         'Nimbus Shop splits into three projects: <code>nimbus-prod</code>, <code>nimbus-dev</code> and <code>nimbus-analytics</code>.',
-        'Each project now acts as a hard wall for IAM, APIs, quotas and cost tracking. Dev scripts have zero permissions inside <code>nimbus-prod</code>, so production stays untouched.',
+        'Each project acts as a hard wall for IAM, APIs, quotas and billing. Dev scripts have zero access inside <code>nimbus-prod</code>, leaving production safe.',
       ],
-      callout: { kind: 'insight', text: 'In GCP, projects are hard isolation boundaries, not cosmetic groups. Give each environment and team boundary its own project.' },
-      changes: ['+ Split into nimbus-prod, nimbus-dev and nimbus-analytics', '− Project: nimbus-all retired', '~ Projects 1 → 3 · Blast radius all envs → per env', '~ Shared quota yes → isolated', '~ Policy points 1 → 3'],
+      callout: { kind: 'insight', text: 'In GCP, projects are hard isolation boundaries, not cosmetic groups. Give each environment its own project.' },
+      changes: ['+ 3 projects: prod, dev, analytics', '− Project: nimbus-all retired', '~ Projects 1 → 3 · Policy points 1 → 3', '~ Blast: per env · Quota: isolated'],
       metrics: { projects: { v: 3, tone: 'good' }, blast: { v: 'per env', tone: 'good' }, sharedQuota: { v: 'isolated', tone: 'good' }, policyPts: { v: 3, tone: 'warn' } },
       scene: scene(
         {
@@ -201,14 +201,14 @@ export default {
         'Zoom into <code>nimbus-prod</code> to inspect the three identifiers Google Cloud assigns every project.',
         'The <span class="term">Project Name</span> is a mutable display label. The <span class="term">Project ID</span> is a globally unique, immutable string for CLI flags and URLs. The <span class="term">Project Number</span> is a permanent system integer used in internal service identities.',
       ],
-      callout: { kind: 'tip', text: 'Only the human-friendly <b>Project Name</b> can change later. Pick clear, durable Project IDs from day one.' },
+      callout: { kind: 'tip', text: 'Only the display <b>Project Name</b> can change later. Pick clear Project IDs from day one.' },
       changes: ['+ Three project identifiers panel', '~ Zoom in on nimbus-prod', '− Dev and Analytics views hidden'],
       metrics: { projects: 3, blast: 'per env', sharedQuota: 'isolated', policyPts: 3 },
       scene: scene(
         {
           pProd: zone(400, 175, 520, 170, 'Project: nimbus-prod', { tone: 'blue', sub: 'identifiers' }),
           prodApi: prodApi(270, 185, { sub: 'uses Project ID' }),
-          prodBucket: prodBucket(530, 185, { sub: 'global bucket host' }),
+          prodBucket: prodBucket(530, 185, { sub: 'prod bucket' }),
           ids: panel(400, 375, 'Three project identifiers', [
             '+ Name     Nimbus Production     (mutable label)',
             '> ID       nimbus-prod-4821      (global, immutable)',
@@ -286,7 +286,7 @@ export default {
       chapter: 'solution',
       title: 'Anchor the tree in one Organization',
       body: [
-        'Folders require a top-level root, and without one, teams create standalone projects with no central owner. The <span class="term">Organization</span> is the top root node, tied to your Google Workspace or Cloud Identity domain, that owns every company project.',
+        'Folders require a top-level root, and without one, teams create standalone projects with no central owner. The <span class="term">Organization</span> is the top root node, typically tied to a Google Workspace or Cloud Identity domain, that owns every company project.',
         'Enforcing global guardrails at this root applies one company baseline across every folder and project below.',
       ],
       callout: { kind: 'insight', text: 'If an engineer leaves the company, projects inside the Organization stay owned by the company, never by a personal account.' },
@@ -294,8 +294,8 @@ export default {
       metrics: { projects: 9, blast: 'per env', sharedQuota: 'isolated', policyPts: { v: 1, tone: 'good' } },
       scene: scene(
         {
-          admin: admin(245),
-          org: zone(515, 248, 480, 420, 'Organization: nimbus.shop', { tone: 'amber', sub: 'Cloud Identity root' }),
+          admin: admin(240),
+          org: zone(515, 240, 480, 420, 'Organization: nimbus.shop', { tone: 'amber', sub: 'Cloud Identity root' }),
           fProd: zone(515, 165, 430, 142, 'Folder: Production', { tone: 'blue', sub: 'inherits Org + prod' }),
           p1: box(410, 180, 'checkout-prod', { icon: 'service', tone: 'blue', w: 168 }),
           p2: box(620, 180, 'billing-prod', { icon: 'card', tone: 'green', w: 168, sub: '+ 1 more prod' }),

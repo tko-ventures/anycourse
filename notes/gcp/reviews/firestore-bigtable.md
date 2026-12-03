@@ -261,3 +261,65 @@ gcloud bigtable instances create --help   # --cluster-storage-type default "ssd"
   (now `document`), `Cloud Bigtable` (now `Bigtable`), `row-key hot-spotting` (now
   `hot-spot`) and `composite row key`. No other lesson or page of `content/gcp` wraps or
   links them (`grep`); the cheatsheet uses "hot-spotting" as a plain word.
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold. Reconfirmed against docs fetched this date
+(`docs.cloud.google.com/firestore/native/docs/transaction-data-contention`,
+`.../firestore/native/docs/editions` via search, `.../bigtable/docs/performance`,
+`.../bigtable/docs/overview`, `.../bigtable/docs/schema-design`, `.../bigtable/quotas`,
+`.../memorystore/docs/redis/memorystore-for-redis-overview`,
+`.../memorystore/docs/redis/networking`,
+`.../memorystore/docs/redis/supported-redis-configurations`,
+`.../firestore/native/docs/manage-data/enable-offline`) and read-only
+`gcloud 499.0.0` help. Nothing was created in a cloud project. Latencies and the
+12,000-of-30,000 hot-spot figure were left as marked examples.
+
+### Factual errors fixed
+
+- **#3 "Transactions on the counter wait for each other, retry" as the only behaviour → Standard edition (the default) the fleet waits, then retries; Enterprise edition retries without waiting.** Docs `transaction-data-contention`: Standard defaults to `PESSIMISTIC` ("other write operations must wait"); Enterprise defaults to `OPTIMISTIC` (no locks; the handler retries, then fails). Mobile and web SDKs always emulate optimistic concurrency, so the sentence is about the fleet. The exact `ABORTED: Too much contention on these documents` line stays on the panel and in quiz 2. Did not add Enterprise’s byte-tranche prices. #1 panel and #3 now say **Standard edition** bills per read, write and GB stored (editions overview: documents read and written, plus storage).
+- **#4 sales counter only in Redis, while #5 says a cache must not be the only copy → the fleet writes the total back to Firestore.** One sentence and the panel line. No new step.
+- **#5 "33 times" and panel "10 TB = 33 ×" → "10,000 GB / 300 GB = 33.3".** `node -e`: `10000/300 = 33.333…`. "One instance" is already in the #5 body. Recap "300 GB at most" → "300 GB for one instance", so it is not a product ceiling. Overview still says one Redis instance is at most 300 GB; Redis Cluster shards past that.
+- **#6 "hence the name wide-column store" → a sorted key-value map, and "people call a many-column row a wide-column store".** Overview: a table "is a sorted key-value map". It does not say wide-column. The subject blurb uses the term, so it stays, defined, and is not called the official name.
+- **#6 "One node … serves each tablet" without "many" → "serves each tablet. A node serves many tablets."** Overview: each tablet is on one node, and each node has pointers to a set of tablets. Panel: key ranges "are a picture". #8 panel: "node ranges are a picture, not a fixed split".
+- **#6 callout omits the 1 KB assumption → "up to 14,000 writes/s for 1 KB rows, and 5 TB per SSD node".** Performance page unchanged: SSD up to 14,000 writes/s or 17,000 reads/s, "each row contains 1 KB". Quotas: SSD "5 TB per node"; "1 TB is 2^40 bytes". Panel "up to 42,000 writes/s at 1 KB, 15 TB" is `3 × 14,000` and `3 × 5`. Reads/s not added; this story is writes. Lesson still does not name `bigtable.googleapis.com` (not in the facts file).
+- **#8 reversed timestamp presented as the method → "simplified here: a large constant minus the time in milliseconds, not microseconds from the maximum long".** Schema design: subtract from `Long.MAX_VALUE`; "A timestamp is usually expressed as the number of microseconds". The 13-digit key stays. Panel line starts "simplified:".
+- **#9 "foreign keys and joins" → "a fixed schema and foreign keys".** Enterprise’s query engine can join data (editions overview). None of the three is a relational database with a fixed schema and foreign keys.
+
+### Learnability
+
+- #6 body was shortened again after a 1440×900 shot clipped the 1 KB callout. #3 body was shortened the same way so the distributed-counter callout is fully on screen. The exact contention error remains in the panel.
+- Glossary sentences for `wide-column store` and `reversed timestamp` are one sentence each and say what the term is.
+
+### Quiz
+
+- Q2 `why` only: waiting is Standard edition (the fleet), and Enterprise retries without waiting. Options unchanged. The right answer is still the shared counter document.
+
+### Verification
+
+- `npm run validate -- gcp/firestore-bigtable`: 0 errors, 0 warnings.
+- `npm run content -- gcp/firestore-bigtable`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names not in the ground truth.
+- Screenshots at 1440×900 of steps 1, 3, 4, 5, 6, 7 and 8, plus step 6 at 390×844, under `/tmp`, read, deleted. Nothing written to `shots/`. Step 6 on a phone still crops the cluster; that is the existing wide canvas, not a new overlap. Desktop callouts and panels for the edited steps are fully visible.
+
+### Experiments worth keeping
+
+```sh
+node -e "
+const ts = Date.UTC(2026, 11, 2, 18, 52, 0);
+console.log(ts, 9999999999999 - ts);          // 1796237520000, 8203762479999
+console.log(10000/300, (10*1024)/300);        // 33.333… decimal GB; 34.133 if both binary
+console.log(3*14000, 3*5, 10000/14000);       // 42000, 15, 0.714
+console.log(12000/30000, 1.2/(1.2+1.8));      // 0.4, 0.4
+for (const [a,b] of [[0,333],[334,666],[667,999]]) console.log(a, b, b-a+1);
+"                                             // 334, 333, 333 (sum 1000)
+```
+
+### Open doubts
+
+- **33.3 vs about 34.** The printed ratio treats 10 TB as 10,000 GB. Bigtable’s quota page defines TB as 2^40 bytes. `gcloud redis instances create` says `--size` is GiB, while the overview says "300 GB". Both binary: `10 × 1024 / 300 = 34.1`. Left the checkable decimal ratio.
+- **Node ranges `sensor_000–333` / `334–666` / `667–999` are 334, 333 and 333 keys.** All three load meters are 0.71. The panels now say the ranges are a picture. Not retuned; 1,000 does not divide by 3.
+- **Mobile and web transactions never wait**, even on Standard edition. The lesson only says the fleet waits.
+- **Enterprise Firestore billing** (bytes in tranches) is not described. Standard’s per-document price is the one named.
+- **Basic tier and restarts** still unclaimed. The tiers page says a Basic instance can withstand a cold restart and a full cache flush; the overview also says console-created instances enable RDB snapshots by default. Neither is in the lesson.
+- **Step 6 on a 390 px phone** does not show the three nodes. Desktop does. Not redrawn.

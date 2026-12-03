@@ -28,9 +28,9 @@ const biScene = (panelId, p) => scene(
   ],
 );
 const tradePanel = () => panel(400, 412, 'Modeling & cost-control trade-offs', [
-  '> partitions : at most 10,000 a table, about 10 GiB+ in each',
+  '> partitions : at most 10,000 a table, about 10 GB+ in each',
   '> clustering : most-filtered column first, 4 columns at most',
-  '! view + BI Engine : storage, refresh and memory cost all day',
+  '> view + BI Engine : storage, refresh and memory cost all day',
 ], { w: 560 });
 
 export default {
@@ -49,7 +49,6 @@ export default {
     ['fetch', 'SQL query'],
     ['ack', 'result'],
     ['metric', 'bytes billed'],
-    ['denied', 'full scan'],
     ['fail', 'refused, not billed'],
   ],
   goals: [
@@ -118,8 +117,8 @@ export default {
       chapter: 'setup',
       title: 'A 40-column, 1,000-day orders table waits in BigQuery',
       body: [
-        'Nimbus Shop’s first order table in BigQuery, <code>orders_v1</code>, holds 4,000 GiB: 40 columns and 1,000 days of orders. To keep the sums easy, this lesson gives every column and every day the same size.',
-        'This lesson prices every query at the On-Demand rate from the previous lesson, $6.25 per TiB scanned. A query’s bill then depends on how many bytes BigQuery must read to answer it.',
+        'Nimbus Shop’s <code>orders_v1</code> table, in <code>nimbus-analytics</code> dataset <code>curated</code>, holds 4,000 GiB: 40 columns and 1,000 days of orders. To keep the sums easy, this lesson gives every column and every day the same size.',
+        'A query’s bill is the bytes it reads, at the previous lesson’s On-Demand rate of $6.25 per TiB in the US. The first 1 TiB each month is free, so prices below assume that free TiB is already used.',
       ],
       callout: { kind: 'tip', text: 'Queries that run on an Editions reservation pay for slot time, not bytes. Everything here still helps them: a query that reads fewer bytes needs fewer slot-seconds.' },
       metrics: { scanGb: 0, cols: '0 / 40', parts: '0 / 1,000', guard: 'none' },
@@ -155,25 +154,25 @@ export default {
         '~ Analytics BI scans all 40 columns across 1,000 days (4,000 GiB)',
         '~ GiB scanned 0 → 4000 · Columns read 0 / 40 → 40 / 40 · Days read 0 / 1,000 → 1,000 / 1,000',
       ],
-      metrics: { scanGb: { v: 4000, tone: 'bad' }, cols: { v: '40 / 40', tone: 'bad' }, parts: { v: '1,000 / 1,000', tone: 'bad' }, guard: { v: 'none', tone: 'bad' } },
+      metrics: { scanGb: { v: 4000, tone: 'warn' }, cols: { v: '40 / 40', tone: 'warn' }, parts: { v: '1,000 / 1,000', tone: 'warn' }, guard: { v: 'none', tone: 'warn' } },
       scene: scene(
         {
           analyst: analyst(104, 180, { sub: 'SELECT * ... LIMIT 10' }),
-          tblZone: zone(534, 180, 484, 212, 'BigQuery: orders_v1 (4,000 GiB)', { tone: 'red', sub: 'full scan despite LIMIT' }),
-          colsBox: box(400, 184, '40 / 40 Columns', { icon: 'table', tone: 'red', state: 'hot', sub: 'every column read' }),
-          daysBox: box(664, 184, 'All 1,000 Days', { icon: 'layers', tone: 'red', state: 'hot', sub: '4,000 GiB scanned', tags: [tag('about $24 a query', 'red')] }),
+          tblZone: zone(534, 180, 484, 212, 'BigQuery: orders_v1 (4,000 GiB)', { tone: 'amber', sub: 'full scan despite LIMIT' }),
+          colsBox: box(400, 184, '40 / 40 Columns', { icon: 'table', tone: 'amber', sub: 'every column read' }),
+          daysBox: box(664, 184, 'All 1,000 Days', { icon: 'layers', tone: 'amber', sub: '4,000 GiB scanned', tags: [tag('about $24 a query', 'amber')] }),
           shockPanel: panel(400, 410, 'Full-table scan bill shock', [
-            '! SELECT * reads all 40 columns even with LIMIT 10',
-            '! no partitions: all 1,000 days are read (4,000 GiB)',
-            '! 4,000 GiB = 3.91 TiB, at $6.25 each: about $24',
+            '> SELECT * reads all 40 columns even with LIMIT 10',
+            '> no partitions: all 1,000 days are read (4,000 GiB)',
+            '> 4,000 GiB = 3.91 TiB, at $6.25 each: about $24',
           ], { w: 550 }),
         },
         {
-          a2t: link('analyst', 'colsBox', { tone: 'red', label: 'SELECT *' }),
-          c2d: link('colsBox', 'daysBox', { tone: 'red', label: '4,000 GiB' }),
+          a2t: link('analyst', 'colsBox', { tone: 'amber', label: 'SELECT *' }),
+          c2d: link('colsBox', 'daysBox', { tone: 'amber', label: '4,000 GiB' }),
         },
         [
-          { path: ['a2t', 'c2d'], kind: 'denied', rate: 1.2 },
+          { path: ['a2t', 'c2d'], kind: 'fetch', bounce: true, back: 'ack', rate: 1.2 },
           { path: ['c2d'], kind: 'metric', rate: 1.0 },
         ],
       ),
@@ -217,8 +216,8 @@ export default {
       chapter: 'solution',
       title: 'Daily partitions let a 30-day query skip the other 970 days',
       body: [
-        'Most queries want recent orders, yet each one still reads all 1,000 days. <span class="term">Partitioning</span> divides a table into segments by one column, here one partition per day of <code>order_ts</code>. A table cannot be converted in place, so Nimbus Shop builds a new table, <code>orders</code>, from <code>orders_v1</code>.',
-        'A filter on the last 30 days now triggers <span class="term">partition pruning</span>: BigQuery skips the 970 older partitions and scans 6 GiB.',
+        'Most queries want recent orders, yet each one still reads all 1,000 days. <span class="term">Partitioning</span> divides a table into segments by ingestion time or by one date or integer column. A table cannot be converted in place, so Nimbus Shop builds <code>orders</code> from <code>orders_v1</code>, one partition per day of <code>order_ts</code>.',
+        'A constant filter on the partition column triggers <span class="term">partition pruning</span>, and BigQuery skips the other segments. The last 30 days leave 6 GiB, so 970 days are not read.',
       ],
       callout: { kind: 'tip', text: 'Pruning needs a filter that compares <code>order_ts</code> with a constant, such as a date or <code>CURRENT_TIMESTAMP()</code>. Compared with a subquery or another column, every partition is scanned.' },
       changes: [
@@ -342,7 +341,7 @@ export default {
       title: 'A dry run and a byte cap stop the too-wide query',
       body: [
         'A date filter can still be far too wide. An ad-hoc query over 365 days with no country filter passes the filter check and would scan 73 GiB.',
-        'A <span class="term">dry run</span> (<code>bq query --dry_run</code>) returns the bytes a query would process without running it, at no cost. Put <code>maximum_bytes_billed</code> on a query job, here 10 GiB written in bytes, and BigQuery refuses the job, unbilled, when that estimate is higher.',
+        'A <span class="term">dry run</span> (<code>bq query --dry_run</code>) estimates the bytes a query would process, without running it and at no cost. Put <code>maximum_bytes_billed</code> on a query job, here 10 GiB written in bytes, and BigQuery refuses the job, unbilled, when that estimate is higher.',
       ],
       callout: { kind: 'tip', text: 'The cap is set per job, so a client can leave it out. A custom quota on query usage per day, for the project or per user, cannot be skipped. The project default is 200 TiB a day.' },
       changes: [
@@ -382,16 +381,16 @@ export default {
       title: 'A materialized view answers the dashboard’s repeated query',
       body: [
         'The German sales dashboard runs in Looker, Google’s BI tool, and reruns its query every 5 minutes. That is 288 runs a day, each summing the same 30 days again.',
-        'Create a <span class="term">materialized view</span>: a stored query result, here revenue per day and country, that BigQuery keeps up to date in the background. Queries on <code>orders</code> that the view can answer are rewritten to read it. The view is tiny, so each run is billed about On-Demand’s 10 MB minimum: 0.01 GiB.',
+        'Create a <span class="term">materialized view</span>: a stored query result, here revenue per day and country, that BigQuery keeps up to date in the background. Queries on <code>orders</code> that the view can answer are rewritten to read it. The view is tiny, but new rows are still read from <code>orders</code>. On-Demand bills at least 10 MB for each table, about 0.02 GiB here.',
       ],
       callout: { kind: 'insight', text: 'BigQuery also returns the cached result of an identical query for about 24 hours at no charge. A table that keeps receiving orders invalidates that cache; the view keeps working.' },
       changes: [
         '+ Looker Dashboard, Materialized View & Materialized view of the daily sums',
         '− Ad-hoc Query, Dashboard Query, Dry Run + Bytes Cap, 2 / 40 Columns & Query cost caps before execution',
         '~ DE Clustered Blocks shown as orders (base table), read only for new rows',
-        '~ GiB scanned 0.4 → 0.01 · Columns read 2 / 40 → from view · Days read 30 / 1,000 → from view',
+        '~ GiB scanned 0.4 → 0.02 · Columns read 2 / 40 → from view · Days read 30 / 1,000 → from view',
       ],
-      metrics: { scanGb: { v: 0.01, tone: 'good' }, cols: 'from view', parts: 'from view', guard: 'filter + 10 GiB cap' },
+      metrics: { scanGb: { v: 0.02, tone: 'good' }, cols: 'from view', parts: 'from view', guard: 'filter + 10 GiB cap' },
       scene: scene(
         {
           ...dashNodes(),
@@ -402,7 +401,7 @@ export default {
           ], { w: 560 }),
         },
         {
-          d2m: link('dash', 'mvBox', { tone: 'green', label: '0.01 GiB' }),
+          d2m: link('dash', 'mvBox', { tone: 'green', label: '0.02 GiB' }),
           c2m: newRows(),
         },
         [{ path: ['d2m'], kind: 'fetch', bounce: true, back: 'ack', rate: 1.0 }],
@@ -417,16 +416,16 @@ export default {
         'Reserve <span class="term">BI Engine</span> capacity: an in-memory analysis service, bought as GiB of memory for one project and region. BigQuery keeps the columns that queries use in that memory and answers from there. What it cannot accelerate falls back to slots.',
         'On-Demand bills no scanned bytes for the parts BI Engine handles. You pay per GiB of reserved memory per hour instead, used or not.',
       ],
-      callout: { kind: 'tip', text: 'BI Engine works for any client that sends SQL to BigQuery: Looker, Data Studio (called Looker Studio until April 2026), Tableau or Power BI. The Standard edition does not include it.' },
+      callout: { kind: 'tip', text: 'BI Engine works for any client that sends SQL to BigQuery: Looker, Data Studio (called Looker Studio until April 2026), Tableau or Power BI. Standard edition has no BI Engine; On-Demand, Enterprise and Enterprise Plus do.' },
       changes: [
         '+ BI Engine & BI Engine reservation',
         '− Materialized view of the daily sums',
-        '~ GiB scanned 0.01 → 0',
+        '~ GiB scanned 0.02 → 0',
       ],
       metrics: { scanGb: { v: 0, tone: 'good' }, cols: 'from view', parts: 'from view', guard: 'filter + 10 GiB cap' },
       scene: biScene('biPanel', panel(400, 412, 'BI Engine reservation', [
         '+ answers from memory: those stages bill 0 scanned bytes',
-        '! billed per GiB of reserved memory per hour, used or not',
+        '> billed per GiB of reserved memory per hour, used or not',
         '> 1 to 250 GiB per project and region',
       ], { w: 560 })),
     },
@@ -435,7 +434,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Balance partition size, cluster order, and standing costs',
       body: [
-        'Each lever has a limit. Partitions add metadata: a table holds at most 10,000, and Google suggests about 10 GiB or more of data in each. Hourly partitions would need 24,000 here, and even the 4 GiB days are on the small side.',
+        'Each lever has a limit. Partitions add metadata: a table holds at most 10,000, and Google treats a partition under about 10 GB as small. Hourly partitions would need 24,000 here, and even the 4 GiB days are on the small side.',
         'Clustering mostly helps queries that filter the first clustering column, so put the most filtered column first. A materialized view and BI Engine memory cost money all day, so keep them for queries that repeat.',
       ],
       callout: { kind: 'tip', text: 'BigQuery re-sorts a clustered table in the background as new rows arrive, at no charge. Rows that were in a table before clustering was added stay unsorted until they are rewritten.' },

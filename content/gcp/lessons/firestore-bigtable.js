@@ -95,7 +95,7 @@ export default {
         'The Storefront fleet has opened more listeners than Firestore allows',
       ],
       answer: 0,
-      why: 'Firestore has no capacity to provision: it spreads load across documents. Transactions that all change one document wait for each other and retry until some give up. A distributed counter, or counting in Redis, removes the single hot document.',
+      why: 'Firestore has no capacity to provision: it spreads load across documents. On Standard edition, the default, the fleet’s transactions wait for each other and then retry until some abort. Enterprise edition retries without waiting. A distributed counter, or counting in Redis, removes the single hot document.',
     },
     {
       q: 'A teammate wants to keep the 10 TB of sensor history in the Redis instance too, because Redis answers in under a millisecond. What is the strongest objection?',
@@ -149,7 +149,7 @@ export default {
             '> collection carts → document user_42',
             '  items: [{ sku: "mug-01", qty: 2 }]',
             '  currency: "EUR"',
-            '# no servers to size: pay per read, write and GB stored',
+            '# Standard edition: pay per read, write and GB stored',
             '# in this example: 1,200 requests a second',
           ], { w: 545 }),
         },
@@ -205,8 +205,8 @@ export default {
       title: 'A flash sale hits a few hot documents',
       body: [
         'A flash sale starts. The Storefront fleet reads the same few promo and session documents 50,000 times a second, and every checkout adds 1 to one counter document.',
-        'Firestore spreads load across documents, not within one. Transactions on the counter wait for each other, retry, and some end in <code>ABORTED: Too much contention on these documents</code>.',
-        'In this example p99 latency climbs to 45 ms, and every one of those reads is billed.',
+        'Firestore spreads load across documents, not within one. On Standard edition, the default, the fleet waits, then retries. Enterprise edition retries without waiting. Some abort on contention.',
+        'In this example p99 latency climbs to 45 ms. Standard edition bills each read.',
       ],
       callout: { kind: 'warn', text: 'A <b>distributed counter</b>, several shard documents that are summed, fixes the counter. It does nothing for 50,000 identical reads a second.' },
       changes: [
@@ -243,7 +243,7 @@ export default {
       title: 'Memorystore: hot reads from RAM',
       body: [
         '<span class="term">Memorystore for Redis</span> (<code>redis.googleapis.com</code>) is Redis run by Google: a key-value store that keeps its data in memory. Here it caches copies of the hot documents.',
-        'Storefront asks Redis first. On a miss it reads Firestore and saves the answer in Redis with an expiry time (TTL). It counts sales with <code>INCR</code>, which is atomic.',
+        'Storefront asks Redis first. On a miss it reads Firestore and saves the answer in Redis with an expiry time (TTL). It counts sales with <code>INCR</code>, which is atomic, and writes the total back to Firestore.',
         'In this example 99% of reads are hits, so only 500 a second still reach Firestore, and p99 falls to 0.8 ms.',
       ],
       callout: { kind: 'tip', text: 'An instance has only a private IP address, reachable from the VPC network you name. Google runs it in its own network, peered with yours, as it does for Cloud SQL.' },
@@ -262,7 +262,7 @@ export default {
           info: panel(400, 405, 'Read path with a cache', [
             '+ 1. GET promo:flash-sale from Redis: 99% are hits',
             '+ 2. miss: read Firestore, SET the key with a TTL',
-            '+ sales counter: INCR promo:sold, atomic in Redis',
+            '+ sales counter: INCR promo:sold, total written back',
             '# 1% of 50,000 = 500 reads/s still reach Firestore',
           ], { w: 550 }),
         },
@@ -282,7 +282,7 @@ export default {
       title: 'A cache holds only what fits in RAM',
       body: [
         'The speed has a price: every byte sits in RAM. One Memorystore for Redis instance holds at most 300 GB. When memory fills, it evicts keys, by default the least recently used ones that have a TTL.',
-        'Now the warehouse needs a home for its sensor readings: 30,000 writes a second and 10 TB of history that grows daily. That is 33 times the largest instance.',
+        'Now the warehouse needs a home for its sensor readings: 30,000 writes a second and 10 TB of history that grows daily. That is 10,000 GB / 300 GB = 33.3 times one instance.',
         'Readings are written once and rarely read. RAM is the most expensive place to keep them.',
       ],
       callout: { kind: 'warn', text: 'Keep copies and short-lived values in a cache, never the only copy of data you must keep. A full Redis starts evicting.' },
@@ -300,7 +300,7 @@ export default {
           redis: box(570, 180, 'Memorystore Redis', { icon: 'zap', tone: 'amber', load: 0.96, sub: 'all data in RAM', tags: [tag('300 GB at most', 'amber')] }),
           info: panel(400, 405, 'What fits in one 300 GB instance', [
             '+ sessions and promo keys: a few GB, each with a TTL',
-            '! sensor history: 10 TB = 33 × the largest instance',
+            '! sensor history: 10,000 GB / 300 GB = 33.3',
             '# full memory: least recently used keys with a TTL go',
           ], { w: 560 }),
         },
@@ -319,11 +319,11 @@ export default {
       chapter: 'solution',
       title: 'Bigtable: one table, many nodes',
       body: [
-        '<span class="term">Bigtable</span> is built for heavy writes: one huge table sorted by a single <span class="term">row key</span>. A row can hold many columns, hence the name <span class="term">wide-column store</span>.',
-        'The table is cut into <span class="term">tablets</span>, runs of neighbouring rows. One node, a server of the cluster, serves each tablet. The data sits in <span class="term">Colossus</span>, Google’s distributed file system.',
+        '<span class="term">Bigtable</span> is built for heavy writes: one huge table, a sorted key-value map, ordered by a single <span class="term">row key</span>. People call a many-column row a <span class="term">wide-column store</span>.',
+        'The table is cut into <span class="term">tablets</span>, runs of neighbouring rows. One node, a server of the cluster, serves each tablet. A node serves many tablets. The data sits in <span class="term">Colossus</span>, Google’s distributed file system.',
         'In a load test with random row keys, three SSD nodes take 30,000 writes/s: 10,000 each, at 5 ms p99.',
       ],
-      callout: { kind: 'insight', text: 'Google’s planning figure is up to 14,000 writes/s and 5 TB per SSD node. More nodes give more throughput, but only while writes spread across the key space.' },
+      callout: { kind: 'insight', text: 'Google’s planning figure is up to 14,000 writes/s for 1 KB rows, and 5 TB per SSD node. More nodes give more throughput, but only while writes spread across the key space.' },
       changes: [
         '+ Bigtable cluster: Node 1, Node 2, Node 3 and Colossus',
         '− Storefront Fleet and Memorystore Redis',
@@ -341,8 +341,8 @@ export default {
           colossus: colossus({ tags: [tag('room for 15 TB', 'green')] }),
           info: panel(400, 416, 'How Bigtable spreads a table', [
             '+ rows sorted by row key, cut into tablets',
-            '+ Bigtable moves tablets between nodes to balance load',
-            '+ 3 SSD nodes: up to 42,000 writes/s and 15 TB',
+            '+ tablets move to balance load; key ranges are a picture',
+            '+ 3 SSD nodes: up to 42,000 writes/s at 1 KB, 15 TB',
             '# set up through bigtableadmin.googleapis.com',
             '# the writer needs roles/bigtable.user',
           ], { w: 555 }),
@@ -395,7 +395,7 @@ export default {
       title: 'Lead the row key with the sensor ID',
       body: [
         'The fix is a key that starts with a value that differs between writers: <code>sensor_042#8203762479999</code>. A thousand sensors write at once, so new rows land all over the key space.',
-        'The number is a <span class="term">reversed timestamp</span>: a large constant minus the time in milliseconds. Newer readings get smaller numbers, so each sensor’s latest rows sort first.',
+        'The number is a <span class="term">reversed timestamp</span>, simplified here: a large constant minus the time in milliseconds, not microseconds from the maximum long. Newer readings get smaller numbers, so each sensor’s latest rows sort first.',
         'All three nodes share the work again: 30,000 writes/s at 5 ms p99.',
       ],
       callout: { kind: 'insight', text: 'The cost: “all sensors at 18:52” is no longer one run of rows. A table has one sort order, so choose the key for your most frequent query.' },
@@ -416,8 +416,9 @@ export default {
           info: panel(400, 416, 'Row key design', [
             '! 202612021852#sensor_042    time first: hot-spot',
             '+ sensor_042#8203762479999   sensor first: spread',
-            '# 9999999999999 − 1796237520000 = 8203762479999',
+            '# simplified: 9999999999999 − 1796237520000 = 8203762479999',
             '# no hashed keys: a hash destroys the sort order',
+            '# node ranges are a picture, not a fixed split',
           ], { w: 560 }),
         },
         btLinks({ tone: 'green' }, { tone: 'green' }, { tone: 'green' }),
@@ -430,7 +431,7 @@ export default {
       title: 'Three stores, three shapes of data',
       body: [
         'Nimbus Shop now runs all three. Firestore holds carts and orders and pushes changes to the apps. Memorystore answers hot reads from RAM in under a millisecond. Bigtable takes 30,000 sensor writes a second, sorted by row key.',
-        'Each is fast because it does one simple thing. None is a relational database with a fixed schema, foreign keys and joins.',
+        'Each is fast because it does one simple thing. None is a relational database with a fixed schema and foreign keys.',
       ],
       callout: { kind: 'tip', text: 'Choose by the question you ask most. One document by ID, with live updates? One hot key in under a millisecond? Or a run of rows that share a key prefix?' },
       changes: [
@@ -449,7 +450,7 @@ export default {
         `<ul class="takeaways">
           <li><b>Firestore</b> keeps documents in collections and pushes each change to <b>real-time listeners</b>.</li>
           <li>One document takes only so many writes: split a hot counter into shards, or count in Redis.</li>
-          <li><b>Memorystore for Redis</b> serves copies of hot keys from RAM: private IP, 300 GB at most.</li>
+          <li><b>Memorystore for Redis</b> serves copies of hot keys from RAM: private IP, 300 GB for one instance.</li>
           <li><b>Bigtable</b> sorts rows by <b>row key</b>; each tablet has one node, and nodes add throughput.</li>
           <li>Never start a row key with a timestamp. Lead with an ID, then a reversed timestamp.</li>
         </ul>`,

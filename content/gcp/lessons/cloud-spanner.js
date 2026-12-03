@@ -73,7 +73,7 @@ export default {
         'It travels to the leader in Iowa and commits on a quorum of US regions',
       ],
       answer: 2,
-      why: 'In <code>nam-eur-asia1</code> the replicas that vote are in Iowa, Oklahoma and South Carolina; Belgium and Taiwan hold read-only replicas. The write crosses the Atlantic to the leader, so it is slower. It is still synchronous: Spanner never commits locally and copies later.',
+      why: 'In <code>nam-eur-asia1</code> the replicas that vote are in Iowa, Oklahoma and South Carolina; Belgium and Taiwan hold read-only replicas. The write crosses the Atlantic to the default leader and waits for a US quorum, so it is slower. It does not commit in Belgium and copy to the other continents afterwards.',
     },
     {
       q: 'An engineer keys <code>Orders</code> by a counter. Inserts are slow, so the team adds nodes. Why does that not help?',
@@ -144,7 +144,7 @@ export default {
       chapter: 'solution',
       title: 'Cloud Spanner partitions tables horizontally into range splits',
       body: [
-        'Move the orders to <span class="term">Cloud Spanner</span> (<code>spanner.googleapis.com</code>), a relational database that spreads one table over many machines.',
+        'Move the orders to Spanner (<span class="term">Cloud Spanner</span>) at <code>spanner.googleapis.com</code>, a relational database that spreads one table over many machines.',
         'Spanner sorts rows by primary key and cuts them into contiguous ranges called <span class="term">splits</span>. It moves splits between servers and cuts a big or busy one in two by itself.',
         'Transactions stay <span class="term">ACID</span>: each applies completely or not at all, even across several splits.',
       ],
@@ -184,7 +184,7 @@ export default {
       title: 'Each split is a Paxos group across three zones',
       body: [
         'Look inside Split B. A regional instance keeps three replicas of every split, one in each of three zones.',
-        'The replicas agree on each write with <span class="term">Paxos</span>, a protocol in which a write counts once a majority has stored it. That majority is the <span class="term">quorum</span>.',
+        'The replicas agree on each write with <span class="term">Paxos</span>, a protocol in which a write counts once a majority, the <span class="term">quorum</span>, has stored it.',
         'One replica is elected <span class="term">leader</span> and takes the writes. It sends each write to the other two and commits when two of the three have it.',
       ],
       callout: { kind: 'tip', text: 'If a zone fails, the other two replicas are still a majority. They elect a new leader if needed, and no committed write is lost.' },
@@ -267,7 +267,7 @@ export default {
       body: [
         'Nimbus Shop moves the instance to the multi-region configuration <code>nam-eur-asia1</code>. It has <span class="term">read-only replicas</span> in Belgium and Taiwan: full copies that serve reads but do not vote.',
         'Every commit has a TrueTime timestamp, so any replica can return the data as of one timestamp. Read-only transactions take no locks. The Tokyo storefront now reads the catalog from Taiwan.',
-        'Predict: the leader is now in Iowa. What happens to an order written in Belgium?',
+        'Predict: the default leader is now in Iowa. What happens to an order written in Belgium?',
       ],
       callout: { kind: 'tip', text: 'A strong read still asks the leader for the latest timestamp. A <span class="term">stale read</span>, say 15 seconds old, needs only the nearest replica.' },
       changes: [
@@ -307,8 +307,8 @@ export default {
       chapter: 'tradeoff',
       title: 'A multi-region configuration trades write latency for region survival',
       body: [
-        'In <code>nam-eur-asia1</code> every replica that votes is in North America: Iowa (the leader), Oklahoma and South Carolina. The last is a <span class="term">witness</span>: it votes but holds no full copy.',
-        'The instance now survives the loss of a region. But an order from Belgium first crosses the Atlantic to the leader, about 90 ms there and back. Then it waits for a quorum between US regions. Write p99 rises from 12 ms to an illustrative 115 ms.',
+        'In <code>nam-eur-asia1</code> every replica that votes is in North America: Iowa (the default leader), Oklahoma and South Carolina. The last is a <span class="term">witness</span>: it votes but holds no full copy.',
+        'The instance now survives the loss of a region. But an order from Belgium first crosses the Atlantic to the leader, about 90 ms there and back. Then it waits for a quorum between US regions. In this example write p99 rises from 12 ms to 115 ms.',
       ],
       callout: { kind: 'warn', text: 'Check where a configuration votes before you choose it. For writers in Europe, <code>eur3</code> votes in Belgium, the Netherlands and Finland.' },
       changes: [
@@ -386,7 +386,7 @@ export default {
       title: 'Spread primary keys with UUIDv4 and interleave child tables',
       body: [
         'Give <code>Orders</code> a key that does not grow: a random <span class="term">UUIDv4</span>, or a <span class="term">bit-reversed sequence</span>, a counter with its bits reversed. Inserts spread over all splits and write p99 returns to 12 ms.',
-        'Then declare <code>OrderItems</code> as an <span class="term">interleaved table</span> (<code>INTERLEAVE IN PARENT Orders</code>). Spanner stores each order’s items right after the order row, so reading an order with its items normally stays in one split.',
+        'Declare <code>OrderItems</code> as an <span class="term">interleaved table</span> (<code>INTERLEAVE IN PARENT Orders</code>): its rows sit right after the order, normally in one split.',
       ],
       callout: { kind: 'insight', text: 'Keys Spanner generates itself (<code>IDENTITY</code>, <code>NEW_UUID()</code>) are already spread. The hot-spot comes from a counter or timestamp the application supplies.' },
       changes: [
@@ -424,7 +424,7 @@ export default {
       title: 'Under about 10 TB in one region, stay on Cloud SQL or AlloyDB',
       body: [
         'Spanner has a price beyond the bill. Keys must be designed to spread, and its PostgreSQL interface is a subset: no extensions, no stored procedures. An application written for PostgreSQL needs rework.',
-        'A store in one region, with writes that fit one primary, is simpler and usually cheaper on Cloud SQL or AlloyDB. About 10 TB is this course’s rule of thumb for looking again. It is not a limit: Cloud SQL stores up to 64 TB.',
+        'A store in one region, with writes that fit one primary, is simpler on Cloud SQL or AlloyDB. About 10 TB is this course’s rule of thumb for looking again. It is not a limit: Cloud SQL stores up to 64 TB.',
       ],
       callout: { kind: 'tip', text: 'Choose Spanner for what only it does: more writes than one primary can take, or one consistent database that outlives a region.' },
       changes: [

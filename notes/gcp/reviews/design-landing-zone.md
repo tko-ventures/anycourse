@@ -78,3 +78,39 @@ Independent review pass (2026-12-03) against `docs/REVIEW.md`, `docs/AUTHORING.m
 - `https://cloud.google.com/storage/docs/bucket-lock`
 - `https://cloud.google.com/billing/docs/how-to/export-data-bigquery`
 - `https://cloud.google.com/resource-manager/docs/organization-policy/understanding-hierarchy`
+
+## Second pass (2026-12-03)
+
+Checked the landed lesson against later corrections in `service-accounts`, `org-policies-kms`, `cicd-deploy`, `hybrid-networking`, `security-vpc-sc`, and `finops-quotas`. Did not edit those lessons. `npm run validate` and `npm run content` both 0/0. `npm run facts -- gcp`: 500 mentions, 0 unknown names.
+
+### Factual fixes (`#step: before → after (evidence)`)
+
+- **#7 and Q4:** `sts.googleapis.com` was drawn and quizzed as if the exchange itself returned a 1-hour token (`1h OIDC`, `OIDC ↔ 1h`, why: “exchanges … at sts.googleapis.com for 1-hour tokens”). Now the GitHub OIDC JWT is only as long as that JWT, and `iamcredentials` mints the 1-hour access token. Build account is user-managed `checkout-build` with `roles/logging.logWriter` and `roles/artifactregistry.writer`, not the legacy Cloud Build builder role. Evidence: `service-accounts.js` quiz why; `cicd-deploy.js`; docs.cloud.google.com token types (Workload Identity Federation expiry matches the external token; service-account access token defaults to 1 hour) and AIP-4117.
+- **#4:** “4 core guardrails” and compliant “EU/US” contradicted the five baseline rules and `constraints/gcp.resourceLocations = in:eu-locations`. Panel now lists all five, including `constraints/iam.allowedPolicyMemberDomains`. Callout: a JSON key does not expire on its own (no expiry unless an org policy sets one). Evidence: `org-policies-kms.js` steps 2–3, blocked count 5.
+- **#5:** `roles/compute.xpnAdmin` is granted on the org or a folder, not on the host project. Shared subnets stay `store-subnet` `10.10.4.0/24` and `checkout-subnet` `10.10.5.0/24` (same pair as `hybrid-networking`, not a second `/22` pair).
+- **#8 and Q5:** The sink does not always carry Data Access logs (off by default except BigQuery). Admin Activity already lasts 400 days in `_Required` and cannot be edited. The locked `nimbus-ops` copy matters because shutting down the team project deletes its logs. `roles/billing.viewer` is console spend, not the BigQuery export. Evidence: `security-vpc-sc` review; logging buckets docs (`_Required` retention fixed, project shutdown deletes project resources); `finops-quotas.js`.
+- **#1:** “public IP + editor” is a personal editor grant on this older org, not the 2026 default Compute Engine service account. The first three JSON keys are on laptops; the 4th key (step 2) is the CI leak.
+
+### Counts (`node -e`)
+
+Keys `3, 4, 4, 1, 1, 1, 0, 0, 0, 0` (`3+1=4`, `4-3=1`, `1-1=0`). Drift `4, 6, 5, 2, 0…` (`4+2=6` firewalls and the CIDR clash, `6-1=5` personal IAM, `5-3=2` public IPs, ACLs, and regions, `2-2=0`). Teams isolated `0 → 3 (ad-hoc) → 3`. `10.10.4.0/24` and `10.10.5.0/24` do not overlap `10.10.0.0/22` or PSA `10.88.0.0/20`. They do sit inside the old ad-hoc `10.10.0.0/20`, which is gone before the host VPC is drawn. Steps 4–6 keep Keys at 1 on `warn` so the remaining CI key does not turn green.
+
+### Learnability
+
+Step 4 body was shortened so the no-expiry callout sits above the fold (the changes list still scrolls). Recap bullets shortened so all five are visible; IAP `35.235.240.0/20` stays in step 6 and Q3, and the Sandbox override stays in step 9. The next callout is after the quiz in the scrolling guide.
+
+### Quiz
+
+Q4 why only (STS vs `iamcredentials`, and why `169.254.169.254` is wrong for GitHub). Q5 why only (`_Required` is already immutable; the central lock survives project shutdown; sinks do not anonymize). Options and answer indexes unchanged (`1, 2, 0, 2, 1`).
+
+### Open doubts
+
+- Service project ids here are `store-prod` / `checkout-prod`. `hybrid-networking` uses `nimbus-store` / `nimbus-checkout` on the same host and the same two subnets. Left as the folder story.
+- Subnet use is not `roles/compute.networkUser` (not in `gcp-reference.json`). The picture matches hybrid: each team uses one subnet. Not spelled as a subnet IAM grant.
+- Orgs created on or after 3 May 2024 already force uniform bucket-level access on new buckets. This story is still the older org with open ACLs.
+
+### Experiments
+
+- `node -e` CIDR overlap and the key/drift ledger above.
+- `gcloud` was not required; WIF lifetimes and Shared VPC Admin scope were checked on docs.cloud.google.com (2026-12-01) and the sibling lessons.
+- Screenshots of steps 1, 3, 4, 5, 7, 8, 9, 10 at 1440×900 and step 4 at 390×844, read, then deleted from `/tmp`. Nothing written under `shots/`.

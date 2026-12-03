@@ -86,7 +86,7 @@ export default {
         'Spanner keeps zero write RPO via US quorums, while GCS Turbo targets 15-minute RPO',
       ],
       answer: 2,
-      why: 'Spanner <code>nam-eur-asia1</code> votes across North American regions for <code>RPO = 0</code> (with EU writes crossing the Atlantic). Dual-region GCS gives <code>RTO = 0</code>, while Turbo replication targets a 15-minute RPO, never zero.',
+      why: 'In <code>nam-eur-asia1</code> the default leader is in Iowa, and you can move it only inside the US. Votes stay in North America, so EU writes cross the Atlantic and write RPO stays 0. Dual-region GCS gives <code>RTO = 0</code>, while Turbo replication targets a 15-minute RPO, never zero.',
     },
     {
       q: 'Why does promoting an async Cloud SQL cross-region replica during a sudden Belgium outage risk data loss and split-brain compared with Spanner?',
@@ -146,11 +146,11 @@ export default {
       title: 'A full region outage takes single-region Checkout offline',
       body: [
         'Regional HA survives a single zone failure, yet an entire regional outage in <code>europe-west1</code> disables Checkout and Cloud SQL together.',
-        'With backups pinned inside Belgium and no secondary region prepared, shoppers hit errors and local snapshots stay stranded until the region recovers.',
+        'No second region is ready, so the Global External ALB returns HTTP 503 and pinned backups stay stranded.',
       ],
       callout: { kind: 'warn', text: 'Backups pinned to the same region as production cannot help if the entire region goes dark.' },
       changes: [
-        '+ Global External ALB, europe-west1 (OFFLINE) zone, EU Cloud Run, EU Cloud SQL and Single-region outage failure panel',
+        '+ Global External ALB (HTTP 503), europe-west1 (OFFLINE) zone, EU Cloud Run, EU Cloud SQL and Single-region outage failure panel',
         '− Last Durable Sync, Region Outage, Service Restored and Two disaster recovery clocks panel removed',
         '~ RPO defined → hours lost! · RTO defined → unknown! · Idle cost baseline → $ · DR pattern 1 region → outage!',
       ],
@@ -163,11 +163,11 @@ export default {
           euSql: box(676, 184, 'EU Cloud SQL', { icon: 'db', tone: 'red', state: 'down', sub: 'backups stranded' }),
           info: panel(400, 412, 'Single-region outage failure', [
             '! full europe-west1 failure takes app + regional backups down',
-            '# zonal HA only protects inside one metro region',
+            '# regional HA only protects inside one region',
           ], { w: 560 }),
         },
         {
-          a2r: link('alb', 'euRun', { style: 'fail', label: '502', labelAt: 0.28 }),
+          a2r: link('alb', 'euRun', { style: 'fail', label: '503', labelAt: 0.28 }),
           r2q: link('euRun', 'euSql', { style: 'fail', label: 'offline', labelAt: 0.28 }),
         },
         [
@@ -181,7 +181,7 @@ export default {
       title: 'Cold Backup ships exports cross-region for lowest idle cost',
       body: [
         '<span class="term">Cold Backup & Restore</span> stores periodic backups in another region while keeping standby compute and databases turned off until disaster strikes.',
-        'Here, hourly SQL exports copy to Cloud Storage (<code>storage.googleapis.com</code>) in <code>us-central1</code>. Idle cost stays near zero, though provisioning infrastructure and restoring terabytes stretches RTO to 2–4 hours.',
+        'Here, hourly SQL exports copy to Cloud Storage (<code>storage.googleapis.com</code>) in <code>us-central1</code>, about a one-hour RPO in this example. Idle cost stays near zero, though provisioning and restoring terabytes stretch RTO to 2–4 hours in this example.',
       ],
       callout: { kind: 'insight', text: 'Cold Backup fits batch or back-office systems where multi-hour recovery beats paying for standby compute.' },
       changes: [
@@ -219,7 +219,7 @@ export default {
       title: 'Pilot Light replicates data live with scale-to-zero compute',
       body: [
         '<span class="term">Pilot Light</span> keeps continuous data replication running in a second region while leaving stateless compute scaled to zero until failover.',
-        'A Cloud SQL cross-region read replica in <code>us-central1</code> trails by ~5 s in this example. Meanwhile, Cloud Run (<code>run.googleapis.com</code>) stays at <code>min-instances = 0</code>, so promoting the replica and waking containers takes 10–15 minutes.',
+        'A Cloud SQL cross-region read replica in <code>us-central1</code> trails by ~5 s in this example. Meanwhile, Cloud Run (<code>run.googleapis.com</code>) stays at <code>min-instances = 0</code>, so promoting the replica and waking containers takes 10–15 minutes in this example.',
       ],
       callout: { kind: 'tip', text: 'Cloud Run scale-to-zero makes Pilot Light much cheaper than keeping idle standby VMs booted all year.' },
       changes: [
@@ -258,9 +258,9 @@ export default {
       title: 'Warm Standby keeps scaled-down live services hot for failover',
       body: [
         '<span class="term">Warm Standby</span> runs a scaled-down, live copy of the stack in a second region so containers and database pools stay warm.',
-        'Here, <code>us-central1</code> keeps Cloud Run <code>min-instances ≥ 1</code> and a full-sized read replica answering synthetic read probes. On outage, ALB outlier detection shifts reads while runbooks promote the replica in ~5 minutes.',
+        'Here, <code>us-central1</code> keeps Cloud Run <code>min-instances ≥ 1</code> and a full-sized read replica answering synthetic read probes. On outage, ALB outlier detection shifts traffic while runbooks promote the replica, about 5 minutes in this example.',
       ],
-      callout: { kind: 'insight', text: 'Warm Standby pays modest 24/7 compute to dodge cold-start storms; unlike VMs, Cloud Run serverless NEGs use outlier detection, not probes.' },
+      callout: { kind: 'insight', text: 'Warm Standby pays modest 24/7 compute to dodge cold-start storms. Unlike VMs, Cloud Run serverless NEGs are not load-balancer probed; this tier uses outlier detection.' },
       changes: [
         '+ Tier 3: Warm Standby panel',
         '− Tier 2: Pilot Light panel removed',
@@ -300,7 +300,8 @@ export default {
       title: 'Active-Active serves global traffic with Cloud Spanner quorum',
       body: [
         'For tier-0 Checkout, <span class="term">Active-Active</span> runs full capacity in multiple regions that serve live traffic simultaneously behind Global External ALB.',
-        'Cloud Spanner (<code>spanner.googleapis.com</code>) Paxos quorums give zero write RPO and leader failover in seconds. With <code>nam-eur-asia1</code>, voting replicas sit in North America, so EU writes cross the Atlantic.',
+        'Cloud Spanner (<code>spanner.googleapis.com</code>) Paxos quorums give zero write RPO. In <code>nam-eur-asia1</code> the default leader is in Iowa, and you can move it inside the US, so EU writes still cross the Atlantic.',
+        'In this example, Global External ALB outlier detection shifts a failed region in seconds.',
       ],
       callout: { kind: 'tip', text: 'A same-continent dual-region GCS bucket (like <code>nam4</code>) has RTO = 0; optional Turbo replication targets a 15-minute RPO, never zero.' },
       changes: [
@@ -314,18 +315,18 @@ export default {
           alb: alb(112, 180, { sub: 'EU → EU · US → US' }),
           euRun: euRun(368, 114, { sub: 'live EU · full cap', tags: [tag('active EU', 'green')] }),
           usRun: usRun(368, 246, { sub: 'live US · full cap', tags: [tag('active US', 'green')] }),
-          spanner: box(678, 114, 'Spanner (nam-eur-asia1)', { icon: 'db', tone: 'violet', sub: 'US quorum · RPO = 0', tags: [tag('spanner API', 'green')] }),
+          spanner: box(678, 114, 'Spanner (nam-eur-asia1)', { icon: 'db', tone: 'violet', sub: 'Iowa default · RPO = 0', tags: [tag('spanner API', 'green')] }),
           dualGcs: box(678, 246, 'Dual-Region GCS (nam4)', { icon: 'disk', tone: 'teal', sub: 'RTO = 0 · Turbo 15m RPO' }),
           info: panel(400, 412, 'Tier 4: Active-Active Multi-Region', [
             '+ both regions serve live traffic → outlier detection in seconds',
-            '+ Spanner Paxos quorum keeps write RPO = 0 (votes in US)',
+            '+ default leader Iowa, movable in US; write RPO = 0',
             '+ Dual-Region GCS (same continent): Turbo targets 15 min RPO',
           ], { w: 580 }),
         },
         {
           a2e: link('alb', 'euRun', { fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.4, tone: 'blue', label: 'EU' }),
           a2u: link('alb', 'usRun', { fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.4, tone: 'teal', label: 'US' }),
-          e2s: link('euRun', 'spanner', { fromSide: 'r', toSide: 'l', fromShift: -6, toShift: -6, tone: 'violet', label: 'to US leader' }),
+          e2s: link('euRun', 'spanner', { fromSide: 'r', toSide: 'l', fromShift: -6, toShift: -6, tone: 'violet', label: 'to Iowa' }),
           u2s: link('usRun', 'spanner', { fromSide: 'r', toSide: 'l', fromShift: -8, toShift: 10, mid: 0.25, tone: 'violet', label: 'ACID' }),
           u2g: link('usRun', 'dualGcs', { fromSide: 'r', toSide: 'l', fromShift: 8, toShift: 8, tone: 'teal', label: 'objects', labelAt: 0.68 }),
         },
@@ -342,9 +343,9 @@ export default {
       title: 'Async Cloud SQL failover risks RPO loss and residency clashes',
       body: [
         'Cross-region Cloud SQL (<code>sqladmin.googleapis.com</code>) replicas replicate asynchronously, so an unplanned primary outage drops unshipped WAL writes (5 s in this example).',
-        'Promoting the US replica takes minutes via <code>promote-replica</code>. If the old primary later accepts writes, both sides diverge: <span class="term">split-brain</span>.',
+        'Promoting the US replica takes minutes in this example via <code>promote-replica</code>. If the old primary later accepts writes, both sides diverge: <span class="term">split-brain</span>.',
       ],
-      callout: { kind: 'warn', text: 'Check residency before cross-continent DR: <code>constraints/gcp.resourceLocations</code> blocks US copies when EU data must stay in Europe (use <code>eur3</code> or <code>eur4</code>).' },
+      callout: { kind: 'warn', text: 'If EU data must stay in Europe, <code>constraints/gcp.resourceLocations</code> blocks US copies. Spanner’s Europe multi-region is <code>eur3</code>; dual-region GCS can use <code>eur4</code>.' },
       changes: [
         '+ EU SQL Primary, US Promoted Replica and Async SQL & residency tradeoffs panel',
         '− Global External ALB, EU Cloud Run, US Cloud Run, Spanner (nam-eur-asia1), Dual-Region GCS (nam4) and Active-Active panel removed',
@@ -376,7 +377,7 @@ export default {
       body: [
         'Putting every service on Active-Active multiplies infrastructure, replication, and cross-region egress bills needlessly.',
         'Match each workload to its SLO: Cold Backup for admin reports, Pilot Light for Fulfillment, and Warm Standby for Storefront.',
-        'Reserve Active-Active Cloud Spanner strictly for tier-0 Checkout payments.',
+        'Reserve Active-Active Cloud Spanner strictly for tier-0 Checkout payments. Aside from Spanner’s zero write RPO, the tier times are for this example.',
       ],
       callout: { kind: 'insight', text: 'Tiered DR concentrates expensive multi-region capacity on revenue-critical Checkout while keeping internal tools lean.' },
       changes: [
@@ -420,7 +421,7 @@ export default {
       title: 'Run failover game days so backups and runbooks actually work',
       body: [
         'Untested disaster plans fail during real outages from stale IAM bindings, un-replicated secrets, or exhausted secondary quotas.',
-        'Schedule <span class="term">failover game days</span> to drain a live region deliberately, confirm Cloud Quotas headroom for 100% shifted load, and test restores.',
+        'Schedule <span class="term">failover game days</span> to drain a live region deliberately, confirm Cloud Quotas headroom for 100% shifted load, and test restores. In this example that drain finishes in under 30 seconds.',
       ],
       callout: { kind: 'tip', text: 'Size secondary-region Cloud Quotas for 100% peak traffic ahead of time, or emergency failover hits immediate 429 limits.' },
       changes: [

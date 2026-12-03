@@ -175,12 +175,12 @@ export default {
     {
       short: 'Timeout',
       chapter: 'tradeoff',
-      title: 'A request timeout cuts off long work at 300 seconds',
+      title: 'A request timeout closes the request at 300 seconds',
       body: [
         'An engineer adds the nightly invoice PDF export to Storefront as one more HTTP handler. The export needs 45 minutes.',
-        'Every Cloud Run request has a <span class="term">request timeout</span>: <code>300 s</code> by default, <code>3600 s</code> at most. When it expires, Cloud Run closes the connection and returns HTTP <code>504</code>. The export never finishes.',
+        'Every Cloud Run request has a <span class="term">request timeout</span>: <code>300 s</code> by default, <code>3600 s</code> at most. When it expires, Cloud Run closes the connection and returns HTTP <code>504</code>. The container may keep working after that.',
       ],
-      callout: { kind: 'warn', text: 'A 3600 s timeout would fit 45 minutes, but the caller must hold one connection open that long. Long work belongs outside a request.' },
+      callout: { kind: 'warn', text: 'A 3600 s timeout covers 45 minutes, but above 15 minutes the caller must hold the connection and tolerate reconnects. Long work belongs outside a request.' },
       changes: [
         '+ Export request & request timeout panel',
         '− Concurrency setting panel',
@@ -196,7 +196,7 @@ export default {
           pdfReq: box(610, 260, 'Export request', { icon: 'file', tone: 'red', state: 'down', sub: '504 after 300 s' }),
           toPanel: panel(400, 420, 'Request timeout', [
             '+ page request  : ~40 ms here, far under the limit',
-            '! 45-min export : cut off at 300 s with HTTP 504',
+            '! 45-min export : 504 at 300 s; container may continue',
             '# --timeout : default 300 s, maximum 3600 s',
           ], { w: 505 }),
         },
@@ -325,7 +325,7 @@ export default {
       title: 'A traffic rollback restores the healthy revision without a rebuild',
       body: [
         'Canary <code>rev-2</code> hits a bug and returns HTTP <code>500</code> to its 10% of shoppers.',
-        '<code>rev-1</code> was never changed, so one command, <code>gcloud run services update-traffic</code>, sends 100% of traffic back to it. Nothing is rebuilt, and requests already running finish normally.',
+        '<code>rev-1</code> was never changed, so <code>gcloud run services update-traffic --to-revisions=rev-1=100</code> sends all traffic back. Requests already running finish, and nothing is rebuilt.',
       ],
       callout: { kind: 'tip', text: 'Old revisions stay available to receive traffic, so a rollback is a routing change, not a new build in CI.' },
       changes: [
@@ -344,7 +344,7 @@ export default {
           rev2: box(610, 260, 'Storefront rev-2', { icon: 'cart', tone: 'red', state: 'down', sub: 'returned 500s · 0%' }),
           rbPanel: panel(400, 420, 'Revision rollback', [
             '! rev-2 returned HTTP 500 to its 10% of requests',
-            '+ one update-traffic command: 100% back to rev-1',
+            '+ update-traffic --to-revisions=rev-1=100',
             '# rev-1 was never changed, so nothing is rebuilt',
           ], { w: 505 }),
         },
@@ -361,7 +361,7 @@ export default {
       chapter: 'technique',
       title: 'Run finite batch tasks as Jobs and gate APIs with IAM',
       body: [
-        'Move the invoice export into a <span class="term">Cloud Run Job</span>: a container that runs a task to completion and exits, with no HTTP server. Its limit is <code>--task-timeout</code>, 10 minutes by default, so set it to an hour.',
+        'Move the invoice export into a <span class="term">Cloud Run Job</span>: a container that runs to completion and exits, with no HTTP server. Its limit is <code>--task-timeout</code>, 10 minutes by default, so set it to an hour.',
         'Checkout is internal. Storefront’s service account holds <code>roles/run.invoker</code> on it and sends an <span class="term">ID token</span>, a Google-signed proof of who is calling. Callers without one get <code>403</code> before reaching a container.',
       ],
       callout: { kind: 'insight', text: '<code>allUsers</code> means anyone, signed in or not. Grant it <code>roles/run.invoker</code> on a public service like Storefront, never on an internal API.' },
@@ -407,7 +407,7 @@ export default {
         `<ul class="takeaways">
           <li><b>Cloud Run</b> runs stateless containers; Google runs the servers, TLS and scaling.</li>
           <li><b>Concurrency</b> (default 80, up to 1000) lets one instance serve many requests at once.</li>
-          <li><b>Scale-to-zero</b> (<code>min-instances = 0</code>) makes idle time free; <code>min-instances ≥ 1</code> removes the <b>cold start</b>.</li>
+          <li><b>Scale-to-zero</b> (<code>min-instances = 0</code>) makes idle time free; <code>min-instances ≥ 1</code> keeps that many warm, so they skip the <b>cold start</b>.</li>
           <li><b>Immutable revisions</b> allow canary splits, and a rollback that only moves traffic.</li>
           <li>Requests end at the <b>request timeout</b> (300 s default); long work runs as a <b>Cloud Run Job</b>.</li>
           <li><code>roles/run.invoker</code> gates private services.</li>

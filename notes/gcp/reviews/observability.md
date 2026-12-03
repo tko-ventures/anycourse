@@ -135,3 +135,106 @@ Checked and left as they were: `logging.googleapis.com`, `monitoring.googleapis.
   (`0.1 req/s` per instance).
 - `notes/gcp/plan.md` (line 84): lists this lesson's third metric as `Log GB/day`; the
   lesson uses `Log ingest` (`GB/d`) plus a fourth metric `Visibility`.
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold: `logging.googleapis.com/trace` (not plain `trace`),
+`_Default` retention 30 days and `_Required` retention 400 days
+(`cloud.google.com/logging/docs/store-log-entries`, updated 2026-12-03),
+ingestion `$0.50/GiB` after `50 GiB/project/month` with 30 days included
+(`cloud.google.com/stackdriver/pricing`, 2026-03-25), exclusion ≠ sink
+(`gcloud logging sinks create --help`, SDK 499.0.0: `--log-filter` exports,
+`--exclusion` drops), waterfall `122 + 1728 = 1850` and `122 + 18 = 140`,
+and red links no longer used for slow-but-successful SQL. `npm run validate`,
+`npm run content`, and `npm run facts -- gcp` were re-run after the edits below.
+
+### Factual errors fixed (`#step: before → after (evidence)`)
+
+- **#1 callout & panel:** “Cloud Run marks plain-text stderr lines as ERROR by
+  default” → plain text has no request ID, so one order’s lines will not group.
+  The Cloud Run logging page (updated 2026-11-18) no longer states a stderr
+  severity. GKE still documents stdout `INFO` / stderr `ERROR`; that was not
+  copied onto Cloud Run.
+- **#2:** glossary sentence for Cloud Logging did not say what an entry is, and
+  the callout said `message` is promoted to a top-level `LogEntry` field.
+  → An entry has a log name, a resource, and a payload (`LogEntry` reference).
+  `severity` and `logging.googleapis.com/trace` are lifted onto the entry;
+  `message` stays the display text (Cloud Run “Special JSON fields”).
+- **#4 link:** `style: 'fail'` / `kind: 'fail'` on the DEBUG drop → dashed slate
+  link, `kind: 'metric'`. `fail` was removed from the legend. Those lines were
+  written successfully; exclusion is not an outage. Red tags on the #3 bill
+  surge and the #8 missing-index pill are amber for the same reason. The #7
+  `20x burn rate!` tag stays red: that step is a page.
+- **#4 callout:** “_Required sink (400-day audit logs)” → the `_Required` bucket
+  stores Admin Activity and System Event audit logs for 400 days, free, with no
+  exclusions. Data Access audit logs are not in `_Required`; they fall through
+  to `_Default` (same store-log-entries page). Retention stays on the bucket;
+  the exclusion stays on the `_Default` sink.
+- **#5:** “a sink copies entries to destinations outside the 30-day bucket” →
+  a sink copies matching entries to another destination (bucket, Cloud Storage,
+  BigQuery, Pub/Sub, or a project). It does not drop them. Panel “partitioned
+  tables” → “date-sharded tables”. `gcloud logging sinks create --help` and
+  `cloud.google.com/logging/docs/export/bigquery`: dated/date-sharded tables are
+  the default; `--use-partitioned-tables` is opt-in.
+- **#6 diagram:** Checkout’s subtitle was only `roles/monitoring.metricWriter`,
+  which is for custom metrics. Built-in HTTP and CPU metrics need no role.
+  Subtitle is now `built-in HTTP + CPU`. Golden-signal numbers are marked
+  “in this example”.
+- **#7:** text said the error budget is `0.1%` while the meter showed `62%`.
+  → `0.1%` is the allowance (`100 − 99.9`); the meter is how much of it is left
+  (62%, tone back to `warn`). The burn-rate alert is defined as a policy
+  condition plus a notification channel, not as the SLO. `2.0 / 0.1 = 20`.
+  The page line `0.02 × 28 × 24 = 13.44` (2% of a 28-day budget in one hour)
+  is labelled “in this example”. It is not a Cloud Monitoring default. The
+  30-day SRE workbook figure is `14.4`, not used here.
+- **#8:** “Open Cloud Trace” did not define the term. → Cloud Trace stores one
+  request’s spans together; each span measures a start and a duration.
+  Sampling callout “at 0.1 req/s” → “at most 0.1 requests per second on each
+  instance” (`cloud.google.com/run/docs/trace`). Not marked as an example:
+  that cap is the documented Cloud Run maximum.
+
+### Learnability
+
+- Glossary sentences for `log flood`, `exclusion filter`, `Log Router sink`,
+  `burn-rate alert`, `Cloud Trace`, and `spans` now define the term in the
+  sentence the glossary extracts.
+- #7 says the 1-hour and 5-minute windows are this example, not a CPU spike.
+
+### Quiz
+
+- Q3 option 0: “slow or failed requests” → “requests miss the latency target
+  in the SLO”. This SLO is latency only (`99.9%` under 500 ms); a fast 5xx
+  does not burn it. Lengths stay `69/69/65`. Answer index unchanged (`0`).
+  `why` already said “missed the target”.
+
+### Verification
+
+- `node -e`: `388 + 32 = 420`; `2.0 / 0.1 = 20`; `0.02 * 28 * 24 = 13.44`;
+  `122 + 1728 = 1850`; `122 + 18 = 140`. Bodies 39–81 words (recap 66). No
+  sentence over 25 words. No em dashes. Summary 108 characters.
+- `npm run validate -- gcp/observability`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/observability`: 0 likely mistakes, 0 to review.
+  No `checks.ignore`.
+- `npm run facts -- gcp`: 501 known mentions, 0 unknown names.
+- Screenshots read: desktop steps 1, 3, 4, 5, 6, 7, 8, 9 and phone `390×844`
+  of steps 4, 7, and 9. #4’s drop is a dashed line into Dropped Noise, not a
+  red ✕. #7’s three-line panel fits at `1440×900`. #9 links still clear the
+  `healthy` pill. Phone view crops the right of wide scenes (pre-existing).
+  Sequential `shot.mjs` still ghosts the previous step’s box (seen on #5 and
+  #6). Temp PNGs deleted. Nothing written under `shots/`.
+
+### Open doubts
+
+- **GB/d vs GiB** (unchanged). The story uses decimal `GB/d`. The price quote
+  stays in Google’s `GiB`.
+- **stderr severity on Cloud Run.** Not re-taught. If a later doc or a live
+  project shows plain stderr landing as `ERROR`, the #1 callout can say so
+  again. Do not copy the GKE rule across without that check.
+- **`_Required` also holds** Access Transparency logs, Google Workspace Admin
+  Audit logs, and Enterprise Groups Audit logs. The callout names only Admin
+  Activity and System Event, the pair beginners confuse with Data Access.
+- **13.44× vs 14.4×.** Tied to this lesson’s 28-day window. A 30-day window
+  would page at `14.4×`. Neither number is a product default.
+- **Parent sampling is a hint** in Cloud Trace’s sampling doc. The callout
+  only claims inheritance when the app forwards `traceparent`.
+- **Query Insights / Sqlcommenter** still omitted (same as the first pass).

@@ -50,7 +50,7 @@ export default {
         'Pass the secret through plain container environment variables on Cloud Run',
       ],
       answer: 0,
-      why: 'Secret Manager versions are immutable; adding version 2 and pinning versions avoids surprise changes in live pods while allowing instant rollback.',
+      why: 'Secret Manager versions are immutable, so version 1 cannot be overwritten. Adding version 2 and pinning the deploy avoids surprise changes in running instances; plain env vars would leak the key.',
     },
     {
       q: 'How does Customer-Managed Encryption Keys (CMEK) in Cloud KMS differ from Google’s default encryption at rest?',
@@ -70,7 +70,7 @@ export default {
         'When the scheduled soft-delete duration (30 days by default) completes',
       ],
       answer: 2,
-      why: 'Destroying a key version enters a configurable scheduled-destruction window (30 days default, 24 h to 120 d) during which it can still be restored before permanent loss.',
+      why: 'Crypto calls fail as soon as destruction is scheduled, but the version can be restored until the window ends (30 days by default, 24 h to 120 d). Restore returns it to disabled, so you enable it again before the data is gone.',
     },
   ],
   steps: [
@@ -79,14 +79,14 @@ export default {
       chapter: 'setup',
       title: 'IAM decides who calls an API, not which settings are allowed',
       body: [
-        'Even with least-privilege IAM, a project owner in <code>nimbus-dev</code> can still export a static JSON key. They can also spin up a public VM or create an unapproved US bucket.',
-        'IAM answers “who may act?” It does not constrain how resources get configured.',
+        'A project owner in <code>nimbus-dev</code> can still export a static JSON key, launch a public VM, or create a US bucket.',
+        'IAM answers “who may act?” It does not constrain how those resources are configured.',
       ],
       callout: { kind: 'warn', text: 'Project owners can always bypass local conventions unless a higher policy constrains the APIs themselves.' },
       metrics: { blocked: 0, secret: 'plaintext env', keys: 'Google-managed', guardrail: { v: 'IAM only', tone: 'warn' } },
       scene: scene(
         {
-          admin: admin(181),
+          admin: admin(188),
           proj: zone(632, 181, 276, 250, 'Project: nimbus-dev (owner)', { tone: 'red' }),
           badKey: box(632, 110, 'sa-key.json', { icon: 'key', tone: 'red', sub: 'static key exported' }),
           badBucket: box(632, 188, 'US Bucket', { icon: 'disk', tone: 'red', sub: 'wrong residency' }),
@@ -102,9 +102,9 @@ export default {
           v1: link('admin', 'badVm', { tone: 'red', label: 'assign IP', fromSide: 'b', toSide: 'l' }),
         },
         [
-          { path: ['k1'], kind: 'denied', rate: 0.7 },
-          { path: ['b1'], kind: 'denied', rate: 0.7 },
-          { path: ['v1'], kind: 'denied', rate: 0.7 },
+          { path: ['k1'], kind: 'http', rate: 0.7 },
+          { path: ['b1'], kind: 'http', rate: 0.7 },
+          { path: ['v1'], kind: 'http', rate: 0.7 },
         ],
       ),
     },
@@ -159,9 +159,9 @@ export default {
       changes: [
         '+ Organization, Production, Sandbox Folder & Blocked Globally added',
         '− Project owner, Org Policy Gate, nimbus-dev, sa-key.json & US Bucket hidden',
-        '~ Violations blocked → 5 · Guardrail → Org + Folder',
+        '~ Violations blocked → 5 · Guardrail → Org+Folder',
       ],
-      metrics: { blocked: 5, secret: 'plaintext env', keys: 'Google-managed', guardrail: { v: 'Org + Folder', tone: 'good' } },
+      metrics: { blocked: 5, secret: 'plaintext env', keys: 'Google-managed', guardrail: { v: 'Org+Folder', tone: 'good' } },
       scene: scene(
         {
           org: box(106, 170, 'Organization', { icon: 'bank', tone: 'amber', sub: 'nimbus.shop' }),
@@ -172,6 +172,7 @@ export default {
             '+ constraints/iam.allowedPolicyMemberDomains',
             '+ constraints/compute.vmExternalIpAccess',
             '+ constraints/storage.uniformBucketLevelAccess',
+            '# plus the 2 rules from the previous step',
           ], { w: 495 }),
         },
         {
@@ -212,7 +213,7 @@ export default {
           s1: link('checkout', 'stripe', { tone: 'green', label: 'webhook' }),
         },
         [
-          { path: ['d1'], kind: 'denied', rate: 0.9 },
+          { path: ['d1'], kind: 'http', rate: 0.9 },
           { path: ['s1'], kind: 'http', rate: 0.7 },
         ],
       ),
@@ -259,9 +260,9 @@ export default {
       title: 'Reference pinned secret versions rather than blindly floating latest',
       body: [
         'Secret Manager lets callers request <code>versions/latest</code> so new rotations flow out automatically. That convenience cuts both ways.',
-        'If someone uploads a broken <code>v2</code> key, every scaling instance picking up <code>latest</code> breaks at once. Pinning <code>versions/2</code> ties secret rollouts to tested deploys and fast rollbacks.',
+        'If someone adds a broken version <code>2</code>, every new instance that resolves <code>latest</code> breaks on startup. Pinning <code>versions/2</code> ties the rollout to a tested deploy and a known rollback.',
       ],
-      callout: { kind: 'tip', text: 'Pin production deploys to explicit secret version numbers instead of floating aliases so rollbacks stay instant.' },
+      callout: { kind: 'tip', text: 'Pin production deploys to an explicit secret version, not the latest alias, so one bad rotation does not hit every new instance.' },
       changes: [
         '+ Canary Checkout & Floating Service added',
         '− Checkout API, Stripe API & per-secret IAM panel hidden',
@@ -329,7 +330,7 @@ export default {
         'Move wrapping keys into <span class="term">Cloud KMS</span> (<code>cloudkms.googleapis.com</code>), Google Cloud’s managed cryptographic key service, organized as Key Ring → Key → Key Version.',
         'With <span class="term">CMEK</span> (Customer-Managed Encryption Keys), you control key rotation and can revoke the DB service agent’s crypto role anytime.',
       ],
-      callout: { kind: 'tip', text: 'Cloud KMS uses software keys by default, or FIPS 140-2 / 140-3 Level 3 Cloud HSM hardware when compliance requires it.' },
+      callout: { kind: 'tip', text: 'Cloud KMS uses software keys by default, or FIPS 140-2 Level 3 Cloud HSM hardware when compliance requires it.' },
       changes: [
         '+ Cloud KMS, CMEK Key v1 & service agent IAM panel',
         '− Google KEK & default encryption panel replaced',
@@ -361,7 +362,7 @@ export default {
       title: 'Destroying a KMS key version shreds every byte it protects',
       body: [
         'Before reading on, predict: if you schedule destruction on CMEK version <code>v1</code>, what happens to old backups wrapped by it?',
-        'Reads fail immediately because the key stops unwrapping DEKs. Permanent <span class="term">cryptographic shredding</span> makes data unrecoverable once the soft-delete window (30 days default, 24 h to 120 d) ends.',
+        'Reads fail immediately because the key stops unwrapping DEKs. Permanent <span class="term">cryptographic shredding</span> is the deletion of that key material, so ciphertext cannot be decrypted. It happens when the soft-delete window ends (30 days by default, 24 hours to 120 days).',
       ],
       callout: { kind: 'warn', text: 'Enforce minimum destroy windows (up to 120 days) via Org Policy so a single compromise cannot wipe backups overnight.' },
       changes: [
@@ -376,16 +377,16 @@ export default {
           db: box(116, 176, 'Orders DB Data', { icon: 'db', tone: 'red', state: 'down', sub: 'unreadable' }),
           dek: box(326, 176, 'Locked DEK', { icon: 'key', tone: 'red', sub: 'cannot unwrap' }),
           kmsZone: zone(624, 176, 316, 198, 'Cloud KMS', { tone: 'red', sub: 'destruction scheduled' }),
-          kek: box(624, 176, 'CMEK Key v1', { icon: 'lock', tone: 'red', state: 'down', sub: '30 d timer ticking' }),
+          kek: box(624, 176, 'CMEK Key v1', { icon: 'lock', tone: 'red', sub: '30 d timer ticking' }),
           shredPanel: panel(400, 396, 'Cryptographic shredding & Org Policy guard', [
             '! default destroy window: 30 days (min 24 h, max 120 d)',
             '+ enforce: constraints/cloudkms.minimumDestroyScheduledDuration',
-            '# restore key version before timer hits zero to recover data',
+            '# restore returns disabled; enable it to read',
           ], { w: 575 }),
         },
         {
           l1: link('db', 'dek', { style: 'fail', label: 'locked' }),
-          l2: link('kek', 'dek', { style: 'fail', label: 'wiped' }),
+          l2: link('kek', 'dek', { style: 'fail', label: 'no unwrap' }),
         },
         [{ path: ['l2'], kind: 'denied', rate: 0.8 }],
       ),
@@ -397,7 +398,7 @@ export default {
       body: [
         `<ul class="takeaways">
           <li><b>IAM</b> governs who acts; <b>Organization Policies</b> enforce resource settings even owners cannot bypass.</li>
-          <li>Core constraints ban static keys, external VM IPs, legacy ACLs and external IAM domains.</li>
+          <li>Core constraints ban static keys, non-EU locations, public IPs, legacy ACLs and outside IAM domains.</li>
           <li>Store secrets as immutable versions in <b>Secret Manager</b> and pin deploys instead of <code>latest</code>.</li>
           <li>GCP uses <b>envelope encryption</b> everywhere; <b>Cloud KMS CMEK</b> puts wrapping keys under your control.</li>
           <li>Destroying a KMS key version shreds data permanently after the 30-day default window.</li>
@@ -410,16 +411,16 @@ export default {
           db: box(116, 176, 'Orders DB Data', { icon: 'db', tone: 'red', state: 'down', sub: 'unreadable' }),
           dek: box(326, 176, 'Locked DEK', { icon: 'key', tone: 'red', sub: 'cannot unwrap' }),
           kmsZone: zone(624, 176, 316, 198, 'Cloud KMS', { tone: 'red', sub: 'destruction scheduled' }),
-          kek: box(624, 176, 'CMEK Key v1', { icon: 'lock', tone: 'red', state: 'down', sub: '30 d timer ticking' }),
+          kek: box(624, 176, 'CMEK Key v1', { icon: 'lock', tone: 'red', sub: '30 d timer ticking' }),
           shredPanel: panel(400, 396, 'Cryptographic shredding & Org Policy guard', [
             '! default destroy window: 30 days (min 24 h, max 120 d)',
             '+ enforce: constraints/cloudkms.minimumDestroyScheduledDuration',
-            '# restore key version before timer hits zero to recover data',
+            '# restore returns disabled; enable it to read',
           ], { w: 575 }),
         },
         {
           l1: link('db', 'dek', { style: 'fail', label: 'locked' }),
-          l2: link('kek', 'dek', { style: 'fail', label: 'wiped' }),
+          l2: link('kek', 'dek', { style: 'fail', label: 'no unwrap' }),
         },
         [{ path: ['l2'], kind: 'denied', rate: 0.8 }],
       ),

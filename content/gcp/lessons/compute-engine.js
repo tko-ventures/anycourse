@@ -82,7 +82,7 @@ export default {
         'IOPS stop being limited, because Hyperdisk stores data on the VM’s own host',
       ],
       answer: 0,
-      why: 'On Persistent Disk the IOPS limit grows with size (3,000 + 6 per GB), so 12,000 IOPS means 1,500 GB. On Hyperdisk Balanced you provision size, IOPS and throughput separately. Both are network storage with limits.',
+      why: 'On pd-balanced the IOPS limit grows with size (3,000 + 6 per GB), so 12,000 IOPS means 1,500 GB. On Hyperdisk Balanced you provision size, IOPS and throughput separately. Both are network storage with limits.',
     },
     {
       q: 'Zone b fails while Storefront writes to a regional disk with replicas in zones b and c. What does the replica in zone c hold?',
@@ -189,14 +189,14 @@ export default {
     {
       short: 'Disk cap',
       chapter: 'problem',
-      title: 'On Persistent Disk, more IOPS means buying more gigabytes',
+      title: 'On pd-balanced, more IOPS means buying more gigabytes',
       body: [
         'A flash sale brings more catalog reads than the disk can serve. Disk speed is counted in <span class="term">IOPS</span> (read or write operations per second) and in throughput (MB per second).',
         'A <code>pd-balanced</code> disk gets 3,000 IOPS plus 6 per GB: 4,200 for 200 GB. In this example the sale needs 12,000. That takes a 1,500 GB disk, 1,300 GB of it empty.',
       ],
       callout: { kind: 'warn', text: 'Requests pile up in Storefront while they wait for the disk. Oversizing it would work, and bill every hour for empty space.' },
       changes: [
-        '+ Persistent Disk panel',
+        '+ pd-balanced panel',
         '− Machine series panel',
         '~ Storefront VM and Catalog Disk hit the 4,200 IOPS cap',
         '~ CPU load 30 → 88',
@@ -208,7 +208,7 @@ export default {
           zoneB: zone(504, 185, 472, 224, 'Zone: europe-west1-b', { tone: 'slate', sub: 'I/O bottleneck' }),
           vm1: vm(360, 195, 'Storefront VM', { sub: 'n2-standard-4', state: 'hot', load: 0.88, tags: [tag('waiting on disk', 'red')] }),
           disk1: diskBox(632, 195, 'Catalog Disk', { tone: 'red', sub: 'pd-balanced · 200 GB', tags: [tag('4,200 IOPS cap', 'red')] }),
-          pdPanel: panel(400, 405, 'Persistent Disk: speed follows size', [
+          pdPanel: panel(400, 405, 'pd-balanced: speed follows size', [
             '! pd-balanced IOPS = 3,000 + 6 per GB',
             '! 200 GB -> 4,200 IOPS (the sale needs 12,000)',
             '# 12,000 IOPS would take a 1,500 GB disk',
@@ -235,7 +235,7 @@ export default {
       callout: { kind: 'insight', text: 'IOPS and throughput can be changed while the disk is attached, once every 4 hours. The VM caps them too: <code>n4-standard-4</code> allows 240 MiB/s.' },
       changes: [
         '+ Hyperdisk panel',
-        '− Persistent Disk panel',
+        '− pd-balanced panel',
         '~ Storefront VM → n4-standard-4',
         '~ Catalog Disk → hyperdisk-balanced, 12,000 IOPS',
         '~ CPU load 88 → 38 · Cost 0.21 → 0.26',
@@ -328,9 +328,9 @@ export default {
           disk1: diskBox(632, 135, 'Replica b', { state: 'down', tone: 'red', sub: 'down with zone b' }),
           zoneC: zone(504, 268, 476, 128, 'Zone: europe-west1-c', { tone: 'blue', sub: 'failover target' }),
           vmC: vm(364, 272, 'Storefront VM c', { sub: 'force-attached', load: 0.44 }),
-          diskC: diskBox(632, 272, 'Replica c', { sub: 'regional disk', tags: [tag('no write lost', 'green')] }),
+          diskC: diskBox(632, 272, 'Replica c', { sub: 'regional disk', tags: [tag('writes kept', 'green')] }),
           rpdPanel: panel(400, 424, 'Regional disk trade-off', [
-            '+ survives one zone outage with no write lost',
+            '+ zone outage: acknowledged writes stay',
             '! twice the cost per GB; a write waits for 2 zones',
           ], { w: 495 }),
         },
@@ -455,8 +455,8 @@ export default {
       body: [
         `<ul class="takeaways">
           <li>A <b>machine series</b> (E2, N2, N4) sets a VM’s price and speed, and which disk types it can attach.</li>
-          <li><b>Persistent Disk</b> ties IOPS to size. <b>Hyperdisk</b> lets you set size, IOPS and throughput separately.</li>
-          <li>A zonal disk is lost with its zone. A <b>regional disk</b> writes to two zones before it acknowledges, at twice the cost per GB.</li>
+          <li><b>pd-balanced</b> ties IOPS to size. <b>Hyperdisk</b> lets you set size, IOPS and throughput separately.</li>
+          <li>A zonal disk goes offline with its zone. A <b>regional disk</b> writes to two zones before it acknowledges, at twice the cost per GB.</li>
           <li>An <b>instance template</b> and a <b>regional MIG</b> give stateless VMs autoscaling and <b>autohealing</b>. Let the health-check ranges through the firewall.</li>
           <li><b>Spot VMs</b> cost up to 91% less, but can be preempted at any time with at most 30 seconds to shut down.</li>
         </ul>`,

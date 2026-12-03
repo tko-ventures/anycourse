@@ -68,7 +68,7 @@ export default {
         'Over-committing peaks locks in hourly charges for unused capacity all year long',
       ],
       answer: 2,
-      why: 'You pay the committed hourly rate whether you consume that capacity or not. Sizing CUDs to steady baseline captures 46–55% savings while letting seasonal spikes scale elastically on-demand.',
+      why: 'You pay the committed hourly rate whether you consume that capacity or not. Sizing to the steady baseline captures about 46–55% off that slice on common 3-year CUDs, while peaks stay on-demand.',
     },
     {
       q: 'Nimbus Shop set a $10,000 Cloud Billing budget before Black Friday, yet Checkout still crashed with <code>429</code> quota errors at peak. Why did the budget not prevent the outage?',
@@ -117,7 +117,7 @@ export default {
       title: 'BigQuery Billing Export and labels attribute monthly spend',
       body: [
         'Turn on <span class="term">BigQuery Billing Export</span> (<code>bigquery.googleapis.com</code>), selecting Detailed usage cost to stream per-resource SKUs into BigQuery.',
-        'Require <span class="term">resource labels</span>, key-value pairs such as <code>env=prod</code> and <code>team=checkout</code>, via Terraform. Shared egress and credits carry no labels, so allocate them by project.',
+        'Require <span class="term">resource labels</span>, key-value pairs such as <code>env=prod</code> and <code>team=checkout</code>, to attribute spend from the day you attach them. Attach them in Terraform. Shared egress and credits carry no labels, so allocate them by project.',
       ],
       callout: { kind: 'tip', text: 'Detailed export adds resource IDs to Standard export, while Pricing export lists SKU rates. Labels only tag usage from attachment onward.' },
       changes: [
@@ -152,7 +152,7 @@ export default {
         'Querying the export exposes three drains: $2,000/mo on idle dev VMs and unattached Persistent Disks. Uncached GCS product images also pull $1,800/mo straight to shoppers.',
         'Worse, Checkout in <code>us-central1</code> queries Cloud SQL in <code>europe-west1</code>, paying $3,600/mo in <span class="term">cross-region egress</span> (traffic leaving one region for another).',
       ],
-      callout: { kind: 'warn', text: 'Deleting a VM leaves extra Persistent Disks without auto-delete and any reserved static external IPs still billing.' },
+      callout: { kind: 'warn', text: 'Detached Persistent Disks and reserved static IPs keep billing after the VM is gone. Disks created with the VM auto-delete by default.' },
       changes: [
         '+ Zombie Disks + VMs, US Checkout, EU Cloud SQL, Shoppers and GCS Images',
         '− Cloud Billing, BigQuery Export and Team Breakdown',
@@ -186,27 +186,27 @@ export default {
       chapter: 'solution',
       title: 'Prune idle disks, co-locate compute and cache via Cloud CDN',
       body: [
-        'Delete unattached disks and auto-stop dev VMs nightly (-$2,000/mo). Moving Checkout into <code>europe-west1</code> beside Cloud SQL cuts SQL egress by $3,400/mo.',
-        'Placing Cloud CDN in front of GCS product images serves 90% from edge caches (-$1,300/mo). That cuts egress share from 38% to 9% and spend to $7,500.',
+        'Delete unattached disks and auto-stop dev VMs nightly (-$2,000/mo). Moving Checkout into <code>europe-west1</code> beside Cloud SQL removes the $3,600/mo SQL egress. Same-region Cloud SQL egress is free.',
+        'Placing Cloud CDN in front of GCS product images serves 90% from edge caches (-$1,300/mo). That leaves $500 of egress, 7% of the $7,300 bill.',
       ],
       callout: { kind: 'insight', text: 'Co-locating chatty compute and databases inside one region cuts network bills and query latency simultaneously.' },
       changes: [
         '+ Cloud CDN Edge, europe-west1 zone and EU Checkout',
         '− Zombie Disks + VMs and US Checkout',
-        '~ Monthly spend 14200 → 7500 $ · Egress share 38 → 9%',
+        '~ Monthly spend 14200 → 7300 $ · Egress share 38 → 7%',
       ],
-      metrics: { spend: { v: 7500, tone: 'good' }, egress: { v: 9, tone: 'good' }, headroom: 45, discount: '0% on-demand' },
+      metrics: { spend: { v: 7300, tone: 'good' }, egress: { v: 7, tone: 'good' }, headroom: 45, discount: '0% on-demand' },
       scene: scene(
         {
           shoppers: box(88, 134, 'Shoppers', { icon: 'users', tone: 'slate', sub: 'product photos' }),
           cdn: box(320, 134, 'Cloud CDN Edge', { icon: 'globe', tone: 'blue', sub: 'edge PoP cache', tags: [tag('90% cached', 'green')] }),
           euZone: zone(652, 184, 244, 248, 'europe-west1', { tone: 'blue', sub: 'co-located' }),
           euRun: box(652, 118, 'EU Checkout', { icon: 'service', tone: 'blue', sub: 'same region' }),
-          euSql: box(652, 252, 'EU Cloud SQL', { icon: 'db', tone: 'violet', sub: 'low cross-zone fee' }),
+          euSql: box(652, 252, 'EU Cloud SQL', { icon: 'db', tone: 'violet', sub: 'same-region: free' }),
           gcs: box(320, 278, 'GCS Images', { icon: 'disk', tone: 'teal', sub: 'origin fill only' }),
-          info: panel(400, 414, 'Waste & egress pruned (-$6,700/mo)', [
-            '+ idle dev VMs/disks pruned (-$2,000) + co-located SQL (-$3,400)',
-            '+ Cloud CDN offloads GCS (-$1,300) -> $700 egress (9% of $7,500)',
+          info: panel(400, 414, 'Waste & egress pruned (-$6,900/mo)', [
+            '+ idle dev VMs/disks pruned (-$2,000) + co-located SQL (-$3,600)',
+            '+ Cloud CDN offloads GCS (-$1,300) -> $500 egress (7% of $7,300)',
           ], { w: 580 }),
         },
         {
@@ -227,24 +227,24 @@ export default {
       title: 'Committed Use Discounts cut 24/7 baseline compute spend',
       body: [
         'Nimbus Shop still pays on-demand rates on $3,900/mo of steady compute and Cloud SQL. A <span class="term">Committed Use Discount</span> (CUD) trades 1-year or 3-year terms for lower hourly rates.',
-        'Pick <span class="term">Spend-based CUDs</span> for flexible hourly spend (Compute flexible, Cloud SQL, Spanner) and <span class="term">Resource-based CUDs</span> for Compute Engine vCPUs, RAM, or GPUs. One-year CUDs cut spend to $6,300/mo.',
+        'Pick <span class="term">Spend-based CUDs</span> for flexible hourly spend (Compute flexible, Cloud SQL, Spanner) and <span class="term">Resource-based CUDs</span> for Compute Engine vCPUs, RAM, or GPUs. In this example, one-year rates cut spend to about $6,200/mo. The $500 egress is unchanged, so its share is 8%.',
       ],
-      callout: { kind: 'tip', text: 'Compute flexible CUDs span Cloud Run, GKE, and Compute Engine across regions. Resource-based CUDs lock one region and series, and share across the billing account.' },
+      callout: { kind: 'tip', text: 'Compute flexible CUDs span regions: common series are 28%/46%, and request-based Cloud Run is 17%. Resource-based CUDs lock one region and series; most billing accounts share them across projects.' },
       changes: [
         '+ Steady Baseline, Spend-based CUDs and Resource-based CUDs',
         '− Shoppers, Cloud CDN Edge, europe-west1 zone, EU Checkout, EU Cloud SQL and GCS Images',
-        '~ Monthly spend 7500 → 6300 $ · CUD coverage 0% on-demand → 1-yr CUDs',
+        '~ Monthly spend 7300 → 6200 $ · Egress share 7 → 8% · CUD coverage 0% on-demand → 1-yr CUDs',
       ],
-      metrics: { spend: { v: 6300, tone: 'good' }, egress: 9, headroom: 45, discount: '1-yr CUDs' },
+      metrics: { spend: { v: 6200, tone: 'good' }, egress: { v: 8, tone: 'good' }, headroom: 45, discount: '1-yr CUDs' },
       scene: scene(
         {
           base: box(106, 180, 'Steady Baseline', { icon: 'service', tone: 'blue', sub: '65% ($3,900/mo)' }),
-          spendCud: box(586, 110, 'Spend-based CUDs', { icon: 'card', tone: 'green', sub: 'Flex 28%/46% · SQL 25%/52%', tags: [tag('billing account', 'green')] }),
-          resCud: box(586, 246, 'Resource-based CUDs', { icon: 'card', tone: 'orange', sub: 'VM vCPU/RAM · 37% / 55%', tags: [tag('1 region + series', 'amber')] }),
+          spendCud: box(586, 110, 'Spend-based CUDs', { icon: 'card', tone: 'green', sub: 'common 28%/46% · SQL 25%/52%', tags: [tag('billing account', 'green')] }),
+          resCud: box(586, 246, 'Resource-based CUDs', { icon: 'card', tone: 'orange', sub: 'up to 37% / 55%', tags: [tag('1 region + series', 'amber')] }),
           info: panel(400, 414, '1-yr vs 3-yr CUDs & billing scope', [
-            '+ Spend-based    : Compute Flex (CE/GKE/Run 28%/46%) · SQL (25%/52%)',
-            '+ Resource-based : VM vCPU/RAM/GPU (37% / up to 55-70% mem-opt)',
-            '# Spend CUDs apply at Billing Account; VM CUDs share via acct setting',
+            '+ Flex common series 28%/46%; request-based Cloud Run stays 17%',
+            '+ SQL spend CUD is regional (25%/52%); VM CUD up to 37%/55% (mem 70%)',
+            '# Spend CUDs sit on the billing account; most accounts share VM CUDs',
           ], { w: 620 }),
         },
         {
@@ -263,22 +263,22 @@ export default {
       title: 'Cover steady baselines with CUDs so peaks scale on-demand',
       body: [
         'Committing 100% of Black Friday peak volume to a 3-year CUD wastes money whenever traffic returns to normal.',
-        'Locking 3-year CUDs on the 65% steady baseline ($3,900/mo on-demand) cuts spend to $5,500/mo. Bursts still scale on-demand and Spot batch workers stay separate.',
+        'Locking 3-year CUDs on the 65% steady baseline ($3,900/mo on-demand) cuts spend to about $5,600/mo. Bursts still scale on-demand and Spot batch workers stay separate. The $500 egress is unchanged, so its share is 9%.',
       ],
       callout: { kind: 'warn', text: 'CUDs charge every committed hour even if a service retires, and Spot VMs (already up to 91% off) never receive CUD discounts.' },
       changes: [
         '+ Traffic Curve, 65% Baseline CUD and 35% Burst + Spot',
         '− Steady Baseline, Spend-based CUDs and Resource-based CUDs',
-        '~ Monthly spend 6300 → 5500 $ · CUD coverage 1-yr CUDs → 65% baseline',
+        '~ Monthly spend 6200 → 5600 $ · Egress share 8 → 9% · CUD coverage 1-yr CUDs → 65% baseline',
       ],
-      metrics: { spend: { v: 5500, tone: 'good' }, egress: 9, headroom: 45, discount: { v: '65% baseline', tone: 'good' } },
+      metrics: { spend: { v: 5600, tone: 'good' }, egress: { v: 9, tone: 'good' }, headroom: 45, discount: { v: '65% baseline', tone: 'good' } },
       scene: scene(
         {
           traffic: box(106, 180, 'Traffic Curve', { icon: 'chart', tone: 'violet', sub: 'steady + burst + batch' }),
-          cud: box(586, 110, '65% Baseline CUD', { icon: 'card', tone: 'green', sub: '3-yr lock · $5,500/mo', tags: [tag('no idle waste', 'green')] }),
+          cud: box(586, 110, '65% Baseline CUD', { icon: 'card', tone: 'green', sub: '3-yr lock · $5,600/mo', tags: [tag('sized to baseline', 'green')] }),
           ondemand: box(586, 246, '35% Burst + Spot', { icon: 'zap', tone: 'blue', sub: 'on-demand + Spot batch', tags: [tag('Spot skips CUDs', 'blue')] }),
           info: panel(400, 414, 'Baseline sizing vs peak trap & Spot VMs', [
-            '+ 65% 3-yr CUD + 35% elastic : $5,500/mo steady mix',
+            '+ 65% 3-yr CUD + 35% elastic : $5,600/mo steady mix',
             '! 100% peak CUD : pays for empty off-season capacity all year',
             '# Spot VMs already discount spare capacity and never use CUDs',
           ], { w: 580 }),
@@ -307,12 +307,12 @@ export default {
         '− Traffic Curve, 65% Baseline CUD and 35% Burst + Spot',
         '~ Quota headroom 45 → 0%',
       ],
-      metrics: { spend: 5500, egress: 9, headroom: { v: 0, tone: 'bad' }, discount: '65% baseline' },
+      metrics: { spend: 5600, egress: 9, headroom: { v: 0, tone: 'bad' }, discount: '65% baseline' },
       scene: scene(
         {
           burst: box(106, 180, 'Black Friday Burst', { icon: 'users', tone: 'amber', sub: '4x surge (220% cap)' }),
           runApi: box(382, 180, 'Cloud Run API', { icon: 'service', tone: 'red', state: 'hot', load: 1.0, sub: '0% quota headroom!' }),
-          wall: box(678, 110, 'Quota Ceiling', { icon: 'lock', tone: 'red', sub: '429 RESOURCE_EXHAUSTED', tags: [tag('shoppers dropped', 'red')] }),
+          wall: box(678, 110, 'Quota Ceiling', { icon: 'lock', tone: 'red', sub: 'HTTP 429 · no instance', tags: [tag('shoppers dropped', 'red')] }),
           budget: box(678, 246, 'Billing Budget', { icon: 'bell', tone: 'pink', sub: 'billingbudgets API', tags: [tag('notify only', 'amber')] }),
           info: panel(400, 414, 'Budgets vs Quotas gap', [
             '! regional capacity limit full -> 429 drops live orders',
@@ -334,8 +334,8 @@ export default {
       chapter: 'solution',
       title: 'Cloud Quotas and Monitoring alert on headroom before 429 crashes',
       body: [
-        '<span class="term">Cloud Quotas</span> (<code>cloudquotas.googleapis.com</code>) tracks usage against adjustable project limits and manages increase requests. Adjustable <span class="term">allocation quotas</span> cap instance or vCPU counts, and <span class="term">rate quotas</span> cap requests per minute; fixed system limits never move.',
-        'Pair Cloud Quotas with Cloud Monitoring (<code>monitoring.googleapis.com</code>) alerts at 80–90% utilization. Raising prod limits 5× before Black Friday keeps 56% headroom at peak while tight dev quotas catch runaway loops.',
+        '<span class="term">Cloud Quotas</span> (<code>cloudquotas.googleapis.com</code>) tracks usage against adjustable project limits and manages increase requests. Adjustable <span class="term">allocation quotas</span> cap how many resources you can hold, such as instances or vCPUs. <span class="term">Rate quotas</span> cap calls per minute, per 100 seconds, or per day. Fixed system limits never move.',
+        'Pair Cloud Quotas with Cloud Monitoring (<code>monitoring.googleapis.com</code>) alerts you set at 80–90% utilization. Raising prod limits 5× before Black Friday keeps 56% headroom at peak while tight dev quotas catch runaway loops.',
       ],
       callout: { kind: 'tip', text: 'Track quota ratios in Cloud Monitoring (Active Assist also flags ≥ 80% usage) so ceilings rise weeks before major sales.' },
       changes: [
@@ -343,16 +343,16 @@ export default {
         '− Black Friday Burst, Quota Ceiling and Billing Budget',
         '~ Cloud Run API raised 5x (44% used at peak · Quota headroom 0 → 56%)',
       ],
-      metrics: { spend: 5500, egress: 9, headroom: { v: 56, tone: 'good' }, discount: '65% baseline' },
+      metrics: { spend: 5600, egress: 9, headroom: { v: 56, tone: 'good' }, discount: '65% baseline' },
       scene: scene(
         {
           runApi: box(106, 180, 'Cloud Run API', { icon: 'service', tone: 'blue', load: 0.44, sub: '44% used · 5x cap', tags: [tag('56% headroom', 'green')] }),
           quotas: box(382, 180, 'Cloud Quotas', { icon: 'shield', tone: 'amber', sub: 'cloudquotas.googleapis.com', tags: [tag('allocation + rate', 'green')] }),
-          alert: box(678, 180, 'Cloud Monitoring', { icon: 'bell', tone: 'pink', sub: 'alerts at 80–90% used', tags: [tag('monitoring API', 'pink')] }),
+          alert: box(678, 180, 'Cloud Monitoring', { icon: 'bell', tone: 'pink', sub: 'you set 80–90%', tags: [tag('monitoring API', 'pink')] }),
           info: panel(400, 414, 'Quotas, Monitoring & system limits', [
-            '+ Allocation (instances/vCPU) & Rate (req/min) rise on request',
-            '+ Cloud Monitoring pages at 80-90%; tight dev caps catch loops',
-            '! System limits (e.g. 32 MiB payload) stay fixed forever',
+            '+ Allocation (instances/vCPU) and rate quotas rise on request',
+            '+ Alerts you set at 80-90%; tight dev caps catch loops',
+            '! System limits (e.g. 32 MiB HTTP/1 payload) stay fixed',
           ], { w: 580 }),
         },
         {
@@ -370,19 +370,19 @@ export default {
       title: 'Combine billing exports, egress hygiene, CUDs and quotas',
       body: [
         'Run cost and capacity as one <span class="term">FinOps loop</span>: export labeled SKUs to BigQuery and prune idle or egress waste. Next, commit steady baselines with CUDs and watch Cloud Quotas headroom.',
-        'Steady monthly spend drops to $5,500 while Black Friday bursts scale cleanly on-demand without <code>429</code> surprises.',
+        'Steady monthly spend drops to about $5,600 while Black Friday bursts scale cleanly on-demand without <code>429</code> surprises.',
       ],
       callout: { kind: 'insight', text: 'Cloud FinOps pairs architectural efficiency (co-location, CDN) with pricing locks (CUDs) and capacity safety rails (Quotas).' },
       changes: [
         '+ BigQuery Export, CDN + Co-Location, 65% Baseline CUD and Quotas + Budgets',
         '− Cloud Run API, Cloud Quotas and Cloud Monitoring',
       ],
-      metrics: { spend: { v: 5500, tone: 'good' }, egress: { v: 9, tone: 'good' }, headroom: { v: 56, tone: 'good' }, discount: { v: '65% baseline', tone: 'good' } },
+      metrics: { spend: { v: 5600, tone: 'good' }, egress: { v: 9, tone: 'good' }, headroom: { v: 56, tone: 'good' }, discount: { v: '65% baseline', tone: 'good' } },
       scene: scene(
         {
           bq: bqExport(140, 104, { sub: 'Detailed + UNNEST(labels)' }),
           cdn: box(140, 236, 'CDN + Co-Location', { icon: 'globe', tone: 'blue', sub: '9% egress share' }),
-          cud: box(640, 104, '65% Baseline CUD', { icon: 'card', tone: 'green', sub: '$5,500 / mo steady' }),
+          cud: box(640, 104, '65% Baseline CUD', { icon: 'card', tone: 'green', sub: '$5,600 / mo steady' }),
           qta: box(640, 236, 'Quotas + Budgets', { icon: 'bell', tone: 'pink', sub: '56% headroom + alerts' }),
           info: panel(400, 406, 'Four-pillar FinOps loop', [
             '+ Attribute : Detailed BigQuery Export + labels (+ shared rules)',
@@ -415,12 +415,12 @@ export default {
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Multi-Region & Disaster Recovery</b>. Balancing RPO, RTO, and cost from cold backups to active-active.' },
-      metrics: { spend: { v: 5500, tone: 'good' }, egress: { v: 9, tone: 'good' }, headroom: { v: 56, tone: 'good' }, discount: { v: '65% baseline', tone: 'good' } },
+      metrics: { spend: { v: 5600, tone: 'good' }, egress: { v: 9, tone: 'good' }, headroom: { v: 56, tone: 'good' }, discount: { v: '65% baseline', tone: 'good' } },
       scene: scene(
         {
           bq: bqExport(140, 104, { sub: 'Detailed + UNNEST(labels)' }),
           cdn: box(140, 236, 'CDN + Co-Location', { icon: 'globe', tone: 'blue', sub: '9% egress share' }),
-          cud: box(640, 104, '65% Baseline CUD', { icon: 'card', tone: 'green', sub: '$5,500 / mo steady' }),
+          cud: box(640, 104, '65% Baseline CUD', { icon: 'card', tone: 'green', sub: '$5,600 / mo steady' }),
           qta: box(640, 236, 'Quotas + Budgets', { icon: 'bell', tone: 'pink', sub: '56% headroom + alerts' }),
           info: panel(400, 406, 'Four-pillar FinOps loop', [
             '+ Attribute : Detailed BigQuery Export + labels (+ shared rules)',

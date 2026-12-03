@@ -55,3 +55,35 @@ Independent review pass, 2026-12-03, building on the prior interrupted reviewer'
 - `content/gcp/facts/gcp-reference.json`: Consider adding `containerscanning.googleapis.com`, `roles/clouddeploy.runner`, `roles/clouddeploy.approver`, and `roles/clouddeploy.operator`.
 - `content/gcp/lessons/design-landing-zone.js` line 48: Mentions `"Cloud Build builder permissions"`; its reviewer may want to verify alignment with user-managed build SAs vs the legacy `roles/cloudbuild.builds.builder` role.
 - `notes/gcp/plan.md` line 83: Lists `cicd-deploy` metrics as `(Metrics: Release stage, Prod canary %, Vulnerabilities)` whereas the lesson uses `Release stage`, `Prod on new build` (%), `Critical CVEs`, and `Image named by`.
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against gcloud 499.0.0 and docs.cloud.google.com as of 2026-12-03. These still hold, and were not rewritten: Cloud Run pins a digest at revision creation; `/workspace` is shared across build steps; the 403 push is the only `style: 'fail'` denial and the untested image stays amber; Artifact Analysis reports and Binary Authorization is a separate deploy-time check; a canary is a traffic percentage; `gcloud deploy targets rollback` (not `gcloud deploy rollouts rollback`) creates a new rollout of the last successful release and does not rebuild. The Workload Identity callout does not say the STS exchange itself yields a 1-hour token, so it was left as written. `service-accounts.js` was not edited.
+
+### Factual fixes
+
+- **#2:** Before: Thursday’s and Friday’s revisions “both say `:latest`”. After: each revision resolves the tag to a digest once; moving `:latest` does not change `rev-1`. Panel lines and link labels (`pinned` / `pin Fri`) match that. Callout now says a GKE pod naming `:latest` defaults to `imagePullPolicy: Always`. (Cloud Run deploying doc, 2026-11-18: a tag “will be resolved to a digest and the revision will always serve this particular digest.” `status.imageDigest` is filled at creation. Kubernetes default for `:latest` is `Always`.)
+- **#3:** Before: `checkout-build` with `roles/logging.logWriter` “replac[es] … broad defaults like `roles/cloudbuild.builds.builder`”. After: that role is the legacy Cloud Build service account’s broad role (`PROJECT_NUMBER@cloudbuild.gserviceaccount.com`). After the change that rolled out over May and June 2024, a project’s first build defaults to the Compute Engine account. Google recommends a user-managed account. No single cutoff day. (`docs.cloud.google.com/build/docs/cloud-build-service-account-updates`.)
+- **#4:** Before: the service agent was defined as “a Google-managed identity that only reads (`roles/artifactregistry.reader` across projects; GKE nodes pull similarly)”. After: it is a Google-managed account that acts for Cloud Run, not the container’s runtime account. Reader is what that agent needs to pull from another project. GKE nodes pull with the node service account, not the pod’s. (Artifact Registry “Deploying to Cloud Run”; Cloud Run “Deploying images from other Google Cloud projects”.)
+- **#6:** Before: a delivery pipeline “renders each target’s manifest once … promoting those exact bytes”. After: a delivery pipeline is the ordered targets. Creating the release renders each target’s manifest once; promotion deploys that release, so prod runs the image staging tested. Manifests can still differ by profile or deploy parameters. (`docs.cloud.google.com/deploy/docs/using-skaffold`: render at release creation, apply at deploy.)
+- **#8:** The term `rollback` moved onto the defining sentence: a new rollout of the last successful prod release, with no rebuild. Command name unchanged. (`gcloud deploy targets rollback --help`, SDK 499.0.0: if `--release` is omitted, roll back to the last successful deployed release; a rollout id is generated.)
+
+### Quiz
+
+- Q1 question no longer says the revisions still name `checkout:latest`. The why now includes the GKE `imagePullPolicy: Always` default.
+- Q2 why: the pull identity is the service agent, not the runtime account.
+- Q4 why: prod runs the image staging tested, not “byte for byte” the whole target. Options and answer indices unchanged (`1, 0, 2, 1, 0`).
+
+### Verification
+
+- `npm run validate -- gcp/cicd-deploy`: 0 errors, 0 warnings.
+- `npm run content -- gcp/cicd-deploy`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names missing from `gcp-reference.json`.
+- Screenshots of steps 2, 3, 4, 6, 7, 8 at 1440×900 and step 4 at 390×844. Sidebar text fits. The 403 link stays red; rev-2 stays amber. Phone canvas is cramped, same as the wide desktop scene scaled down. PNGs deleted from `/tmp/shots-cicd-deploy`. Not written into `shots/`.
+
+### Open doubts
+
+- `gcloud deploy targets rollback prod` still omits required `--delivery-pipeline` and `--region` (or the `deploy/region` property). The subcommand and target name are right; a pasted one-liner would not run.
+- Automatic scanning is enabled with the Container Scanning API (`containerscanning.googleapis.com`). Findings are stored through Artifact Analysis (`containeranalysis.googleapis.com`), which the lesson names. December 2026 docs still say Artifact Analysis scans OS and language packages on push and only reports.
+- `roles/clouddeploy.runner` is still absent from `gcp-reference.json`, so the lesson still does not name the Cloud Deploy execution service account.
+- An organization can opt out of the May–June 2024 Cloud Build service-account change. The lesson says “defaults”, which matches projects that do not opt out.

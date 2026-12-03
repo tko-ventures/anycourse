@@ -202,3 +202,116 @@ node -e 'const p=6.25;console.log(4000/1024, 4000/1024*p, 200/1024*p, 4000/20, 2
 ```
 
 Screenshots of all 11 steps at 1440x900 and of #7 and #9 at 390x844 were read and deleted.
+
+## Second pass (2026-12-03)
+
+Result: `npm run validate -- gcp/bigquery-modeling` 0 errors, 0 warnings ·
+`npm run content -- gcp/bigquery-modeling` 0 likely mistakes, 0 to review ·
+`npm run facts -- gcp` 0 unknown names. No `checks.ignore`. First-pass text above
+was not edited. Only this lesson and this note were changed.
+
+The first-pass fixes still hold: sizes are GiB, the preview is about $24 not $25,
+the DE query reads two columns, the wide scan is 73 GiB, the cap is compared with
+the estimate, `orders` lives outside dataset `raw`, and red packets are only the
+refused jobs.
+
+### Evidence read this pass
+
+- Pricing page `cloud.google.com/bigquery/pricing`, fetched in full on 2026-12-03
+  (not a search summary). US on-demand: first 1 tebibyte per month per account
+  free, then $6.25 per tebibyte. Up to 2,000 concurrent slots per project.
+  Errors and cached results are not charged. Charges round up to the nearest MB,
+  minimum 10 MB per table referenced and per query. Cluster filters can reduce
+  scanned bytes. BI Engine: stages that use it are charged 0 scanned bytes on
+  demand, and later stages add no further on-demand charge; memory is $0.0416
+  per gibibyte-hour for reserved capacity. The lesson does not state that rate.
+- `docs.cloud.google.com/bigquery/docs/best-practices-costs`: a dry run and the
+  console validator give an estimate of bytes read. `maximum bytes billed`
+  compares that estimate and fails the job with no charge when it is over.
+  On a clustered table the estimate is an upper bound, so the cap can refuse a
+  job whose real bill would have passed. `LIMIT` does not cut cost on a table
+  that is not clustered. Preview and `bq head` are free.
+- `partitioned-tables`: segments by ingestion time or by one column; cannot
+  convert a table in place; 10,000 partitions; clustering is preferable when a
+  partition would hold approximately less than 10 GB. Partition expiration
+  deletes partitions. This lesson does not mention expiration.
+- `querying-partitioned-tables`: a constant filter on the partition column
+  prunes; a subquery, another column, or `OR` with another column does not.
+  The elimination error is quoted in #5. The same requirement applies to queries
+  on views and materialized views over the table.
+- `clustered-tables`: at most four columns; a filter that skips the first
+  column is not optimized; savings are known only after the query runs;
+  automatic reclustering is a free operation; existing rows are not clustered
+  until rewritten; clustering stays inside each partition.
+- `editions-intro`: Standard has no BI Engine. Enterprise, Enterprise Plus and
+  on-demand do.
+- `bi-engine-intro` and `bi-engine-reserve-capacity`: in-memory analysis
+  service; 1 to 250 GiB per project and region; clients named Looker, Data
+  Studio, Tableau and Power BI. Data Studio docs (updated 2026-12-01) say the
+  April 2026 rename back from Looker Studio.
+- `quotas`: 10,000 partitions per table; query usage 200 TiB per day per
+  project by default; no default per-user limit; on-demand up to 2,000 slots.
+- `materialized-views-intro`: refresh bills bytes processed (on-demand) or
+  slots, plus storage. A query can read the view and new base-table rows.
+- `cached-results`: about 24 hours, best effort; streaming inserts skip the cache.
+- `bq` 2.1.9 in Cloud SDK 499.0.0: `--dry_run`, `--maximum_bytes_billed`,
+  `--require_partition_filter` (help text only).
+
+```
+node -e 'const p=6.25,t=x=>x/1024;console.log(t(4000),t(4000)*p,4000/1000*p,t(200)*p,200*30/1000,6/15,200*365/1000,24*60/5,1000*24,10e6/1024**3,20e6/1024**3,(t(4000)-1)*p)'
+3.90625 24.4140625 25 1.220703125 6 0.4 73 288 24000 0.009313225746154785 0.01862645149230957 18.1640625
+```
+
+Decimal 4,000 GB at $6.25/TiB is $25. The lesson counts GiB, so about $24 is right.
+Screenshots of #2, #5, #7, #8, #9, #10 and #11 at 1440x900, and #7 at 390x844,
+were read and deleted. The phone frame clips the right of #7; that layout was
+already there and was not changed.
+
+### Factual errors fixed
+
+- **#2 the full scan was drawn as a failure** (red zone, hot boxes, `!` lines,
+  `denied` packets, metrics tone `bad`). The query succeeds and is expensive.
+  → amber nodes and links, highlighted panel lines, a normal query packet, metrics
+  tone `warn`. `denied` left the legend. Red stays on the rejected jobs in #5 and #7.
+- **#1 prices ignored the free tebibyte**, so “about $24” read as the bill of a
+  first query. The rate is $6.25 per TiB in the US, and the first 1 TiB each
+  month per account is free. Prices below now say they assume that free TiB is
+  used. `(3.90625 − 1) × 6.25 = $18.16` if it is not. The table is named in
+  project `nimbus-analytics`, dataset `curated`.
+- **#4 “Partitioning divides a table into segments by one column”** missed
+  ingestion-time partitions, which also prune. The term sentence now says
+  ingestion time or one date or integer column. Pruning is tied to a constant
+  filter on that column.
+- **#7 “a dry run returns the bytes”** → “estimates”. The costs page calls the
+  dry-run figure an estimate, and an upper bound once the table is clustered.
+- **#8 metric 0.01 GiB as “the 10 MB minimum”.** The minimum is 10 MB per table
+  referenced and per query. The same step reads new rows from `orders`, so two
+  tables: about 0.02 GiB (20 MB is 0.019 GiB). #9 still goes to 0: on-demand
+  stages that use BI Engine are charged 0 scanned bytes.
+- **#9 “Standard edition does not include it”** left out who does. → On-Demand,
+  Enterprise and Enterprise Plus include BI Engine; Standard does not
+  (`editions-intro`).
+- **#10 “about 10 GiB or more”** → the page’s unit, about 10 GB, and the wording
+  that a smaller partition counts as small. The panel matches. The cost line is
+  no longer a red `!`: a standing charge is not a failed job.
+
+### Learnability
+
+No other rewrites. Quiz left as the first pass set it. Answers still 1, 2, 0, 0, 1.
+
+### Open doubts
+
+- **0.02 GiB (#8).** True if both the view and `orders` count as tables referenced.
+  If only the table named in the SQL counts, the bill is one 10 MB minimum,
+  about 0.01 GiB. Not run on a real project.
+- **Materialized view vs `require_partition_filter`.** Queries on a view over the
+  table need an elimination filter. The dashboard query still has its 30-day
+  filter. Whether `CREATE MATERIALIZED VIEW` with no filter inside the view SQL
+  is rejected was not executed.
+- Bytes of `order_ts` in the scanned partitions are still left out of the model,
+  as #4’s panel says.
+- The 0→500 slot reservation from the architecture lesson is not drawn here.
+  This lesson prices scans on demand, which is what that lesson leaves for
+  projects not assigned to the reservation. No contradiction was found.
+- Cached results are best effort, not a guaranteed 24 hours. Already hedged with
+  “about”.

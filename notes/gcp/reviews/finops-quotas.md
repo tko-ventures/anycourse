@@ -67,3 +67,44 @@ Independent pass, 2026-12-03. Reviewed against `docs/REVIEW.md`, `docs/AUTHORING
 - `content/gcp/lessons/design-landing-zone.js` (line 336): wraps `<span class="term">Billing Export</span>`, whereas `finops-quotas.js` (lesson 30) defines `<span class="term">BigQuery Billing Export</span>` earlier.
 - `content/gcp/facts/gcp-reference.json`: does not currently track CUD discount percentages (`28%/46%`, `25%/52%`, `20%/40%`, `37%/55%/70%`) or the Cloud Quotas Active Assist `80%` threshold; adding them would let `npm run facts` guard those numbers.
 - `notes/gcp/plan.md` (line 86): lists three metrics (`Monthly $, Egress %, Quota headroom`) whereas the lesson includes a fourth (`CUD coverage`).
+
+## Second pass (2026-12-03)
+
+Independent second pass. First-pass text above is unchanged. The committed pass-1 fixes still hold: `roles/billing.viewer` sees project and service totals; labels attribute team or workload from the attachment day; Detailed vs Standard vs Pricing export; `UNNEST(labels)`; team split `$8,236 + $3,100 + $2,864 = $14,200` (58 / 22 / 20); step 3 drains `$2,000 + $3,600 + $1,800 = $5,400` (38% of `$14,200`) with amber traffic; budgets notify only and never cap spend or stop 429s; `55% × 4 = 220%` of the old cap, and a 5× raise leaves 44% used / 56% headroom; Spot (up to 91%) never consumes CUDs; quiz indices stay `1, 2, 0, 2, 1`. No BigQuery `$/TiB` and no `$/GiB` in this lesson. Pass-1 section 4 arithmetic (`$200` leftover, `$7,500`, Cloud Run at 28%) is superseded below.
+
+### Factual errors fixed (`#step: before → after (evidence)`)
+
+- **#3 callout:** extra disks default to `--no-auto-delete` → disks created with the VM auto-delete by default. `gcloud 499.0.0` `compute instances create --help`: `--boot-disk-auto-delete` is on by default, and both `--create-disk auto-delete` and `--disk auto-delete` default to `yes`. `attach-disk` has no auto-delete flag. Detached disks and reserved static IPs still bill.
+- **#4:** `low cross-zone fee`, `-$3,400` leaving `$200`, bill `$7,500`, panel `-$6,700` → same-region Cloud SQL egress is free, so co-location removes the full `$3,600`. Savings `2000+3600+1300=6900`; bill `14200-6900=7300`; leftover egress `$500` is `500/7300=6.85%` → 7%. Panel title `-$6,900`. Cloud SQL pricing (fetched 2026-12-03): same region free; between regions billed. No `$/GiB` added. The pass-1 `~$0.01/GiB` cross-zone figure is VM network pricing, not Cloud SQL.
+- **#5–6 rates and dollars:** request-based Cloud Run is 17% for both 1-year and 3-year terms (Compute flexible CUD overview, updated 2026-12-01). Common series stay 28%/46%. Resource-based is up to 37% / 55% (memory-optimized up to 70%), not a flat rate. Cloud SQL spend CUD stays 25%/52% and regional. Example mix, not drawn: `$1,500` VM at those ceilings + `$1,200` request-based Run at 17% + `$1,200` SQL at 25%/52% = `$3,900`. One-year save `555+204+300=1059`; `7300-1059=6241` → about `$6,200`; egress share `500/6200=8.06%` → 8%. Three-year save `825+204+624=1653`; `7300-1653=5647` → about `$5,600`; share `500/5600=8.93%` → 9%. Egress chips use `tone: 'good'` so a rising share does not turn red. Tag `no idle waste` → `sized to baseline`.
+- **#7:** box `429 RESOURCE_EXHAUSTED` → `HTTP 429 · no instance`. Cloud Run serving failure when it cannot scale is HTTP 429 with log text "The request was aborted because there was no available instance." `RESOURCE_EXHAUSTED` is the API status, not that client string. The wall stays red. The budget box stays notify-only.
+- **#8:** rate quotas are not only per minute. Body now says per minute, per 100 seconds, or per day (quotas docs, 2026). Panel `Rate (req/min)` → `rate quotas rise on request`. `32 MiB` payload stays HTTP/1 only. Monitoring `pages at 80-90%` / box `alerts at 80–90% used` → `alerts you set` / `you set 80–90%`. The threshold is chosen by the user. Active Assist `≥ 80%` stays in the callout.
+- **#9–10:** steady spend `$5,500` → about `$5,600`. Egress share stays 9% of that rounded bill.
+
+### Learnability
+
+- Glossary sentence for resource labels is one sentence: key-value pairs that attribute spend from the day they are attached.
+- No layout reshuffle. Desktop shots of steps 4, 5, 6, and 8 at 1440×900: panel title `-$6,900`, chips `$7,300` / 7%, `$6,200` / 8% (green), `$5,600` / 9% (green), and the step 8 panel (rate quotas, alerts you set, 32 MiB HTTP/1) all fit. Phone 390×844 of step 8 clips the right side of the 800px canvas. That width predates this pass.
+
+### Quiz
+
+- Q4 why no longer reads as 46–55% of the whole bill: "about 46–55% off that slice on common 3-year CUDs." Answer indices unchanged.
+
+### Verification
+
+- `npm run validate -- gcp/finops-quotas`: 10 steps · 0 errors · 0 warnings.
+- `npm run content -- gcp/finops-quotas`: 0 likely mistakes · 0 to review.
+- `npm run facts -- gcp`: 501 mentions · 0 names not in `gcp-reference.json`. Facts file not edited.
+- `node -e`: `save=6900`, `bill4=7300`, `y1=1059`, `bill5=6241`, `y3=1653`, `bill6=5647`, `pct4=0.0685`, `pct5=0.0806`, `pct6=0.0893`, headroom `0.56`.
+- Shots: `npm run shot -- gcp/finops-quotas 4,5,6,8 --out /tmp/shots-finops-quotas` and step 8 `--size 390x844` in a second dir. Temp dirs deleted. Nothing written under `shots/`.
+
+### Open doubts
+
+- `$6,200` and `$5,600` are nearest `$100` of `$6,241` and `$5,647`. The `$1,500 / $1,200 / $1,200` mix is not on the diagram. "About" covers it. Resource 37% and 55% are the documented ceilings, used here as the example. The blended 3-year discount on the `$3,900` slice is `1653/3900 ≈ 42%`, because request-based Cloud Run stays 17%. Q4 says "common" 3-year CUDs (flex 46%, resource up to 55%, SQL 52%).
+- `500/7300` displays as 7% and `500/5600` as 9%, same rounding style as pass 1.
+- Step 6 CUD box sub `$5,600/mo` is the whole bill. The panel line says "steady mix."
+- CDN "90% cached" vs `-$1,300` of `$1,800` is an example. CDN egress is still billed. No `$/GiB`.
+- Active Assist 80% is the 2023-05-05 Google Cloud blog, not restated as 80% on the current recommender page.
+- Concurrent quotas exist. The lesson does not claim there are only two types, so none was added.
+- `gcloud alpha quotas` is not installed. Not installed this pass. Quotas checked from docs and `cloudquotas.googleapis.com` in the facts file.
+- Outside this file, still unchanged: `design-landing-zone.js` Billing Export term, CUD percents absent from `gcp-reference.json`, and the three-metric list in `notes/gcp/plan.md`.

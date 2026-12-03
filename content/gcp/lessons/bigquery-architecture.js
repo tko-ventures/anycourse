@@ -183,7 +183,7 @@ export default {
       title: 'BigQuery separates Capacitor storage from Dremel slots',
       body: [
         'Move the analytics to <span class="term">BigQuery</span> (<code>bigquery.googleapis.com</code>), Google Cloud’s serverless data warehouse: a database built for analysis, not transactions. A nightly export copies the orders into it. Analytics stops querying Cloud SQL, and Checkout is back at 18 ms.',
-        'BigQuery keeps storage and compute apart. <span class="term">Capacitor</span> is its storage format: each column in its own compressed files on Colossus, Google’s distributed file system. <span class="term">Dremel</span> is the query engine. It runs each query on <span class="term">slots</span>, units of CPU and memory that hold no table data. This query gets 64.',
+        'BigQuery keeps storage and compute apart. <span class="term">Capacitor</span> is its storage format: each column in its own compressed files on Colossus, Google’s distributed file system. <span class="term">Dremel</span> is the query engine. It runs each query on <span class="term">slots</span>, units of CPU and memory that hold no table data. In this example the query gets 64.',
       ],
       callout: { kind: 'insight', text: 'Storage and compute grow separately: you can keep years of orders and use slots only while a query runs.' },
       changes: [
@@ -224,7 +224,7 @@ export default {
       chapter: 'technique',
       title: 'Dremel trees use Jupiter’s network and shuffle tier',
       body: [
-        'Analytics runs a 12-month <code>GROUP BY</code>. Dremel turns it into an execution tree. Leaf slots read only the needed columns from Capacitor files, mixers combine partial results, and the root returns the answer. This bigger query gets 200 slots.',
+        'Analytics runs a 12-month <code>GROUP BY</code>. Dremel turns it into an execution tree. Leaf slots read only the needed columns from Capacitor files, mixers combine partial results, and the root returns the answer. In this example that query gets 200 slots.',
         'Between stages, rows are regrouped by key in the <span class="term">shuffle tier</span>, memory outside the slots. It all travels over the <span class="term">Jupiter network</span>, Google’s petabit-scale data-centre network.',
       ],
       callout: { kind: 'tip', text: 'Shuffle memory is separate from the slots, so a large join does not depend on the memory or disk of any one worker.' },
@@ -267,10 +267,10 @@ export default {
       title: 'Tiny loads hit a daily quota and legacy streaming can duplicate rows',
       body: [
         'Analytics now wants each order in BigQuery seconds after payment, not after the nightly export.',
-        'First try: a <span class="term">load job</span> (a batch job that copies a file into a table) with a small CSV every 10 seconds. That is 8,640 jobs a day, and a table accepts 1,500. After about four hours, loads are refused.',
-        'Second try: legacy streaming with <code>tabledata.insertAll</code>. It costs $0.01 per 200 MiB, and its duplicate removal is best effort: a retried request can store a row twice.',
+        'First try: a <span class="term">load job</span> (a batch job that copies a file into a table) with one small CSV every 10 seconds. That is 8,640 jobs a day. A table allows only 1,500 load jobs a day, and BigQuery paces that allowance, so these loads are refused.',
+        'Second try: REST streaming with the old <code>tabledata.insertAll</code> method. The US price is $0.01 per 200 MiB. Its duplicate removal is best effort, so a retry can store a row twice.',
       ],
-      callout: { kind: 'warn', text: 'Load jobs are free and right for large files a few times a day. They are the wrong tool for a trickle of tiny files.' },
+      callout: { kind: 'warn', text: 'Load jobs on the shared slot pool are free, and they suit large files a few times a day. They are the wrong tool for a trickle of tiny files. A reservation assignment drops the free pool.' },
       changes: [
         '+ Checkout API, CSV Load Jobs, tabledata.insertAll, Capacitor Storage & Why tiny loads and legacy streaming hurt',
         '− Analytics BI, BigQuery Execution zone, Dremel Root, Mixers + Shuffle, Leaf Slots, Capacitor & Dremel tree & Jupiter shuffle tier',
@@ -306,7 +306,7 @@ export default {
       chapter: 'solution',
       title: 'The Storage Write API streams rows with exactly-once offsets',
       body: [
-        'Switch to the <span class="term">Storage Write API</span>, BigQuery’s gRPC streaming interface. It costs $0.025 per GiB after the first 2 TiB each month, about half the legacy price.',
+        'Switch to the <span class="term">Storage Write API</span> (gRPC), which streams rows in without a load job. The US price is $0.025 per GiB after the first 2 TiB each month on the billing account, about half the REST price.',
         'Checkout opens a committed stream and sends each batch with an offset, its position in the stream. BigQuery appends a batch only if its offset is the next one expected, so a retried batch is never stored twice: <span class="term">exactly-once</span> delivery. Rows can be queried once the write is acknowledged, here about 2 seconds after payment.',
       ],
       callout: { kind: 'tip', text: 'The API’s default stream needs no setup, but it is at-least-once: a retry can duplicate rows. Exactly-once needs a stream you create and offsets you send.' },
@@ -320,7 +320,7 @@ export default {
       scene: scene(
         {
           checkout: checkout(96, 180, { sub: 'batches with offsets' }),
-          writeApi: box(386, 180, 'Storage Write API', { icon: 'split', tone: 'teal', sub: 'gRPC · $0.025/GiB', tags: [tag('2 TiB/mo free', 'green')] }),
+          writeApi: box(386, 180, 'Storage Write API', { icon: 'split', tone: 'teal', sub: 'gRPC · $0.025/GiB', tags: [tag('2 TiB/account free', 'green')] }),
           cap: capStore(684, 180, { sub: 'queryable in ~2 s', tags: [tag('exactly-once', 'green')] }),
           writePanel: panel(400, 412, 'BigQuery Storage Write API (gRPC streaming)', [
             '+ a batch is appended only at the next expected offset',
@@ -342,8 +342,8 @@ export default {
       chapter: 'tradeoff',
       title: 'On-Demand bills $6.25 per TiB scanned and shares up to 2,000 slots',
       body: [
-        'Nobody picked a price plan: a new project uses <span class="term">On-Demand pricing</span>. Each query is billed for the bytes it reads, $6.25 per TiB (US price), with the first 1 TiB each month free. All queries in the project share up to 2,000 slots.',
-        'There is nothing to size, which suits irregular queries. But a dashboard query that reads 400 GiB costs about $2.44 each time it runs, and busy dashboards compete for the same slots.',
+        'Nobody picked a price plan, so this project uses <span class="term">On-Demand pricing</span>: you pay for the bytes each query reads. The US price is $6.25 per TiB. The first 1 TiB each month is free for the billing account. Queries in the project share up to 2,000 slots.',
+        'There is nothing to size, which suits irregular queries. Past that free TiB, a query that reads 400 GiB costs about $2.44, and busy dashboards compete for the same slots.',
       ],
       callout: { kind: 'warn', text: 'On-Demand bills the bytes of every column a query reads, even when the result is five summary rows.' },
       changes: [
@@ -356,7 +356,7 @@ export default {
         {
           analyst: analyst(96, 180, { sub: 'ad-hoc + BI queries' }),
           odPool: zone(418, 180, 304, 200, 'On-Demand Shared Pool', { tone: 'amber', sub: 'up to 2,000 slots' }),
-          slots: box(418, 186, 'Shared Dremel Slots', { icon: 'layers', tone: 'amber', sub: '$6.25/TiB scanned', tags: [tag('1 TiB/mo free', 'green')] }),
+          slots: box(418, 186, 'Shared Dremel Slots', { icon: 'layers', tone: 'amber', sub: '$6.25/TiB scanned', tags: [tag('1 TiB/account free', 'green')] }),
           cap: capStore(696, 180, { sub: 'billed per byte read' }),
           odPanel: panel(400, 412, 'On-Demand pricing trade-offs', [
             '+ nothing to size: pay $6.25 per TiB scanned',
@@ -379,7 +379,7 @@ export default {
       title: 'BigQuery Editions autoscale slot reservations in 50-slot steps',
       body: [
         'For steady dashboards, pay for compute instead of scans. <span class="term">BigQuery Editions</span> (Standard, Enterprise or Enterprise Plus) bill per slot-hour, whatever the queries read.',
-        'A <span class="term">slot reservation</span> sets slots aside for the projects you assign to it. With autoscaling from 0 to a maximum of 500, BigQuery adds slots in multiples of 50 as load arrives and removes them after. Projects you leave out stay On-Demand.',
+        'A <span class="term">slot reservation</span> sets slots aside for the projects you assign to it. With autoscaling from 0 to a maximum of 500, BigQuery adds slots in multiples of 50 as load arrives. It removes them when that load drops. Projects you leave out stay On-Demand.',
       ],
       callout: { kind: 'insight', text: 'The maximum caps the bill. The price: when all 500 slots are busy, queries wait instead of costing more. Size it from the slot usage you measured.' },
       changes: [
@@ -434,7 +434,7 @@ export default {
         `<ul class="takeaways">
           <li><b>BigQuery</b> (<code>bigquery.googleapis.com</code>) takes analytical scans off Cloud SQL. Its <b>Capacitor</b> columnar storage and its <b>Dremel</b> <b>slots</b> are separate and grow separately.</li>
           <li>A Dremel query is a tree: leaf slots read columns and mixers combine results. A <b>shuffle tier</b> regroups rows in memory, over the <b>Jupiter network</b>.</li>
-          <li>Stream fresh rows with the gRPC <b>Storage Write API</b>: a committed stream with offsets gives <b>exactly-once</b> delivery. Keep free load jobs for large files.</li>
+          <li>Stream fresh rows with the gRPC <b>Storage Write API</b>: a committed stream with offsets gives <b>exactly-once</b> delivery. Keep free shared-pool load jobs for large files.</li>
           <li><b>On-Demand pricing</b> bills $6.25 per TiB scanned and shares up to 2,000 slots. <b>BigQuery Editions</b> bill the slot-hours of an autoscaling reservation, up to a maximum you set.</li>
           <li>Running a query needs <code>roles/bigquery.jobUser</code> on a project. Reading or writing tables needs <code>roles/bigquery.dataViewer</code> or <code>roles/bigquery.dataEditor</code> on a dataset.</li>
         </ul>`,

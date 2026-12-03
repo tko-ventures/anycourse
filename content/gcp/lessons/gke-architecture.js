@@ -165,8 +165,8 @@ export default {
       chapter: 'solution',
       title: 'Regional clusters spread the control plane across three zones',
       body: [
-        'A zonal cluster cannot be turned into a regional one. Nimbus Shop creates a new <span class="term">regional cluster</span> in <code>europe-west1</code> and moves its workloads there.',
-        'Google now runs three replicas of the control plane, one each in zones <code>b</code>, <code>c</code> and <code>d</code>. When one zone fails, or during a control plane upgrade, the remaining replicas keep the Kubernetes API answering. Each service also gets a third replica, so there is one pod per zone.',
+        'A zonal cluster cannot be turned into a regional one. Nimbus Shop creates a new cluster in <code>europe-west1</code> and moves its workloads there.',
+        'A <span class="term">regional cluster</span> runs three control plane replicas, one each in zones <code>b</code>, <code>c</code> and <code>d</code>. When one zone fails, or during a control plane upgrade, the remaining replicas keep the Kubernetes API answering. Each service also runs a third replica, one in each zone.',
       ],
       callout: { kind: 'insight', text: 'Use regional clusters for production. A zone outage still takes that zone’s nodes, but the control plane survives it and can start their pods again in the other zones.' },
       changes: [
@@ -292,7 +292,7 @@ export default {
         {
           stdZone: zone(400, 175, 620, 212, 'GKE Standard node pool (you size and run it)', { tone: 'orange', sub: 'e2-standard-4 × 3 = 12 vCPU' }),
           n1: box(198, 180, 'Node VM 1', { icon: 'broker', tone: 'orange', sub: '2 pods · 1 of 4 vCPU', load: 0.25, tags: [tag('75% idle, paid', 'amber')] }),
-          n2: box(400, 180, 'Node VM 2', { icon: 'broker', tone: 'orange', sub: '2 pods · 1 of 4 vCPU', load: 0.25, tags: [tag('you plan upgrades', 'amber')] }),
+          n2: box(400, 180, 'Node VM 2', { icon: 'broker', tone: 'orange', sub: '2 pods · 1 of 4 vCPU', load: 0.25, tags: [tag('upgrade window', 'amber')] }),
           n3: box(602, 180, 'Node VM 3', { icon: 'broker', tone: 'orange', sub: '2 pods · 1 of 4 vCPU', load: 0.25, tags: [tag('75% idle, paid', 'amber')] }),
           stdPanel: panel(400, 405, 'GKE Standard node management overhead', [
             '! billed per node VM, whether pods request 25% or 95%',
@@ -309,7 +309,7 @@ export default {
       title: 'GKE Autopilot manages nodes and bills per pod request',
       body: [
         'Nimbus Shop moves the workloads to a cluster created in <span class="term">GKE Autopilot</span> mode.',
-        'Google now provisions, patches, scales and secures the nodes. The bill follows the pods instead of the VMs. Nimbus Shop pays, per second, for the vCPU, memory and ephemeral storage that its running pods request. Here that is 3 vCPU and 6 GiB, not 12 vCPU of mostly idle nodes.',
+        'Google now provisions, patches, scales and secures the nodes. The bill follows the pods instead of the VMs. Nimbus Shop pays, per second, for the vCPU, memory and ephemeral storage that its running pods request. Here the CPU and memory are 3 vCPU and 6 GiB, not 12 vCPU of mostly idle nodes. Ephemeral storage left unset is billed at 1 GiB per container.',
       ],
       callout: { kind: 'insight', text: 'Autopilot clusters are always regional and VPC-native. The bill follows requests, not usage: a pod that requests more than it needs is still paid for in full.' },
       changes: [
@@ -326,6 +326,7 @@ export default {
           bill: box(628, 180, 'Billed Requests', { icon: 'card', tone: 'green', sub: '3 vCPU · 6 GiB', tags: [tag('no idle node $', 'green')] }),
           apPanel: panel(400, 405, 'GKE Autopilot vs GKE Standard', [
             '+ Autopilot : Google runs & patches nodes; pay per pod request',
+            '# unset ephemeral storage : 1 GiB per container, also billed',
             '> Standard  : when you need node control or privileged pods',
           ], { w: 545 }),
         },
@@ -338,7 +339,7 @@ export default {
       chapter: 'technique',
       title: 'HPA scales pod replicas while cluster autoscaling adds nodes',
       body: [
-        'During a sale, two loops scale the cluster. The <span class="term">Horizontal Pod Autoscaler</span> (HPA) adds Checkout replicas when CPU or request load crosses its target: here from 3 pods to 11.',
+        'During a sale, two loops scale the cluster. The <span class="term">Horizontal Pod Autoscaler</span> (HPA) adds Checkout replicas when CPU use crosses its target: here from 3 pods to 11.',
         'The 8 new pods stay <b>Pending</b> until some node has room for them. <span class="term">Cluster autoscaling</span>, built into Autopilot, sees pods that fit nowhere and adds nodes for them.',
       ],
       callout: { kind: 'tip', text: 'HPA’s CPU target is a percentage of the pod’s CPU request, and Autopilot bills the request. Keep requests close to real use, or both go wrong.' },
@@ -351,13 +352,13 @@ export default {
       metrics: { pods: { v: 14, tone: 'good' }, nodes: { v: 'auto-scaled', tone: 'good' }, cp: 'regional (3 zones)', ipMode: 'VPC-native' },
       scene: scene(
         {
-          hpa: box(106, 126, 'HPA Controller', { icon: 'chart', tone: 'pink', sub: 'watches CPU / RPS' }),
+          hpa: box(106, 126, 'HPA Controller', { icon: 'chart', tone: 'pink', sub: 'watches CPU use' }),
           ca: box(106, 250, 'Node Autoscaler', { icon: 'zap', tone: 'amber', sub: 'cluster autoscaling' }),
           apZone: zone(528, 188, 434, 236, 'GKE Autopilot / Regional Cluster', { tone: 'blue', sub: '2-layer scaling' }),
           podA: box(420, 128, 'Checkout Pods', { icon: 'service', tone: 'blue', sub: '3 → 11 replicas', tags: [tag('HPA scaled', 'green')] }),
           nodePool: box(632, 238, 'Managed Capacity', { icon: 'broker', tone: 'orange', sub: 'auto-provisioned', tags: [tag('fits 8 pending', 'green')] }),
           scalePanel: panel(400, 418, 'Two-loop Kubernetes autoscaling', [
-            '+ 1. HPA adds pod replicas when traffic or CPU rises',
+            '+ 1. HPA adds pod replicas when CPU use crosses the target',
             '+ 2. Cluster autoscaler adds node capacity for pending pods',
           ], { w: 545 }),
         },
@@ -378,7 +379,7 @@ export default {
       title: 'GKE Gateway routes edge traffic and Workload Identity secures pods',
       body: [
         'At the edge, <span class="term">GKE Gateway</span> turns a Kubernetes Gateway resource into a Google Cloud Application Load Balancer. Its backends are NEGs that list pod IPs, so HTTPS requests go straight to the pods, with no extra hop through a node.',
-        'For Google APIs, <span class="term">Workload Identity Federation for GKE</span> gives each Kubernetes ServiceAccount its own IAM identity. Here Checkout’s ServiceAccount impersonates <code>checkout-sa</code> through <code>roles/iam.workloadIdentityUser</code> and receives 1-hour tokens. No JSON key exists.',
+        'For Google APIs, <span class="term">Workload Identity Federation for GKE</span> gives each Kubernetes ServiceAccount its own IAM identity. Checkout’s ServiceAccount impersonates <code>checkout-sa</code> through <code>roles/iam.workloadIdentityUser</code>. The pod asks the metadata server and receives 1-hour tokens. No JSON key exists.',
       ],
       callout: { kind: 'insight', text: 'Google’s current advice is to grant IAM roles directly to the Kubernetes ServiceAccount’s principal. Impersonating a service account, as here, is the alternative for APIs that need one.' },
       changes: [
@@ -402,7 +403,7 @@ export default {
         {
           in1: link('shoppers', 'gw', { label: 'HTTPS' }),
           g1: link('gw', 'podA', { tone: 'blue', label: 'pod IP' }),
-          w1: link('podA', 'wi', { tone: 'amber', fromSide: 'b', toSide: 't', label: 'K8s JWT' }),
+          w1: link('podA', 'wi', { tone: 'amber', fromSide: 'b', toSide: 't', label: 'metadata' }),
           d1: link('podA', 'db', { tone: 'green', label: 'token' }),
         },
         [
@@ -442,7 +443,7 @@ export default {
         {
           in1: link('shoppers', 'gw', { label: 'HTTPS' }),
           g1: link('gw', 'podA', { tone: 'blue', label: 'pod IP' }),
-          w1: link('podA', 'wi', { tone: 'amber', fromSide: 'b', toSide: 't', label: 'K8s JWT' }),
+          w1: link('podA', 'wi', { tone: 'amber', fromSide: 'b', toSide: 't', label: 'metadata' }),
           d1: link('podA', 'db', { tone: 'green', label: 'token' }),
         },
         [

@@ -187,3 +187,54 @@ and a `bit_reversed_positive` sequence.
   Split load"; they are Write scope, Consistency, Write p99, Writes land on.
 - `design-web-platform.js` line 278 wraps `Cloud Spanner` in `<span class="term">` again;
   it is defined here first.
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against current docs (`docs.cloud.google.com/spanner/...`, fetched this date), `gcloud 499.0.0` help (read-only), and `content/gcp/facts/gcp-reference.json`. They still hold. No scene rewrite.
+
+### Still true
+
+- `nam-eur-asia1` (instance-configurations, three-continents table): default leader Iowa `us-central1` L, 2 read-write; Oklahoma `us-central2` 2 read-write; witness South Carolina `us-east1`; read-only Belgium `europe-west1` 2 and Taiwan `asia-east1` 2. Resource location `global`. A write quorum is one replica from the default leader region plus any two of the other four voting replicas (3 of 5), so a second US region must answer. Losing the leader region fails over to the other read-write region.
+- `eur3`: default leader Belgium, Netherlands 2 read-write, witness Finland. Resource location `eu`. Callout left as written.
+- Regional: exactly three read-write replicas, one per zone; quorum 2 of 3 (replication page).
+- Witness: votes, no full copy, not eligible to be leader, does not serve reads (replication table).
+- One node (1000 PU) allots 10 TiB. Under 1000 PU, 1024.0 GiB per 100 PU. Capacity changes are in 100 PU steps (`compute-capacity`). The lesson still does not state the node allotment.
+- Cloud SQL: instances with at least one unshared vCPU store up to 64 TB (`sql/docs/postgres/instance-settings`). Regional HA replicates writes to both zones’ disks before commit (`sql/docs/postgres/high-availability`).
+- PostgreSQL interface: “extensions, user-defined data types, user-defined stored procedures, and other features aren’t supported”; “a subset of the PostgreSQL SQL dialect”.
+- Reads page: “15 seconds is a reasonable staleness value”. Strong reads on a non-leader replica ask the leader for the timestamp. Read-only transactions are lock-free (life-of-reads-and-writes).
+- TrueTime whitepaper: “within a few milliseconds”; commit wait “typically overlaps” the Paxos round. Interleave: child rows are usually in the same split as the parent, while they stay under the split size (`schema-and-data-model`). `gcloud spanner instances create` help still says “Cloud Spanner” and shows `--config=regional-us-east1`. `instance-configs describe` help names `nam-eur-asia1`.
+- `node -e`: `90 + 25 = 115`; 2 of 3 and 3 of 5 are majorities. No em dashes. Bodies 58–79 words. No sentence over 25 words.
+
+### Fixed this pass
+
+- **#9 “usually cheaper” dropped.** No price was checked. Left “simpler on Cloud SQL or AlloyDB”. Processing units in 100 PU steps are why a small Spanner instance is not assumed expensive; that fact is not added to the lesson.
+- **#6 “an illustrative 115 ms” → “In this example write p99 rises from 12 ms to 115 ms.”** 115 is 90 (the course’s Iowa–Belgium round trip) plus an assumed quorum wait between US regions. The docs only say “a small increase”. Not a measured RTT.
+- **#5 and #6 “the leader” → “the default leader”.** The configurations page marks Iowa `L` (default leader region) and says the leader region can be changed. The picture is still that default.
+- **#2 names the product once as Spanner (Cloud Spanner).** Current docs titles say “Spanner”. The lesson title stays “Cloud Spanner”, matching `subject.js` and gcloud 499.
+- **#3 quorum.** “That majority is the quorum.” did not define the term by itself. Now: a write counts once a majority, the quorum, has stored it. Same sentence defines Paxos.
+- **#8 interleaved table.** The glossary sentence only named `INTERLEAVE IN PARENT`. It now says the rows sit right after the order, normally in one split.
+- **Quiz Q2 why.** “Spanner never commits locally and copies later” was too broad: non-witness replicas, including read-only ones, log the write in the background (replication page). Now: it does not commit in Belgium and copy to the other continents afterwards. Voting replicas unchanged (Iowa, Oklahoma, South Carolina).
+
+### Left on purpose
+
+- **IDENTITY callout.** Explicit `IDENTITY (BIT_REVERSED_POSITIVE)` does not need `default_sequence_kind`. `SERIAL` and `AUTO_INCREMENT` do, and the primary-key page sets that option to `bit_reversed_positive`. The PostgreSQL DDL page says that kind is the only valid one; the lesson does not say “only”. Generated keys are bit-reversed, so the callout stays.
+- **About 10 TB** stays a labeled rule of thumb, not the 10 TiB-per-node allotment, and not Cloud SQL’s 64 TB cap.
+- **Step 8 still teaches spread keys and interleaving.** Not split into an 11th step.
+- **`stale read`** is defined in the step 5 callout, so the glossary (body only) does not list it. Moving it into the body would lengthen a step sized so the callout fits.
+- **12, 140, and 180 ms** stay illustrative. Step 1 already says “in this example” for 140.
+- **Multi-region and dual-region need Enterprise Plus.** Not added; the story does not claim every edition can select `nam-eur-asia1`.
+- **Leader-aware routing** can shorten the path for a client outside the leader region, but the write is still processed at the leader. No new latency number.
+- **TrueTime “GPS + atomic clocks”.** The whitepaper prose names atomic clocks. The OSDI paper linked from the TrueTime page also describes GPS receivers on time masters. Left.
+
+### Outside these files (not edited)
+
+- `design-web-platform.js` and `multi-region-dr.js` now say `nam-eur-asia1` voters sit in North America and EU writes cross the Atlantic (or to Iowa). They still call the serving pattern Active-Active, but they do not treat EU writes as local.
+- `content/gcp/pages/cheatsheet.js` still says multi-region Spanner is “Continent-wide” and, for under 10 TB, that Cloud SQL or AlloyDB “costs far less”.
+
+### Verification
+
+- `npm run validate -- gcp/cloud-spanner`: 0 errors, 0 warnings.
+- `npm run content -- gcp/cloud-spanner`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names missing.
+- Screenshots of steps 2, 3, 4, 5, 6, 8, 9 at 1440×900 and step 6 at 390×844, read, then deleted from `/tmp`. Nothing written under `shots/`.
+

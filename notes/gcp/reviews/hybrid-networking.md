@@ -179,3 +179,45 @@ Answers 2, 0, 1, 0, 2. Option lengths 65/59/64, 68/67/64, 61/67/62, 68/64/66, 58
   `gcloud compute service-attachments create --help`, `gcloud compute routers create --help`,
   `gcloud compute vpn-gateways create --help`, `gcloud compute interconnects create --help`,
   `gcloud compute addresses create --help`
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against the docs listed below (fetched 2026-12-03), local `gcloud` 499.0.0 help, and `content/gcp/facts/gcp-reference.json`. CIDRs, the HA VPN path, the 99.99% SLA wording, Dedicated Interconnect speeds, and `roles/compute.xpnAdmin` on the organization or a folder still match. `node -e "console.log(10*9/2)"` is still 45. Peerings-per-VPC is still named on the quotas page with no default, so the lesson still gives no number.
+
+### Factual and diagram fixes
+
+- **#8 `CIDR conflicts` 1 → 0 while both sides still show subnets in `10.10.0.0/16`.** The metric counts overlapping pairs, and PSC does not delete the pair. → stays **1** (bad) on #8. #9 drops it to 0 only because that VPC leaves the diagram; the changes line says so. The billing overlap still exists off screen.
+- **VPC labeled as if it had a CIDR** (#4 analytics zone, #5 A/B/C, #6 host sub `10.10.0.0/16 + …`, #7 “Its VPC also uses”, #8 zone subs, quiz Q4). A VPC has no range; its subnets do. → “subnets in …” / “subnets …” on those labels, and the prose matches. #6’s zone sub is now `PSA 10.88.0.0/20` (the allocation, not a second VPC prefix). Ranges themselves are unchanged: Analytics `10.30.0.0/16`, Partner BI `10.60.0.0/16`, store `10.10.4.0/24`, checkout `10.10.5.0/24`, PSA `10.88.0.0/20`, Cloud SQL `10.88.0.3`, warehouse `10.100.0.0/16`.
+- **#6 omitted where the private connection is created.** → “In the host project you reserve …” (`private-services-access`: create the allocated range and the private connection in the host project). The callout already says Analytics cannot reach it through `nimbus-vpc`.
+- **#1 “three projects mean three networks.”** A VPC lives in one project, but three projects do not force three networks (that is Shared VPC). → “Each of these three has its own.”
+- **#2 project zones were red.** The projects are up; the overlap is a refused join. → zones back to orange and blue. Red tags and the fail link stay.
+- **Glossary sentences that did not define the term:** host project (“This host project…”), service projects (“Team projects attach as…”), private services access (“joins that network”), service attachment (no definition), Cloud Router (“replaces hand-written routes”). → each span’s sentence now stands alone. Cloud Router’s sentence also states that it forwards no packets (Cloud Router overview).
+
+### Checked and left
+
+- `roles/compute.networkUser` is still not in `gcp-reference.json`. The panel still says a team can be limited to its own subnet, which is that role on the host project or on selected subnets. The role id was not added.
+- Producer approval is still words, not `ACCEPT_AUTOMATIC` / `ACCEPT_MANUAL` (gcloud help, not in the facts file). Accept lists can also name a network or an endpoint, not only a project. The callout’s “can require” is still true.
+- Two auto-mode VPCs still cannot be peered (peering page). The lesson never claims they can, so no new sentence.
+- PSC endpoints: “VPC Network Peering access” is No on the published-services table (2026-11-10). `Transitive?` stays `no` from #4 on, `n/a` before that. Not transitive over peering is not spelled out again on #8.
+- HA VPN 99.99% still needs a tunnel on each of the two interfaces (topologies page, 2026-11-10). Dedicated circuits are still 10, 100, or 400 Gbps and do not encrypt unless you add MACsec or HA VPN over Interconnect.
+- Network Connectivity Center is still out of scope. It can propagate a PSA connection or a PSC endpoint to other spokes. Custom route export can also let a peer reach on-prem. Neither is taught. `Transitive? no` on the hybrid steps is the default, not every possible design.
+- `design-landing-zone.js` now uses the same `10.10.4.0/24` and `10.10.5.0/24` (the first-pass note that it used `/22`s is stale). `vpc-subnets.js` / `firewalls-nat.js` still have `eu-subnet` `10.10.0.0/22` and `us-subnet` `10.20.0.0/24`. Those do not overlap this lesson’s new subnets. Not edited. “Subnets in `10.10.0.0/16`” does not mention `us-subnet`.
+
+### Verification
+
+- `npm run validate -- gcp/hybrid-networking`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/hybrid-networking`: 0 likely mistakes, 0 to review.
+- `npm run facts -- gcp`: 0 unknown names.
+- Screenshots of steps 2, 4, 5, 6, 7, 8, 9 at 1440×900 and step 5 at 390×844, read, then deleted. Desktop scenes are readable. The phone frame clips the metric row and the right of step 5; that is the page width, not boxes overlapping.
+
+### Sources
+
+- https://docs.cloud.google.com/vpc/docs/shared-vpc
+- https://docs.cloud.google.com/vpc/docs/vpc-peering
+- https://docs.cloud.google.com/vpc/docs/private-services-access
+- https://docs.cloud.google.com/vpc/docs/about-accessing-vpc-hosted-services-endpoints
+- https://docs.cloud.google.com/vpc/docs/quota
+- https://docs.cloud.google.com/network-connectivity/docs/router/concepts/overview
+- https://docs.cloud.google.com/network-connectivity/docs/vpn/concepts/topologies
+- https://docs.cloud.google.com/network-connectivity/docs/interconnect/concepts/dedicated-overview
+- `gcloud compute networks peerings create --help`, `gcloud compute service-attachments create --help` (SDK 499.0.0)

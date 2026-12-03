@@ -196,3 +196,46 @@ cap".
 - https://docs.cloud.google.com/kubernetes-engine/docs/resources/autopilot-standard-feature-comparison
 - `gcloud batch --help`, `gcloud batch jobs submit --help`, `gcloud run jobs create --help`,
   `gcloud run deploy --help`
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold. Rechecked against `gcloud 499.0.0` (read-only help) and Cloud docs fetched this date. Did not edit `gke-architecture.js`, `cloud-run.js`, or the facts file. `node -e`: 36 × 3600 = 129,600; 129,600 / 3,600 = 36; 45 × 60 = 2,700; 60 × 60 = 3,600; default task timeout 10 × 60 = 600; 2,700 is between 600 and 3,600; 12 × 3600 = 43,200 < 129,600 < 168 × 3600 = 604,800.
+
+### Still true (no edit)
+
+- Product name in current docs and `gcloud batch --help` is **Batch** (`batch.googleapis.com`). "There is no additional cost for using Batch." MPI across VMs, machine type, GPUs, and `SPOT` are still Batch features. The facts file's `service` field still says "Cloud Batch"; the lesson's "often written Cloud Batch" stays as that alias.
+- Task timeout: default 10 minutes, maximum 168 hours. The task-timeout page still has a **Preview** banner and "For tasks using GPUs, the maximum available timeout is 12 hours (preview)." The create-jobs page repeats 12 hours. Kept "(in preview, 2026)". One GPU per Cloud Run instance. Tasks are still "multiple, independent tasks."
+- Request timeout max 3,600 s returns HTTP 504. `max-instances` default is still 100 per revision. Request-based billing is still the default, and idle time is not charged (startup and shutdown are). Concurrency 80 / 1000 is not restated here and is not contradicted.
+- Cloud Run runs sidecars and has no `--privileged` mode. Direct VPC egress exists, so Q5's VPC distractor stays wrong.
+- Autopilot still runs GPU pods (not a reason for Standard). Autopilot is still "the recommended way to use GKE." Standard node auto-upgrade and auto-repair are still on by default. Spot: discount up to 91%; shutdown is best-effort up to 30 seconds; the preemption-notice duration defaults to 0 (or 120 s). The lesson states neither number. A 36 h job is under Batch's 14-day running limit; not added.
+
+### Factual edits
+
+- **#2: "Each single choice fails a different workload" → "is wrong for a different workload"** (body and panel title). On VMs all four run; they waste idle machines and patching. Only Cloud Run fails a workload.
+- **#4: MPI "a library" → "a standard".** Message Passing Interface is the standard; implementations are libraries. Batch's own page is the library.
+- **#6 diagram: box sub "Helm + sidecars" → "Helm + K8s API"** (steps 6, 7, and the ladder). Sidecars are not why Checkout needs a cluster. Body now says the manifests need the cluster. Callout unchanged: Cloud Run runs sidecars too.
+- **#7: "It blocks privileged containers, SSH and host networking" → SSH is blocked; privileged containers and host networking are blocked by default.** Security page: "blocks privileged containers by default", "No hostNetwork", "blocks SSH". Eligible customers can allowlist specific privileged workloads, including hostNetwork. That path is support-gated; the probe still goes to Standard. Q4's why says "by default". "GPUs are no reason to leave" stays: Autopilot GPU pods are documented.
+- **#8: "so neither can load it. The daemon needs a whole VM" → "The vendor ships no container, so GKE has nothing to schedule."** Cloud Run still has no privileged mode. Standard was the hole: a privileged pod can be allowed there. The scenario's artifact is a VM image. Callout "Ask the vendor for a container build" → "A container helps only if the vendor drops the kernel module." A container that still loads a module cannot move to Cloud Run.
+- **#9: "Each step down gives more control of the host, and more to operate and to pay for while idle" removed.** Host control is not monotonic: a Cloud Run Job is still Cloud Run, and Batch picks VM type and GPUs while Autopilot hides the nodes. Replacement states the decision rule only. Ladder link for the pipeline: "runs and exits" → "MPI cluster" (that is why it is not a Cloud Run Job). Q3's why now marks the 12 h GPU cap as in preview, 2026.
+
+### Learnability
+
+No new terms. Glossary sentences for Kubernetes portability and compute abstraction are now the defining sentence only. Scene changes are the #2 panel title, the mesh subtitle, and the ladder link. Screenshots of #2, #6, #7, #9, #10 at 1440×900 and #2 at 390×844: labels fit, no overlap. Phone crops the wide canvas, as before.
+
+### Verification
+
+- `npm run validate -- gcp/choosing-compute`: 0 errors, 0 warnings.
+- `npm run content -- gcp/choosing-compute`: 0 likely mistakes, 0 to review.
+- `npm run facts -- gcp`: 0 names missing. No `checks.ignore`.
+- PNGs under `/tmp`, then deleted. Nothing written to `shots/`.
+
+### Open doubts
+
+- **Jobs and Batch still share one rung** in the ladder picture. A Cloud Run Job does not step down in abstraction; Batch does. The prose no longer says every rung adds host control. Splitting the rung would redraw the lesson.
+- **Customer WorkloadAllowlist** can exempt privileged and hostNetwork pods on Autopilot for eligible customers (`autopilot-privileged-allowlists`, "available only to eligible Google Cloud customers"). The lesson teaches the default, which still blocks them. SSH and the node OS are not in that escape.
+- **Loading a kernel module from a privileged Standard pod** depends on the node OS (COS is locked down). The lesson no longer claims it, and no longer claims it is impossible.
+- **"Cloud Run tasks cannot form an MPI cluster"** is still an inference from "independent tasks", not a sentence that says MPI is unsupported. Batch documents MPI explicitly.
+- **Spot for the 36 h MPI job:** the lesson only says Spot suits jobs that can restart. Whether this pipeline checkpoints is not said.
+- **Autopilot cluster management fee** was not re-fetched. "Pay per pod" still matches the Autopilot overview and `gke-architecture` ("bills what running pods request"). The fee, if any, is omitted.
+- **#3 and #9 "runs on"** is still the lesson's workload-to-runtime convention, not a network hop.
+- **12 h GPU task limit** remains a preview number. GPU tasks are also not live-migrated and should be expected to be interrupted; the lesson states the timeout cap, not uninterrupted runtime.

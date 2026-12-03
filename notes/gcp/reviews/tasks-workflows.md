@@ -180,3 +180,81 @@ answers at positions 1, 0, 2, 1, 2.
 - `gcloud pubsub subscriptions create --help | grep -A6 "max-retry-delay="`
 - Guide card fit at 1440×900: with a two-line title, about 8 body lines plus a three-line
   callout, or 9 body lines plus a two-line callout, before the callout is clipped.
+
+## Second pass (2026-12-03)
+
+Independent second pass. First-pass fixes still hold: push has no rate setting and does not
+drop a nack; the partner is `hot` not `down`; no OIDC on the external webhook; poller links
+run toward the sources; two Eventarc triggers; trigger SA holds both roles; choreography
+break is the missing event, not a `fail` link; Workflows does not undo by itself; no
+`style: 'fail'` anywhere (red links are tone only). `node -e` still gives 30,000 tasks,
+1,500 s = 25 min, 28,800 waiting, last task 24 min late, 1,440 polls per source, 2,880 for
+both, 600/60 = 10. No step recommends the same tool for the same job.
+
+Checked against `gcloud` 499.0.0 help (read-only) and docs.cloud.google.com on 2026-12-03.
+`npm run validate -- gcp/tasks-workflows` 0/0. `npm run content -- gcp/tasks-workflows` 0
+likely mistakes. `npm run facts -- gcp` 0 unknown names. Shots of steps 3, 6, 9, 10 and a
+390×844 shot of step 6, then deleted. Step 3’s callout was clipped after the first wording
+and was shortened until “the pace and the time” showed. Step 7’s callout is fully visible.
+Step 9 shot in isolation has no leftover nodes (a multi-step shot can catch the 260 ms exit).
+
+### Factual errors fixed
+
+- **#3 “retried on failure” / panel “retry with backoff”** → a 2xx deletes the task; the
+  queue retries any other response; retries are set on the queue
+  (docs.cloud.google.com/tasks/docs/reference/rest/v2/.../tasks, HttpRequest). No attempt
+  count added. Creating a queue still shows defaults maxAttempts 100, minBackoff 0.100s,
+  maxBackoff 3600s, maxDoublings 16 (creating-queues). Not stated in the lesson.
+- **#3 panel “no more 429s”** → “the steady dispatch rate”. `max-dispatches-per-second`
+  refills a token bucket (configuring-queues); it is not a hard cap. The 20/s figure is
+  Nimbus’s setting, not a Google default (default in the create example is 500/s).
+- **#7 “A call is retried only if its step declares a retry policy”** → “An HTTP call…”,
+  and the three calls are named as HTTP to Cloud Run. Connectors retry on their own
+  (understand-connectors: idempotent policy for GET, non-idempotent for other methods)
+  and are not Cloud Run requests. `roles/run.invoker` on the panel is only true because
+  the step now says Cloud Run. `http.default_retry` still has to be named (retrying page).
+- **#9 and recap panel “Tasks / Workflows: sender names each target, pace and order”** →
+  “Tasks sets pace and time; Workflows sets step order”. Tasks does not order a saga.
+  The body already split the jobs this way.
+- **Quiz 1 why “its retry backoff stops at 10 minutes”** → “you cannot set its retry delay
+  above 10 minutes”. 2026 subscription-properties: default policy is immediate redelivery;
+  the longest backoff you can set is 600 s. Push backoff (push doc) is a separate 100 ms–60 s
+  delay you cannot configure. gcloud 499 help says `--max-retry-delay` is “between 0 and
+  600 seconds” but also “Defaults to 10 seconds”, which disagrees with the 2026 doc’s 600 s
+  default maximum once exponential backoff is on.
+
+### Confirmed, not changed
+
+- `scheduleTime` maximum is still 30 days from now (tasks quotas). CreateTask quota
+  6,000,000 requests/minute, so 500 enqueues/s is inside it. Dispatch cap per queue is 500/s.
+- Eventarc Standard routes through a Pub/Sub transport topic and subscription
+  (overview footnote 1; retry-events). The lesson does not say Eventarc stores the event.
+  retry-events now says “at-least-once” and that a handler might see duplicates, so the
+  callout stays. Destinations include Cloud Run and Workflows. gcloud 499’s
+  `triggers create` help lists Cloud Run, GKE, and an HTTP endpoint, not a workflow.
+- Trigger SA needs `roles/eventarc.eventReceiver` (not for a direct Pub/Sub source, which
+  this lesson is not) and `roles/run.invoker` on an authenticated Cloud Run service
+  (eventarc roles-permissions).
+- Workflows: status ≥ 400 fails an HTTP call (catching-errors). Execution duration limit
+  is 1 year (quotas). That is not a default timeout of 31536000 s on the execution.
+  `31536000` is one year of seconds and the cap for `sys.sleep` and for a long-running
+  connector (`connector_params.timeout` default is 1800 s). HTTP step default timeout is
+  300 s. None of these numbers are in the lesson. Pricing is still per step executed
+  (internal and external differ; free tier 5,000 internal and 2,000 external per month).
+- HTTP 402 remains the scenario’s declined-card status. Any status ≥ 400 is an error.
+
+### Open doubts
+
+- The “28,800 waiting” and “25 minutes” figures assume a flat 20/s. An idle queue can
+  burst above `max-dispatches-per-second` (`maxBurstSize` is chosen by the service).
+  The tag still says “max 20/s”. A hard partner limit would also set
+  `--max-concurrent-dispatches`. Not taught.
+- Default `maxAttempts` is 100, then the task is deleted. “Nothing is dropped” means the
+  rate limit queues work; it does not mean a failing handler is retried forever.
+- A direct Cloud Storage trigger also needs `roles/pubsub.publisher` on the Cloud Storage
+  service agent. The lesson only names the trigger SA’s two roles.
+- Creating the trigger from the Cloud Run page defaults to one delivery attempt; creating
+  it with gcloud or from the Eventarc page retries. Duplicates are still possible.
+- gcloud 499’s “Defaults to 10 seconds” on `--max-retry-delay` vs the 2026 docs. The quiz
+  uses the documented 600 s ceiling, not that help line.
+- Eventarc Advanced is not mentioned. Phone width still opens zoomed to the left.

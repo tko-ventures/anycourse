@@ -15,7 +15,7 @@ const securedScene = () => scene(
     bq: bq(534, 242, { sub: 'part + BQML' }),
     vtx: box(710, 180, 'Vertex AI', { icon: 'zap', tone: 'green', sub: 'Feature Store + EP', tags: [tag('perimeter ok', 'green')] }),
     endPanel: panel(400, 418, 'End-to-end secured analytics pipeline', [
-      '+ roles/accesscontextmanager.policyAdmin guards perimeter',
+      '+ roles/accesscontextmanager.policyAdmin manages the perimeter',
       '+ restricted.googleapis.com (199.36.153.4/30) blocks non-VPC-SC APIs',
     ], { w: 625 }),
   },
@@ -69,7 +69,7 @@ export default {
         'Enable Pub/Sub message ordering and group clicks by worker processing time',
       ],
       answer: 1,
-      why: 'By default Dataflow uses Pub/Sub publish time (11:08), not when the shopper tapped. Pass the tap time via <code>withTimestampAttribute</code> or <code>timestamp_attribute</code>, and add allowed lateness so state stays open past the watermark.',
+      why: 'By default Dataflow uses Pub/Sub publish time (11:08), not when the shopper tapped. Pass the tap time via <code>withTimestampAttribute</code> or <code>timestamp_attribute</code>. Allowed lateness defaults to 0, so set it or those clicks are dropped once the watermark passes the hour.',
     },
     {
       q: 'A buggy app sends malformed JSON into a streaming Dataflow job, causing the parse transform to throw. What stops crash loops without dropping data?',
@@ -119,7 +119,7 @@ export default {
       title: 'Legacy nightly batch loads lag 24 hours behind shoppers',
       body: [
         'Nimbus Shop lands nightly JSON batches in Cloud Storage and loads them once daily into <code>orders_v1</code>, a 4,000 GiB unpartitioned BigQuery table.',
-        'Here, twenty unrestricted scans a day at $6.25/TiB cost roughly $480/day, while fraud and merchandising teams wait 24 hours for counts.',
+        'Past the free monthly TiB, On-Demand is $6.25 per TiB in the US. In this example, twenty scans at about $24 each cost roughly $480/day, and teams still wait 24 hours.',
       ],
       callout: { kind: 'tip', text: 'Batch loads fit static nightly reports, yet live fraud checks and flash-sale dashboards demand streaming ingestion.' },
       metrics: { fresh: '24 h', dropped: 0, cost: '$480' },
@@ -130,7 +130,7 @@ export default {
           bq: bq(678, 180, { sub: 'orders_v1 · not partitioned', tags: [tag('$480/day scans', 'amber')] }),
           basePanel: panel(400, 412, 'Legacy nightly batch baseline', [
             '> 24-hour lag behind live storefront clicks and orders',
-            '> 20 full scans/day on 4,000 GiB orders_v1 (~$480/d illustrative)',
+            '> 20 scans x about $24 (free TiB used) ~ $480/day',
           ], { w: 590 }),
         },
         {
@@ -148,8 +148,8 @@ export default {
       chapter: 'problem',
       title: 'Late mobile clicks, malformed JSON, and full scans break naive streams',
       body: [
-        'A naive streaming script stalls when a buggy mobile release emits malformed JSON, dropping 14 events in retry loops in this scenario.',
-        'Delayed subway clicks arrive late and skew hourly totals, while unpruned live dashboards push illustrative BigQuery spend to $620/day.',
+        'A naive streaming script stalls when a buggy mobile release emits malformed JSON, dropping 14 events in this example.',
+        'Grouped by processing time, late subway clicks land in the wrong hour. They are not dropped. Unpruned dashboards cost $620/day in this example.',
       ],
       callout: { kind: 'warn', text: 'Streaming pipelines break silently on skewed timestamps and unhandled parse errors unless designed for both.' },
       changes: [
@@ -171,7 +171,7 @@ export default {
         },
         {
           s2n: link('src', 'naive', { tone: 'red', label: 'late + bad JSON' }),
-          n2b: link('naive', 'bq', { style: 'fail', label: 'stalled / $$' }),
+          n2b: link('naive', 'bq', { style: 'fail', label: 'crash loop' }),
         },
         [
           { path: ['s2n'], kind: 'denied', rate: 1.4 },
@@ -184,10 +184,10 @@ export default {
       chapter: 'solution',
       title: 'Pub/Sub buffers streams; Dataflow skips DLTs and backoff',
       body: [
-        'Ingest clicks and orders into <b>Pub/Sub</b> (<code>pubsub.googleapis.com</code>), buffering bursts globally with 7-day default unacked retention.',
-        'Ending naive crash loops cuts daily cost to $540 here. Dataflow skips subscription backoff, DLTs, and ordering, which service subscribers can use.',
+        'Ingest clicks and orders into <b>Pub/Sub</b> (<code>pubsub.googleapis.com</code>). It buffers bursts for the 7-day default unacked retention, and delivery is at-least-once.',
+        'Ending crash loops cuts the bill to $540 in this example, but unpartitioned scans remain. Dataflow skips subscription backoff, DLTs, and ordering. Service subscribers can still use those.',
       ],
-      callout: { kind: 'tip', text: 'Google warns against Pub/Sub DLTs, backoff, or ordering keys with Dataflow. Service subscribers using ordering need one-region publishing and <code>--enable-message-ordering</code>.' },
+      callout: { kind: 'tip', text: 'Google warns against Pub/Sub DLTs, backoff, or ordering keys with Dataflow. An ordering key does nothing unless the subscription is created with <code>--enable-message-ordering</code>, and that key stays in one region.' },
       changes: [
         '+ Pub/Sub Ingestion, Stream Subscribers and Global Pub/Sub ingestion buffer panel',
         '− Naive Stream Job, BigQuery and Why naive streaming pipelines fail panel',
@@ -202,7 +202,7 @@ export default {
           psPanel: panel(400, 418, 'Global Pub/Sub ingestion buffer', [
             '+ 7-day default unacked retention absorbs traffic spikes',
             '+ Dataflow sub : immediate retry (no DLT, backoff, or ordering)',
-            '# service subs : optional backoff, DLT (5 tries), regional order',
+            '# service subs : DLT after 5 attempts (1 delivery + 4)',
           ], { w: 605 }),
         },
         {
@@ -219,10 +219,10 @@ export default {
       chapter: 'solution',
       title: 'Dataflow Streaming Engine groups event-time windows with watermarks',
       body: [
-        'Run Apache Beam on Dataflow (<code>dataflow.googleapis.com</code>, worker SA with <code>roles/dataflow.worker</code>). <b>Streaming Engine</b> moves state and shuffle storage into the backend.',
-        'Read <code>event_ts</code> via <code>withTimestampAttribute</code> (or <code>timestamp_attribute</code>), track a <b>watermark</b> with 30-minute <b>allowed lateness</b>, and stream rows (~2 s here).',
+        'Run Apache Beam on Dataflow (<code>dataflow.googleapis.com</code>, worker SA with <code>roles/dataflow.worker</code>). <b>Streaming Engine</b> moves state and shuffle storage into the backend, and it is the default in Python and Go.',
+        'Name <code>event_ts</code> with <code>withTimestampAttribute</code> or <code>timestamp_attribute</code>. The default stamp is publish time. <b>Allowed lateness</b> defaults to 0, so set 30 minutes or late clicks are dropped.',
       ],
-      callout: { kind: 'insight', text: 'Workers hold no local window state or shuffle disks, so autoscaling reacts faster during spikes. Default in Python and Go.' },
+      callout: { kind: 'insight', text: 'In this example the ~2 s row lag is not the <b>watermark</b> or processing time.' },
       changes: [
         '+ Dataflow Job zone, Beam Workers, Streaming Engine, BigQuery and Event-time windowing on Streaming Engine panel',
         '− Stream Subscribers and Global Pub/Sub ingestion buffer panel',
@@ -239,8 +239,8 @@ export default {
           state: box(472, 242, 'Streaming Engine', { icon: 'clock', tone: 'blue', sub: 'state + shuffle · +30 m', tags: [tag('backend offload', 'green')] }),
           bq: bq(716, 180, { sub: 'Storage Write API' }),
           dfPanel: panel(400, 412, 'Event-time windowing on Streaming Engine', [
-            '+ reads event_ts via timestamp_attribute (not publish time)',
-            '+ watermark + 30m allowed lateness folds delayed clicks',
+            '+ event_ts attribute, not the Pub/Sub publish time',
+            '+ lateness defaults to 0; set 30m or late clicks drop',
           ], { w: 590 }),
         },
         {
@@ -299,14 +299,14 @@ export default {
       title: 'Lifecycle data lakes and partitioned BigQuery cut daily spend',
       body: [
         'Archive raw logs in Cloud Storage (<code>storage.googleapis.com</code>) via <b>Autoclass</b> (≥ 128 KiB) or tiers. Nearline has a 30-day minimum. Coldline has a 90-day minimum, and Archive has a 365-day minimum.',
-        'In BigQuery (<code>bigquery.googleapis.com</code>), use <code>DATE</code> pruning, <code>require_partition_filter</code>, clustering (<code>country, user_id</code>; 4 max), and <code>maximum_bytes_billed</code> caps ($190/day here).',
+        'In BigQuery (<code>bigquery.googleapis.com</code>), use <code>DATE</code> pruning, <code>require_partition_filter</code>, clustering (<code>country, user_id</code>; 4 max), and <code>maximum_bytes_billed</code> caps.',
       ],
-      callout: { kind: 'insight', text: 'Autoclass avoids early-deletion fees when reads vary, while partition filters and byte caps reject runaway scans at $0.' },
+      callout: { kind: 'insight', text: 'Autoclass skips early-deletion fees when reads vary. Byte caps reject runaway scans at $0.' },
       changes: [
         '+ Dataflow Beam, GCS Data Lake and Dual-sink storage & cost controls panel',
         '− Pub/Sub Ingestion, Beam ParDo Split, GCS DLQ Bucket and Side-output quarantine & replay panel',
         '~ BigQuery adds DATE partitioning, clustering and maximum_bytes_billed caps',
-        '~ Daily $ $540 → $190',
+        '~ Daily $ $540 → $190 in this example',
       ],
       metrics: { fresh: '~2 s', dropped: 0, cost: { v: '$190', tone: 'good' } },
       scene: scene(
@@ -334,10 +334,10 @@ export default {
       chapter: 'solution',
       title: 'BigQuery ML and Vertex AI serve batch and real-time fraud scores',
       body: [
-        'Train churn models inside BigQuery via <b>BigQuery ML</b> SQL with zero export. For live fraud (~32 ms here), BigQuery acts as offline <b>FeatureGroup</b> and syncs <b>FeatureViews</b> to Bigtable.',
+        'Train churn models inside BigQuery via <b>BigQuery ML</b> SQL with zero export. For live fraud, about 32 ms total in this example, BigQuery is the offline <b>FeatureGroup</b> and syncs <b>FeatureViews</b> into Bigtable.',
         'Checkout calls <code>FetchFeatureValues</code>, then queries a <b>Vertex AI</b> Endpoint (<code>aiplatform.googleapis.com</code>, <code>roles/aiplatform.user</code>).',
       ],
-      callout: { kind: 'tip', text: 'Shared offline FeatureGroups and online FeatureViews eliminate training-serving skew.' },
+      callout: { kind: 'tip', text: 'Checkout fetches features, then predicts. Feature Store does not push them to the endpoint.' },
       changes: [
         '+ BigQuery ML, Feature Online Store, Checkout API, Vertex Endpoint and Batch + real-time ML serving panel',
         '− GCS Data Lake and Dual-sink storage & cost controls panel',
@@ -351,10 +351,10 @@ export default {
           bqml: box(688, 104, 'BigQuery ML', { icon: 'chart', tone: 'violet', sub: 'CREATE MODEL SQL', tags: [tag('batch churn', 'green')] }),
           fs: box(114, 248, 'Feature Online Store', { icon: 'layers', tone: 'blue', sub: 'Bigtable · FeatureView' }),
           chk: box(408, 248, 'Checkout API', { icon: 'service', tone: 'blue', sub: 'fetches + predicts' }),
-          ep: box(688, 248, 'Vertex Endpoint', { icon: 'zap', tone: 'green', sub: '~32 ms fraud score', tags: [tag('aiplatform API', 'green')] }),
+          ep: box(688, 248, 'Vertex Endpoint', { icon: 'zap', tone: 'green', sub: 'fraud score', tags: [tag('aiplatform API', 'green')] }),
           mlPanel: panel(400, 412, 'Batch + real-time ML serving', [
             '+ BigQuery ML   : SQL training in place, zero export',
-            '+ Feature Store : BQ syncs Bigtable; Checkout fetches (~32 ms)',
+            '+ Checkout fetches, then predicts: ~32 ms total here',
           ], { w: 605 }),
         },
         {
@@ -362,7 +362,7 @@ export default {
           b2m: link('bq', 'bqml', { fromSide: 'r', toSide: 'l', tone: 'violet', label: 'SQL train' }),
           b2f: link('bq', 'fs', { fromSide: 'b', toSide: 't', fromShift: -20, mid: 0.5, style: 'dashed', tone: 'teal', label: 'FeatureView sync', labelAt: 0.45 }),
           c2f: link('chk', 'fs', { fromSide: 'l', toSide: 'r', tone: 'blue', label: 'fetch features' }),
-          c2e: link('chk', 'ep', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'predict (~32 ms)' }),
+          c2e: link('chk', 'ep', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'predict' }),
         },
         [
           { path: ['d2b'], kind: 'event', rate: 0.8 },
@@ -431,8 +431,8 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>Buffer streams in <b>Pub/Sub</b> (7 d retention); keep backoff, DLTs, and ordering off Dataflow.</li>
-          <li>Use <b>Streaming Engine</b> with <code>timestamp_attribute</code>, event-time windows, watermarks, and lateness.</li>
+          <li><b>Pub/Sub</b> is at-least-once (7 d retention). Keep backoff, DLTs, and ordering off Dataflow.</li>
+          <li>Name <code>event_ts</code> for event time. A <b>watermark</b> is not processing time, and <b>allowed lateness</b> defaults to 0.</li>
           <li>Quarantine bad JSON via Beam <b>ParDo side outputs</b> into Cloud Storage without stalls.</li>
           <li>Use <b>Autoclass</b> (or 30/90/365 d tiers), BigQuery partition filters, clustering, and byte caps.</li>
           <li>Train with <b>BigQuery ML</b>, fetch online features, and guard PII inside <b>VPC-SC</b>.</li>

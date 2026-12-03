@@ -195,3 +195,68 @@ Outside my files (not changed):
 - docs.cloud.google.com/sql/docs/postgres/connect-kubernetes-engine
 - docs.cloud.google.com/vpc/docs/quota
 - cloud.google.com/kubernetes-engine/pricing (search-result excerpt only)
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against the current file, `gcloud` 499.0.0 help (read-only), `node -e`, and the 2026 docs listed below. They still hold. No CIDR, pod count, or vCPU number changed. No role id was added. Red stays on the routes-based failure only.
+
+### Rechecks that stayed
+
+- A subnet secondary range is not an alias IP. #5 still puts pods on `eu-subnet`’s secondary range `10.40.0.0/16`, and each Standard node holds a `/24` alias slice. `2^(24-16)` is 256 nodes. The callout is on the Standard step, so it does not use Autopilot’s default `/26` (32 pods per node, 1024 nodes in a `/16`).
+- Service IPs are not drawn as a shared `/14`. #5 still says new clusters (Autopilot 1.27+, Standard 1.29+) take them from Google-managed `34.118.224.0/20`, with a second secondary range optional (alias-ips doc).
+- A regional control plane still survives one zone and stays reachable during an upgrade (regional-clusters, updated 2026-11-10; types-of-clusters, 2026-12-02). `europe-west1` is still only zones b, c, and d. The lesson keeps “three replicas.” The docs say “multiple” zones, not the integer 3, and some control planes store state in Spanner rather than etcd. The quiz’s “two of three is a majority” is the etcd model. The documented outcome (the API stays up) matches, so the wording stayed.
+- One pod per zone is not a scheduler guarantee. #3 now states it as what Nimbus Shop runs, not as something regional mode does by itself.
+- Routes-based clusters still get one custom static route per node (`/24`). Peering exports subnet routes by default and not custom routes. Cloud SQL private IP still requires a VPC-native cluster peered to the same VPC (connect-kubernetes-engine). Default ip-masq non-masquerade CIDRs include RFC 1918, so that does not make a routes-based pod a private-IP client. Left.
+- Autopilot is always regional and VPC-native and bills requested CPU, memory, and ephemeral storage of running pods, per second (pricing). No dollar amount. The Standard cluster management fee is still omitted on purpose.
+- Pod requests 0.75 vCPU / 1.5 GiB and 0.25 vCPU / 0.5 GiB are 1:2, inside the general-purpose 1:1 to 1:6.5 ratio, and on the non-burst minimums (autopilot-resource-requests, updated 2026-12-02). `node -e`: 3×0.75+3×0.25 = 3 vCPU; 3×1.5+3×0.5 = 6 GiB; idle 1−3/12 = 75%; Checkout 3→11 is +8; active pods 6→14.
+- GKE Gateway is still an Application Load Balancer whose NEG backends are pod IPs, not Ingress.
+- Workload Identity still shows impersonation through `roles/iam.workloadIdentityUser`. The callout still says a direct grant to the Kubernetes principal is the current advice, and that impersonation remains the alternative. Pods are not sent to `sts.googleapis.com`. Both role ids are already in `gcp-reference.json`.
+- `roles/container.clusterAdmin` manages clusters; `roles/container.developer` does not create, resize, or delete them (container roles page, 2026-12-01). The IAM callout still matches.
+- Next callout still names “Choosing Compute on GCP”.
+
+### Factual fixes
+
+- **#3:** the glossary span sat on “creates a new regional cluster,” which does not define the term. → “A regional cluster runs three control plane replicas, one each in zones b, c and d.” “so there is one pod per zone” → “Each service also runs a third replica, one in each zone.”
+- **#6:** tag `you plan upgrades` → `upgrade window`. Node auto-upgrade is on by default (`--enable-autoupgrade`, SDK 499.0.0). The team still owns the window, pool size, and hardening. The tag stays amber.
+- **#7:** “Here that is 3 vCPU and 6 GiB” counted only CPU and memory. Unset ephemeral storage defaults to 1 GiB per non-DaemonSet container and is billed (autopilot-resource-requests; pricing). → body says the CPU and memory are 3 vCPU and 6 GiB, and unset ephemeral storage is billed at 1 GiB per container. Panel gains `# unset ephemeral storage : 1 GiB per container, also billed`. The billed-requests box stays `3 vCPU · 6 GiB`.
+- **#8:** HPA sub `watches CPU / RPS`, body “CPU or request load,” and panel “when traffic or CPU rises.” Built-in HPA metrics are CPU and memory; requests per second are not built in. → `watches CPU use`, “when CPU use crosses its target,” and “when CPU use crosses the target.” The cluster autoscaler line is unchanged: it adds nodes for pods that fit nowhere.
+- **#9 and recap:** link `K8s JWT` → `metadata`. Body: “The pod asks the metadata server and receives 1-hour tokens.” Impersonation sentence kept. GKE routes instance-metadata calls to the GKE metadata server (workload-identity concepts, updated 2026-12-02). The 1-hour figure matches the course default of 3600 s.
+
+### Learnability
+
+- #3’s defining sentence is the one the glossary extracts. No quiz change. Answer order and the two-of-three why stay.
+- #7 body stays under 110 words (`npm run content`: 0 to review). The extra panel line fits: three lines, bottom inside the 500 px canvas, no overlap on the 1440×900 shot.
+
+### Verification
+
+- `npm run validate -- gcp/gke-architecture`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/gke-architecture`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 503 mentions, 0 names not in `gcp/facts/gcp-reference.json`.
+- Numbers (`node -e`): same as the first pass, plus ephemeral default 1 GiB per container (not added into the 3 vCPU / 6 GiB chip).
+- Screenshots read and deleted: #3, #6, #7, #8, #9 at 1440×900 and #9 at 390×844, from `/tmp/shots-gke-architecture` and `/tmp/shots-gke-architecture-phone`. Nothing written under `shots/`. Desktop: tag `upgrade window` is amber; the storage line is a note, not a failure; HPA says CPU use only; the metadata pill sits on the vertical link and does not cover a box. Phone #9 pans to Shoppers and GKE Gateway (the new left side); Workload Identity is off-screen until you pan. Not a layout rewrite.
+
+### Open doubts
+
+- “Three control-plane replicas” and the quiz quorum are stronger than the 2026 regional-clusters page, which says multiple zones. Left because `europe-west1` has exactly those three zones and a single-zone loss does not take the API down. Spanner-backed control planes (port 3379) are not the etcd majority the quiz describes.
+- #8’s Active pods chip is the end state (6 → 14) while the body says 8 stay Pending until nodes exist. #6’s `e2-standard-4` nodes still have free vCPU, so those 8 Checkout pods would fit the Standard pool. The pending premise is the Autopilot cluster in #8, where nodes are packed to requests. The quiz states that premise. Left.
+- The story still rebuilds the cluster twice, and the recap is silent. Pod sizes stay illustrative. “The lost pod is not replaced” was not lab-reproduced. ComputeClasses on Standard are not taught. Callouts on #2, #3, #5, #7, and #9 still scroll inside the text card at 900 px height.
+- The Standard cluster management fee is real and still unnamed, so the lesson does not compare prices.
+
+### Outside-file notes
+
+- `choosing-compute` now says GPUs are no reason to leave Autopilot, and Standard is for privileged pods, node SSH, and host networking. The first-pass GPU mismatch is gone. Not edited.
+- `service-accounts` #8 is still titled “GKE Workload Identity,” teaches only `roles/iam.workloadIdentityUser`, and labels the pod link `JWT`. The zone shows `169.254.169.254`. This lesson uses the current name, says the pod asks the metadata server, and keeps impersonation, with the direct grant in the callout. Not edited.
+- `vpc-subnets` #7 still draws a user-managed Services range `10.41.0.0/20` and says secondary ranges hold pod and Service addresses. This lesson states the GKE-managed default beside an optional second range. Not edited.
+
+### Sources (this pass)
+
+- `gcloud container clusters create --help` (SDK 499.0.0): `--enable-autoupgrade` enabled by default; `--node-locations`; `--num-nodes` default 3; `--enable-ip-alias`.
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/regional-clusters (updated 2026-11-10)
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/types-of-clusters (updated 2026-12-02)
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips (`34.118.224.0/20`; secondary range vs alias IP)
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/autopilot-resource-requests (updated 2026-12-02): ratio 1:1 to 1:6.5; default 0.5 vCPU, 2 GiB, 1 GiB ephemeral storage
+- cloud.google.com/kubernetes-engine/pricing (requested CPU, memory, and ephemeral storage, per second)
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/workload-identity (updated 2026-12-02): direct `principal://` grants recommended; impersonation still supported; metadata server, not the pod calling STS
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/gateway-api
+- docs.cloud.google.com/sql/docs/postgres/connect-kubernetes-engine
+- docs.cloud.google.com/iam/docs/roles-permissions/container (updated 2026-12-01)

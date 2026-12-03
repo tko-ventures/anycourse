@@ -161,3 +161,85 @@ Fetched 2026-12-03 unless noted.
   table per day 1,500; on-demand slots per project 2,000; autoscaling step 50 slots.
 - `notes/gcp/plan.md` line for this lesson lists metrics "Bytes scanned, Slots used, Query
   cost"; the lesson has Checkout p99, Query slots, Ingest path, Billing / IAM.
+
+## Second pass (2026-12-03)
+
+Result: `npm run validate -- gcp/bigquery-architecture` 0 errors, 0 warnings ·
+`npm run content -- gcp/bigquery-architecture` 0 likely mistakes, 0 to review ·
+`npm run facts -- gcp` 0 unknown names. No `checks.ignore`. First-pass fixes still hold
+(10-second loads, fail link on the quota path, offset exactly-once, jobUser on the project,
+amber for the scan bill). `gcloud` 499.0.0 is installed; `gcloud iam roles describe` needs
+an account, so the three roles were re-checked on the access-control page and in
+`gcp-reference.json`, not live.
+
+### Evidence rechecked
+
+- docs.cloud.google.com/bigquery/quotas (2026-12-03): on-demand still "up to 2,000 concurrent
+  slots" per project and "a 20,000 concurrent slots cap at the organization". Load jobs per
+  table per day still 1,500 (failed loads count) toward table operations; load jobs per day
+  100,000 per project. Table modifications: "enforced as a rate limit throughout the day, not
+  as a single quota allocated all at once"; "Streaming data is excluded".
+- cloud.google.com/bigquery/pricing (page fetched, not a search snippet): on-demand
+  "$6.25 / 1 tebibyte", "Free per 1 month / account", first 1 TiB free. Ingestion table
+  (US/Iowa selector): batch loading free on the shared pool `default-pipeline`; a reservation
+  "lose[s] access to the free pool"; Storage Write API (REST) / `tabledata.insertAll`
+  "$0.01 / 200 mebibyte"; gRPC "$0.025 / 1 gibibyte, per 1 month / account", first 2 TiB
+  free. `node -e`: 0.01×1024/200 = $0.0512/GiB; 0.025/0.0512 = 0.488 (about half);
+  400/1024×6.25 = $2.441 (about $2.44) only after the free TiB. 86400/10 = 8640.
+- docs.cloud.google.com/bigquery/docs/write-api-streaming: default stream at-least-once;
+  committed type with offsets is exactly-once; append only when the offset is next.
+- docs.cloud.google.com/bigquery/docs/write-api-rest: `tabledata.insertAll` is "previously
+  known as the legacy" method; best-effort de-duplication for up to one minute, not a
+  guarantee. Streaming permissions are `tables.updateData` / `tables.get` / `datasets.get`
+  (dataEditor), not `jobs.create`.
+- docs.cloud.google.com/bigquery/docs/slots and slots-autoscaling-intro: a slot is a virtual
+  compute unit; you do not size one query's slots; autoscaling is still multiples of 50, up
+  to the max, then work queues; scale-down keeps a peak at least 60 seconds. Editions still
+  Standard / Enterprise / Enterprise Plus, choosable per project beside On-Demand.
+- docs.cloud.google.com/bigquery/docs/query-overview: still an execution tree and a shuffle
+  tier (RAM and a petabit network "when possible"). cloud.google.com/bigquery still names
+  Jupiter, Colossus and Dremel. storage_overview: columnar storage, separate from compute.
+
+### Factual errors fixed (`#step: before → after`)
+
+- #5: "a table accepts 1,500. After about four hours, loads are refused" → the 1,500 is paced
+  through the day, so a CSV every 10 seconds (8,640 jobs) is refused. 1,500×10 s = 4.17 h
+  only if the quota were one bucket; the quotas page says it is not.
+- #5: "Load jobs are free" → free on the shared slot pool; a reservation assignment drops
+  that pool (pricing page). REST price labelled the US price, $0.01 per 200 MiB.
+- #6: "$0.025 per GiB after the first 2 TiB each month" → that free 2 TiB is per billing
+  account (price cell "per 1 month / account"). Tag `2 TiB/mo free` → `2 TiB/account free`.
+- #7: "the first 1 TiB each month free" sat next to the project slot cap, and "costs about
+  $2.44 each time" billed the free tier too. → free TiB is per billing account; $2.44 is
+  past that TiB (400/1024×6.25). Tag `1 TiB/mo free` → `1 TiB/account free`. The defining
+  sentence for On-Demand pricing now says you pay for bytes read.
+- #3 and #4: "This query gets 64" / "This bigger query gets 200 slots" → "in this example".
+  Slots are assigned by BigQuery, not a setting.
+
+### Learnability edits
+
+- #8: "removes them after" (no object) → "removes them when that load drops."
+- #6: the glossary sentence now says the Storage Write API (gRPC) streams rows without a
+  load job. Step 5 does not use that name: the 2026 doc calls insertAll "Storage Write API
+  (REST)", which would define the term a step early (`term-before-definition`).
+
+### Quiz
+
+No change. Q2 still matches offset checks. Q3's ceiling still matches "never past the max,
+then queue". Q4 still matches jobUser (project only) plus dataViewer.
+
+### Open doubts
+
+- Slot-hour list prices on the same pricing page (Standard $0.04, Enterprise $0.06,
+  Enterprise Plus $0.10 per slot-hour, US/Iowa selector, one-minute minimum) are not in the
+  lesson. Left out on purpose: the editions differ, and the lesson only needs the ceiling.
+- Autoscaling also holds a new peak for at least 60 seconds, and you pay for slots scaled,
+  not slots busy. The lesson only says the max caps the bill and idle work waits.
+- The 20,000 organization slot cap and the 100,000 load jobs per project are still true and
+  still unstated. A project can also burst past 2,000 briefly.
+- Root, mixers and leaf slots are still the older picture. Current query-overview says an
+  execution tree of stages plus a shuffle tier. Kept; the diagram already teaches that tree.
+- The Write API arrow still lands on "Capacitor Storage". Streamed rows hit a buffer first.
+- 18 ms, 280 ms, 96% CPU, 400 GiB and "about 2 seconds" stay illustrative.
+- Ingestion and on-demand dollar figures were read from the pricing page's US/Iowa region
+  selector. Other regions can differ; the lesson says US price.

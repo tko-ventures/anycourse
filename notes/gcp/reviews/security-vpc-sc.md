@@ -52,3 +52,37 @@ Independent review pass (2026-12-03) against `docs/REVIEW.md`, `docs/AUTHORING.m
 - **Outside-file items (not edited):**
   - `content/gcp/facts/dump-facts.mjs` / `gcp-reference.json`: `logging.googleapis.com` default currently notes only `'Admin Activity audit logs always on'`; future refreshes could mention System Event, Policy Denied, and BigQuery Data Access default-on behavior, and `notes/gcp/plan.md` line 85 still lists earlier draft metric names (`Blocked reqs, Exfil verdict, Audit trail`) instead of (`Audit trail, Edge WAF, Exfil verdict, Perimeter mode`).
   - `content/gcp/lessons/design-analytics-pipeline.js` line 354 (`bq cp out?`) uses abbreviated notation rather than full `project:dataset.table` syntax; left untouched.
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold. Dry-run perimeters are still documented (`vpc-service-controls/docs/dry-run-mode`, fetched 2026-12-03): violations are logged, not denied, and `metadata.dryRun` is true. `gcloud 499.0.0` still has `access-context-manager perimeters dry-run create` and `enforce`. VPC-SC audit records, including dry run, are Policy Denied logs (`vpc-service-controls/docs/audit-logging`). `restricted.googleapis.com` is still `199.36.153.4/30` and `private.googleapis.com` is `199.36.153.8/30` (`vpc-service-controls/docs/private-connectivity`). Admin Activity and System Event stay in `_Required` for 400 days and cannot be disabled or excluded. Data Access is off by default except BigQuery, and BigQuery’s cannot be disabled (`logging/docs/audit`, `logging/docs/audit/configure-data-access`). Logging ingestion is still `$0.50/GiB` after `50 GiB/project/month`; `_Default` retention defaults to 30 days (`logging/quotas`, Observability pricing). A stolen token outside the perimeter is still the exfil case. IAM-allowed paths are not `style: 'fail'`. Perimeter and WAF blocks are. `bq 2.1.9` `_ParseIdentifier` still reads `project:dataset.table`, so the colon form in step 5 stays. No new role or API name was added.
+
+### Factual errors fixed (`#step: before → after (evidence)`)
+
+- **#2 body, callout, GCS sub, changes:** “Security enables Data Access on `prod-invoices`” and “only on sensitive buckets and datasets” → Cloud Storage Data Access is enabled per service, so every bucket in the project is logged, including `prod-invoices`. BigQuery Data Access stays on and cannot be disabled. Evidence: `logging/docs/audit/configure-data-access` (you select a service, not a bucket; exemptions are principals; “BigQuery Data Access audit logs can't be disabled”).
+- **#3 tag:** `503 overload` on a CPU-saturated Checkout that is still receiving traffic → `stalled`. A global external Application Load Balancer returns 503 when all backends are unhealthy (and, per the load-balancing second pass, on an early connection reset), not because a live backend is hot. Matches `load-balancing` step 7, which shows saturation as CPU, not 503.
+- **#4 body, panel, recap:** “OWASP ModSecurity” → Core Rule Set signatures. The backend security policy runs on cache misses and dynamic calls; cache hits are answered first. Throttle excess is 429; preconfigured WAF rules answer 403. Adaptive Protection detects L7 DDoS with ML and suggests rules. Evidence: `armor/docs/security-policy-overview` (edge policies are Allow/Deny only: no rate limiting, no WAF; backend policies apply to cache misses that passed an edge policy; preconfigured rules are the OWASP CRS). `armor/docs/adaptive-protection-overview`. `gcloud compute security-policies rules create --help`: `--preview`, `--action=throttle`, exceed action includes `deny-429`; WAF examples use `deny-403`. Same split as `load-balancing`.
+
+### Learnability
+
+- **#1:** System Event and Policy Denied each get a defining sentence (Google-driven changes such as autoscaling; security-policy denials in billable `_Default`). Admin Activity’s sentence no longer leans on “alongside”.
+- **#7:** The glossary sentence now says a service perimeter limits which networks and identities can call BigQuery and GCS. Access levels and ingress/egress rules are named as the exception path. Stolen-token block kept.
+
+### Quiz
+
+- No change. Q3 still matches BigQuery on by default and Cloud Storage off. Q5 still matches documented dry-run. Answer indices stay `[1, 2, 0, 2, 1]`.
+
+### Verification
+
+- `npm run validate -- gcp/security-vpc-sc`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/security-vpc-sc`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 501 mentions, 0 names not in `gcp/facts/gcp-reference.json`.
+- Screenshots of steps 2, 3, 4, 7, 8, 10 at 1440×900 and step 4 at 390×844, then deleted `/tmp/shots-security-vpc-sc`. Desktop panels fit; the phone shot crops the wide diagram inside the viewport, same as the first pass, with no new overlap.
+
+### Open doubts
+
+- Some BigQuery APIs, such as the Reservation API, still need an explicit `ADMIN_READ` config (`configure-data-access`). The lesson’s “cannot be disabled” follows the overview sentence for BigQuery Data Access, not that reservation exception.
+- `roles/bigquery.dataViewer` does not include `bigquery.jobs.create`. `bq cp` needs a job in some project. The step says that job runs in `attacker-proj`. Left as the classic stolen-read-token case.
+- A throttle rule’s exceed action is chosen. `deny-429` is the recommendation, not the only code (`armor/docs/rate-limiting-overview`; gcloud lists `deny-403`, `deny-404`, `deny-429`, `deny-502`).
+- Service patterns can narrow which unsupported APIs `private.googleapis.com` reaches. The lesson describes the default. Restricted VIP also has IPv6 `2600:2d00:0002:1000::/56`; the lesson keeps the IPv4 `/30` that `vpc-subnets` teaches.
+- Policy Denied logs cannot be disabled, but an exclusion filter can keep them out of `_Default`. The callout already limits “cannot be excluded” to Admin Activity and System Event.

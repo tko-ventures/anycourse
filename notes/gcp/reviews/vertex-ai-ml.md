@@ -173,3 +173,54 @@ pills on `onStore` (#6) and `vec` (#8) where bottom-entering links crossed the p
 6 and 8 were re-captured and verified at `1440×900`, and steps 6 and 9 were captured and
 verified at phone size (`390×844`). All temporary PNGs in `/tmp/shots-vertex-ai-ml` were
 deleted.
+
+## Second pass (2026-12-03)
+
+Independent second pass. First-pass fixes still hold: `curated.orders` is 4,000 GiB,
+`ML.PREDICT` is batch SQL (online p99 stays unset until the endpoint), `MODEL_REGISTRY = 'VERTEX_AI'`
+is opt-in, gRPC is not claimed for every endpoint, Feature Store is BigQuery offline plus
+Bigtable online, and 28/32/340/420 ms stay labeled as this example. No training dollar amount
+is stated, so the $6.25/TiB on-demand rate was not applied. `npm run validate` 0/0,
+`npm run content` 0 likely mistakes, `npm run facts -- gcp` 0 unknown names.
+
+### Factual errors fixed (`#step: before → after`)
+
+- **#3 GPUs required for sub-35 ms:** "custom neural models and sub-35 ms checkout scoring need dedicated GPUs and online serving" → BigQuery ML does not do online serving; Nimbus’s `fraud_nn` job uses a GPU, which is optional. `gcloud 499.0.0 ai endpoints deploy-model --help`: `--accelerator` "may also be selected"; `--machine-type` is separate.
+- **#4 endpoint shape and protocols:** "a managed cluster" and "gRPC on dedicated and private endpoints" → a serving resource with autoscaled replicas and a traffic split; Checkout uses HTTPS, and dedicated endpoints also accept gRPC. `docs.cloud.google.com/vertex-ai/docs/predictions/choose-endpoint-type` (shared public is HTTP only; dedicated public and PSC private are HTTP or gRPC). `--traffic-split` still in the same gcloud help. `roles/aiplatform.user` still includes `aiplatform.endpoints.predict` (`docs.cloud.google.com/iam/docs/roles-permissions/aiplatform`, 2026-12-01).
+- **#5 / #7 red packets for a completed call:** skew and the fake policy used kind `denied` (subject kind "denied / blocked"). Both calls return an answer (quiz: HTTP 200; hallucination is a bad answer, not a refusal). → `http` on the skew path, `ack` on the invented policy. `style: 'fail'` remains only on the laptop OOM.
+- **#6 "millisecond lookups" and "eliminates" / "zero skew":** Bigtable point reads are low latency, but `FetchFeatureValues` is not a 1 ms SLA (first-pass benchmark note). → "low-latency reads" and "one feature definition" / tag `same features`. `ML.FEATURES_AT_TIME` rechecked: `docs.cloud.google.com/bigquery/docs/reference/standard-sql/bigqueryml-syntax-feature-time`.
+- **#7 glossary:** "a classic hallucination" → "a confident claim the shop’s documents do not support."
+- **#8 embeddings and grounding:** "chunk return PDFs into numeric vectors" and "achieving grounding" / goal and recap "stops hallucinations" → chunk text, then map each chunk to an embedding; grounding attaches the shop’s policy chunks to the prompt and can still leave an invented line. Grounding overview (`docs.cloud.google.com/vertex-ai/generative-ai/docs/grounding/overview`): grounding reduces inventions; it does not say they are gone. Quiz Q4 asks which change grounds the reply, and the why says the model can ignore a chunk.
+- **#1 IAM:** "outside IAM controls" → a stale CSV with its own permissions (Cloud Storage is still under IAM).
+- **#9 quota name:** "Dynamic Shared Quota (DSQ)" and "rather than fixed per-project RPM/TPM caps" → **Standard PayGo**, shared capacity with an organization token threshold and no fixed per-project request cap. The old DSQ URL now serves Standard PayGo (`docs.cloud.google.com/gemini-enterprise-agent-platform/models/standard-paygo`, fetched 2026-12-03): no separate RPM per tier; a 429 is shared-pool contention, not a fixed project quota; use the global endpoint and backoff, or Provisioned Throughput. No RPM number added. Compare panel no longer says "zero feature skew" or "grounded text"; the `!` line is the 429, which is a real refusal.
+
+### Learnability
+
+- Glossary sentences for training-serving skew, hallucination, embedding, grounding, and Standard PayGo are each one sentence that defines the term.
+- #2 no longer states an unmeasured "seconds to minutes" for `ML.PREDICT`. It is a batch SQL query, not an online endpoint.
+- BigQuery ML edition note kept. Rechecked `docs.cloud.google.com/bigquery/docs/bqml-introduction`: "BigQuery ML isn't available in the Standard edition." Editions table: on-demand, Enterprise, and Enterprise Plus include it.
+
+### Quiz
+
+- Q4 question no longer says RAG "fixes this cleanly." Why: grounding is on the policy chunks, and the model can still ignore one. Temperature and fine-tuning remain the tempting wrong answers.
+- Q5 drops the DSQ name. Wrong option now says one pay-as-you-go pool (option lengths 130/131/131). Answer index unchanged (0).
+
+### Open doubts
+
+- Standard PayGo thresholds are org-level prioritized TPM by 30-day spend, not a hard cap, and they differ by model family. Not copied into the lesson. Priority PayGo exists and is not taught. Models outside the Standard PayGo list may still use older quotas.
+- Docs now file these services under Gemini Enterprise Agent Platform. The API is still `aiplatform.googleapis.com`. The lesson keeps the Vertex AI names used by the course.
+- 28 ms, 32 ms, ~340 ms, and ~420 ms are still this example, not a measured SLA.
+- Shared public endpoints list a 30,000 QPM quota on the choose-endpoint page. Omitted on purpose.
+- The older private-services-access endpoint is HTTP only and has no traffic split. The lesson does not use that type.
+- Phone shot of step 6 (`390×844`) still clips the right of the wide canvas and the four metric chips. Desktop shots of steps 5–10 are clear: no overlap, and the 429 line is the only red warning on the compare panel.
+
+### Experiment
+
+```
+gcloud version   # Google Cloud SDK 499.0.0
+gcloud ai endpoints deploy-model --help
+# --traffic-split, --min-replica-count, --machine-type
+# --accelerator: "a GPU accelerator may also be selected"
+```
+
+Screenshots this pass: steps 5, 6, 7, 8, 9, 10 at `1440×900`, step 6 also at `390×844`, under `/tmp/shots-vertex-ai-ml`, then deleted.

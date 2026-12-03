@@ -29,7 +29,7 @@ export default {
     { text: 'How Dataflow runs one Apache Beam pipeline as batch or streaming and autoscales', step: 3 },
     { text: 'How Streaming Engine moves state and shuffle data off worker VMs', step: 4 },
     { text: 'Why processing time puts offline mobile clicks into the wrong hour', step: 5 },
-    { text: 'How event-time windows, the watermark and allowed lateness decide what happens to late clicks', step: 7 },
+    { text: 'How the watermark, the trigger and allowed lateness decide whether a late click is dropped or emitted', step: 7 },
     { text: 'How a dead-letter side output keeps malformed JSON from stalling a streaming job', step: 8 },
   ],
   quiz: [
@@ -158,11 +158,11 @@ export default {
       chapter: 'solution',
       title: 'Dataflow runs Apache Beam pipelines with no cluster to manage',
       body: [
-        'Replace the cluster with <span class="term">Dataflow</span> (<code>dataflow.googleapis.com</code>), Google Cloud’s managed service for running <span class="term">Apache Beam</span> pipelines. There is no cluster to size.',
-        'In Beam you write a pipeline as a <span class="term">DAG</span>: a directed acyclic graph of transforms. The same transforms run as a batch job over files or as a streaming job over Pub/Sub.',
-        'Dataflow starts the worker VMs and adds more as load grows: 3 → 16 in this example. The workers run as a service account that holds <code>roles/dataflow.worker</code>.',
+        'Replace the cluster with <span class="term">Dataflow</span> (<code>dataflow.googleapis.com</code>), Google Cloud’s managed service for running data pipelines. There is no cluster to size.',
+        '<span class="term">Apache Beam</span> is the SDK that describes the work as transforms. A <span class="term">runner</span> is the system that executes a Beam pipeline. You arrange the transforms in a <span class="term">DAG</span>: a directed acyclic graph. The same transforms run as a batch job over files or as a streaming job over Pub/Sub.',
+        'Dataflow starts the worker VMs. In this example autoscaling is on, so the pool grows from 3 to 16. The workers run as a service account that holds <code>roles/dataflow.worker</code>.',
       ],
-      callout: { kind: 'insight', text: 'Beam separates what a pipeline does from the <span class="term">runner</span> that executes it. Dataflow is one runner; the same code can also run on Spark or Flink.' },
+      callout: { kind: 'insight', text: 'Dataflow is one runner. The same Beam code can also run on Spark or Flink.' },
       changes: [
         '+ Dataflow Runner, Beam DAG Workers & Unified Apache Beam DAG on Dataflow',
         '− Self-Hosted Cluster, Spark Workers & Why fixed worker clusters stall on bursts',
@@ -196,9 +196,9 @@ export default {
       chapter: 'technique',
       title: 'Streaming Engine moves shuffle and state off worker VMs',
       body: [
-        'So far each worker keeps shuffle data and the pipeline’s <span class="term">state</span> on its own disks. State is every result still being collected, such as an hour’s running count. Adding or removing a worker means moving that data.',
-        '<span class="term">Streaming Engine</span> moves both into the Dataflow service backend. Workers are left with compute only. They need less CPU, memory and disk (2–8 smaller VMs in this example), and autoscaling reacts faster to a burst.',
-        'It is on by default in the Python and Go SDKs. In Java you pass <code>--enableStreamingEngine</code>.',
+        'Each worker keeps shuffle data and pipeline state on its own disks. <span class="term">State</span> is every result still being collected, such as an hour’s running count. Adding or removing a worker means moving that data.',
+        '<span class="term">Streaming Engine</span> moves shuffle data and pipeline state off the worker VMs and into the Dataflow service backend. Workers no longer hold that data. They need less CPU, memory and disk (2–8 smaller VMs in this example), and autoscaling reacts faster to a burst.',
+        'It is on by default in the Python and Go SDKs. In Java you pass <code>--enableStreamingEngine</code>. With it on, streaming autoscaling is the default. Without it, you turn autoscaling on yourself.',
       ],
       callout: { kind: 'tip', text: 'Batch jobs get the same from <b>Dataflow Shuffle</b>, on by default: shuffle data lives in the service, not on worker disks.' },
       changes: [
@@ -243,8 +243,9 @@ export default {
         '+ Mobile Shoppers, Dataflow (Proc Time), 10:00 Bucket, 11:00 Bucket & Why processing time distorts hourly buckets',
         '− Pub/Sub Events, Dataflow Streaming Job, Stateless Workers, Engine State + Shuffle, BigQuery & Streaming Engine offloads worker state',
         '~ Misplaced / lost 0 → 18: all 18 clicks counted in the wrong hour',
+        '~ Freshness ~2 s stream → hourly',
       ],
-      metrics: { fresh: '~2 s stream', accuracy: { v: 'arrival time', tone: 'bad' }, badMsgs: { v: 18, tone: 'bad' }, workers: '2–8 + Engine' },
+      metrics: { fresh: 'hourly', accuracy: { v: 'arrival time', tone: 'bad' }, badMsgs: { v: 18, tone: 'bad' }, workers: '2–8 + Engine' },
       scene: scene(
         {
           shoppers: box(100, 180, 'Mobile Shoppers', { icon: 'users', tone: 'slate', sub: 'tap 10:55 · send 11:01+' }),
@@ -282,7 +283,7 @@ export default {
         '~ 10:00 Bucket gets the 12 clicks sent at 11:01 · 11:00 Bucket becomes Late Stragglers: the 6 sent at 11:08 are dropped',
         '~ Grouped by arrival time → event time · Misplaced / lost 18 → 6',
       ],
-      metrics: { fresh: '~2 s stream', accuracy: { v: 'event time', tone: 'good' }, badMsgs: { v: 6, tone: 'warn' }, workers: '2–8 + Engine' },
+      metrics: { fresh: 'hourly', accuracy: { v: 'event time', tone: 'good' }, badMsgs: { v: 6, tone: 'warn' }, workers: '2–8 + Engine' },
       scene: scene(
         {
           shoppers: box(100, 180, 'Mobile Shoppers', { icon: 'users', tone: 'slate', sub: 'event_ts = 10:55' }),
@@ -310,16 +311,16 @@ export default {
       chapter: 'technique',
       title: 'The watermark closes a window; allowed lateness lets stragglers in',
       body: [
-        'Dataflow closes a window by its <span class="term">watermark</span>: a running estimate of the event time up to which all data has arrived. In this example the watermark passes <code>11:00</code> at about 11:02, and the window emits its count of 12.',
-        'A click for a window the watermark has already passed is <span class="term">late data</span>, dropped by default. Add 30 minutes of <span class="term">allowed lateness</span>: Dataflow keeps the window’s state until the watermark reaches <code>11:30</code>. The 6 clicks sent at 11:08 are added, and a second result, 18, is emitted.',
+        'A <span class="term">watermark</span> is a running estimate of the event time up to which all data has arrived. Here it passes <code>11:00</code> at about 11:02. A <span class="term">trigger</span> is the rule for when a window emits, and the default one then outputs the count of 12.',
+        'A record that arrives after the watermark passed the window end is <span class="term">late data</span>. <span class="term">Allowed lateness</span> is how long past the window end late data is still kept, and the default is 0, so late data is dropped. With 30 minutes, state stays until the watermark reaches <code>11:30</code>, and the trigger emits the 6 on arrival. Each emitted result is a <span class="term">pane</span>.',
       ],
-      callout: { kind: 'tip', text: 'Each result a window emits is a <span class="term">pane</span>. Accumulating panes repeat the full total (18), so the sink must overwrite the first result. Discarding panes carry only what is new (6), for sinks that add up.' },
+      callout: { kind: 'tip', text: 'The default pane discards what already fired, so this one is the 6 new clicks, and a sink that adds them reaches 18. Accumulating panes repeat the full 18, so the sink must overwrite the first result.' },
       changes: [
         '+ 10:00 Window, BigQuery & Watermark + allowed lateness updates',
         '− Dataflow (Event Time), 10:00 Bucket, Late Stragglers & Event-time fixed, sliding & session windows',
         '~ Grouped by event time → event +30 m (30 minutes of allowed lateness) · Misplaced / lost 6 → 0',
       ],
-      metrics: { fresh: '~2 s stream', accuracy: { v: 'event +30 m', tone: 'good' }, badMsgs: { v: 0, tone: 'good' }, workers: '2–8 + Engine' },
+      metrics: { fresh: 'hourly', accuracy: { v: 'event +30 m', tone: 'good' }, badMsgs: { v: 0, tone: 'good' }, workers: '2–8 + Engine' },
       scene: scene(
         {
           shoppers: box(100, 182, 'Mobile Shoppers', { icon: 'users', tone: 'slate', sub: 'last 6 sent at 11:08' }),
@@ -332,15 +333,15 @@ export default {
             marks: [mark(4, 'watermark at 11:00', 'amber'), mark(6, 'state kept to 11:30', 'green', 'bottom')],
             sub: '1 cell = 3 clicks',
           }),
-          bq: bq(692, 182, { sub: '10:00 total: 12 -> 18', tags: [tag('0 dropped', 'green')] }),
+          bq: bq(692, 182, { sub: 'panes 12, then 6', tags: [tag('0 dropped', 'green')] }),
           wmPanel: panel(400, 412, 'Watermark + allowed lateness updates', [
-            '+ watermark passes 11:00  -> first result: 12 clicks',
-            '+ 30m allowed lateness    -> 6 late clicks added: 18',
+            '+ watermark passes 11:00 -> first pane 12',
+            '+ default late pane is 6; sink adds to 18',
           ], { w: 560 }),
         },
         {
           s2w: link('shoppers', 'winLog', { tone: 'teal', label: '10:55 ts' }),
-          w2b: link('winLog', 'bq', { tone: 'green', label: '12, then 18' }),
+          w2b: link('winLog', 'bq', { tone: 'green', label: '12, then 6' }),
         },
         [
           { path: ['s2w'], kind: 'event', rate: 0.8 },
@@ -354,8 +355,8 @@ export default {
       title: 'A side output sets malformed JSON aside so the job keeps running',
       body: [
         'A broken app release starts sending malformed JSON, and the parse step throws. A streaming job retries failed work without limit, so one bad message can stall the whole pipeline.',
-        'Catch the error instead. A <span class="term">ParDo</span> is the Beam transform that runs your code on each element. It can have a main output plus tagged extra ones, each called a <span class="term">side output</span> (<code>TupleTag</code> in Java).',
-        'Valid clicks go on to BigQuery. Bad ones go to a <span class="term">dead-letter</span> bucket in Cloud Storage, where someone can inspect and replay them.',
+        'Catch the error instead. A <span class="term">ParDo</span> is the Beam transform that runs your code on each element. A <span class="term">side output</span> is a tagged output besides a ParDo’s main output, a <code>TupleTag</code> in Java.',
+        'Valid clicks go on to BigQuery. A <span class="term">dead-letter</span> bucket keeps malformed records in Cloud Storage so someone can inspect and replay them.',
       ],
       callout: { kind: 'warn', text: 'A Pub/Sub dead-letter topic does not help here. Dataflow does not nack a message when your code throws, and Google advises against combining the two. Dead-letter inside the pipeline instead.' },
       changes: [
@@ -363,7 +364,7 @@ export default {
         '− Mobile Shoppers, 10:00 Window & Watermark + allowed lateness updates',
         '~ BigQuery now receives only the clicks that parse',
       ],
-      metrics: { fresh: '~2 s stream', accuracy: 'event +30 m', badMsgs: 0, workers: '2–8 + Engine' },
+      metrics: { fresh: 'hourly', accuracy: 'event +30 m', badMsgs: 0, workers: '2–8 + Engine' },
       scene: scene(
         {
           pubsub: pubsub(92, 180, { sub: 'valid + broken JSON' }),
@@ -392,14 +393,14 @@ export default {
       title: 'Streaming buys freshness at a 24/7 cost; batch runs only when needed',
       body: [
         'The Beam transforms are the same in both modes, so choosing between them is a question of cost and freshness, not of code.',
-        'A streaming job keeps workers and state alive around the clock for ~2 s freshness. A batch job starts workers, reads the files, writes the result and stops. Where an hourly or daily report is enough, batch costs far less.',
+        'A streaming job keeps workers and state alive around the clock. Here that freshness is ~2 s. A batch job starts workers, reads the files, writes the result and stops. Where an hourly or daily report is enough, batch costs far less.',
       ],
       callout: { kind: 'tip', text: 'Keep allowed lateness as short as the business allows: every window still open is state the streaming job has to hold and pay for.' },
       changes: [
         '+ GCS Raw Logs, Dataflow Batch, Dataflow Stream & Choosing batch vs streaming on one Beam DAG',
         '− Beam ParDo Split, Dead-Letter Bucket & Dead-letter side output stops the retry loop',
         '~ BigQuery is the sink for both modes',
-        '~ Freshness ~2 s stream → batch vs 2 s · Worker pool 2–8 + Engine → run vs 24/7',
+        '~ Freshness hourly → batch vs 2 s · Worker pool 2–8 + Engine → run vs 24/7',
       ],
       metrics: { fresh: 'batch vs 2 s', accuracy: 'event +30 m', badMsgs: 0, workers: 'run vs 24/7' },
       scene: scene(
@@ -435,7 +436,7 @@ export default {
           <li><b>Dataflow</b> (<code>dataflow.googleapis.com</code>) runs <b>Apache Beam</b> pipelines as batch or streaming jobs on worker VMs it starts and scales; their service account needs <code>roles/dataflow.worker</code>.</li>
           <li><b>Streaming Engine</b> keeps state and shuffle data in the service backend, so workers are compute only and autoscaling reacts faster.</li>
           <li>Group by <b>event time</b>, sent by the client and named in the Pub/Sub read, in <b>fixed</b>, <b>sliding</b> or <b>session windows</b>. Processing time puts late uploads into the wrong hour.</li>
-          <li>The <b>watermark</b> closes a window. <b>Allowed lateness</b>, 0 by default, keeps its state longer so stragglers update the result instead of being dropped.</li>
+          <li>The <b>watermark</b> passes the window end and the default <b>trigger</b> emits. <b>Allowed lateness</b>, 0 by default, lets a later pane carry stragglers.</li>
           <li>Catch bad records and send them to a <b>dead-letter</b> <b>side output</b>. Stream only what needs second-level freshness; run the rest as batch.</li>
         </ul>`,
       ],

@@ -10,13 +10,13 @@ const compareScene = () => scene(
     sBq: box(130, 70, 'Batch Churn SQL', { icon: 'disk', tone: 'teal', sub: 'millions of rows' }),
     tBq: box(616, 70, 'BigQuery ML', { icon: 'chart', tone: 'violet', sub: 'batch SQL · zero export' }),
     sEp: box(130, 162, 'Checkout Fraud', { icon: 'service', tone: 'blue', sub: 'live payment score' }),
-    tEp: box(616, 162, 'Endpoint + Store', { icon: 'zap', tone: 'teal', sub: '~32 ms · Feature Store' }),
+    tEp: box(616, 162, 'Endpoint + Store', { icon: 'zap', tone: 'teal', sub: '~32 ms here' }),
     sRag: box(130, 254, 'Policy Chat', { icon: 'users', tone: 'slate', sub: 'open-ended text' }),
-    tRag: box(616, 254, 'Gemini + Vector RAG', { icon: 'search', tone: 'violet', sub: '~420 ms · DSQ / PT', tags: [tag('grounded', 'green')] }),
+    tRag: box(616, 254, 'Gemini + Vector RAG', { icon: 'search', tone: 'violet', sub: '~420 ms here', tags: [tag('on policies', 'green')] }),
     cmpPanel: panel(400, 414, 'AI workload selection trade-offs', [
-      '+ BigQuery ML     : lowest ops for batch SQL (ML.PREDICT)',
-      '> Endpoint+Store  : ~32 ms online ML with zero feature skew',
-      '! Gemini + RAG    : grounded text, ~420 ms & shared DSQ pool',
+      '+ BigQuery ML: batch SQL (ML.PREDICT), not online',
+      '> Endpoint + Store: ~32 ms here, same features',
+      '! Gemini + RAG: ~420 ms here; PayGo can 429',
     ], { w: 565 }),
   },
   {
@@ -48,14 +48,13 @@ export default {
     ['fetch', 'feature / vector lookup'],
     ['event', 'data / sync'],
     ['ack', 'prediction / result'],
-    ['denied', 'skew / hallucination'],
     ['fail', 'OOM / crash'],
   ],
   goals: [
     { text: 'Why BigQuery ML trains tabular models in SQL without exporting terabytes', step: 2 },
     { text: 'When custom neural models move to Vertex AI training, Model Registry, and Endpoints', step: 3 },
     { text: 'How Vertex AI Feature Store prevents training-serving skew across offline and online paths', step: 6 },
-    { text: 'How RAG with embeddings and Vector Search stops Gemini hallucinations', step: 8 },
+    { text: 'How RAG grounds Gemini on the shop’s return-policy documents', step: 8 },
     { text: 'How to trade latency, quotas, and grounding across ML options', step: 9 },
   ],
   quiz: [
@@ -90,24 +89,24 @@ export default {
       why: 'Computing features differently in training and serving causes training-serving skew: requests return HTTP 200, yet live accuracy silently degrades. Registering features once in Vertex AI Feature Store keeps BigQuery training and Bigtable online lookups aligned. Rewriting Go logic still risks timezone or null-handling drift.',
     },
     {
-      q: 'Nimbus Shop’s Gemini support bot invents a fake “90-day free return” promise instead of citing the real 30-day rule. Which change fixes this cleanly?',
+      q: 'Nimbus Shop’s Gemini support bot invents a fake “90-day free return” promise instead of citing the real 30-day rule. Which change grounds the reply on the shop’s policy?',
       options: [
         'Lower Gemini’s temperature setting to zero so the model stops inventing policy claims',
         'Fine-tune Gemini’s base weights on past support tickets every time a policy changes',
         'Index chunked policy embeddings in Vector Search and ground prompts at query time via RAG',
       ],
       answer: 2,
-      why: 'RAG queries Vector Search for the current 30-day policy chunks and places them into Gemini’s prompt, grounding answers without retraining. Setting temperature to zero only makes guesses deterministic, and fine-tuning embeds stale rules that require another training run whenever a sentence edits.',
+      why: 'RAG fetches the current 30-day policy chunks from Vector Search and places them in Gemini’s prompt, so the reply is grounded on those shop documents. The model can still ignore a chunk. Temperature zero only repeats the same guess, and fine-tuning bakes in text that goes stale when a sentence changes.',
     },
     {
-      q: 'Checkout needs sub-35 ms fraud scoring, nightly churn runs over millions of BigQuery rows, and Gemini RAG hits occasional 429s under Dynamic Shared Quota. Which plan fits?',
+      q: 'Checkout needs sub-35 ms fraud scoring, nightly churn runs over millions of BigQuery rows, and Gemini RAG sometimes gets HTTP 429 on shared pay-as-you-go. Which plan fits?',
       options: [
         'Score Checkout on a Vertex Endpoint with Feature Store, batch churn in BigQuery ML, and add global endpoints or backoff for Gemini',
         'Run Checkout fraud in BigQuery ML ML.PREDICT, move nightly churn to GPU Endpoints, and raise BigQuery Editions max slots for Gemini',
-        'Route both Checkout fraud and nightly churn through Gemini RAG so every prediction shares one DSQ pool across the whole company',
+        'Route both Checkout fraud and nightly churn through Gemini RAG so every prediction shares one pay-as-you-go pool for the whole shop',
       ],
       answer: 0,
-      why: 'Match each workload to its tier: Vertex AI Endpoints with Feature Store serve ~32 ms online fraud checks, BigQuery ML runs bulk SQL batches cheaply, and global endpoints with exponential backoff (or Provisioned Throughput) mitigate DSQ 429 bursts. BigQuery slots do not govern Gemini DSQ, and <code>ML.PREDICT</code> is batch SQL.',
+      why: 'Match the job to the system. An endpoint with Feature Store is the online fraud path (about 32 ms in this example). BigQuery ML runs the nightly SQL batch. A 429 on pay-as-you-go Gemini is shared-pool contention: use the global endpoint and backoff, or buy Provisioned Throughput. BigQuery slots do not govern Gemini, and <code>ML.PREDICT</code> is not an online endpoint.',
     },
   ],
   steps: [
@@ -117,9 +116,9 @@ export default {
       title: 'Exporting terabytes to laptops stalls ML before training starts',
       body: [
         'Nimbus Shop wants churn and fraud predictions from 4,000 GiB of order history in BigQuery (<code>curated.orders</code> in project <code>nimbus-analytics</code>).',
-        'Exporting files to Cloud Storage and pulling them onto a laptop crashes with out-of-memory errors. It also leaves stale snapshots outside IAM controls.',
+        'Exporting files to Cloud Storage, then pulling them onto a laptop, crashes with an out-of-memory error. The CSV is a stale copy with its own permissions.',
       ],
-      callout: { kind: 'warn', text: 'Copying warehouse tables onto laptops wastes egress time, creates stale data, and weakens IAM governance.' },
+      callout: { kind: 'warn', text: 'Copying warehouse tables onto laptops wastes time and download egress, creates stale data, and splits IAM across two stores.' },
       metrics: { inferMs: null, dataSrc: { v: 'laptop CSV!', tone: 'bad' }, quality: { v: 'OOM crash!', tone: 'bad' }, compute: { v: 'laptop RAM!', tone: 'bad' } },
       scene: scene(
         {
@@ -147,7 +146,7 @@ export default {
       title: 'BigQuery ML trains SQL models directly inside the warehouse',
       body: [
         'Keep tabular training in the warehouse with <span class="term">BigQuery ML</span> (BQML), BigQuery’s SQL engine for building and scoring models.',
-        'Analysts run <code>CREATE MODEL</code> with <code>LOGISTIC_REG</code> on BigQuery slots to train fraud models. Then <code>ML.PREDICT</code> scores batch tables in seconds to minutes without exporting a byte.',
+        'Analysts run <code>CREATE MODEL</code> with <code>LOGISTIC_REG</code> on BigQuery slots to train fraud models. Then <code>ML.PREDICT</code> scores tables as a batch SQL query, and no bytes leave BigQuery.',
       ],
       callout: { kind: 'insight', text: 'BigQuery ML also supports boosted trees (XGBoost), k-means, time-series forecasting (<code>ML.FORECAST</code>), and remote calls to Vertex AI. Note: BigQuery ML requires On-Demand, Enterprise, or Enterprise Plus.' },
       changes: [
@@ -179,9 +178,9 @@ export default {
       chapter: 'tradeoff',
       title: 'Custom deep models move to Vertex AI training and Registry',
       body: [
-        'BigQuery ML excels at batch tabular SQL, yet custom neural models and sub-35 ms checkout scoring need dedicated GPUs and online serving.',
-        '<span class="term">Vertex AI</span> (<code>aiplatform.googleapis.com</code>) is Google Cloud’s managed platform for custom ML and generative AI.',
-        'Managed GPU training jobs publish versioned PyTorch models to <span class="term">Model Registry</span>, a central catalog tracking model lineage.',
+        'BigQuery ML fits batch SQL. A custom net that must answer checkout in under 35 ms needs online serving, which BigQuery ML does not do.',
+        '<span class="term">Vertex AI</span> (<code>aiplatform.googleapis.com</code>) is the separate platform for custom training, online prediction, and Gemini.',
+        'Nimbus trains <code>fraud_nn</code> on a managed GPU job, then uploads it to <span class="term">Model Registry</span>, a catalog of model versions and lineage.',
       ],
       callout: { kind: 'tip', text: 'Setting <code>MODEL_REGISTRY = \'VERTEX_AI\'</code> in <code>CREATE MODEL</code> registers BigQuery ML models in the same Model Registry alongside custom PyTorch models.' },
       changes: [
@@ -216,8 +215,8 @@ export default {
       chapter: 'technique',
       title: 'Vertex AI Endpoints serve low-latency online predictions',
       body: [
-        'Deploy the model to a <span class="term">Vertex AI Endpoint</span>, a managed cluster supporting autoscaling replicas and canary traffic splits.',
-        'Checkout API calls the Endpoint over HTTPS/REST (or gRPC on dedicated and private endpoints) with <code>roles/aiplatform.user</code>. In this example, fraud scoring hits 28 ms p99.',
+        'Deploy <code>fraud_nn</code> to a <span class="term">Vertex AI Endpoint</span>, a serving resource that routes requests to autoscaled replicas and a traffic split.',
+        'Checkout calls it over HTTPS. Dedicated endpoints also accept gRPC. The caller uses <code>roles/aiplatform.user</code>. In this example, fraud scoring is 28 ms p99.',
       ],
       callout: { kind: 'insight', text: 'Traffic splits test 10% of checkouts on v2 before full rollout. For strict least privilege, bind a custom role with <code>aiplatform.endpoints.predict</code> instead of broad <code>roles/aiplatform.user</code>.' },
       changes: [
@@ -249,8 +248,8 @@ export default {
       chapter: 'problem',
       title: 'Recomputing features in app code causes training-serving skew',
       body: [
-        'In BigQuery training, <code>orders_7d</code> counts orders by UTC calendar day. At serving time, Checkout computes a rolling 168-hour window in Go.',
-        'That gap causes <span class="term">training-serving skew</span>: offline evaluation scores 0.94 AUC, yet live predictions silently degrade and block valid shoppers.',
+        'In BigQuery training, <code>orders_7d</code> counts orders by UTC calendar day, and offline evaluation scores 0.94 AUC. At serving time, Checkout computes a rolling 168-hour window in Go.',
+        'One feature computed two ways is <span class="term">training-serving skew</span>: the training value and the serving value disagree, and the endpoint still returns HTTP 200.',
       ],
       callout: { kind: 'warn', text: 'Duplicating feature SQL in Python or Go almost always drifts over timezones, null handling, or late updates.' },
       changes: [
@@ -280,7 +279,7 @@ export default {
         },
         [
           { path: ['b2t'], kind: 'event', rate: 0.6 },
-          { path: ['c2e', 'e2d'], kind: 'denied', rate: 1.0 },
+          { path: ['c2e', 'e2d'], kind: 'http', rate: 1.0 },
         ],
       ),
     },
@@ -291,11 +290,11 @@ export default {
       body: [
         'Register shared feature tables once in <span class="term">Vertex AI Feature Store</span>, a managed registry linking BigQuery sources to low-latency serving.',
         'BigQuery acts as the <span class="term">offline store</span> for point-in-time training via Feature Groups.',
-        'A Bigtable-backed <span class="term">online store</span> syncs Feature Views for millisecond lookups. Checkout fetches features and scores in 32 ms total here.',
+        'A Bigtable-backed <span class="term">online store</span> syncs Feature Views and serves those values for low-latency reads. Checkout fetches features and scores in 32 ms total here.',
       ],
       callout: { kind: 'tip', text: 'BigQuery point-in-time functions like <code>ML.FEATURES_AT_TIME</code> read only values known before each order, preventing future leakage. Legacy Featurestore and Optimized online serving were deprecated in 2026 in favor of BigQuery plus Bigtable.' },
       changes: [
-        '+ Vertex AI Feature Store, Offline (BigQuery), Online Store & Feature Store eliminates training-serving skew',
+        '+ Vertex AI Feature Store, Offline (BigQuery), Online Store & One feature definition for train and serve',
         '− BigQuery Warehouse, Offline Train, Prediction Drift & Why duplicate feature logic causes skew',
         '~ Checkout API fetches synced features first, then calls Vertex Endpoint cleanly',
         '~ Online p99 28 → 32 · Input source skewed input! → Feature Store · Output state silent drift! → parity ok · Compute / Quota Endpoint nodes → Endpoint + Bigtable',
@@ -307,10 +306,10 @@ export default {
           offStore: box(266, 134, 'Offline (BigQuery)', { icon: 'disk', tone: 'violet', sub: 'Feature Groups · train' }),
           onStore: box(528, 134, 'Online Store', { icon: 'zap', tone: 'teal', sub: 'Bigtable · Feature View' }),
           checkout: checkout(92, 288, { sub: 'fetches + predicts' }),
-          endpoint: box(696, 288, 'Vertex Endpoint', { icon: 'chart', tone: 'violet', sub: '32 ms total p99', tags: [tag('zero skew', 'green')] }),
-          fsPanel: panel(400, 418, 'Feature Store eliminates training-serving skew', [
+          endpoint: box(696, 288, 'Vertex Endpoint', { icon: 'chart', tone: 'violet', sub: '32 ms total p99', tags: [tag('same features', 'green')] }),
+          fsPanel: panel(400, 418, 'One feature definition for train and serve', [
             '+ Offline (BQ): point-in-time Feature Groups feed training',
-            '+ Online Store: syncs Feature Views to Bigtable for low-ms reads',
+            '+ Online Store: syncs Feature Views into Bigtable for reads',
           ], { w: 565 }),
         },
         {
@@ -331,7 +330,7 @@ export default {
       title: 'An ungrounded LLM invents fake Nimbus Shop return policies',
       body: [
         'Next, Nimbus Shop launches a shopper support bot backed by Gemini on Vertex AI (~340 ms p99 in this example).',
-        'Without Nimbus Shop’s actual 30-day return rules, Gemini guesses from training weights. It invents a “90-day free return” promise, a classic <span class="term">hallucination</span>.',
+        'Without the shop’s 30-day return policy, Gemini guesses from its training weights. It invents a “90-day free return” promise. That is a <span class="term">hallucination</span>: a confident claim the shop’s documents do not support.',
       ],
       callout: { kind: 'warn', text: 'Foundation models freeze general knowledge at training time; never rely on memorized training weights for company-specific policies.' },
       changes: [
@@ -356,7 +355,7 @@ export default {
         },
         [
           { path: ['s2g'], kind: 'http', rate: 0.8 },
-          { path: ['g2f'], kind: 'denied', rate: 0.9 },
+          { path: ['g2f'], kind: 'ack', rate: 0.9 },
         ],
       ),
     },
@@ -365,27 +364,27 @@ export default {
       chapter: 'solution',
       title: 'RAG grounds Gemini prompts with Vector Search over policy docs',
       body: [
-        'Adopt <span class="term">RAG</span> (Retrieval-Augmented Generation): retrieve verified policy snippets at query time and inject them into Gemini’s prompt.',
-        'First, chunk return PDFs into numeric vectors called <span class="term">embeddings</span> and index them in <span class="term">Vertex AI Vector Search</span>, a managed similarity index.',
-        'The support bot fetches top-k chunks from Vector Search and queries Gemini (~420 ms total here), achieving <span class="term">grounding</span> on 30-day rules.',
+        'Adopt <span class="term">RAG</span> (Retrieval-Augmented Generation): at question time, fetch return-policy text and place it in Gemini’s prompt.',
+        'Chunk the PDFs, map each chunk to an <span class="term">embedding</span> (a numeric vector), and index those vectors in <span class="term">Vertex AI Vector Search</span>, a managed similarity index.',
+        'The bot fetches the closest chunks and calls Gemini (~420 ms here). <span class="term">Grounding</span> attaches retrieved shop policy text to the prompt. The model can still invent a line the chunks do not contain.',
       ],
       callout: { kind: 'insight', text: 'Updating a return rule only re-indexes the changed chunk instead of retraining an LLM. Vertex AI RAG Engine can also orchestrate chunking and retrieval for you.' },
       changes: [
         '+ Return Policy PDFs, Vector Search, Support Bot, Gemini (Grounded) & Grounded RAG pipeline over company policies',
         '− Gemini (Ungrounded), Fake 90-Day Policy & Why ungrounded LLMs fabricate facts',
-        '~ Online p99 340 → 420 · Input source none (weights) → Vector Search · Output state hallucinated! → grounded (RAG) · Compute / Quota Gemini PayGo → Vector + Gemini',
+        '~ Online p99 340 → 420 · Input source none (weights) → Vector Search · Output state hallucinated! → on policy docs · Compute / Quota Gemini PayGo → Vector + Gemini',
       ],
-      metrics: { inferMs: { v: 420, tone: 'none' }, dataSrc: { v: 'Vector Search', tone: 'good' }, quality: { v: 'grounded (RAG)', tone: 'good' }, compute: 'Vector + Gemini' },
+      metrics: { inferMs: { v: 420, tone: 'none' }, dataSrc: { v: 'Vector Search', tone: 'good' }, quality: { v: 'on policy docs', tone: 'good' }, compute: 'Vector + Gemini' },
       scene: scene(
         {
           docs: box(96, 114, 'Return Policy PDFs', { icon: 'file', tone: 'teal', sub: 'chunks -> embeddings' }),
           vec: box(386, 114, 'Vector Search', { icon: 'search', tone: 'teal', sub: 'IndexEndpoint · top-k' }),
           shoppers: shoppers(96, 250, { sub: 'asks return window' }),
           bot: box(386, 250, 'Support Bot', { icon: 'service', tone: 'blue', sub: 'embeds ask + prompt' }),
-          gemini: box(688, 250, 'Gemini (Grounded)', { icon: 'chart', tone: 'violet', sub: 'cites 30-day rule · ~420 ms', tags: [tag('grounded', 'green')] }),
+          gemini: box(688, 250, 'Gemini (Grounded)', { icon: 'chart', tone: 'violet', sub: 'on policy chunks · ~420 ms', tags: [tag('on policies', 'green')] }),
           ragPanel: panel(400, 412, 'Grounded RAG pipeline over company policies', [
             '+ policy chunks -> embeddings -> Vector Search IndexEndpoint',
-            '+ Support Bot fetches top-k chunks, then grounds Gemini',
+            '+ bot puts shop policy chunks into the Gemini prompt',
           ], { w: 560 }),
         },
         {
@@ -406,17 +405,17 @@ export default {
       chapter: 'tradeoff',
       title: 'Match latency, quotas, and grounding across the AI stack',
       body: [
-        'BigQuery ML scores tabular batches cheaply in SQL (seconds to minutes). Vertex AI Endpoints plus Feature Store hit ~32 ms for live fraud.',
-        'Pay-as-you-go Gemini on <code>aiplatform.googleapis.com</code> uses <span class="term">Dynamic Shared Quota</span> (DSQ), drawing from a shared pool rather than fixed per-project RPM/TPM caps.',
-        'RAG handles open text (~420 ms) while DSQ bursts can return 429s.',
+        'BigQuery ML scores tabular batches as SQL queries, not through an online endpoint. In this example, a Vertex AI Endpoint plus Feature Store scores live fraud in about 32 ms.',
+        'Pay-as-you-go Gemini on <code>aiplatform.googleapis.com</code> uses <span class="term">Standard PayGo</span>, shared capacity with an organization token threshold and no fixed per-project request cap.',
+        'RAG over the shop’s policy documents is about 420 ms here. A sharp burst can return HTTP 429 when that shared pool is busy.',
       ],
-      callout: { kind: 'tip', text: 'Use global Gemini endpoints and exponential backoff for DSQ 429s, or buy Provisioned Throughput for dedicated capacity. Cache common RAG answers and keep prompts short.' },
+      callout: { kind: 'tip', text: 'Use the global endpoint and exponential backoff when Standard PayGo returns 429. Buy Provisioned Throughput when you need dedicated capacity.' },
       changes: [
         '+ Batch Churn SQL, BigQuery ML, Checkout Fraud, Endpoint + Store, Policy Chat, Gemini + Vector RAG & AI workload selection trade-offs',
         '− Return Policy PDFs, Vector Search, Shopper Support, Support Bot, Gemini (Grounded) & Grounded RAG pipeline over company policies',
-        '~ Online p99 420 → — (varies by tier) · Input source Vector Search → BQ / FS / Vector · Output state grounded (RAG) → right-sized · Compute / Quota Vector + Gemini → slots / VMs / DSQ',
+        '~ Online p99 420 → unset (varies by tier) · Input source Vector Search → BQ / FS / Vector · Output state on policy docs → right-sized · Compute / Quota Vector + Gemini → slots / nodes / PayGo',
       ],
-      metrics: { inferMs: null, dataSrc: 'BQ / FS / Vector', quality: 'right-sized', compute: 'slots / VMs / DSQ' },
+      metrics: { inferMs: null, dataSrc: 'BQ / FS / Vector', quality: 'right-sized', compute: 'slots / nodes / PayGo' },
       scene: compareScene(),
     },
     {
@@ -427,13 +426,13 @@ export default {
         `<ul class="takeaways">
           <li>Use <b>BigQuery ML</b> (<code>CREATE MODEL</code>, <code>ML.PREDICT</code>) to train and batch-score tabular models in SQL without exporting terabytes.</li>
           <li>Move custom deep models and sub-35 ms serving to <b>Vertex AI</b> (<code>aiplatform.googleapis.com</code>, <code>roles/aiplatform.user</code>) using <b>Model Registry</b> and <b>Endpoints</b>.</li>
-          <li>Eliminate <b>training-serving skew</b> with <b>Vertex AI Feature Store</b> pairing a BigQuery <b>offline store</b> and Bigtable <b>online store</b>.</li>
-          <li>Stop LLM <b>hallucinations</b> using <b>RAG</b>: index chunked policy <b>embeddings</b> in <b>Vector Search</b> for prompt <b>grounding</b>.</li>
-          <li>Match workload to tier, and use global endpoints, backoff, or Provisioned Throughput when Gemini <b>Dynamic Shared Quota</b> throttles.</li>
+          <li>Avoid <b>training-serving skew</b> by training and serving the same <b>Vertex AI Feature Store</b> features (BigQuery offline, Bigtable online).</li>
+          <li>Ground Gemini on shop policy text with <b>RAG</b>: index <b>embeddings</b> in <b>Vector Search</b> and attach the retrieved chunks. That reduces inventions. It does not remove them.</li>
+          <li>Match the job to the system. When <b>Standard PayGo</b> returns 429, use the global endpoint, backoff, or Provisioned Throughput.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Cloud Build, Artifact Registry & Cloud Deploy</b>. Immutable digests, vulnerability scans, and safe progressive rollouts.' },
-      metrics: { inferMs: null, dataSrc: 'BQ / FS / Vector', quality: 'right-sized', compute: 'slots / VMs / DSQ' },
+      metrics: { inferMs: null, dataSrc: 'BQ / FS / Vector', quality: 'right-sized', compute: 'slots / nodes / PayGo' },
       scene: compareScene(),
     },
   ],

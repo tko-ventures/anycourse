@@ -92,7 +92,7 @@ export default {
       why: 'Private services access is a VPC Network Peering that Google manages. Analytics → <code>nimbus-vpc</code> → Google’s service network is two peerings in a row, and traffic never crosses two.',
     },
     {
-      q: 'Nimbus Shop buys a billing company whose VPC also uses <code>10.10.0.0/16</code>. How can Checkout call the billing service privately without renumbering either network?',
+      q: 'Nimbus Shop buys a billing company whose subnets also use <code>10.10.0.0/16</code>. How can Checkout call the billing service privately without renumbering either network?',
       options: [
         'Publish it with Private Service Connect and call a local endpoint IP',
         'Peer the two VPCs and exchange only the routes that do not clash',
@@ -119,7 +119,7 @@ export default {
       title: 'Three projects, three VPCs',
       body: [
         'Nimbus Shop gives each team its own project to keep IAM and billing separate: <code>nimbus-store</code>, <code>nimbus-checkout</code> and, for Analytics, <code>nimbus-data</code>.',
-        'A VPC network lives in one project, so three projects mean three networks. Storefront has no private route to Checkout: the only way across is the public internet.',
+        'A VPC network lives in one project. Each of these three has its own, so Storefront has no private route to Checkout: the only way across is the public internet.',
       ],
       callout: { kind: 'tip', text: 'Separate projects limit who can break what. They also leave three networks to run, and none of them can reach another privately.' },
       metrics: { conflicts: null, transitive: 'n/a', hops: 'none', topology: 'isolated VPCs' },
@@ -159,14 +159,14 @@ export default {
       metrics: { conflicts: { v: 1, tone: 'bad' }, transitive: 'n/a', hops: { v: 'none', tone: 'bad' }, topology: 'isolated VPCs' },
       scene: scene(
         {
-          sProj: zone(180, 118, 310, 136, 'Project: nimbus-store', { tone: 'red', sub: '10.10.0.0/20' }),
+          sProj: zone(180, 118, 310, 136, 'Project: nimbus-store', { tone: 'orange', sub: '10.10.0.0/20' }),
           store: store(180, 126, { tags: [tag('same range', 'red')] }),
-          cProj: zone(180, 286, 310, 136, 'Project: nimbus-checkout', { tone: 'red', sub: '10.10.0.0/20' }),
+          cProj: zone(180, 286, 310, 136, 'Project: nimbus-checkout', { tone: 'blue', sub: '10.10.0.0/20' }),
           chk: chk(180, 296, { sub: 'checkout-vpc', tags: [tag('same range', 'red')] }),
           aProj: zone(618, 202, 310, 160, 'Project: nimbus-data', { tone: 'amber', sub: '10.30.0.0/16' }),
           ana: analytics(618, 212, { tags: [tag('firewall drift', 'amber')] }),
           info: panel(400, 414, 'One VPC per project: what goes wrong', [
-            '! store-vpc and checkout-vpc: both 10.10.0.0/20',
+            '! store and checkout subnets: both 10.10.0.0/20',
             '! 3 firewall rule sets, 3 Cloud NAT gateways',
           ], { w: 560 }),
         },
@@ -181,8 +181,8 @@ export default {
       chapter: 'solution',
       title: 'Shared VPC: one network, many projects',
       body: [
-        'NetOps moves networking into one project, <code>nimbus-net-host</code>, and enables <span class="term">Shared VPC</span>, a way to share one VPC network with other projects. This <span class="term">host project</span> owns the network, its subnets, routes and firewall rules.',
-        'Team projects attach as <span class="term">service projects</span>. Their VMs stay in the team’s project and on its bill, but take internal IPs from a shared subnet.',
+        'NetOps moves networking into one project, <code>nimbus-net-host</code>, and enables <span class="term">Shared VPC</span>, a way to share one VPC network with other projects. The <span class="term">host project</span>, <code>nimbus-net-host</code>, owns the shared network, its subnets, routes and firewall rules.',
+        'Team projects attach as <span class="term">service projects</span>: their VMs stay in the team’s project and on its bill, but take internal IPs from a shared subnet.',
       ],
       callout: { kind: 'insight', text: 'Attaching projects takes <code>roles/compute.xpnAdmin</code> (Shared VPC Admin), granted on the organization or a folder.' },
       changes: [
@@ -220,7 +220,7 @@ export default {
       ],
       callout: { kind: 'tip', text: 'Peering shares routes, not firewall rules. Analytics still needs its own rule that allows ingress from <code>10.10.5.0/24</code>.' },
       changes: [
-        '+ analytics-vpc (10.30.0.0/16) peered with nimbus-vpc',
+        '+ analytics-vpc (subnets in 10.30.0.0/16) peered with nimbus-vpc',
         '− Storefront and the two subnet outlines hidden',
         '~ Transitive? n/a → no · Private path → peering · Topology → VPC peering',
       ],
@@ -229,7 +229,7 @@ export default {
         {
           hostZ: host(184, 186, 300, 224),
           chk: chk(184, 196),
-          anaZ: zone(616, 186, 300, 224, 'VPC: analytics-vpc', { tone: 'violet', sub: '10.30.0.0/16' }),
+          anaZ: zone(616, 186, 312, 224, 'VPC: analytics-vpc', { tone: 'violet', sub: 'subnets in 10.30.0.0/16' }),
           ana: analytics(616, 196, { sub: '10.30.0.8' }),
           info: panel(400, 408, 'VPC Network Peering rules', [
             '+ each side creates its half; both must match',
@@ -259,11 +259,11 @@ export default {
       metrics: { conflicts: 0, transitive: { v: 'no', tone: 'bad' }, hops: { v: 'no route A → C', tone: 'bad' }, topology: 'peering chain' },
       scene: scene(
         {
-          hostZ: zone(124, 186, 214, 210, 'A: nimbus-vpc', { tone: 'blue', sub: '10.10.0.0/16' }),
+          hostZ: zone(124, 186, 230, 210, 'A: nimbus', { tone: 'blue', sub: 'subnets 10.10.0.0/16' }),
           chk: chk(124, 172),
-          anaZ: zone(394, 186, 214, 210, 'B: analytics', { tone: 'violet', sub: '10.30.0.0/16' }),
+          anaZ: zone(394, 186, 252, 210, 'B: analytics', { tone: 'violet', sub: 'subnets 10.30.0.0/16' }),
           ana: analytics(394, 224, { sub: '10.30.0.8' }),
-          biZ: zone(670, 186, 236, 210, 'C: Partner BI', { tone: 'slate', sub: '10.60.0.0/16' }),
+          biZ: zone(670, 186, 258, 210, 'C: Partner BI', { tone: 'slate', sub: 'subnets 10.60.0.0/16' }),
           bi: box(670, 172, 'Partner BI', { icon: 'db', tone: 'slate', sub: '10.60.0.9', tags: [tag('no route from A', 'red')] }),
           info: panel(400, 408, 'Why A cannot reach C', [
             '+ A <-> B : peered, subnet routes exchanged',
@@ -287,8 +287,8 @@ export default {
       chapter: 'technique',
       title: 'Private services access: a peering Google manages',
       body: [
-        'Checkout’s orders live in Cloud SQL, a managed database that Google runs in its own network. <span class="term">Private services access</span> (PSA) joins that network to yours, so the database needs no public IP.',
-        'You reserve a range no subnet uses, such as <code>10.88.0.0/20</code>. A private connection, made through the Service Networking API (<code>servicenetworking.googleapis.com</code>), then peers Google’s network with <code>nimbus-vpc</code>.',
+        'Checkout’s orders live in Cloud SQL. <span class="term">Private services access</span> (PSA) is a peering to the network where Google runs Cloud SQL, so the database needs no public IP.',
+        'In the host project you reserve a range no subnet uses, such as <code>10.88.0.0/20</code>. A private connection, made through the Service Networking API (<code>servicenetworking.googleapis.com</code>), then peers Google’s network with <code>nimbus-vpc</code>.',
       ],
       callout: { kind: 'tip', text: 'Both peering rules apply: the range must not overlap anything, and Analytics cannot reach the database through <code>nimbus-vpc</code>.' },
       changes: [
@@ -299,7 +299,7 @@ export default {
       metrics: { conflicts: 0, transitive: 'no', hops: 'managed peering', topology: 'PSA peering' },
       scene: scene(
         {
-          hostZ: host(196, 186, 356, 224, { sub: '10.10.0.0/16 + 10.88.0.0/20' }),
+          hostZ: host(196, 186, 356, 224, { sub: 'PSA 10.88.0.0/20' }),
           chk: chk(196, 196),
           dbZ: zone(598, 186, 380, 224, 'Google service network', { tone: 'violet', sub: 'run by Google' }),
           db: box(598, 196, 'Cloud SQL: orders', { icon: 'db', tone: 'violet', sub: '10.88.0.3', tags: [tag('no public IP', 'green')] }),
@@ -320,12 +320,12 @@ export default {
       chapter: 'tradeoff',
       title: 'Where peering runs out',
       body: [
-        'Nimbus Shop buys a billing company. Its VPC also uses <code>10.10.0.0/16</code>, so a peering is refused, and renumbering a live network is slow and risky.',
+        'Nimbus Shop buys a billing company. Its subnets also use <code>10.10.0.0/16</code>, so a peering is refused, and renumbering a live network is slow and risky.',
         'Then, in this example, 30 partners each offer one service. A peering per partner would import every subnet route of 30 strangers, and each one counts against the quota of peerings per network.',
       ],
       callout: { kind: 'warn', text: 'Peering joins whole networks. Checkout needs one service from each partner, not their entire address space.' },
       changes: [
-        '+ Acquired billing VPC (10.10.0.0/16) and 30 partner VPCs',
+        '+ Acquired billing VPC (subnets in 10.10.0.0/16) and 30 partner VPCs',
         '− Google service network and Cloud SQL hidden',
         '~ CIDR conflicts 0 → 1 · Private path → refused · Topology → many peerings',
       ],
@@ -334,7 +334,7 @@ export default {
         {
           hostZ: host(174, 186, 290, 224),
           chk: chk(174, 196),
-          acq: box(626, 126, 'Acquired billing VPC', { icon: 'card', tone: 'green', sub: '10.10.0.0/16', tags: [tag('same range', 'red')] }),
+          acq: box(626, 126, 'Acquired billing VPC', { icon: 'card', tone: 'green', sub: 'subnets in 10.10.0.0/16', tags: [tag('same range', 'red')] }),
           saas: box(626, 262, 'Partner services', { icon: 'broker', tone: 'slate', sub: '30 separate VPCs', tags: [tag('30 peerings?', 'amber')] }),
           info: panel(400, 408, 'Three limits of peering', [
             '! overlap : 10.10.0.0/16 on both sides, refused',
@@ -354,22 +354,22 @@ export default {
       chapter: 'solution',
       title: 'Private Service Connect publishes one service',
       body: [
-        '<span class="term">Private Service Connect</span> (PSC) connects a consumer to one service instead of joining two networks. The billing team publishes its internal load balancer through a <span class="term">service attachment</span>.',
-        'Nimbus Shop creates an <span class="term">endpoint</span>: an internal IP, <code>10.10.5.10</code>, in its own subnet. Checkout calls it, and Google translates addresses on the way (NAT). Neither side sees the other’s ranges, so both keep <code>10.10.0.0/16</code>.',
+        '<span class="term">Private Service Connect</span> (PSC) connects a consumer to one service instead of joining two networks. The billing team publishes its internal load balancer as a <span class="term">service attachment</span>, the producer side of that one service.',
+        'Nimbus Shop creates an <span class="term">endpoint</span>: an internal IP, <code>10.10.5.10</code>, in its own subnet. Checkout calls it, and Google translates addresses on the way (NAT). Neither side sees the other’s ranges, so both keep subnets in <code>10.10.0.0/16</code>.',
       ],
       callout: { kind: 'insight', text: 'Only the consumer opens connections, and only to that one service. The producer can require approval for each consumer project.' },
       changes: [
         '+ PSC endpoint 10.10.5.10 · Billing service behind a service attachment',
         '− Partner services hidden · Acquired billing VPC opens into a zone',
-        '~ CIDR conflicts 1 → 0 (the overlap stays, it no longer blocks) · Private path → PSC endpoint · Topology → PSC',
+        '~ Private path → PSC endpoint · Topology → PSC',
       ],
-      metrics: { conflicts: { v: 0, tone: 'good' }, transitive: 'no', hops: { v: 'PSC endpoint', tone: 'good' }, topology: { v: 'PSC', tone: 'good' } },
+      metrics: { conflicts: { v: 1, tone: 'bad' }, transitive: 'no', hops: { v: 'PSC endpoint', tone: 'good' }, topology: { v: 'PSC', tone: 'good' } },
       scene: scene(
         {
-          hostZ: host(206, 186, 388, 224, { sub: 'consumer · 10.10.0.0/16' }),
+          hostZ: host(206, 186, 388, 224, { sub: 'consumer subnets · 10.10.0.0/16' }),
           chk: chk(96, 196),
           pscEp: box(316, 196, 'PSC endpoint', { icon: 'split', tone: 'blue', sub: '10.10.5.10' }),
-          prodZ: zone(616, 186, 332, 224, 'VPC: acquired billing', { tone: 'green', sub: 'producer · 10.10.0.0/16' }),
+          prodZ: zone(616, 186, 332, 224, 'VPC: acquired billing', { tone: 'green', sub: 'subnets · 10.10.0.0/16' }),
           svcAtt: box(616, 196, 'Billing service', { icon: 'card', tone: 'green', sub: 'service attachment', tags: [tag('NAT subnet', 'green')] }),
           info: panel(400, 408, 'Why the overlap no longer matters', [
             '+ Checkout calls a local address: 10.10.5.10',
@@ -390,13 +390,13 @@ export default {
       title: 'Cloud Router trades routes with on-prem',
       body: [
         'Last, the warehouse network (<code>10.100.0.0/16</code>) must reach <code>nimbus-vpc</code>. <b>HA VPN</b> carries packets in encrypted IPsec tunnels over the internet. <b>Cloud Interconnect</b> is a private physical link: a dedicated circuit carries 10, 100 or 400 Gbps.',
-        '<span class="term">Cloud Router</span> replaces hand-written routes. It speaks BGP, the protocol routers use to announce the ranges they can reach, so each side learns the other’s ranges.',
+        '<span class="term">Cloud Router</span> speaks BGP, the protocol routers use to announce reachable ranges, and it forwards no packets.',
       ],
       callout: { kind: 'tip', text: 'HA VPN has a 99.99% availability SLA with a tunnel on each of its two interfaces. Interconnect does not encrypt by default.' },
       changes: [
         '+ Cloud Router, HA VPN gateway and the on-prem warehouse with its router',
         '− PSC endpoint and the acquired billing VPC hidden',
-        '~ Private path → VPN / Interconnect · Topology → hybrid',
+        '~ CIDR conflicts 1 → 0 (billing overlap leaves the diagram) · Private path → VPN / Interconnect · Topology → hybrid',
       ],
       metrics: { conflicts: 0, transitive: 'no', hops: { v: 'VPN / Interconnect', tone: 'good' }, topology: 'hybrid' },
       scene: hybrid(),

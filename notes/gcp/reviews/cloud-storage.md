@@ -197,3 +197,62 @@ cannot show the expired case.
   `<span class="term">` again; both are defined here first.
 - `notes/gcp/plan.md` line 66 lists this lesson's metrics as "Storage $/TB, Retrieval fee,
   Min days"; the lesson uses Placement, Min days, Access guard, Cost shape.
+
+## Second pass (2026-12-03)
+
+Rechecked the committed first pass against `docs/REVIEW.md`, `docs/AUTHORING.md`, `docs/GROUND-TRUTH.md`, `content/gcp/subject.js`, `notes/gcp/plan.md` (cloud-storage storyboard), `content/gcp/facts/gcp-reference.json`, read-only `gcloud 499.0.0` help, and 2026 docs on docs.cloud.google.com. Still holding: default location `US`, Nearline 30 / Coldline 90 / Archive 365, 365 − 7 = 358, V4 max 604800 s (7 days), `objectViewer` as “read + list” (not a count of 2), prefix rename as one operation per object, no Turbo RPO 0 in this lesson, no europe-west1 price ratio, no “all four classes”, `style: 'fail'` only on the 409, 403, and expired-URL denials. The public ACL GET stays a successful leak. Next title is still `Cloud SQL & AlloyDB`. Quiz indexes stay `[1, 2, 0, 1, 2]`. No project was created or changed. Facts file not edited.
+
+### Factual fixes
+
+- #4: “Some organizations force them off on new buckets, including any created on or after 3 May 2024” could be read as every bucket created after that date. Now: “Organizations created on or after 3 May 2024 force them off for new buckets, so this leak cannot happen there.” (security baseline: orgs created on or after 2024-05-03 enforce `constraints/storage.uniformBucketLevelAccess`). The leak drawing stays an allowed public GET, not `style: 'fail'`.
+- #7: the 7-day snapshot ignored soft delete. Added: “A new bucket also keeps each delete for 7 more days; in Standard that time is billed too.” (creating-buckets and soft-delete docs: new buckets, except Rapid/zonal, default to 7 days and bill soft-deleted objects). Archive early deletion shrinks by that window, so “358 more days” and quiz Q3 stay. No retention floor stated (docs snippets conflict on 3 vs 7).
+- #8 callout: “Autoclass adds a management fee.” → “Autoclass adds a management fee and an enablement charge.” (Autoclass docs). Body and quiz Q5 still say no retrieval or early-deletion fees, which is the steady state. Those fees can appear inside the enablement charge.
+
+### Learnability edits
+
+Glossary sentences are now self-contained definitions: Cloud Storage (Google Cloud’s service for storing file objects), bucket location (region, dual-region, or multi-region; US default kept), object ACLs (legacy per-object rules that grant access on top of IAM), uniform bucket-level access (disables object ACLs so IAM alone decides access), storage class (the price tier for an object’s bytes, then Archive as the coldest), Autoclass (sets each object’s class from its reads). Panel #5: “can be switched off for 90 days, then it is locked” → “reversible within 90 days, then it locks” (disable is allowed only for the first 90 consecutive days it stays on). Hierarchical namespace stays in the step 2 callout, so it is not a glossary term.
+
+### Quiz changes
+
+None.
+
+### Verification
+
+- `npm run validate -- gcp/cloud-storage`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/cloud-storage`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 503 mentions, 0 names not in `gcp-reference.json`.
+- `node -e`: 365 − 7 = 358; 604800 / 86400 = 7; 15 × 60 = 900.
+- Desktop shots of steps 1, 3, 4, 5, 6, 7, 8. Phone 390×844 of step 5. Desktop text and diagrams are not clipped. The phone shot crops the right of the 800px stage (access check and bucket), which is the existing phone viewport. Shots were under `/tmp/shots-cloud-storage` and deleted. Nothing written to `shots/`.
+
+### Open doubts
+
+- Public access prevention is a separate control and is not in `gcp-reference.json`, so it is not taught. If `storage.publicAccessPrevention` is enforced, the step 4 `allUsers` GET fails with 401 or 403 even when an ACL exists. The leak also needs a project that has not forced UBLA.
+- Rapid is a fifth class, zonal buckets only. The lesson still names Standard, Nearline, Coldline, and Archive, and the step 7 chip says “Four tiers”. It does not say “all four classes”.
+- Soft-delete retention can be changed. Only the 7-day default is stated, and only as extra Standard billing. The configurable floor (snippets say 7 and 3) is unresolved.
+- Lifecycle: a changed rule can take up to 24 hours, which is what the callout says. On a large bucket the config itself can take days, and actions can take 24–72 hours or more.
+- `Objects: move` renames one object in a bucket in one atomic step and does not charge early deletion. `gcloud storage mv` and a simulated-folder prefix are still copy plus delete per object, which is what #2 says (“usually”).
+- Hierarchical namespace requires uniform bucket-level access and can only be chosen at creation. The callout says creation-only and one-step folder rename. It does not mention the UBLA prerequisite.
+- `US (default)` in steps 1–2 is explained only in step 3. The `bucket` node id is reused across three buckets.
+- `roles/storage.objectCreator` also includes folder, managed-folder, and multipart permissions. “Cannot read, list, overwrite or delete” still means object get, list, and delete. Not expanded.
+- `gcloud 499` buckets create help still says a location cannot change after creation. 2026 docs allow a relocation, which can block writes. The lesson already says relocation or copy.
+
+### Experiments worth keeping
+
+```sh
+gcloud storage buckets create --help
+# location default "us"; "A bucket's location cannot be changed after creation"
+# --uniform-bucket-level-access default False; default storage class Standard
+# --soft-delete-duration; --rpo ASYNC_TURBO vs DEFAULT
+# hierarchical namespace requires --uniform-bucket-level-access
+
+gcloud storage mv --help
+# not one atomic operation: copy then delete for each object
+# cold classes incur retrieval and early-deletion charges
+# no objects move subcommand in this gcloud (that is the JSON API)
+```
+
+### Outside-file continuity notes
+
+- First-pass note that `content/gcp/lessons/multi-region-dr.js` says `Turbo RPO 0` is stale. That file now says Turbo targets a 15-minute RPO (callout and recap). Not edited.
+- `content/gcp/lessons/iam-basics.js` says `8 perms` for `roles/storage.objectViewer`. This lesson keeps the capability summary “read + list”. Not edited.
+- `constraints/storage.publicAccessPrevention`, the 7-day soft-delete default, the 604800 s signed-URL cap, and Rapid are still absent from `gcp-reference.json`. Not added.

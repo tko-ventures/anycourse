@@ -40,3 +40,39 @@
 ## 5. Open Doubts
 
 - None.
+
+## Second pass (2026-12-03)
+
+Independent second-pass verification against `docs/REVIEW.md`, `docs/AUTHORING.md`, `docs/GROUND-TRUTH.md`, `content/gcp/subject.js`, `content/gcp/facts/gcp-reference.json`, `notes/gcp/plan.md`, sibling review notes (`why-gcp.md`, `regions-zones.md`, `apis-gcloud-billing.md`, `iam-basics.md`, `org-policies-kms.md`, `design-landing-zone.md`), local `gcloud 499.0.0` CLI help (`gcloud projects --help`, `gcloud projects create --help`, `gcloud projects update --help`, `gcloud resource-manager --help`, `gcloud resource-manager folders --help`, `gcloud resource-manager folders create --help`, `gcloud organizations --help`, `gcloud beta projects move --help`), and Google Cloud (2026) primary documentation.
+
+### Prior Fixes Held & Continuity Verified
+
+- Confirmed all first-pass fixes remain intact: Step 2 `saves and deployments`, Steps 6–8 project/copy math (`3 × 3 = 9` total; `copied 8×`; `2 + 1 = 3` prod and `2 + 4 = 6` non-prod), Step 7–8 node ID continuity (`p6` for `analytics-dev`), Step 8 Folders-require-root framing, Step 9 IAM vs Org Policy/Deny inheritance, glossary definitions, and Q1 `why` per-API quota wording.
+- Verified `<span class="term">` uniqueness across all 35 GCP lessons (`project`, `blast radius`, `Project Name`, `Project ID`, `Project Number`, `policy drift`, `Folders`, `Organization`, `Policy inheritance` appear only here), `why-gcp` → `resource-hierarchy` → `regions-zones` `next` pointers, and `nimbus-prod`/`Production`/`Prod Invoices` continuity into `iam-basics`, `org-policies-kms`, and `design-landing-zone`.
+
+### Additional Fixes Made
+
+- **#step 3 (`oops` link semantics, link routing & `changes`):**
+  - Before: `oops` (`dev → prodBucket`, `rm bucket`) used `style: 'fail'` (drawing a dashed `✕` barrier as if deletion were blocked), shared `dev`'s right-side exit with `d1` (hiding part of `d1`), entered `toSide: 'b'` directly through the `deleted!` pill, and `changes` marked `Prod Invoices` with `−` despite the node remaining on canvas (`state: 'down'`).
+  - After: Changed `oops` to `{ tone: 'red', label: 'rm bucket', fromSide: 'r', toSide: 'b', fromShift: -10, toShift: -52 }` alongside `fromShift: 10` on `d1`, and updated `changes` prefix to `~ Prod Invoices deleted by dev cleanup script`.
+- **#step 1, #step 2 & #step 8 (link label vs packet overlap):**
+  - Set `labelAt: 0.2` on `d1` in Steps 1–2 so `test traffic` and `flood` sit above the horizontal leg rather than on the vertical stem crossed by packets; aligned Step 8 `admin` (`y: 240`) with `org` (`y: 240`) so `org policy` sits cleanly above a straight horizontal arrow.
+- **#step 4 & #step 5 (desktop `1440×900` sidebar clipping & `prodBucket` sublabel):**
+  - Before: Step 4 clipped `WHAT CHANGED` lines 3–5, Step 5 clipped `− Dev and Analytics views hidden`, and Step 5 `prodBucket` carried `sub: 'global bucket host'`.
+  - After: Tightened Step 4 `body` paragraph 2 / `callout` / `changes` and Step 5 `callout`, and changed Step 5 `prodBucket` `sub` to `'prod bucket'` (consistent with Steps 1 and 4), so all `WHAT CHANGED` items render unclipped at `1440×900`.
+- **#step 8 & Quiz Q4 (2026 standalone Organizations & option balance):**
+  - Updated Step 8 `"tied to your Google Workspace or Cloud Identity domain"` → `"typically tied to a Google Workspace or Cloud Identity domain"` (accounting for Google Cloud's 2025/2026 standalone organizations alongside domain-backed ones).
+  - Updated Q4 option 0 from `'The project belongs to no Organization, so corporate admins cannot govern it'` (`76` chars, echoed stem `"Organization"`) to `'It stays owned by that personal account, outside corporate policies'` (`67` chars, balancing `[67, 67, 65]`) and aligned Q4 `why`.
+- **`checks.ignore` kept:** `changes-match-diff@step 5`, `changes-match-diff@step 6`, and `changes-match-diff@step 9` remain justified because multi-node scene transitions (14 individual node adds/removes when zooming or switching layouts) are summarized cleanly in `changes`.
+
+### Verification Output
+
+- `npm run validate -- gcp/resource-hierarchy`: `✓ gcp/resource-hierarchy (10 steps)` · `0 errors · 0 warnings`
+- `npm run content -- gcp/resource-hierarchy --all`: `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+- `npm run facts -- gcp`: `506 mentions of known names · 0 names not in gcp/facts/gcp-reference.json`
+- `node -e` arithmetic & text check: `3*3: 9`, `prod: 3`, `non-prod: 6`, `total: 9`, `copied: 8`; summary `101` chars; body `36–66` words/step; max sentence `22` words; `0` em dashes; quiz option lengths `[54, 58, 62]`, `[51, 54, 56]`, `[58, 61, 56]`, `[67, 67, 65]` (answers `[1, 0, 2, 0]`).
+- Visual check: inspected all 10 desktop (`1440×900`) PNGs before phone (`4,9 --size 390x844`) in `/tmp/shots-resource-hierarchy` (deleted afterward); zero clipped `WHAT CHANGED` items, zero tag collisions, zero script errors.
+
+### Open Doubts & Outside-File Items
+
+- None.

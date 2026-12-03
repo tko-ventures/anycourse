@@ -117,7 +117,7 @@ export default {
         'It adds a second primary instance, so Analytics stops sharing one with Checkout',
       ],
       answer: 1,
-      why: 'AlloyDB separates compute from one storage layer that every instance reads, so a read pool for Analytics copies no data, and its columnar engine keeps the scanned columns in memory. A cluster still has exactly one primary, and read pools still replay the WAL and can lag.',
+      why: 'AlloyDB separates compute from one storage layer that every instance reads, so a read pool for Analytics adds no full copy, and its columnar engine keeps the scanned columns in memory. A cluster still has exactly one primary, and read pools still replay the WAL and can lag.',
     },
   ],
   steps: [
@@ -130,7 +130,7 @@ export default {
         'The instance runs PostgreSQL 16 in one zone, <code>europe-west1-b</code>. In this example it answers 2,000 catalog queries per second (QPS) next to Checkout’s writes.',
       ],
       callout: { kind: 'tip', text: 'Cloud SQL runs the standard PostgreSQL and MySQL engines, so most existing applications and tools work with it unchanged.' },
-      metrics: { rpo: 'last minutes', qps: 2000, lag: null, failover: 'none', connect: 'public IP' },
+      metrics: { rpo: 'up to 5 min', qps: 2000, lag: null, failover: 'none', connect: 'public IP' },
       scene: scene(
         {
           chk: chk(118, { sub: 'writes orders' }),
@@ -159,15 +159,15 @@ export default {
       title: 'A zone outage takes the whole database offline',
       body: [
         'A power failure hits <code>europe-west1-b</code>. The instance lives only there, so every query fails: no catalog for Storefront, no orders for Checkout.',
-        'Nimbus can wait for the zone or rebuild elsewhere. <span class="term">Point-in-time recovery</span> builds a new instance from a backup plus the <span class="term">write-ahead log</span> (WAL), PostgreSQL’s record of every change, as archived in Cloud Storage. Orders committed after the last archived log are lost.',
+        'Nimbus can wait for the zone or rebuild elsewhere. <span class="term">Point-in-time recovery</span> builds a new instance from a backup plus the <span class="term">write-ahead log</span> (WAL), PostgreSQL’s record of every change, as archived in Cloud Storage. Orders after the last archived log are lost, typically five minutes or less.',
       ],
       callout: { kind: 'warn', text: 'A single-zone instance suits development and tests. A production checkout path should survive the loss of one zone.' },
       changes: [
         '~ Zone europe-west1-b and the Cloud SQL instance are down',
         '~ Checkout API and Storefront get errors',
-        '~ Data at risk last minutes → minutes lost · Catalog QPS 2000 → 0',
+        '~ Data at risk up to 5 min → up to 5 min lost · Catalog QPS 2000 → 0',
       ],
-      metrics: { rpo: { v: 'minutes lost', tone: 'bad' }, qps: { v: 0, tone: 'bad' }, lag: null, failover: { v: 'none', tone: 'bad' }, connect: 'public IP' },
+      metrics: { rpo: { v: 'up to 5 min lost', tone: 'bad' }, qps: { v: 0, tone: 'bad' }, lag: null, failover: { v: 'none', tone: 'bad' }, connect: 'public IP' },
       scene: scene(
         {
           chk: chk(118, { sub: 'orders fail' }),
@@ -203,7 +203,7 @@ export default {
         '+ Region europe-west1, with a Standby in zone c',
         '− Zone europe-west1-b frame: the instance is now regional',
         '~ Cloud SQL instance → Primary (zone b), serving again',
-        '~ Data at risk minutes lost → none · Catalog QPS 0 → 2000 · Zone failover none → ~60 s auto',
+        '~ Data at risk up to 5 min lost → none · Catalog QPS 0 → 2000 · Zone failover none → ~60 s auto',
       ],
       metrics: { rpo: { v: 'none', tone: 'good' }, qps: 2000, lag: null, failover: { v: '~60 s auto', tone: 'good' }, connect: 'public IP' },
       scene: scene(
@@ -216,7 +216,7 @@ export default {
           info: info('Regional HA: one instance, two zones', [
             '+ every write is on disk in 2 zones before commit',
             '+ zone failure: the standby serves after ~60 s',
-            '> price: about twice a single-zone instance',
+            '> price: twice a single-zone instance',
           ]),
         },
         {
@@ -278,7 +278,7 @@ export default {
         'Add two <span class="term">read replicas</span>: read-only copies of the primary, each with its own address. The primary sends them its WAL, and they apply the changes.',
         'Storefront sends its catalog queries to the replicas, and Catalog QPS reaches 8,000. Checkout keeps writing to the primary, which is no longer overloaded. Replication is asynchronous: the primary does not wait for the replicas.',
       ],
-      callout: { kind: 'tip', text: 'Cloud SQL does not load-balance between replicas: Storefront spreads its queries over the two addresses itself. A replica can also live in another region.' },
+      callout: { kind: 'tip', text: 'These replicas are not a load-balanced pool: Storefront spreads queries across the two addresses itself. A replica can also live in another region.' },
       changes: [
         '+ Read Replicas (x2), fed by the primary’s WAL',
         '~ Storefront reads move from the primary to the replicas',
@@ -361,7 +361,7 @@ export default {
       chapter: 'problem',
       title: 'The database’s public address is open to the internet',
       body: [
-        'From the start, the instances have had public IP addresses. Cloud SQL accepts direct connections on one only from <span class="term">authorized networks</span>, a list of allowed source ranges.',
+        'From the start, the instances have had public IP addresses. Cloud SQL accepts a direct connection on a public IP only from <span class="term">authorized networks</span>, a list of allowed source ranges.',
         'Checkout runs on Cloud Run, whose outbound addresses change. To let it in, someone added <code>0.0.0.0/0</code>, which means every address. Now any scanner on the internet reaches port 5432, and a password is the only lock.',
       ],
       callout: { kind: 'warn', text: 'An address list says where a connection comes from, never who is making it. And <code>0.0.0.0/0</code> removes even that.' },
@@ -401,7 +401,7 @@ export default {
       chapter: 'solution',
       title: 'A private IP and the Auth Proxy',
       body: [
-        'First the address. Private services access, the managed peering from the Networking module, gives the primary a private IP: <code>10.88.0.3</code>. Its public IP is removed, and <code>constraints/sql.restrictPublicIp</code> refuses new ones.',
+        'First the address. Private services access, a managed peering, gives the primary <code>10.88.0.3</code>. The public IP is removed, and <code>constraints/sql.restrictPublicIp</code> refuses new ones. Private Service Connect is recommended now; Nimbus keeps this peering.',
         'Then the caller. The <span class="term">Cloud SQL Auth Proxy</span>, a small program next to Checkout, checks in IAM that <code>checkout-sa</code> holds <code>roles/cloudsql.client</code>. Then it opens a TLS 1.3 tunnel with a short-lived certificate it renews itself.',
       ],
       callout: { kind: 'insight', text: 'The proxy adds no network path: Checkout still needs a route to <code>10.88.0.3</code>. The constraint leaves existing public IPs alone.' },
@@ -422,7 +422,7 @@ export default {
           replicas: box(622, 260, 'Read Replicas (x2)', { icon: 'db', tone: 'teal', sub: '10.88.0.4, 10.88.0.5', tags: [tag('no public IP', 'green')] }),
           info: info('Private IP + Cloud SQL Auth Proxy', [
             '+ private IP 10.88.0.3 from range 10.88.0.0/20',
-            '+ constraints/sql.restrictPublicIp: none again',
+            '+ restrictPublicIp blocks new public IPs',
             '+ Auth Proxy: roles/cloudsql.client, TLS 1.3',
           ]),
         },
@@ -489,7 +489,7 @@ export default {
       chapter: 'solution',
       title: 'AlloyDB shares one storage layer',
       body: [
-        'Nimbus moves to <span class="term">AlloyDB</span> (<code>alloydb.googleapis.com</code>), a PostgreSQL-compatible service that separates compute from storage. The primary and every <span class="term">read pool</span>, a group of read-only nodes, read one storage layer, so a new pool copies no data.',
+        'Nimbus moves to <span class="term">AlloyDB</span> (<code>alloydb.googleapis.com</code>), a PostgreSQL-compatible service that separates compute from storage. The primary and every <span class="term">read pool</span>, a group of read-only nodes, read one storage layer, so a new pool adds no full copy.',
         'Storefront gets one read pool and Analytics another. There the <span class="term">columnar engine</span> keeps chosen columns in memory, column by column, so a scan touches only the columns it sums. Catalog QPS is back at 8,000.',
       ],
       callout: { kind: 'insight', text: 'Read pools still replay the primary’s WAL, so they can lag: My Orders keeps reading from the primary.' },
@@ -508,8 +508,8 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>A single-zone <b>Cloud SQL</b> instance stops with its zone. Rebuilding from a backup and the archived WAL loses the last minutes of writes.</li>
-          <li><b>Regional HA</b> puts every commit on disks in two zones: RPO 0 and a failover in about 60 seconds, for about twice the price.</li>
+          <li>A single-zone <b>Cloud SQL</b> instance stops with its zone. Rebuilding from a backup and the archived WAL typically loses five minutes of writes or less.</li>
+          <li><b>Regional HA</b> puts every commit on disks in two zones: RPO 0 and a failover in about 60 seconds, for twice the price.</li>
           <li>The standby serves no queries. <b>Read replicas</b> add read capacity, but they lag, so reads that must see a fresh write go to the primary.</li>
           <li>Give the database a private IP only, keep it so with <code>constraints/sql.restrictPublicIp</code>, and connect through the <b>Cloud SQL Auth Proxy</b> (<code>roles/cloudsql.client</code>).</li>
           <li><b>AlloyDB</b> (<code>alloydb.googleapis.com</code>) shares one storage layer between its instances and adds a columnar engine. Pick it when analytics and transactions outgrow Cloud SQL replicas.</li>

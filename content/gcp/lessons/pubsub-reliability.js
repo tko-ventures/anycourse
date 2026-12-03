@@ -171,7 +171,7 @@ export default {
         'Turn Billing into an <span class="term">idempotent consumer</span>: a handler that leaves the same result whether it runs a message once or five times.',
         'Billing uses the order number as its <span class="term">idempotency key</span>, a value that is the same on every delivery of one piece of work. Ledger DB gets a unique constraint on <code>order_id</code>, so the second <code>INSERT</code> for <code>#1042</code> adds no row. Billing acks, and the shopper has paid $59.90 once.',
       ],
-      callout: { kind: 'insight', text: 'Pub/Sub has an optional <b>exactly-once delivery</b> setting for pull subscriptions. It guarantees no redelivery once an ack has succeeded, but a lost ack still brings the message back. Keep the key.' },
+      callout: { kind: 'insight', text: 'Exactly-once delivery is an optional pull-subscription setting, off by default. After a successful ack, that message is not sent again. A lost ack still is, and a second publish is a different message. Keep the key.' },
       changes: [
         '+ Idempotent consumer writes',
         '− Double-charge hazard',
@@ -329,7 +329,7 @@ export default {
       chapter: 'solution',
       title: 'A dead-letter topic takes the poison pill out after 5 attempts',
       body: [
-        'Give <code>fulfill-sub</code> a <span class="term">dead-letter topic</span>: a second topic, here <code>orders-dlq</code>, to which Pub/Sub moves a message it could not deliver. <code>max-delivery-attempts</code> sets the limit: 5 by default, 100 at most. Other systems call this a dead-letter queue, hence “DLQ”.',
+        'Give <code>fulfill-sub</code> a <span class="term">dead-letter topic</span>: a second topic, here <code>orders-dlq</code>, to which Pub/Sub moves a message it could not deliver. <code>max-delivery-attempts</code> sets the limit, from 5 to 100, and 5 is the default. Other systems call this a dead-letter queue, hence “DLQ”.',
         'After five failed attempts, one delivery and four redeliveries, Pub/Sub publishes <code>#1049</code> to <code>orders-dlq</code> and removes it from <code>fulfill-sub</code>. A topic stores nothing by itself, so <code>orders-dlq</code> has its own subscription, <code>orders-dlq-sub</code>. It keeps the message for an engineer to inspect.',
       ],
       callout: { kind: 'warn', text: 'Pub/Sub forwards as its own Google-managed service account, its service agent. It needs <code>roles/pubsub.publisher</code> on <code>orders-dlq</code> and <code>roles/pubsub.subscriber</code> on <code>fulfill-sub</code>, or nothing is forwarded.' },
@@ -389,7 +389,7 @@ export default {
             to: 5,
             keys: ['A', 'B', 'A', 'B', 'A'],
             cells: { 0: 'hot', 1: 'dim' },
-            marks: [mark(0, 'A0: 2 retries', 'red'), mark(2, 'B1 acked', 'green', 'bottom')],
+            marks: [mark(0, 'A0: 2 redeliveries', 'red'), mark(2, 'B1 acked', 'green', 'bottom')],
             sub: 'keys: A, B',
           }),
           workerA: box(702, 114, 'Billing key A', { icon: 'card', tone: 'red', sub: 'A0 fails · A2 waits', tags: [tag('head blocked', 'red')] }),
@@ -402,12 +402,12 @@ export default {
         },
         {
           c2o: link('checkout', 'ordLog', { tone: 'amber', label: 'key: A/B' }),
-          o2a: link('ordLog', 'workerA', { fromSide: 'r', toSide: 'l', fromShift: -8, style: 'fail', label: 'A waits', labelAt: 0.75 }),
+          o2a: link('ordLog', 'workerA', { fromSide: 'r', toSide: 'l', fromShift: -8, tone: 'pink', label: 'A0 again', labelAt: 0.55 }),
           o2b: link('ordLog', 'workerB', { fromSide: 'r', toSide: 'l', fromShift: 8, tone: 'green', label: 'B flows', labelAt: 0.75 }),
         },
         [
           { path: ['c2o'], kind: 'event', keys: ['A', 'B'], rate: 0.7 },
-          { path: ['o2a'], kind: 'fail', rate: 0.7 },
+          { path: ['o2a'], kind: 'dup', rate: 0.7 },
           { path: ['o2b'], kind: 'event', keys: ['B'], rate: 0.9 },
         ],
       ),

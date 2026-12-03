@@ -80,7 +80,7 @@ export default {
         'Outlier detection spots consecutive 5xx replies and ejects the EU backend',
       ],
       answer: 2,
-      why: 'Serverless NEGs pointing to Cloud Run do not support active health checks. Global External ALB uses outlier detection on live 5xx responses to eject the failing region with zero DNS wait.',
+      why: 'Serverless NEGs pointing to Cloud Run do not support active health checks. With outlier detection enabled, consecutive 5xx responses eject the failing region, with no DNS wait.',
     },
     {
       q: 'Shoppers upload 8 MB return photos straight to a private Cloud Storage bucket without hitting Cloud Run. Which setup handles this safely?',
@@ -244,7 +244,7 @@ export default {
         'Deploy Storefront and Checkout to Cloud Run in <code>europe-west1</code> and <code>us-central1</code> behind <span class="term">serverless NEGs</span>, Network Endpoint Groups targeting serverless services.',
         'Edge PoPs route shoppers to the closest region (45 ms p99 here), while ALB <span class="term">outlier detection</span> ejects a failing region on 5xx spikes.',
       ],
-      callout: { kind: 'tip', text: 'Serverless NEGs do not support active health checks, so outlier detection drives failover with zero DNS wait. Warm <code>min-instances</code> prevent cold starts.' },
+      callout: { kind: 'tip', text: 'Serverless NEGs are not probed, so enable outlier detection: 5xx spikes eject a region with no DNS change. <code>min-instances</code> keeps only those instances warm; a burst past them still cold-starts.' },
       changes: [
         '+ EU Cloud Run and US Cloud Run behind serverless NEGs',
         '− Bot Flood, Google Edge zone, Cloud Armor, Cloud Storage, and single Cloud Run',
@@ -357,7 +357,7 @@ export default {
         'Promoting an async Cloud SQL replica loses unshipped WAL writes during a sudden region outage, pushing RPO above zero.',
         'Move global orders to Cloud Spanner <code>nam-eur-asia1</code> (<code>roles/spanner.databaseUser</code>) with UUIDv4 keys for zero RPO, keeping regional backoffice tables on Cloud SQL.',
       ],
-      callout: { kind: 'tip', text: 'In <code>nam-eur-asia1</code>, all voters sit in North America: EU writes cross to Iowa, while EU/Asia replicas serve reads. Avoid app sequential PKs.' },
+      callout: { kind: 'tip', text: 'In <code>nam-eur-asia1</code>, voters all sit in North America, so EU writes cross to Iowa. Stale reads can use the EU replica; a strong read still asks the leader. Avoid app sequential PKs.' },
       changes: [
         '+ Global Checkout and Regional Cloud SQL',
         '− EU / US Cloud Run, EU Cloud SQL, and US Async Replica',
@@ -435,7 +435,7 @@ export default {
         'Cloud Run and workers emit structured JSON logs to Cloud Logging, golden-signal metrics to Cloud Monitoring, and child spans to Cloud Trace (<code>cloudtrace.googleapis.com</code>).',
         'Exclusion filters on <code>_Default</code> drop debug noise before billing, while burn-rate alerts warn before a 99.99% SLO error budget runs out.',
       ],
-      callout: { kind: 'tip', text: 'ALB and Cloud Run pass <code>traceparent</code> into Spanner client spans; inject it into Pub/Sub attributes so downstream worker spans link end to end.' },
+      callout: { kind: 'tip', text: 'Cloud Run forwards <code>traceparent</code> on the request. Copy it into Pub/Sub attributes so worker spans join that same trace.' },
       changes: [
         '+ Global Users, Edge + Cloud Run, Spanner + Redis + GCS, Pub/Sub + Workers, and Observability',
         '− Global Checkout, Cloud Spanner, Pub/Sub Topic, Billing, Fulfillment, and Analytics',

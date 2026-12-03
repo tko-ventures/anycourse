@@ -119,3 +119,55 @@ The `dup` packet kind is used here as "redelivery".
 ## Screenshots
 
 All ten steps at 1440×900 before and after, plus step 9 at 390×844. Deleted afterwards.
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold. Rechecked against `gcloud` 499.0.0 help (read-only), `content/gcp/facts/gcp-reference.json`, and docs.cloud.google.com Pub/Sub pages fetched 2026-12-03. Did not edit `pubsub-reliability.js`. No `checks.ignore`.
+
+`node -e`: 180+420+310+510 = 1420; 180+420+310 = 910; 910+5000 = 5910; 40×6 = 240.
+
+Evidence rechecked:
+- subscription properties (2026-11-10): ack deadline default 10 s, minimum 10 s, maximum 600 s; retention default 7 days, minimum 10 minutes, maximum 31 days. gcloud `subscriptions update --help`: retention default 7 days, same range; acked messages not retained unless `--retain-acked-messages`. `--ack-deadline` help does not print the range; the properties page and REST `ackDeadlineSeconds` do.
+- topics create help: topic retention is off unless set.
+- subscriptions create help: pull unless a push endpoint is set; `--enable-exactly-once-delivery` is a subscription flag, not the default.
+- push page (2026-12-02): ack with 102, 200, 201, 202, or 204; any other status is a nack; authentication is “if” the subscription uses it (OIDC JWT). Endpoint is publicly addressable.
+- exactly-once page: pull only, including StreamingPull; default false. Not taught here. Reliability already covers it.
+- IAM roles page (2026-12-01): `roles/pubsub.publisher` is `pubsub.topics.publish` only. `roles/pubsub.subscriber` is consume, seek, and attachSubscription. Neither deletes topics.
+- `oldest_unacked_message_age` is still the backlog-age metric (pull troubleshooting, 2026-11-16).
+- Did not say Fulfillment’s workers extend leases. Reliability #4 needs a pull loop that does not.
+
+### Factual errors fixed
+
+- #7: “never zero times” and “stays until the subscriber acks it” → default is at-least-once for a live subscriber; retention (step 8) can delete an unacked message. Unacked 4 → 2. A redelivery is the same message, not a second unacked copy. Tag “4 unacked in flight” → “2 unacked”. `changes` no longer says 2 → 4.
+- #8 diagram: dropped the “acked” mark and dim cells. They looked like a cursor, and acked messages are not kept by default. The row is the unacked backlog; the mark still says 240 queued. Body states 40 × 6 = 240. `changes` says the metric follows `analytics-sub`, not fulfill-sub’s 2.
+- #4: “recovers and drains its buffered copy” / “still has 12” contradicted #3 (a new subscription does not receive earlier messages; a topic keeps nothing by default). Analytics is slow after restart, so 12 new messages wait. Fan-out sentence says “every new message”.
+- #5 `changes`: “Unacked backlog 12 → 2” read as one counter falling. It now says the metric shows fulfill-sub’s 2. Body says each delivery goes to one worker, not that each order is packed once.
+- #3: a subscription is “one consumer’s queue” → “one service’s backlog”. Competing consumers share that subscription; it is not a queue that races across subscriptions.
+- #6 and recap: push was still drawn and summarized as “HTTPS + OIDC”, which reads as required. Body already said “can”. Box, link, and panel now say a success status is the ack; any other status sends the message again. OIDC stays optional in the body.
+- #9: one project-level role was said to both publish fakes and steal messages. Publisher and subscriber grants are separate sentences.
+
+### Learnability
+
+- Glossary sentences for synchronous coupling, publisher, subscription, acknowledges, fan-out, competing consumers, at-least-once delivery, and ack deadline are each one self-contained sentence. “Pub/Sub” is “a Google Cloud messaging service”, not the only one.
+
+### Quiz
+
+- Q2 no longer says the goal is that “each order packs once” (that is exactly-once, which this lesson does not promise). The why says each delivery goes to one worker. Answer index unchanged.
+
+### Open doubts
+
+- “Delivery mode” still shows “7-day backlog” and “IAM scoped”. Renaming it would touch every `changes` line. Left as the first pass left it.
+- “504” is still the scenario’s choice when Checkout gives up, not Cloud Run’s behavior.
+- Subscription expiration (31 days of inactivity) is still not taught. Six hours in #8 is inside that window.
+- Exactly-once and client-library lease extension stay in `pubsub-reliability`. This lesson only says at-least-once is the default.
+- Step 4 at 390×844 crops the 800 px canvas, so the four subscriptions sit off-screen. Desktop 1440×900 is clear. Not redrawn.
+
+### Screenshots
+
+Steps 4, 5, 6, 7, 8 at 1440×900 and step 4 at 390×844, under `/tmp/shots-pubsub-basics`. Read, then deleted. Not written to `shots/`.
+
+### Verify
+
+`npm run validate -- gcp/pubsub-basics`: 0 errors, 0 warnings.
+`npm run content -- gcp/pubsub-basics`: 0 likely mistakes, 0 to review.
+`npm run facts -- gcp`: 0 unknown names.

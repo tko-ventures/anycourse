@@ -64,3 +64,49 @@ Expanded from 4 to 5 questions (`answer` indices `[1, 0, 2, 1, 2]`, balanced opt
 - **Outside-file items (not edited):**
   - `content/gcp/lessons/design-web-platform.js`: defines `<span class="term">Pub/Sub</span>` without a self-contained definition sentence and still duplicates earlier glossary terms (`Cloud Run`, `Cloud Armor`, `Signed URLs`, `dead-letter topic`, etc.); also says `"dead-letter topic after 5 retries"` (5 delivery attempts, flagged in `pubsub-reliability.md`).
   - `notes/gcp/plan.md` line 91 lists `Freshness s` whereas the lesson uses `Freshness` (supporting string states `'buffered'`, `'stalled!'`, `'24 h'`, `'~2 s'`).
+
+## Second pass (2026-12-03)
+
+Independent second pass. The first-pass text above is unchanged. Only `content/gcp/lessons/design-analytics-pipeline.js` and this file were edited. Earlier lessons were not edited.
+
+### Evidence
+
+- `node -e`: `4000/1024*6.25 = 24.4140625` per full scan; `20 * 24.4140625 = 488.28125`; `20 * 24 = 480`; `30 - 10 = 20`. The $480 figure uses `bigquery-modeling`’s rounded “about $24”, and it assumes the free monthly TiB is already used (`bigquery-architecture`).
+- `gcloud 499.0.0` `pubsub subscriptions create --help`: `--max-delivery-attempts` is “Maximum number of delivery attempts” (5 to 100, default 5). `--enable-message-ordering` receives same-key messages in order only if set.
+- `docs.cloud.google.com/dataflow/docs/concepts/streaming-with-cloud-pubsub` (fetched 2026-12-03, page updated 2026-12-01): Pub/Sub is at-least-once by default. The default event timestamp is publish time unless `withTimestampAttribute` / `timestamp_attribute` is set. “exponential backoff does not work with Dataflow” (use Retry immediately). “Don't use Pub/Sub dead-letter topics with Dataflow.” Code failures do not nack. Message ordering is not recommended with Dataflow.
+- Beam programming guide (beam.apache.org, 2026-12-02): default allowed lateness is 0, so the default windowing configuration does not allow late data. Accepted late data is a later pane, not a failed job.
+- Private Google access docs: `restricted.googleapis.com` is `199.36.153.4/30` and does not serve APIs outside VPC-SC. `private.googleapis.com` is `199.36.153.8/30`.
+- Facts file: `roles/accesscontextmanager.policyAdmin` manages perimeters. It does not enforce them. `~2 s` is the Storage Write API example in `bigquery-architecture`. `32 ms` in `vertex-ai-ml` is the fetch-plus-score example, not the endpoint alone.
+
+### Factual fixes (`#step: before → after`)
+
+- **#1:** “twenty unrestricted scans a day at $6.25/TiB cost roughly $480/day” → states the free monthly TiB is already used, then “twenty scans at about $24 each cost roughly $480/day” (20 × the modeling lesson’s rounded scan price). Panel: `~ $480/d illustrative` → `20 scans x about $24 (free TiB used)`.
+- **#2:** Late subway clicks were grouped with the 14 dropped events. They are now processing-time mis-buckets, and the text says they are not dropped. The red link is `crash loop` (the failed job), not `stalled / $$`. `$620` is labeled “in this example”.
+- **#3:** Pub/Sub delivery is at-least-once. Panel `DLT (5 tries)` → `DLT after 5 attempts (1 delivery + 4)`, matching `pubsub-reliability` (one delivery and four redeliveries, not five extra retries). Callout: an ordering key does nothing unless the subscription is created with `--enable-message-ordering`, and that key stays in one region. `$540` stays only because unpartitioned scans remain, and it is “in this example”.
+- **#4:** Allowed lateness defaults to 0, so 30 minutes must be set or late clicks are dropped. The default stamp is publish time. Callout: the `~2 s` row lag, in this example, is not the watermark and not processing time (`bigquery-architecture` Storage Write API example; `dataflow-pipelines` does not treat an hourly window as two-second fresh). Streaming Engine stays the Python and Go default.
+- **#6:** `$190` is “in this example” on the changes line, not a derived scan price. Callout shortened so “Byte caps reject runaway scans at $0” is on screen.
+- **#7:** `~32 ms` was on the endpoint and again on the fetch line. It is now one total for fetch then predict, “in this example”, matching `vertex-ai-ml`. Callout no longer says Feature Views “eliminate” skew, and it says Feature Store does not push to the endpoint. Checkout still calls `FetchFeatureValues`.
+- **#9 / #10 panel:** `policyAdmin guards perimeter` → `manages the perimeter`.
+- **Recap:** Pub/Sub is at-least-once. A watermark is not processing time. Allowed lateness defaults to 0.
+
+### Quiz
+
+- Q1 `why` now says allowed lateness defaults to 0, so late clicks are dropped until it is set. Answer index stays 1. No other quiz edits.
+
+### Learnability
+
+- Step 2 separates the real drop (14 malformed events) from processing-time skew.
+- Callouts on steps 4, 6, and 7 were shortened after screenshots showed them cut off by Back / Next. Sentences stay at or under 20 words. Bodies stay under 110 words.
+
+### Verification
+
+- `npm run validate -- gcp/design-analytics-pipeline`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/design-analytics-pipeline`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names missing from `gcp-reference.json`.
+- Screenshots in `/tmp/shots-design-analytics-pipeline` (deleted): steps 1, 2, 3, 4, 6, 7, 9, 10 at 1440×900, and step 7 at 390×844. Panels fit. The 403 link, crash-loop link, and FeatureView sync do not cross labels. Recap bullets are fully visible.
+
+### Open doubts
+
+- `$620`, `$540`, and `$190` are scenario totals, not a formula from $6.25/TiB. Exact 20 × $24.4140625 is $488.28. The lesson keeps $480 so it matches “about $24” in `bigquery-modeling`.
+- `roles/bigquery.dataViewer` does not include `bigquery.jobs.create` (facts: dataViewer reads data; `roles/bigquery.jobUser` submits jobs). The stolen-token `bq cp` story is unchanged so it stays consistent with `security-vpc-sc`. It works only if that principal can also run a job in `attacker-proj`.
+- `docs.cloud.google.com/dataflow/docs/guides/pubsub-bigquery-best-practices` still says “Enable exponential backoff.” The concepts page updated 2026-12-01 says backoff does not work with Dataflow. This lesson follows the concepts page and `dataflow-pipelines`.

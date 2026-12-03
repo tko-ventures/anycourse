@@ -133,3 +133,59 @@ Checked and left as they were: four reserved addresses in a primary range; `10.1
 - docs.cloud.google.com/vpc/docs/private-google-access and
   docs.cloud.google.com/vpc/docs/configure-private-google-access (domains, routing, DNS)
 - docs.cloud.google.com/compute/docs/reference/rest/v1/errors (`IP_SPACE_EXHAUSTED`, from search)
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against current docs (fetched 2026-12-03), `gcloud` 499.0.0 help (read-only), and `node -e`. They still hold. No CIDR or free-IP number changed.
+
+### Rechecks that stayed
+
+- `eu-subnet` is `/28` from #1 (12 usable, 2 VMs, 10 free), full at 12 VMs in #4 (0 free), `/24` in #5 (252 − 13 = 239), `/22` in #6–#10 (1020 − 13 = 1007). `.2–.13` is 12 addresses; `.14` is reserved in the `/28` and usable after the `/24` expansion. A primary range never shrinks (subnets doc, 2026-11-10).
+- Auto mode is one `/20` per region inside `10.128.0.0/9`; `europe-west1` is `10.132.0.0/20`. Peering of two auto-mode networks fails because the ranges overlap. Over VPN, a dynamic route into a local subnet range is not created (routes doc); the tunnel itself is not what the lesson says is refused.
+- `gcloud compute networks create --subnet-mode` still defaults to `AUTO` (SDK 499.0.0). The same help text calls auto "the recommended selection"; the VPC docs say to avoid auto mode in production. The lesson follows the docs.
+- Four reserved addresses are only on the primary range (first two and last two). Secondary ranges reserve none. `IP_SPACE_EXHAUSTED` is still the Compute Engine 400 when a subnet's IP space is exhausted.
+- Secondary range is on the subnet; an alias IP range is a slice on the NIC. Service IPs are not routable on the VPC (GKE alias-IP doc). PGA on a subnet, default API names, and the default route `0.0.0.0/0` → default internet gateway are enough. `private.googleapis.com` is `199.36.153.8/30` (most APIs); `restricted.googleapis.com` is `199.36.153.4/30` (VPC-SC APIs only). PGA does nothing for a VM that already has an external IP. The internet gateway is not taught as a path for VMs without one; Cloud NAT stays in the next lesson.
+- Red and `style: 'fail'` are only on the peering refusal, the exhausted `/28`, and the API timeout.
+
+### Factual and glossary fixes
+
+- **#1:** "reach each other privately" → "have a private route between them". Routing is what this lesson shows. On a custom VPC the implied rules are deny-ingress and allow-egress, so the packets do not arrive until a firewall rule allows them (`firewalls-nat` #1, same `10.10.0.2` and `10.10.0.3`). The diagram still draws the route.
+- **#2:** "VPC Network Peering, a private link between VPCs covered later, Google Cloud refuses" → peering defined as a private link between two VPCs (a later lesson), and "Google Cloud refuses because the ranges overlap." (vpc-peering doc: you cannot peer two auto-mode networks.)
+- **#3 changes:** the returning Storefront, Checkout API, and Fulfillment boxes were not named. They are on the `+` line now.
+- **#7:** glossary sentence for alias IP range was "Each node receives a slice of the pod range as an alias IP range," which does not define it. → "An alias IP range is a slice of the pod range on the node’s network interface, and the VPC routes it to that VM."
+- **#7 and #9:** "a later module" for GKE and for VPC Service Controls → "a later lesson." Both are lessons, not modules.
+
+### Learnability
+
+- #7 body 91 → 83 words. No sentence over 25 words. No quiz change (positions 0, 1, 2, 0, 1; Q5 options still 60/61/53).
+
+### Verification
+
+- `npm run validate -- gcp/vpc-subnets`: 0 errors, 0 warnings.
+- `npm run content -- gcp/vpc-subnets`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names not in the ground truth.
+- Numbers (`node -e`): usable = 2^(32−p) − 4 → /28 12, /24 252, /22 1020, /20 4092; free 10, 0, 239, 1007.
+- Screenshots read: #1, #2, #4, #5, #6, #7, #8, #9 at 1440×900 and #7 at 390×844. No scene geometry changed after that, so they were not reshot. Deleted `/tmp/shots-vpc-subnets`.
+
+### Open doubts
+
+- The optional `private.googleapis.com` / `restricted.googleapis.com` path also wants a route and egress to `34.126.0.0/18` (configure-PGA table, 2026-11-10). DNS for the name is still the `/30`. Not added: #9's working path is the default names plus the default route, and the panel is already five lines.
+- New GKE clusters (Autopilot 1.27+, Standard 1.29+) still default Service IPs to Google-managed `34.118.224.0/20`. The user-managed `10.41.0.0/20` is still valid. Left out so #7 stays one idea.
+- #8/#9: the Fulfillment → Cloud Storage gap is about 101 px and the "times out" pill is about 69 px, so the fail ✕ sits on the label. No `labelAt` clears both the ✕ and the Cloud Storage box. Moving Fulfillment left puts it on the zone edge. Left as the first pass left it.
+- Phone #7 pans to the new EU ranges, so the US subnet is off-screen until you pan. The zone subtitle fits the zone (about 35 px of gap). Not a clip of the label itself.
+
+### Outside-file notes
+
+- `regions-zones` #9–#10 now draw `10.10.0.0/28` and `10.20.0.0/24`, matching this lesson's start. The first-pass "/20" note is stale.
+- `firewalls-nat` route panel uses `10.10.0.0/22` and `10.20.0.0/24`, matching this lesson's end. Its #1 then denies Storefront → Checkout with the implied ingress rule. Not edited.
+- `hybrid-networking` still summarizes `nimbus-vpc` as `10.10.0.0/16`, which contains the EU `/22` but not `us-subnet` `10.20.0.0/24`. Not edited.
+
+### Sources (this pass)
+
+- `gcloud compute networks create --help`, `subnets expand-ip-range --help`, `subnets update --help` (SDK 499.0.0): default `--subnet-mode` AUTO; `--prefix-length` required and must be a shorter RFC 1918 prefix; `--enable-private-ip-google-access`.
+- docs.cloud.google.com/vpc/docs/subnets (reserved addresses, auto-mode table, no shrink; updated 2026-11-10)
+- docs.cloud.google.com/vpc/docs/vpc-peering (two auto-mode networks cannot peer)
+- docs.cloud.google.com/vpc/docs/routes (dynamic route dropped when it fits a subnet route)
+- docs.cloud.google.com/vpc/docs/configure-private-google-access and docs.cloud.google.com/vpc/docs/private-google-access (default domains, VIPs, no effect on external-IP VMs; updated 2026-11-10)
+- docs.cloud.google.com/kubernetes-engine/docs/concepts/alias-ips (alias ranges, Service IPs not routable, `34.118.224.0/20`)
+- docs.cloud.google.com/compute/docs/reference/rest/beta/errors (`IP_SPACE_EXHAUSTED`)

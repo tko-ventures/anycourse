@@ -33,14 +33,14 @@ export default {
   ],
   quiz: [
     {
-      q: 'Thursday’s and Friday’s revisions of Checkout both name <code>checkout:latest</code>, yet they run different code. Why?',
+      q: 'Thursday’s and Friday’s deploys of Checkout both used <code>checkout:latest</code>, yet the revisions run different code. Why?',
       options: [
         'Cloud Run pulls the tag again for every new instance that it starts',
         'Each revision kept the image the tag pointed at when it was created',
         'Artifact Registry keeps a separate :latest for every pulling service',
       ],
       answer: 1,
-      why: 'Cloud Run resolves a tag once, when it creates the revision, and the revision serves that image from then on. The tag moved between the two deploys. Pulling again at each start is what a GKE pod naming <code>:latest</code> does.',
+      why: 'Cloud Run resolves a tag to a digest once, when it creates the revision. Moving <code>:latest</code> later does not change that revision. A GKE pod naming <code>:latest</code> defaults to <code>imagePullPolicy: Always</code> and pulls again at each start.',
     },
     {
       q: 'Nimbus Shop wants a laptop <code>docker push</code> to fail while deploys keep working. Which grants on the <code>shop</code> repository do that?',
@@ -50,7 +50,7 @@ export default {
         'Writer for the developers’ group; the build service account only reads',
       ],
       answer: 0,
-      why: 'If only <code>checkout-build</code> holds <code>roles/artifactregistry.writer</code>, every image comes from a commit. Cloud Run pulls as its service agent, which only reads. A runtime account that can push could replace its own image.',
+      why: 'If only <code>checkout-build</code> holds <code>roles/artifactregistry.writer</code>, every image comes from a commit. Cloud Run pulls as its service agent, not as the runtime account. A runtime account that can push could replace an image.',
     },
     {
       q: 'Artifact Analysis reports a critical CVE in an image that was just pushed. Nothing else is configured. What keeps that image out of production?',
@@ -70,7 +70,7 @@ export default {
         'Promotion re-tags the image per target, and targets pull by those tags',
       ],
       answer: 1,
-      why: 'A release fixes the image digest. What staging tested is, byte for byte, what prod gets. Two builds of the same commit can differ, for example when the base image changed in between.',
+      why: 'A release fixes the image digest, so prod runs the image staging tested. Two builds of the same commit can differ, for example when the base image changed in between.',
     },
     {
       q: 'At 25% canary traffic the verify job fails on the new release. What does the rollback of <code>prod</code> do?',
@@ -121,10 +121,10 @@ export default {
       title: 'A moved :latest tag hides what runs in production',
       body: [
         'Friday afternoon, a developer pushes a debug build over <code>checkout:latest</code> from a laptop and deploys it. All of production now runs unreviewed code.',
-        'Cloud Run resolves a tag once when creating a revision, so Thursday’s <code>rev-1</code> and Friday’s <code>rev-2</code> both say <code>:latest</code> yet run different images.',
-        'The moved tag can no longer name Thursday’s image.',
+        'Cloud Run resolves a tag to a digest once, when it creates the revision. Moving <code>:latest</code> later does not change <code>rev-1</code>.',
+        'Friday’s <code>rev-2</code> resolved the tag again, so it serves the debug image. The tag can no longer name Thursday’s digest.',
       ],
-      callout: { kind: 'warn', text: 'On GKE a pod naming <code>:latest</code> pulls the tag again whenever it starts. Two pods of one service can run different images.' },
+      callout: { kind: 'warn', text: 'On GKE, a pod naming <code>:latest</code> defaults to <code>imagePullPolicy: Always</code> and pulls again at each start. Two pods can then run different images.' },
       changes: [
         '+ Checkout · Cloud Run zone (Revision rev-1, Revision rev-2), Same tag, two images panel',
         '− Prod Cloud Run box, How a release happens today panel',
@@ -140,15 +140,15 @@ export default {
           rev1: box(686, 118, 'Revision rev-1', { icon: 'service', tone: 'blue', state: 'dim', sub: 'Thursday’s image', tags: [tag('0% traffic', 'slate')] }),
           rev2: box(686, 244, 'Revision rev-2', { icon: 'service', tone: 'amber', state: 'hot', sub: 'Friday’s debug build', tags: [tag('100% traffic', 'amber')] }),
           driftPanel: panel(400, 412, 'Same tag, two images', [
-            '# rev-1 : checkout:latest as it was on Thursday',
-            '! rev-2 : checkout:latest as it is now (debug build)',
+            '# rev-1 : digest pinned Thursday; the tag has moved',
+            '! rev-2 : :latest resolved again (Friday debug build)',
             '! no review, no test, no scan, no commit to point at',
           ], { w: 510 }),
         },
         {
           l2r: link('laptop', 'reg', { tone: 'amber', label: 'overwrite' }),
-          r2a: link('reg', 'rev1', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.35, labelAt: 0.4, style: 'off', label: 'read Thu' }),
-          r2b: link('reg', 'rev2', { fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.35, labelAt: 0.4, tone: 'amber', label: 'read Fri' }),
+          r2a: link('reg', 'rev1', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.35, labelAt: 0.4, style: 'off', label: 'pinned' }),
+          r2b: link('reg', 'rev2', { fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.35, labelAt: 0.4, tone: 'amber', label: 'pin Fri' }),
         },
         [
           { path: ['l2r', 'r2b'], kind: 'txn', rate: 0.9 },
@@ -160,8 +160,9 @@ export default {
       chapter: 'solution',
       title: 'Cloud Build builds every commit cleanly without key files',
       body: [
-        'Replace laptop builds with <span class="term">Cloud Build</span> (<code>cloudbuild.googleapis.com</code>), Google Cloud’s serverless CI service triggered by Git pushes to <code>main</code>.',
-        'Each step runs in a fresh container sharing <code>/workspace</code> under <code>checkout-build</code> with <code>roles/logging.logWriter</code>, replacing static keys or broad defaults like <code>roles/cloudbuild.builds.builder</code>.',
+        'Replace laptop builds with <span class="term">Cloud Build</span> (<code>cloudbuild.googleapis.com</code>), Google Cloud’s serverless CI service. A push to <code>main</code> starts each build.',
+        'Each step runs in a fresh container, and the steps share <code>/workspace</code>. This build runs as <code>checkout-build</code>, with <code>roles/logging.logWriter</code> for its logs, and no key file.',
+        '<code>roles/cloudbuild.builds.builder</code> is the legacy Cloud Build account’s broad role. After the May to June 2024 change, a project’s first build defaults to the Compute Engine account. Google recommends a user-managed account instead.',
       ],
       callout: { kind: 'insight', text: 'External CI like GitHub Actions can trigger Cloud Build via Workload Identity Federation with zero key files.' },
       changes: [
@@ -197,8 +198,9 @@ export default {
       chapter: 'technique',
       title: 'Artifact Registry limits who pushes to the shop repository',
       body: [
-        'On the <code>shop</code> repository, only <code>checkout-build</code> holds <code>roles/artifactregistry.writer</code>. Developers and Checkout’s runtime account cannot push, so laptop pushes get <code>403</code>.',
-        'Cloud Run pulls images as its <span class="term">service agent</span>, a Google-managed identity that only reads (<code>roles/artifactregistry.reader</code> across projects; GKE nodes pull similarly).',
+        'On the <code>shop</code> repository, only <code>checkout-build</code> holds <code>roles/artifactregistry.writer</code>. Developers and Checkout’s runtime account cannot push, so a laptop push gets <code>403</code>.',
+        'Cloud Run pulls as its <span class="term">service agent</span>, a Google-managed account that acts for Cloud Run, not the container’s runtime account.',
+        'That agent needs <code>roles/artifactregistry.reader</code> to pull from another project. GKE nodes pull with the node service account, not the pod’s.',
       ],
       callout: { kind: 'tip', text: 'Place the repository in the same region as Cloud Run or GKE for fast pulls and zero cross-region egress.' },
       changes: [
@@ -210,13 +212,13 @@ export default {
       scene: scene(
         {
           cbSa: box(118, 96, 'checkout-build', { icon: 'gear', tone: 'blue', sub: 'artifactregistry.writer' }),
-          runAgent: box(118, 184, 'Run Service Agent', { icon: 'service', tone: 'orange', sub: 'reads / pulls only' }),
+          runAgent: box(118, 184, 'Run Service Agent', { icon: 'service', tone: 'orange', sub: 'pulls, not runtime' }),
           devSa: box(118, 272, 'Laptop / Runtime SA', { icon: 'user', tone: 'slate', sub: 'no writer role' }),
           iam: box(406, 184, 'IAM Check', { icon: 'shield', tone: 'amber', sub: 'shop repo policy' }),
           reg: registry(678, 184, { sub: 'europe-west1-docker.pkg.dev', tags: [tag('least privilege', 'green')] }),
           iamPanel: panel(400, 412, 'Scoped shop repository IAM', [
             '+ checkout-build   : roles/artifactregistry.writer',
-            '+ Run Service Agent: reads only (reader across projects)',
+            '+ Run Service Agent: pulls the image, not the runtime SA',
             '! laptop / runtime : no writer role -> push gets 403',
           ], { w: 580 }),
         },
@@ -276,10 +278,11 @@ export default {
       chapter: 'solution',
       title: 'Cloud Deploy promotes one release across targets',
       body: [
-        'With <code>0</code> critical CVEs (<code>@sha256:4c18</code>), Cloud Build calls <span class="term">Cloud Deploy</span> (<code>clouddeploy.googleapis.com</code>) using <code>roles/clouddeploy.releaser</code>.',
-        'A <span class="term">delivery pipeline</span> renders each target’s manifest once into one release, promoting those exact bytes across <code>dev</code>, <code>staging</code>, and approval-gated <code>prod</code>.',
+        'With <code>0</code> critical CVEs on <code>@sha256:4c18</code>, Cloud Build creates the release with <code>roles/clouddeploy.releaser</code>.',
+        '<span class="term">Cloud Deploy</span> (<code>clouddeploy.googleapis.com</code>) promotes one release through a <span class="term">delivery pipeline</span>: the ordered targets <code>dev</code>, <code>staging</code>, and approval-gated <code>prod</code>.',
+        'Creating the release renders each target’s manifest once. Promotion deploys that release, so prod runs the image staging tested.',
       ],
-      callout: { kind: 'insight', text: 'Rebuilding per environment can pull a newer base image. Promoting one release keeps prod identical to staging.' },
+      callout: { kind: 'insight', text: 'Rebuilding per environment can pull a newer base image. Promoting one release gives prod the image staging tested.' },
       changes: [
         '+ Cloud Deploy, Dev Target, Staging Target, Prod Target, Staged release promotion panel',
         '− Artifact Registry zone, Image Digest, Artifact Analysis, CI Scan Check, Digest pinning & CVE scan panel',
@@ -353,8 +356,8 @@ export default {
       title: 'A failing verify job halts canary and rollback restores prod',
       body: [
         'During the 25% canary phase, an edge-case bug causes Checkout <code>@sha256:4c18</code> to return <code>500</code> errors, so the verify job fails.',
-        'The rollout halts before reaching 100%. Running <code>gcloud deploy targets rollback prod</code> (or an Automation rule) triggers a <span class="term">rollback</span>.',
-        'Cloud Deploy starts a new rollout of the last successful prod release (<code>@sha256:1b03</code>) with no rebuild.',
+        'The rollout halts before 100%. You run <code>gcloud deploy targets rollback prod</code>, or an Automation rule runs.',
+        'A <span class="term">rollback</span> is a new rollout of the last successful prod release (<code>@sha256:1b03</code>), with no rebuild.',
       ],
       callout: { kind: 'insight', text: 'Older releases and their @sha256 digests stay intact in Artifact Registry, so rollback avoids a slow rebuild while in-flight requests finish.' },
       changes: [

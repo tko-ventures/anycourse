@@ -225,3 +225,92 @@ Answers 2, 1, 0, 2, 1. Option lengths 67/74/71, 63/61/64, 74/72/79, 77/72/67, 76
 - https://docs.cloud.google.com/alloydb/docs/auth-proxy/overview
 - `gcloud sql instances create --help`, `gcloud sql instances patch --help`,
   `gcloud sql instances failover --help`, `gcloud alloydb instances create --help`
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against the pages below (fetched this date) and read-only
+`gcloud` 499.0.0. They still hold: disk-level HA (commit only after both zones), failover
+closes connections but keeps the IP, standby serves no reads, plain replicas are async and
+not a load-balanced pool, `10.88.0.3` is inside `10.88.0.0/20`, private services access is
+the lowercase name, `roles/cloudsql.client` only allows connecting, `constraints/sql.restrictPublicIp`
+is not retroactive, Auth Proxy is TLS 1.3 with a certificate it renews and adds no path,
+AlloyDB has one primary, read pools share storage and can still lag. No new names.
+
+### Factual errors fixed (`#step: before → after (evidence)`)
+
+- **#1–#2, recap: Data at risk “last minutes” / “minutes lost”.** HA page, recovery for a
+  standalone instance: “For PITR recovery, the RPO is typically five minutes or less.”
+  → metric `up to 5 min` → `up to 5 min lost`, body “typically five minutes or less”,
+  recap the same. Not a backup default.
+- **#3 panel, recap: “about twice”.** HA page: “An HA-configured instance costs twice as
+  much as a standalone instance.” → “twice”.
+- **#5 callout: “Cloud SQL does not load-balance between replicas”.** Still true of plain
+  replicas (replication page, 2026-11-20). Read pools, Enterprise Plus only, do load-balance
+  (about-read-pools, 2026-12-02). → “These replicas are not a load-balanced pool”.
+- **#8: no mention of Private Service Connect.** Private IP page: “Private Service Connect
+  is recommended over private services access” and is the console default for new projects.
+  → one sentence: recommended now; Nimbus keeps this peering. Diagram stays on private
+  services access and `10.88.0.3`.
+- **#8 panel: “constraints/sql.restrictPublicIp: none again”.** Read as if the constraint
+  cleared existing IPs. Org policy page: it is not retroactive. → “restrictPublicIp blocks
+  new public IPs”.
+- **#10 body and quiz 5 why: “copies no data”.** Replication troubleshooting: primary and
+  read pools “share the same underlying storage”, and the WAL is still flushed and replayed.
+  → “adds no full copy”. The quiz option already said they share storage.
+
+### Learnability
+
+- **#7:** the authorized-networks sentence said “on one”, which does not stand alone in the
+  glossary. → “on a public IP only”.
+
+### Quiz
+
+No new question. Quiz 5 `why` only: “copies no data” → “adds no full copy”. Answers still
+2, 1, 0, 2, 1.
+
+### Verification
+
+- `npm run validate -- gcp/cloud-sql-alloydb`: 11 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/cloud-sql-alloydb -- --all`: 0 likely mistakes, 0 to review.
+- `npm run facts -- gcp`: 0 unknown names.
+- `node -e`: `2000/8000 = 0.25`, `1200/8000 = 0.15`, `200 < 400`, and `10.88.0.3`, `.4`,
+  `.5` are inside `10.88.0.0/20` (`10.88.16.0` is not).
+- Screenshots of steps 1, 2, 3, 8, 9, 10 at 1440×900 and step 10 at 390×844, read, deleted.
+  A faded extra Standby on some frames is the previous shot fading out, not a node.
+  Step 8’s first PSC sentence clipped the callout; the address paragraph was shortened
+  until the callout fit.
+
+### Open doubts
+
+- **PSC** is still not the path this lesson draws. One sentence records that it is
+  recommended. Not rebuilt, and `hybrid-networking.js` was not edited.
+- **`roles/serviceusage.serviceUsageConsumer`** is still required with `roles/alloydb.client`
+  for the AlloyDB Auth Proxy, and is still absent from `gcp-reference.json`, so it is not
+  printed.
+- **Backup and PITR defaults.** `gcloud sql instances create --help` (SDK 499.0.0):
+  `--backup` “Enabled by default”; `--availability-type` default `zonal`;
+  `--enable-point-in-time-recovery` does not say it is on, and requires automatic backups.
+  The 2026 backups page describes a cadence you configure and does not state one default
+  for console, gcloud and both editions. PITR is on by default for some console and
+  Enterprise Plus creates, off for Enterprise via gcloud. The lesson still says “the
+  backups you schedule” and states PITR only as given.
+- **AlloyDB zone failover stays `~60 s auto`.** AlloyDB HA: detection “up to 30 seconds”,
+  startup “typically less than 30 seconds”, and “No data loss” from synchronous WAL. That
+  is the same minute and the same zero, not a quoted “about sixty seconds”. Cloud SQL’s
+  “about sixty seconds” is unchanged.
+- **Standby cannot serve reads** is explicit on the MySQL HA page (“The standby instance
+  cannot be used for read queries”), not on the PostgreSQL HA page. The PostgreSQL page
+  describes the same regional-disk standby and one shared IP. Left as written.
+- **Enterprise Plus** read pools, sub-second planned maintenance, and the 99.99% story are
+  still not taught. #5 is only about the two replicas in the scene.
+- **#9’s eviction story**, the public-IP restart versus `hybrid-networking` #6, phone
+  metrics scrolling sideways, and “What changed” needing a scroll are unchanged.
+- SDK 499 lists `POSTGRES_16` and `POSTGRES_17`, not 18. A 2026 read-pools page mentions
+  PostgreSQL 18. The lesson’s PostgreSQL 16 is still a version the pinned CLI accepts.
+
+### Sources added this pass
+
+- https://docs.cloud.google.com/sql/docs/postgres/about-read-pools
+- https://docs.cloud.google.com/sql/docs/postgres/backup-recovery/configure-pitr
+- https://docs.cloud.google.com/sql/docs/postgres/availability
+- `gcloud sql instances create --help` (`--backup`, `--availability-type`, `--enable-point-in-time-recovery`, `POSTGRES_16`)

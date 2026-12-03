@@ -41,3 +41,39 @@
 ## 5. Open Doubts
 
 - None. Note that latency (150 ms / 45 ms), drop count (420), and server counts are illustrative scenario values (explicitly framed as illustrative in Step 1).
+
+## Second pass (2026-12-03)
+
+### 1. First-Pass Verification & Recomputed Numbers
+
+- Confirmed all first-pass arithmetic and continuity fixes in `content/gcp/lessons/why-gcp.js` held and recomputed with `node -e`:
+  - `demandBase`: `4 × 0.30 = 1.2` server units (`step1_idle: 70%`).
+  - `spikeDemand`: `1.2 × 8 = 9.6` (`step2_demand_pct: 240%`, `100%` load, `0%` idle, `420` dropped).
+  - Step 3 (`+8` servers → `12`): `9.6 / 12 = 80%` load (`step3_idle_pct: 20%`).
+  - Step 4 (`2` servers): `1.2 / 2 = 60%` load (`step4_idle_pct: 40%`).
+  - Step 9 (`2 prod + 4 idle dev VMs = 6`): `1.2 / 6 = 20%` load (`step9_idle_pct: 80%`).
+- Verified all 4 quiz questions (`Q1`–`Q4`) remain accurate, well-balanced in length (`43–44`, `59–60`, `59–64`, `55–66` chars), and varied in answer index (`1, 0, 2, 1`).
+
+### 2. Second-Pass Fixes Applied
+
+- **#step 3 (link overlap + GCP terminology + Belgium continuity):**
+  - Visual screenshot (`gcp--why-gcp--3.png`, desktop & phone) showed `s2b` (`fromSide: 'b'`) exiting through the centered `8× traffic` tag on `Storefront`. Re-routed `s2` (`fromShift: -8, mid: 0.38`) and `s2b` (`fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.48`) out of the right side cleanly.
+  - `changes`: `~ Rack replaced by Google Cloud zone` → `~ Rack replaced by Google Cloud (europe-west1)` (`europe-west1` is a region, not a zone, aligning with `gcp/regions-zones`).
+  - Body & tag: added `in Belgium (<code>europe-west1</code>)` in Step 3 so Step 5 (`before reaching Belgium`) and Quiz Q2 (`hosted in Belgium`) follow transparently from Frankfurt colocation (Step 1), changed tag `added in ~15 s` → `added in seconds` (more accurate for VM provisioning), and trimmed prose/change text so all 4 `WHAT CHANGED` rows render without clipping at 1440×900.
+- **#step 6 (2026 edge PoP count + server-count alignment):**
+  - Updated `over a hundred edge Points of Presence` → `over 200 edge Points of Presence` (Google Cloud network edge locations exceed 200 as of 2026 per `cloud.google.com/about/locations` and `vpc/docs/edge-locations`).
+  - Updated `Adding a closer backend` → `Pairing edge entry with a US backend` so `Active servers` staying at `2` makes sense alongside `EU + US backends` and `45 ms` RTT, and added `~ Checkout spreads across EU + US backends` to `changes`.
+- **#step 8 (sidebar clipping + undefined acronym):**
+  - Desktop screenshot (`gcp--why-gcp--8.png`) showed the second `WHAT CHANGED` bullet clipped by `.guide__content` overflow. Tightened `body[1]`, `callout.text`, and `changes[1]` (`+ Customer vs Google Cloud ownership zones`) and replaced prose `IAM rules` with `access rules` (since IAM is formally introduced in Module 02).
+- **#step 9 (Cloud Run continuity):**
+  - Updated `Checkout` `sub` from `2 prod servers` → `Cloud Run · 2 prod` so Step 7 (`Cloud Run · managed`) → Step 9 → Step 10 (`Cloud Run`) stays consistent while summing `2 + 4 = 6` active servers.
+
+### 3. Verification & Outside-File Items
+
+- `npm run validate -- gcp/why-gcp`: `1 lessons checked, 10 steps · 0 errors · 0 warnings`
+- `npm run content -- gcp/why-gcp`: `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+- `npm run facts -- gcp`: `506 mentions of known names · 0 names not in gcp/facts/gcp-reference.json`
+- Visual inspection: checked all 10 desktop PNGs (`1440×900`) before phone PNGs (`3,6` at `390×844`) in `/tmp/shots-why-gcp`, re-verified edited steps `3, 6, 8, 9` (desktop) and `3, 6` (phone), then deleted `/tmp/shots-why-gcp`.
+- **Outside-file continuity notes (not edited):**
+  - `content/gcp/lessons/regions-zones.js` (Step 5) writes `"US shoppers now join Nimbus Shop"` even though `why-gcp` already modeled US shoppers in Steps 1 and 5–6.
+  - `content/gcp/lessons/load-balancing.js` (Step 2) also wraps `<span class="term">Point of Presence</span>` (singular), creating a near-duplicate glossary entry alongside `why-gcp` Step 6 (`Points of Presence`).

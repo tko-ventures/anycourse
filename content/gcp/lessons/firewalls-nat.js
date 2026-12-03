@@ -61,7 +61,7 @@ export default {
         'Ingress from 35.191.0.0/16 and 130.211.0.0/22 on TCP 8080 to Checkout',
       ],
       answer: 2,
-      why: 'Health check probes come from <code>35.191.0.0/16</code>, and a global external load balancer forwards requests from that range and <code>130.211.0.0/22</code>. The implied deny drops both until an ingress rule allows them. Replies need no egress rule (the firewall is stateful), and <code>35.235.240.0/20</code> is the IAP range.',
+      why: 'Health check probes come from <code>35.191.0.0/16</code>, and a global external Application Load Balancer forwards requests from that range and <code>130.211.0.0/22</code>. The implied deny drops both until an ingress rule allows them. Replies need no egress rule (the firewall is stateful), and <code>35.235.240.0/20</code> is the IAP range.',
     },
     {
       q: 'Fulfillment VMs have no public IPs and call the carrier’s shipping API through Cloud NAT. Can the carrier open a new TCP connection to a Fulfillment VM?',
@@ -91,7 +91,7 @@ export default {
           store: store(126, 190),
           fw: fw(376, 190),
           chk: chk(638, 140, { tags: [tag('ingress blocked', 'red')] }),
-          ext: box(638, 254, 'Outside address', { icon: 'globe', tone: 'teal', sub: 'egress allowed' }),
+          ext: box(638, 254, 'Egress verdict', { icon: 'filter', tone: 'teal', sub: 'allowed to leave' }),
           impPanel: panel(400, 404, 'Implied rules of every VPC network', [
             '! priority 65535 ingress : deny from 0.0.0.0/0 (all traffic)',
             '+ priority 65535 egress  : allow to 0.0.0.0/0 (all traffic)',
@@ -119,7 +119,7 @@ export default {
       callout: { kind: 'insight', text: 'A deny numbered 100 beats every allow numbered 1000. Keep low numbers free for emergencies.' },
       changes: [
         '+ Rule allow-storefront (1000) · priority panel',
-        '− Outside address · implied rules panel',
+        '− Egress verdict · implied rules panel',
         '~ Verdict deny → allow · priority 65535 → 1000',
       ],
       metrics: { publicIps: 0, verdict: { v: 'allow (1000)', tone: 'good' }, priority: '1000', egress: 'allowed' },
@@ -221,7 +221,7 @@ export default {
       chapter: 'solution',
       title: 'Allow Google’s load balancer ranges and backends turn healthy',
       body: [
-        'Add <code>allow-lb-health</code>: ingress, TCP <code>8080</code>, target <code>checkout-sa</code>, sources <code>35.191.0.0/16</code> and <code>130.211.0.0/22</code>. Probes use the first range; a global external load balancer forwards shoppers’ requests from both.',
+        'Add <code>allow-lb-health</code>: ingress, TCP <code>8080</code>, target <code>checkout-sa</code>, sources <code>35.191.0.0/16</code> and <code>130.211.0.0/22</code>. Probes use the first range; a global external Application Load Balancer forwards shoppers’ requests from both.',
         'Probes now get <code>200 OK</code>, and after two passes in a row (the default) a VM counts as healthy. Checkout still accepts nothing straight from the internet.',
       ],
       callout: { kind: 'tip', text: 'Scope the rule to the service account and port. Never open 0.0.0.0/0 to pass a health check.' },
@@ -242,7 +242,7 @@ export default {
             '+ direction : INGRESS · priority 1000',
             '+ sources   : 35.191.0.0/16, 130.211.0.0/22',
             '+ target    : checkout-sa · tcp:8080',
-            '# probes: 35.191/16 · global LB requests: both',
+            '# probes: 35.191/16 · app LB requests: both',
           ], { w: 495 }),
         },
         {
@@ -358,7 +358,7 @@ export default {
             '+ 10.10.0.0/22  → eu-subnet (subnet route)',
             '+ 10.20.0.0/24  → us-subnet (subnet route)',
             '> 10.200.0.0/16 → appliance VM (custom static)',
-            '! 0.0.0.0/0     → default internet gateway',
+            '> 0.0.0.0/0     → default internet gateway',
           ], { w: 560 }),
         },
         {
@@ -378,13 +378,13 @@ export default {
       title: 'Cloud NAT lets private VMs call out, and nothing call in',
       body: [
         'Add <span class="term">Cloud NAT</span>, a managed regional service that lets VMs without external IPs open connections to the internet. It is configured on a Cloud Router, the regional resource that holds its settings, and needs no proxy VM.',
-        'It rewrites the source of outbound packets from <code>10.20.0.2</code> to a NAT IP and maps replies back. Reserve a static NAT IP and the carrier can allowlist it.',
+        'The firewall and the default route stay as they are. NAT rewrites the source from <code>10.20.0.2</code> to a NAT IP and maps replies back. Reserve a static NAT IP and the carrier can allowlist it.',
       ],
       callout: { kind: 'insight', text: 'Outbound only: outside servers can answer a VM’s connection, never start one.' },
       changes: [
         '+ Internet host · Cloud NAT panel',
         '− Partner network · routes panel',
-        '~ VPC routing → Cloud NAT · egress → via Cloud NAT',
+        '~ Routing box → Cloud NAT; route and firewall stay · egress → via Cloud NAT',
       ],
       metrics: { publicIps: 0, verdict: 'allow egress', priority: '65535 (implied)', egress: { v: 'via Cloud NAT', tone: 'good' } },
       scene: scene(
@@ -420,7 +420,7 @@ export default {
         `<ul class="takeaways">
           <li>A VPC’s implied rules deny all ingress and allow all egress; among your own rules the lowest priority number wins.</li>
           <li>VPC firewalls are stateful: replies follow an allowed connection. Target rules by <b>service account</b>, not by editable network tags.</li>
-          <li>Allow <code>35.191.0.0/16</code> and <code>130.211.0.0/22</code> so a global load balancer’s health checks and forwarded requests reach its backends.</li>
+          <li>Allow <code>35.191.0.0/16</code> and <code>130.211.0.0/22</code> so a global external Application Load Balancer’s probes and forwarded requests reach its backends.</li>
           <li>Reach VMs over SSH or RDP through <b>Identity-Aware Proxy</b> (allow <code>35.235.240.0/20</code>) and keep them without public IPs.</li>
           <li><b>VPC routes</b> send a packet to the most specific matching prefix; <b>Cloud NAT</b> gives private VMs outbound access and accepts nothing inbound.</li>
         </ul>`,

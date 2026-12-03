@@ -165,3 +165,97 @@ SQL loss + split-brain) and Q5 (game days + Cloud Quotas vs Billing budgets / DN
 - https://docs.cloud.google.com/docs/quotas/overview.md.txt
 - `gcloud storage buckets create --help`, `gcloud sql instances create --help`,
   `gcloud sql instances promote-replica --help`, `gcloud compute backend-services update --help`
+
+## Second pass (2026-12-03)
+
+Rechecked the committed first pass against `docs/REVIEW.md`, `docs/AUTHORING.md`,
+`docs/GROUND-TRUTH.md`, `content/gcp/subject.js`, `notes/gcp/plan.md` (storyboard),
+`content/gcp/facts/gcp-reference.json`, read-only `gcloud 499.0.0` help, and 2026 docs
+on docs.cloud.google.com. No names added to the facts file. No other lesson edited.
+
+### Still true
+
+- Turbo replication is a 15-minute RPO target for 100% of newly written objects on a
+  dual-region bucket only (`ASYNC_TURBO`); default replication targets 99.9% within 1 h
+  and 100% within 12 h. Dual-region and multi-region buckets are designed for RTO 0.
+  This file does not say Turbo RPO 0. (`storage/docs/availability-durability`;
+  `gcloud storage buckets create --help`: `--rpo=ASYNC_TURBO` is dual-region only,
+  same-continent `--placement`.)
+- `nam-eur-asia1`: default leader Iowa `us-central1` (L, movable to the other read-write
+  region), Oklahoma `us-central2` 2R, witness South Carolina `us-east1`, read-only
+  Belgium and Taiwan. `eur3` is the Europe multi-region (resource location `eu`, default
+  leader Belgium). (`spanner/docs/instance-configurations`, section “Configure the default
+  leader region”.)
+- Cross-region Cloud SQL replicas are asynchronous; `gcloud sql instances promote-replica`
+  still promotes to a standalone instance. `--backup-location` help: closest multi-region
+  unless set. `--availability-type=zonal` is the default and has no failover; `regional`
+  fails over across zones inside one region.
+- Global external Application Load Balancer: all backends unhealthy, or an early upstream
+  connection reset, returns HTTP 503. Classic returns 502 for those cases.
+  (`load-balancing/docs/https/migrate-to-global` data-plane table;
+  `health-check-concepts`.) Serverless NEGs still cannot take a load-balancer health
+  check; outlier detection remains optional (`serverless-neg-concepts`).
+- `style: 'fail'` only on the region-down path (#2) and the cut async link that drops
+  WAL (#7). No Persistent Disk / Hyperdisk RPO claim in this file.
+- `node -e` word count: bodies 54–97 words (recap 97), no sentence over 25 words.
+  No em dashes. Quiz answers stay `1, 0, 2, 1, 2`.
+
+### Fixed this pass
+
+- **#2 link `502` → `503`, body names the product.** One regional backend is down, so
+  every backend is unhealthy. A global external Application Load Balancer returns HTTP
+  503; 502 is the classic load balancer. Panel `# zonal HA` → `# regional HA`: zonal
+  is not HA (`gcloud sql instances create --help`). Body “local snapshots” → “pinned
+  backups”, matching the box.
+- **#6 “leader failover in seconds” / “to US leader” → default leader in Iowa, movable
+  inside the US.** A Belgium outage does not move the leader (it is not a voting region).
+  EU writes still cross the Atlantic, so Active-Active here is not a local EU commit.
+  Box sub `Iowa default · RPO = 0`, link `to Iowa`, panel says the leader is movable.
+  RTO “seconds” is labeled “in this example” and attributed to outlier detection.
+- **#7 callout `use eur3 or eur4` → Spanner’s Europe multi-region is `eur3`; dual-region
+  GCS can use `eur4`.** `eur3` is not a Cloud SQL location.
+- **#5 callout “not probes” → “not load-balancer probed”.** Body “shifts reads” →
+  “shifts traffic” (the ALB does not keep writes in Belgium). `~5 min` labeled
+  “in this example”.
+- **Unsourced RPO/RTO labeled “in this example”:** #3 one-hour RPO and 2–4 h RTO, #4
+  10–15 min, #7 “minutes”, #8 tier times (Spanner’s zero write RPO excepted), #9
+  under-30-second drain. The `~5 s` lag was already labeled.
+
+### Left on purpose
+
+- **Cloud Run service health** (readiness probes, needs `min-instances ≥ 1`, 60% healthy)
+  can also steer a global external Application Load Balancer. This tier still teaches
+  outlier detection, which does not require probes. Not a second mechanism in the story.
+  (`run/docs/configuring/configure-service-health`.)
+- **`< 30 s drill`** is this example’s traffic shift, not a documented SLO and not the
+  restore test on the same checklist. Outlier-detection defaults (5 errors, 1 s interval,
+  30 s base ejection) were not used as a formula.
+- **Enterprise Plus `--failover`** on `promote-replica` still omitted. The lesson teaches
+  a normal promote of an async cross-region replica.
+- **`nam4` during a Belgium outage** does not lose objects (both regions are in the US).
+  The 15-minute Turbo figure is the bucket’s RPO, which quiz Q3 states as a property.
+- Quiz option lengths and answer indexes unchanged. Q3 `why` now names the Iowa default.
+
+### Verification
+
+- `npm run validate -- gcp/multi-region-dr`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/multi-region-dr --all`: 0 likely mistakes, 0 to review. No
+  `checks.ignore`.
+- `npm run facts -- gcp`: 501 mentions, 0 names not in `gcp-reference.json`.
+- Screenshots of steps 2, 5, 6, 8 at 1440×900 and step 6 at 390×844, read, then deleted
+  from `/tmp/shots-multi-region-dr`. Nothing written under `shots/`. Desktop scenes are
+  uncrowded (503 sits on the fail link; “to Iowa” does not cross Spanner). The phone
+  shot crops the wide diagram, same as the first pass.
+
+### Open doubts
+
+- Illustrative timings (`~1 h`, `2–4 h`, `~5 s`, `10–15 min`, `~5 min`, `< 30 s`,
+  “seconds”) and `$`–`$$$$` are not benchmarks. Docs do not publish a multi-region
+  Spanner leader-election SLO in seconds; dual-region quorum failover is a different
+  control (manual usually within 1 minute, automatic up to 45 minutes) and is not what
+  this lesson’s RTO describes.
+- A full `europe-west1` outage on a serverless NEG is not a configured health check.
+  503 is the global external code for all-unhealthy and for a dropped backend connection.
+  Config propagation can briefly log 502 `failed_to_pick_backend`; that is not this story.
+- Secret Manager automatic replication is multi-region. “Un-replicated secrets” means a
+  user-managed policy pinned to one region (or a regional CMEK), not the default.

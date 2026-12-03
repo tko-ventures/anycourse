@@ -13,7 +13,7 @@ const ladderScene = () => scene(
     runSvc: box(614, 66, 'Cloud Run Service', { icon: 'service', tone: 'blue', sub: 'no OS · scale-to-0' }),
     wGpu: wGpu(136, 146, { sub: '36 h · GPUs · MPI' }),
     batchSvc: box(614, 146, 'Jobs / Batch', { icon: 'zap', tone: 'teal', sub: 'runs and exits' }),
-    wMesh: wMesh(136, 226, { sub: 'Helm + sidecars' }),
+    wMesh: wMesh(136, 226, { sub: 'Helm + K8s API' }),
     gkeAuto: box(614, 226, 'GKE Autopilot', { icon: 'controller', tone: 'blue', sub: 'K8s API · per pod' }),
     wKernel: wKernel(136, 306, { sub: 'kernel module' }),
     ceMig: box(614, 306, 'Compute Engine MIG', { icon: 'broker', tone: 'orange', sub: 'whole VM · 2 zones' }),
@@ -24,7 +24,7 @@ const ladderScene = () => scene(
   },
   {
     r1: link('wHttp', 'runSvc', { tone: 'green', label: 'HTTP requests' }),
-    r2: link('wGpu', 'batchSvc', { tone: 'teal', label: 'runs and exits' }),
+    r2: link('wGpu', 'batchSvc', { tone: 'teal', label: 'MPI cluster' }),
     r3: link('wMesh', 'gkeAuto', { tone: 'blue', label: 'Kubernetes API' }),
     r4: link('wKernel', 'ceMig', { tone: 'orange', label: 'needs the kernel' }),
   },
@@ -92,7 +92,7 @@ export default {
         'Batch, which creates the GPU VMs, runs the job on them and deletes them after',
       ],
       answer: 2,
-      why: '36 hours is 36 times the longest request. A Cloud Run job fits no better: a GPU task may run 12 hours at most, and its tasks are independent, so they cannot form an MPI cluster. Batch runs the job on Compute Engine VMs you describe.',
+      why: '36 hours is 36 times the longest request. A Cloud Run job fits no better: a GPU task may run 12 hours at most (in preview, 2026), and its tasks are independent, so they cannot form an MPI cluster. Batch runs the job on Compute Engine VMs you describe.',
     },
     {
       q: 'Which requirement moves a Kubernetes workload from GKE Autopilot to GKE Standard?',
@@ -102,7 +102,7 @@ export default {
         'A Helm chart that installs sidecar proxies and custom resources',
       ],
       answer: 0,
-      why: 'Autopilot blocks privileged containers and host networking, because Google manages its nodes. GPU pods, Helm charts, sidecars and custom resources all run on Autopilot.',
+      why: 'Autopilot blocks SSH, and by default it blocks privileged containers and host networking, because Google manages the nodes. GPU pods, Helm charts, sidecars and custom resources all run on Autopilot.',
     },
     {
       q: 'What makes it impossible to move the vendor’s license daemon from Compute Engine to Cloud Run?',
@@ -149,7 +149,7 @@ export default {
       title: 'One runtime for everything wastes money or cannot run the workload',
       body: [
         'Suppose one runtime serves all four. On VMs everything runs, but Storefront pays for idle machines every night and the team patches every operating system.',
-        'On Cloud Run alone, the 36-hour pipeline outlives any request and the license daemon cannot load its kernel module. Each single choice fails a different workload.',
+        'On Cloud Run alone, the 36-hour pipeline outlives any request and the license daemon cannot load its kernel module. Each single choice is wrong for a different workload.',
       ],
       callout: { kind: 'warn', text: 'Two habits to avoid: VMs for everything, and Kubernetes before any workload needs its API.' },
       changes: [
@@ -165,7 +165,7 @@ export default {
           wMesh: wMesh(112, 208),
           wKernel: wKernel(112, 278),
           oneTier: box(620, 173, 'One Runtime for All', { icon: 'broker', tone: 'red', sub: 'only VMs, or only Cloud Run', tags: [tag('no single fit', 'red')] }),
-          errPanel: panel(400, 424, 'Each single choice fails a different workload', [
+          errPanel: panel(400, 424, 'Each single choice is wrong for a different workload', [
             '> only VMs       : all four run; idle VMs and OS patching',
             '! only Cloud Run : pipeline times out; no kernel module',
           ], { w: 560 }),
@@ -222,7 +222,7 @@ export default {
       title: 'A 36-hour GPU pipeline does not fit behind an HTTP request',
       body: [
         'Try the product-image pipeline on the same service. One run takes 36 hours: 129,600 seconds. A request may last 3,600 seconds, then Cloud Run returns HTTP <code>504</code>.',
-        'It also spans several GPU machines that exchange data through <span class="term">MPI</span> (Message Passing Interface), a library for one computation on many machines. A request-driven service cannot form such a cluster.',
+        'It also spans several GPU machines that exchange data through <span class="term">MPI</span> (Message Passing Interface), a standard for one computation on many machines. A request-driven service cannot form such a cluster.',
       ],
       callout: { kind: 'warn', text: 'Never hide hours of work behind one HTTP request: the caller must wait on it.' },
       changes: [
@@ -289,7 +289,7 @@ export default {
       title: 'An app written for the Kubernetes API goes to GKE Autopilot',
       body: [
         'Checkout’s 15 services are Kubernetes objects. They ship as <span class="term">Helm</span> charts: packaged Kubernetes manifests. Each has a <span class="term">sidecar</span>, a helper container beside it. Here the sidecars are proxies that form a service mesh.',
-        'So Checkout needs a cluster, and gains <span class="term">Kubernetes portability</span>: the same manifests run on any conformant cluster. GKE Autopilot serves the Kubernetes API while Google runs the nodes.',
+        'The manifests need a cluster. <span class="term">Kubernetes portability</span> means the same manifests run on any conformant cluster. GKE Autopilot serves the Kubernetes API while Google runs the nodes.',
       ],
       callout: { kind: 'insight', text: 'Sidecars alone do not force Kubernetes: Cloud Run runs sidecar containers too. Helm charts and custom resources do.' },
       changes: [
@@ -300,7 +300,7 @@ export default {
       metrics: { ops: 'low-medium', idle: 'per pod', flex: 'pods only', fit: { v: 'GKE Autopilot', tone: 'good' } },
       scene: scene(
         {
-          wMesh: wMesh(132, 170, { sub: 'Helm + sidecars' }),
+          wMesh: wMesh(132, 170, { sub: 'Helm + K8s API' }),
           gkeAuto: box(612, 170, 'GKE Autopilot', { icon: 'controller', tone: 'blue', sub: 'container.googleapis.com', tags: [tag('K8s API · per pod bill', 'green')] }),
           gkePanel: panel(400, 396, 'When GKE Autopilot beats Cloud Run', [
             '+ the app is Kubernetes objects: Helm charts, custom resources',
@@ -318,7 +318,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Drop to GKE Standard only when a pod needs the node itself',
       body: [
-        'Autopilot keeps the nodes to itself. It blocks privileged containers (root powers over the node), SSH to nodes and host networking. That lets Google patch and replace nodes for you.',
+        'Autopilot keeps the nodes to itself. It blocks SSH to nodes, and by default it blocks privileged containers (root powers over the node) and host networking. That lets Google patch and replace nodes for you.',
         'Nimbus Shop’s network probe must run privileged on the host network. It goes to GKE Standard, where you size node pools and pay per node VM. GPUs are no reason to leave: Autopilot runs GPU pods too.',
       ],
       callout: { kind: 'warn', text: 'Standard still upgrades and repairs nodes by default. You own sizing and idle capacity.' },
@@ -331,7 +331,7 @@ export default {
       metrics: { ops: { v: 'medium (nodes)', tone: 'warn' }, idle: 'per node VM', flex: 'pods + nodes', fit: 'GKE Standard' },
       scene: scene(
         {
-          wMesh: wMesh(132, 114, { sub: 'Helm + sidecars' }),
+          wMesh: wMesh(132, 114, { sub: 'Helm + K8s API' }),
           gkeAuto: box(612, 114, 'GKE Autopilot', { icon: 'controller', tone: 'blue', sub: 'recommended mode', tags: [tag('Google runs nodes', 'green')] }),
           wSpecial: box(132, 248, 'Network Probe', { icon: 'shield', tone: 'orange', sub: 'privileged · host net' }),
           gkeStd: box(612, 248, 'GKE Standard', { icon: 'broker', tone: 'orange', sub: 'you manage node pools', tags: [tag('pay per node', 'amber')] }),
@@ -355,10 +355,10 @@ export default {
       chapter: 'solution',
       title: 'A kernel module keeps the license daemon on Compute Engine',
       body: [
-        'The license daemon ships as a VM image and loads its kernel module at boot. Cloud Run has no privileged mode and Autopilot blocks privileged containers, so neither can load it. The daemon needs a whole VM.',
+        'The license daemon ships as a VM image and loads its kernel module at boot. Cloud Run has no privileged mode. The vendor ships no container, so GKE has nothing to schedule.',
         'Name the image in an instance template and let a regional MIG keep two VMs running in different zones. Autohealing recreates a VM whose daemon stops answering.',
       ],
-      callout: { kind: 'tip', text: 'The most work of all: you patch the OS and pay for two VMs all day. Ask the vendor for a container build.' },
+      callout: { kind: 'tip', text: 'The most work of all: you patch the OS and pay for two VMs all day. A container helps only if the vendor drops the kernel module.' },
       changes: [
         '+ License Daemon, Compute Engine MIG & its panel',
         '− 15-Service Mesh, GKE Autopilot, Network Probe, GKE Standard & trade-off panel',
@@ -385,8 +385,8 @@ export default {
       chapter: 'insight',
       title: 'Pick the highest abstraction the workload allows',
       body: [
-        'The four answers form a ladder of <span class="term">compute abstraction</span>: how much of the machine Google runs for you. Cloud Run hides everything except your container. Compute Engine hides only the hardware.',
-        'Each step down gives more control of the host, and more to operate and to pay for while idle. So start at the top. Step down only when a requirement forces you: run time, the Kubernetes API, or the kernel.',
+        'The four workloads now sit where they fit. <span class="term">Compute abstraction</span> is how much of the machine Google runs for you. Cloud Run hides everything except your container. Compute Engine hides only the hardware.',
+        'Start at the top. Step down only when a requirement forces you: run time, the Kubernetes API, or the kernel. Stepping down trades a requirement you cannot meet for more to operate, or for paying while idle.',
       ],
       callout: { kind: 'insight', text: 'The ladder works upward too: when a VM workload loses the requirement that kept it there, move it up.' },
       changes: [

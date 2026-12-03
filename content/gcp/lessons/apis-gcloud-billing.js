@@ -68,7 +68,7 @@ export default {
       why: 'Cloud Billing budgets emit alerts via email or Pub/Sub when thresholds cross. They never shut down production or disable billing on their own.',
     },
     {
-      q: 'Which automated spend guardrail risks causing an immediate production outage if triggered directly on <code>nimbus-prod</code>?',
+      q: 'Which automated spend guardrail risks causing an immediate production outage if triggered directly on <code>checkout-prod</code>?',
       options: [
         'Capping regional Cloud Run instances tightly in a separate dev project',
         'Automatically unlinking the project’s Billing Account on a budget alert',
@@ -181,7 +181,7 @@ export default {
       title: 'A flash drop slams into a regional quota wall',
       body: [
         'A flash sale hits Nimbus Shop. Cloud Run scales up rapidly until it hits its regional instance quota and returns 429 (<code>QUOTA_EXCEEDED</code>).',
-        'Google Cloud enforces <span class="term">quotas</span> per project and region to protect both you from runaway scripts and Google’s shared capacity from sudden spikes.',
+        'Google Cloud sets <span class="term">quotas</span> per project (often per region) to shield you from runaway scripts and Google’s shared capacity from spikes.',
       ],
       callout: { kind: 'warn', text: 'Default quotas on new projects are deliberately modest. Check regional vCPU and instance quotas before launch day.' },
       changes: ['~ Traffic spike hits Cloud Run quota ceiling (Quota used 18 → 100%)', '~ Monthly spend rises 120 → 280 $'],
@@ -211,7 +211,7 @@ export default {
       title: 'Adjustable quotas vs fixed system limits',
       body: [
         'Nimbus Shop opens <code>cloudquotas.googleapis.com</code> and requests a higher Cloud Run instance quota for Belgium. Approval raises the cap, dropping utilization to 45%.',
-        'Distinguish quotas from <span class="term">system limits</span>: quotas rise on request, while system limits such as Cloud Run’s 32 MiB payload cap stay fixed.',
+        'Distinguish quotas from <span class="term">system limits</span>: quotas rise on request, while system limits such as Cloud Run’s 32 MiB HTTP/1 payload cap stay fixed.',
       ],
       changes: ['+ Quotas vs System Limits panel compares adjustable and fixed caps', '~ Quota used 100 → 45%'],
       metrics: { apis: 2, quota: { v: 45, tone: 'good' }, spend: 280, billing: 'no budget' },
@@ -224,7 +224,7 @@ export default {
           sqlApi: sqlApi(252, { x: 605, load: 0.4 }),
           panel: panel(400, 405, 'Quotas vs System Limits', [
             '+ Quota          per-project rail, adjustable via request',
-            '! System limit   fixed cap (32 MiB payload, max URI size)',
+            '! System limit   fixed (32 MiB HTTP/1 cap, 60 min timeout)',
             '# Set modest quotas in dev so runaway loops stop early',
           ], { w: 480 }),
         },
@@ -241,7 +241,7 @@ export default {
       title: 'Projects link to a Billing Account and track labels',
       body: [
         'Paid Google Cloud services require an active <span class="term">Cloud Billing Account</span> attached via <code>cloudbilling.googleapis.com</code>. Many projects can share one company billing account.',
-        'Teams attach <span class="term">labels</span> such as <code>env=prod</code> and <code>team=checkout</code> to split invoices, and set a $500 monthly alert threshold.',
+        'Teams attach <span class="term">labels</span>, key-value pairs such as <code>env=prod</code> and <code>team=checkout</code>, to attribute spend in billing reports. They also set a $500 monthly alert threshold.',
       ],
       changes: [
         '+ Billing Account ($500 alert) and Resource labels shown',
@@ -255,7 +255,7 @@ export default {
           runApi: runApi(185, { x: 138, sub: 'billed usage' }),
           sqlApi: sqlApi(185, { x: 332, sub: 'billed usage' }),
           labels: panel(235, 305, 'Resource labels', ['  env   = prod', '  team  = checkout'], { w: 280 }),
-          billingAcc: billingAcc(655, 230, { sub: 'cloudbilling.googleapis.com', tags: [tag('budget $500', 'green')] }),
+          billingAcc: billingAcc(655, 230, { sub: 'cloudbilling.googleapis.com', tags: [tag('$500 alert', 'green')] }),
         },
         {
           bill: link('proj', 'billingAcc', { tone: 'green', label: 'usage meter' }),

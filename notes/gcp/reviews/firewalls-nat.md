@@ -157,3 +157,55 @@ the `next` pointer (lesson 10, `Global Load Balancing & Cloud CDN`).
 - `gcloud compute firewall-rules create --help`, `gcloud compute ssh --help`,
   `gcloud compute start-iap-tunnel --help`, `gcloud compute routers nats create --help`,
   `gcloud compute routes create --help`
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against current primary docs and local `gcloud` 499.0.0 (read-only). Did not rewrite steps that still held.
+
+### Rechecks that still hold
+
+- Priorities are 0–65535 inclusive, default 1000, and a deny beats an allow at the same number (`googlecloudsdk/api_lib/compute/firewalls_utils.py` in SDK 499.0.0). Implied rules still deny ingress and allow egress. The callout stays: they decide only when no rule of yours matches. The eval-order page fetched today calls these *implied actions* with no priority number, applied only after hierarchical policies, VPC rules, and network firewall policies all miss. A custom rule at 65535 that matches stops before that step, so “only when no higher-precedence rule matches” (strictly a lower number) would be slightly too weak. The facts file still records 65535, and the lesson keeps both the number and the callout.
+- Health-check split is not flattened. For a global external Application Load Balancer, IPv4 probes are `35.191.0.0/16`; GFE proxy ranges for instance-group backends are `35.191.0.0/16` and `130.211.0.0/22` (`load-balancing/docs/firewall-rules`, fetched 2026-12-03). The MIG autohealing page (updated 2026-12-01) still lists both ranges as probe sources. This lesson names the Application Load Balancer, not MIG autohealing, so it keeps the split. All-unhealthy is still HTTP 503 for that product and 502 for the classic one (`health-check-concepts`). Healthy threshold default is 2 consecutive successes for a backend that was already unhealthy; a brand-new backend can pass after one probe. This story marks Checkout unhealthy first, so “two passes” stays.
+- IAP TCP forwarding is still `35.235.240.0/20`, role `roles/iap.tunnelResourceAccessor`, and `gcloud compute ssh --tunnel-through-iap` (SDK help and the TCP-forwarding page).
+- Network tags stay free-text strings, not labels. Editing a tag needs instance edit rights (`roles/compute.instanceAdmin.v1` is the example). Running as the targeted service account needs `roles/iam.serviceAccountUser`. One rule still cannot mix the two target types (firewall rules page, “Filter by service account versus network tag”).
+- Cloud NAT is outbound source NAT for VMs with no external IP, configured on a Cloud Router, not a proxy VM. It does not accept a connection started outside (NAT troubleshooting). `gcloud compute routers nats create --help`: static allocation defaults to 64 ports per VM (32 if dynamic port allocation is on); endpoint-independent mapping is off unless enabled; addresses are `--auto-allocate-nat-external-ips` or a reserved `--nat-external-ip-pool`. The tune-NAT page still lists TCP established idle timeout 1200 s, transitory 30 s, UDP 30 s, ICMP 30 s. The lesson states none of those numbers, and none of its sentences contradict them.
+- CIDRs match `vpc-subnets` as read this pass (that file was not edited): `10.10.0.2` and `10.10.0.3` sit in `eu-subnet` `10.10.0.0/22`; `10.20.0.2` sits in `us-subnet` `10.20.0.0/24` (`us-central1`). `10.200.0.0/16` does not overlap the on-prem pool `10.100.0.0/16`. `node -e` confirmed the containment.
+- Red / `style: 'fail'` stays off paths the firewall allows through. Step 6’s scanners use kind `denied` (legend: hostile traffic) on a solid link, so the attack arrives. The ✕ is only where a packet dies: implied deny (steps 1, 3, 4), no public address for scanners (step 7), internet gateway drop despite allow egress (step 8), and NAT refusing an unsolicited inbound connection (step 9).
+
+### Factual fixes
+
+- **#1: box “Outside address / egress allowed” inside the VPC, with a green packet arriving → “Egress verdict / allowed to leave”.** Public IPs are 0, so nothing can reach an outside host yet (step 8, and the routes page: the default internet gateway serves VMs with an external IP or public Cloud NAT). The box is the firewall’s allow, not a delivery. Step 2’s `changes` line names the new label.
+- **#5, quiz Q3 `why`, recap: “a global load balancer” / “a global external load balancer” → “a global external Application Load Balancer”.** Recap “health checks and forwarded requests” → “probes and forwarded requests”. A global external passthrough Network Load Balancer probes from `136.124.104.0/22` and `136.124.108.0/22`, not these two ranges (`load-balancing/docs/firewall-rules`). The 503 callout already named the Application Load Balancer and still matches `health-check-concepts`.
+- **#8: routes panel `! 0.0.0.0/0 → default internet gateway` → `>`.** The `!` painted a route the text says is selected and allowed. The packet dies later, for no external IP (link label and metric). Routes page: the default route is what matches when no longer prefix does, and public Cloud NAT still depends on it.
+- **#9: added “The firewall and the default route stay as they are.”** The routing box turns into Cloud NAT, which read as NAT replacing the firewall and the route. NAT only rewrites the source. The inbound ✕ stays: that connection is unsolicited, which Cloud NAT drops.
+
+### Learnability
+
+- Step 1’s verdict box no longer looks like a host inside `nimbus-vpc`.
+- Step 9 states that the implied egress allow and the default route survive the NAT gateway. No new glossary terms. Bodies stay at 54–73 words; no sentence over 25 words.
+
+### Quiz
+
+- Q3 `why` names the Application Load Balancer, same distinction as step 5. Options, answer index 2, and the other three questions are unchanged. Answer positions stay 0, 1, 2, 1. Option lengths still 70/74/67, 75/76/73, 69/69/69, 69/71/71.
+
+### Verification
+
+- `npm run validate -- gcp/firewalls-nat`: 0 errors, 0 warnings.
+- `npm run content -- gcp/firewalls-nat`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 unknown names (503 mentions; lower than the first pass’s 526 because other lessons moved, not because a name was dropped here).
+- `node -e`: summary 108 characters; CIDRs as above; no em dash.
+- Screenshots: steps 1, 5, 7, 8, 9 at 1440×900 and step 7 at 390×844. Desktop frames are readable: deny ✕ and the egress verdict do not overlap; the step 5 panel line fits; step 8’s two routes do not cross a node; step 9’s inbound ✕ is labeled “no inbound” on the internet host, while the metric still says allow egress. PNGs deleted. The phone viewport pans, so the IAP range and the scanner label are cut at the edge; the desktop frame of that step is intact, and the layout was not redrawn.
+
+### Open doubts
+
+- Implied actions versus “priority 65535” is unchanged from the first pass. Not tested with a live rule (no project mutation).
+- `gcloud` 499 says endpoint-independent mapping defaults off. A 2026 NAT quickstart sample prints `enable_endpoint_independent_mapping = true`. Unsolicited inbound is dropped either way. The lesson does not mention the flag.
+- Network firewall policies and secure tags are still out of scope. A hierarchical policy is evaluated before VPC rules and can stop the decision; “the lowest number wins” is true inside VPC firewall rules only.
+
+### Outside this file (not changed)
+
+- `content/gcp/lessons/vpc-subnets.js` is being edited by someone else. Read-only check: ending picture is still `eu-subnet` `10.10.0.0/22`, `us-subnet` `10.20.0.0/24`, Fulfillment `10.20.0.2` in `us-central1`, Private Google Access on `us-subnet` only, `constraints/compute.vmExternalIpAccess` deny. This lesson matches that. PGA does not cover the carrier API, so step 8 does not undo it.
+- `content/gcp/lessons/compute-engine.js` lists both ranges as autohealing probe sources. That matches the MIG page updated 2026-12-01. Do not flatten it to the Application Load Balancer probe range.
+- `content/gcp/lessons/load-balancing.js` still says both ranges are “the source of probes and of the load balancer’s requests”, which flattens the split this lesson keeps.
+- `content/gcp/facts/gcp-reference.json` `lb-health-check.cidrs` note already states the split. Left it.
+- `10.200.0.0/16` is only this lesson’s partner route (next hop: an appliance VM that is not drawn). `hybrid-networking.js` uses `10.100.0.0/16` for the warehouse. No overlap.

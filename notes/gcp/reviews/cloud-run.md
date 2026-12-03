@@ -148,3 +148,36 @@ to Spot VMs", "forbids outbound connections").
   without the task timeout; its reviewer may want the same `--task-timeout` note.
 - `notes/gcp/plan.md` line 61 lists this lesson's third metric as "Active reqs"; the
   lesson uses "Concurrency".
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against the lesson, `gcp-reference.json` (`cloud-run.concurrency` 80, `cloud-run.timeout` 300 s, `cloud-run.min-instances` 0, `roles/run.invoker`), read-only `gcloud 499.0.0` help, and Cloud Run docs fetched 2026-12-03 (`docs.cloud.google.com/run/docs/...`). Those fixes still hold: concurrency starts at 80; cold start is 850 ms in both steps and drawn amber, not as a denied packet; the export stays on one instance; the story is the invoice PDF throughout; scale-to-zero does not blame image size; one warm instance covers the first request; rollback has no fail packets on the 0% revision; missing token is 403; the node is an HTTPS endpoint, not a proxy. `node -e`: 45×60 = 2700 s (above 300, below 3600); 10×60 = 600 s; 60×60 = 3600 s; 15×60 = 900 s; 168×3600 = 604800 s; 90+10 = 100.
+
+### Factual errors fixed
+
+- **#4: "The export never finishes" / "cuts off long work" → the HTTP call ends, the container may not.** Before: timeout "cuts off" the export. After: Cloud Run closes the connection and returns HTTP 504; the container may keep working. Panel: "cut off at 300 s" → "504 at 300 s; container may continue". (docs `configuring/request-timeout`: closes the connection, returns 504, and "doesn't terminate the container instance".)
+- **#4 callout: a 3600 s timeout "would fit" if the caller holds the connection → above 15 minutes the caller must also tolerate reconnects.** 2700 s is under the 3600 s maximum, so the default 300 s is what returns 504. (Same page: above 15 minutes, implement retries and tolerate reconnects. A reconnect is a new request.)
+- **#8: bare `gcloud run services update-traffic` → `--to-revisions=rev-1=100`.** The command does not move traffic without the flag. In-flight requests still finish; the 0% link stays `style: 'off'` with no fail flow. (`gcloud run services update-traffic --help` example `--to-revisions=myservice-cp9kw=100`; docs `rollouts-rollbacks-traffic-migration`.)
+- **#9 glossary: "a container that runs a task" → "a container that runs to completion and exits".** The task runs the container. `--task-timeout` default 10 minutes, set to 60m, is unchanged (docs `configuring/task-timeout`: default 10 minutes, maximum 168 hours; gcloud flag `--task-timeout` kills the attempt).
+- **Recap: "min-instances ≥ 1 removes the cold start" → "keeps that many warm, so they skip the cold start".** One warm instance does not cover a burst past it. Step 6 already said only the first morning request.
+
+### Quiz
+
+No quiz edits. Q3 still describes capacity (one instance can hold 80), not the autoscaler's steady-state target. Q4's 3600 s request is still the tempting wrong setup; 2700 < 3600, and the `why` is the held connection, not a too-small maximum.
+
+### Verification
+
+- `npm run validate -- gcp/cloud-run`: 0 errors, 0 warnings.
+- `npm run content -- gcp/cloud-run`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names not in the ground truth.
+- Screenshots of steps 4, 7, 8, 9 at 1440×900 and step 4 at 390×844, under `/tmp`, read, then deleted. Desktop panels fit; the 504 path is a failed request (red), the page request stays green, and rev-2 at 0% has no fail packets. Phone viewport crops the tall page; node positions were not changed.
+
+### Open doubts
+
+- **Concurrency default.** `about-concurrency` (2026-11-18): gcloud/Terraform default is 80 times the vCPU count, and only when the service is created; the console default is 80. `configuring/services/cpu`: default 1 vCPU, so 80×1 = 80. `configuring/concurrency`: `--concurrency default` restores 80. Lesson and ground truth stay at 80. Not changed.
+- **Autoscaler target.** Still 60% of maximum concurrency under sustained load (`about-instance-autoscaling`). #3 and Q3 stay on capacity ("can serve").
+- **`--no-invoker-iam-check`.** `gcloud run deploy --help` (499.0.0) still says invitation only. Not taught. `allUsers` + `roles/run.invoker` remains the public path. Troubleshooting (2026-12-02): missing token is 403; a bad token is 401.
+- **`min-instances` scope.** Lesson uses the revision-level name (`--min-instances` in gcloud 499 and in current docs). 2026 docs prefer service-level `--min`, which does not create a revision and is split across the traffic percentages. Not added.
+- **Minimum instances are best-effort** and can restart (`configuring/min-instances`). The lesson states the intended "stays started" behavior.
+- **850 ms and 40 ms** remain illustrative. **Instances = 2** in #9–#10 is one Checkout instance plus one job task.
+- gcloud 499 help does not print the numeric defaults for `--concurrency`, `--timeout`, or `--task-timeout`. Those numbers are from the docs above, not from the CLI text.

@@ -180,3 +180,44 @@ read-only; the autoscaler replaces VMs; Spot means slower hardware). Option leng
   `gcloud compute instance-groups managed create --help`,
   `gcloud compute instance-groups managed set-autoscaling --help`,
   `gcloud compute instances create --help`
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold. Rechecked against current docs (fetched 2026-12-03) and read-only `gcloud` 499.0.0 help. No price list was pulled. Only this lesson and this note were edited.
+
+### Factual errors fixed
+
+- **#3 title, panel, changes, recap, quiz Q2 why: the 3,000 + 6 rule was stated for Persistent Disk in general.** That formula is `pd-balanced` only (`MIN(instance_limit, 6x + 3,000, 80,000)`, disks/performance). `pd-ssd` uses a different per-GiB rule, and `pd-extreme` provisions IOPS. The step body already said `pd-balanced`. → title "On pd-balanced…", panel "pd-balanced: speed follows size", changes "+/− pd-balanced panel", recap "**pd-balanced** ties IOPS to size", quiz why "On pd-balanced the IOPS limit grows with size (3,000 + 6 per GB)…".
+- **#10: "A zonal disk is lost with its zone."** A zone outage takes the disk offline; it does not delete it. #5 already says both go offline and the disk is stranded in zone b. → "A zonal disk goes offline with its zone."
+- **#6 diagram: tag `no write lost` and panel "survives one zone outage with no write lost".** That is stronger than the body, which already says no *acknowledged* write is missing. An unacknowledged in-flight write can be absent, and a degraded disk acknowledges after one replica (about-regional-persistent-disk / repd-failover). → tag `writes kept`; panel "zone outage: acknowledged writes stay". The body sentence is unchanged: a write is acknowledged only when both replicas have it. No RPO = 0 and no 2 ms hop.
+
+### Checked and left
+
+- **N4 disks.** general-purpose-machines: N4 is 5th-gen Xeon, 2–80 vCPUs, `n4-standard-4` is 4 vCPU / 16 GB, and it attaches Hyperdisk Balanced, Hyperdisk Balanced High Availability, and Hyperdisk Throughput. No Persistent Disk, no Local SSD. E2 and N2 stay machine *series*. Moving a Persistent Disk onto Hyperdisk is still snapshot, then a new volume (migrate-to-hyperdisk).
+- **12,000 IOPS and 240 MiB/s.** `pd-balanced`: 200 → 4,200; 12,000 needs 1,500 GB; a 4-vCPU N2 allows 15,000. Hyperdisk Balanced on 200 GiB allows up to 100,000 IOPS, and 12,000 IOPS allows 140–2,400 MiB/s, so 240 is legal. `n4-*-4` caps the VM at 30,000 IOPS and 240 MiB/s (hyperdisk-balanced-ha performance table, same cap the first pass used). Performance while attached: at most once every 4 hours.
+- **Regional disk.** Regional Persistent Disk is E2/N1/N2/N2D. N4 uses Hyperdisk Balanced High Availability. Storage cost is twice Hyperdisk Balanced because both locations are written (hyperdisks, Pricing). Callout and recap keep "twice … per GB".
+- **europe-west1 (first-pass doubt, closed).** Hyperdisk Balanced High Availability "is available in all regions" and "isn't available in AI zones" (hyperdisk-balanced-ha; hyperdisks table: all zones and regions except AI zones). AI zones are `europe-west4-ai1a`, `us-south1-ai1b`, and `us-central1-ai1a` (regions-zones/ai-zones). `europe-west1` is not one of them.
+- **Templates.** instance-templates: you cannot update a template after creation. `gcloud compute instance-templates --help` has create, delete, describe, list, and IAM only. No `update`.
+- **MIG vs autohealing.** Unchanged: a MIG recreates a crashed, stopped, or preempted VM with no health check. Autohealing is the app that stops answering.
+- **Spot.** Page still says "up to 91%", not a 60–91% band. The shutdown period is best effort and up to 30 seconds; a 120-second notice is opt-in. The lesson says "a shutdown signal and at most 30 seconds" and does not say there is always a 30-second warning. The preempt link stays solid red, not `style: 'fail'`. Example math: 1 − 0.03/0.16 = 81%, inside "up to 91%".
+- **Prices.** Still the labelled examples. `node -e`: 2 × 0.16 = 0.32, 3 × 0.16 = 0.48, 2 × 0.16 + 0.03 = 0.35. Also 3000 + 6 × 200 = 4200, (12000 − 3000) / 6 = 1500, 1500 − 200 = 1300, 34 × 2 = 68, 68 × 2 / 3 = 45.333 (shown as 45).
+- **Probe ranges.** The MIG autohealing page (instance-groups/autohealing-instances-in-migs, fetched this pass) still says health-check probes come from `130.211.0.0/22` and `35.191.0.0/16`, in the prose and in the gcloud, console, Terraform, and REST samples. This lesson is about autohealing, and its wording is "the ranges Google lists for these probes", not "the ALB probe list". Left as is. `firewalls-nat.js` and `load-balancing.js` were not edited.
+- **gcloud 499 vs 2026 docs.** `gcloud compute disks create --help` still says `--provisioned-iops` is only for `pd-extreme` and `hyperdisk-extreme`, and `--provisioned-throughput` only for `hyperdisk-throughput`. The 2026 Hyperdisk Balanced page says you set both on `hyperdisk-balanced`. The lesson follows the docs. SDK components are dated 2024.10.25. `--target-cpu-utilization` is still "0.0 to 1.0" with no default, so 60% stays a configured target. `--replica-zones` is still exactly two zones. `--provisioning-model=SPOT` has no 24-hour maximum.
+
+### Learnability and quiz
+
+No rewrite beyond the three factual narrowings above. Quiz answers stay 1, 0, 2, 1, 0. Q2's why now names `pd-balanced` for the size formula.
+
+### Verification
+
+- `npm run validate -- gcp/compute-engine`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/compute-engine`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 503 mentions, 0 names missing. Facts file not edited.
+- Screenshots of #3 and #6 (scenes changed) and #9 (other busiest; #6 is the other), plus #6 at 390×844. Desktop frames are readable: panel lines fit, `writes kept` sits on Replica c, the preempt link is solid. The phone frame crops the 800×500 canvas, same as before. PNGs deleted from `/tmp`. Nothing written under `shots/`.
+
+### Open doubts
+
+- **Degraded mode.** While one replica is unreachable, a write can be acknowledged after the surviving replica alone. The lesson states the fully replicated rule, which is what the question and the callout teach. The type-picker table on hyperdisks also says Hyperdisk Balanced High Availability is for an RPO of 0; that wording was not copied in.
+- **#5 hourly cost stays $0.26 while Active VMs is 0.** Disks are billed while the VM is down; the figure is the architecture's example rate, not a stopped-VM quote.
+- **CPU 88% in #3**, shoppers drawn straight to the VM in #1, and #6 showing only the post-failover picture: same as the first pass. Left.
+- **`notes/gcp/plan.md`** still says "60–91%" and "30 s preemption". Out of scope; the lesson does not.

@@ -89,7 +89,7 @@ export default {
       title: 'One global VPC connects regional subnets without manual peering',
       body: [
         'Nimbus Shop creates <code>nimbus-vpc</code> through the Compute Engine API, <code>compute.googleapis.com</code>. A <span class="term">VPC network</span> (Virtual Private Cloud) is a private, software-defined network. It is global: one network spans every Google Cloud region.',
-        'A <span class="term">subnet</span> is a regional slice of the VPC with its own IP range, usable from every zone of that region. <code>eu-subnet</code> in <code>europe-west1</code> (Belgium) and <code>us-subnet</code> in <code>us-central1</code> (Iowa) reach each other privately, with no peering or VPN.',
+        'A <span class="term">subnet</span> is a regional slice of the VPC with its own IP range, usable from every zone of that region. <code>eu-subnet</code> in <code>europe-west1</code> (Belgium) and <code>us-subnet</code> in <code>us-central1</code> (Iowa) have a private route between them, with no peering or VPN.',
       ],
       callout: { kind: 'tip', text: 'Every subnet’s primary IPv4 range loses four addresses: the first two (network, gateway) and the last two (reserved, broadcast). A /24 keeps 252 usable; a /28 keeps 12.' },
       metrics: { ranges: 2, freeIps: 10, hops: '1 global VPC', mode: 'custom' },
@@ -124,7 +124,7 @@ export default {
       title: 'Auto-mode VPCs collide on 10.128.0.0/9 across networks',
       body: [
         'The partner team and the warehouse team each kept their project’s <code>default</code> network. It is an <span class="term">auto-mode VPC</span>: a network that creates one <code>/20</code> subnet in every region by itself, always inside <code>10.128.0.0/9</code>.',
-        'So both networks own the same <span class="term">CIDR range</span> (an IP address block written as address/prefix length) in Belgium: <code>10.132.0.0/20</code>. When the teams try to join the two VPCs with VPC Network Peering, a private link between VPCs covered later, Google Cloud refuses.',
+        'So both networks own the same <span class="term">CIDR range</span> (an IP address block written as address/prefix length) in Belgium: <code>10.132.0.0/20</code>. They try VPC Network Peering, a private link between two VPCs (a later lesson). Google Cloud refuses because the ranges overlap.',
       ],
       callout: { kind: 'warn', text: 'Avoid auto-mode VPCs in production. Their ranges are the same in every project, so two of them can never peer, and they can clash with office ranges over VPN.' },
       changes: [
@@ -163,7 +163,7 @@ export default {
       ],
       callout: { kind: 'insight', text: 'Plan a central IP address spreadsheet before creating production VPCs so regions, clouds and offices never overlap.' },
       changes: [
-        '+ Custom VPC: nimbus-vpc, Subnet: europe-west1, Subnet: us-central1 & Disjoint custom IP plan',
+        '+ Custom VPC: nimbus-vpc, both subnets, Storefront, Checkout API, Fulfillment & Disjoint custom IP plan',
         '− Auto VPC: partner-vpc, Partner EU subnet, Auto VPC: warehouse-vpc, Warehouse EU subnet & Why auto-mode VPCs collide',
         '~ EU free IPs — → 10 · Network status → 1 global VPC · VPC mode → custom',
       ],
@@ -308,8 +308,8 @@ export default {
       chapter: 'technique',
       title: 'Secondary ranges and alias IPs give pods their own VPC addresses',
       body: [
-        'Nimbus Shop plans to run Kubernetes (GKE, a later module) in <code>europe-west1</code>. Each node VM hosts many pods, small groups of containers, and every pod needs its own IP. Taking those from the primary range would drain it again.',
-        'So <code>eu-subnet</code> gets two <span class="term">secondary ranges</span>: extra CIDR blocks on the same subnet, one for pods and one for Services. Each node receives a slice of the pod range as an <span class="term">alias IP range</span>. These are extra addresses on the node’s network interface, and the VPC routes them straight to that VM.',
+        'Nimbus Shop plans to run Kubernetes (GKE, a later lesson) in <code>europe-west1</code>. Each node VM hosts many pods, small groups of containers, and every pod needs its own IP. Taking those from the primary range would drain it again.',
+        'So <code>eu-subnet</code> gets two <span class="term">secondary ranges</span>: extra CIDR blocks on the same subnet, one for pods and one for Services. An <span class="term">alias IP range</span> is a slice of the pod range on the node’s network interface, and the VPC routes it to that VM.',
       ],
       callout: { kind: 'insight', text: 'Pod IPs are real VPC addresses: other VMs reach pods without extra routes or NAT, and firewall rules can target the pod range. Service IPs work only inside the cluster.' },
       changes: [
@@ -384,7 +384,7 @@ export default {
       title: 'Private Google Access routes API traffic inside Google’s network',
       body: [
         'Nimbus Shop turns on <span class="term">Private Google Access</span> (PGA) for <code>us-subnet</code>: a per-subnet setting that lets VMs with only internal IPs reach Google APIs. The packets stay on Google’s network.',
-        'Nothing else changes: <code>storage.googleapis.com</code> keeps its usual addresses, and the default route now carries the call. Optionally, private DNS can pin API names to a fixed address block. <code>private.googleapis.com</code> serves most Google APIs. <code>restricted.googleapis.com</code> serves only the APIs that VPC Service Controls, a later module, can protect.',
+        'Nothing else changes: <code>storage.googleapis.com</code> keeps its usual addresses, and the default route now carries the call. Optionally, private DNS can pin API names to a fixed address block. <code>private.googleapis.com</code> serves most Google APIs. <code>restricted.googleapis.com</code> serves only the APIs that VPC Service Controls, a later lesson, can protect.',
       ],
       callout: { kind: 'insight', text: 'Fulfillment keeps zero external IPs. The setting changes nothing for VMs that do have an external IP.' },
       changes: [

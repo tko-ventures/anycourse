@@ -188,3 +188,50 @@ messages only; "a topic with no subscription keeps nothing" (#7 here relies on i
 charging asynchronously from `billing-sub`. It adds `orders-dlq` and `orders-dlq-sub`.
 `pubsub-basics` should not say that Fulfillment's workers use the client library's automatic
 lease extension, because #4 here needs a pull loop that does not extend deadlines.
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold. Rechecked against `gcloud` 499.0.0 help (read-only), `content/gcp/facts/gcp-reference.json`, and docs.cloud.google.com Pub/Sub pages fetched 2026-12-03 (`dead-letter-topics`, `ordering`, `exactly-once-delivery`, `subscription-retry-policy`, `lease-management`, `replay-overview`, `publisher`, REST `modifyAckDeadline`). Did not edit `pubsub-basics.js` or the facts file. No `checks.ignore`.
+
+`node -e`: 2 × 59.90 = 119.8; 9 × 2 = 18; ceil(25/10) = 3; 5 − 1 = 4 redeliveries before the dead-letter forward; replay offsets 2..5 = 4; blocked keys = 1 (order A only); A0’s mark is 2 redeliveries.
+
+Evidence rechecked:
+- Ordering (`ordering`, 2026-11-12; gcloud `subscriptions create --help`): same ordering key is delivered in the order Pub/Sub received it, only if the subscription was created with `--enable-message-ordering` (`update --help` has no such flag). A stuck key holds later messages for that key. Other keys keep flowing, with a documented edge case during restarts (left as a doubt).
+- Redelivery: ack-deadline expiry, a nack, or `modifyAckDeadline` with `ackDeadlineSeconds` 0. High-level client libraries extend the lease (default up to an hour). Without a retry policy, redelivery is immediate (`subscription-retry-policy`).
+- Dead letter: `max-delivery-attempts` is 5 to 100, default 5 (gcloud help and `dead-letter-topics`). Forwarding is the Pub/Sub service agent: `roles/pubsub.publisher` on the dead-letter topic and `roles/pubsub.subscriber` on the source subscription. Both role ids are in `gcp-reference.json`. The limit is approximate.
+- Exactly-once: subscription flag `--enable-exactly-once-delivery`, pull only, not the default. No redelivery after a successful ack. A publisher retry is a different message. It does not make the publish exactly-once.
+
+### Factual errors fixed
+
+- #8: the path to Billing key A was `style: 'fail'` (packets die) with kind `fail`, labeled “A waits”. A stuck key waits; it is not dropped. The link is now a pink redelivery, label “A0 again”, kind `dup`. Mark “A0: 2 retries” → “A0: 2 redeliveries” so it matches the Redeliveries metric.
+- #7: “5 by default, 100 at most” omitted the minimum. Now “from 5 to 100, and 5 is the default.”
+- #3 callout: exactly-once was only “optional” and did not say a second publish is a new message. Now: pull-subscription setting, off by default; a successful ack is not redelivered; a lost ack still is; a second publish is a different message.
+
+### Learnability
+
+- No other rewrites. #8 still uses two Billing boxes for one service (first-pass doubt).
+
+### Quiz
+
+- Unchanged. Answer positions stay 1, 0, 2, 1, 2. Q4 still treats key B as unblocked, which is the documented normal case.
+
+### Verify
+
+- `npm run validate -- gcp/pubsub-reliability`: 0 errors, 0 warnings (after shortening the #8 label; “redeliver A0” overlapped the log and the worker).
+- `npm run content -- gcp/pubsub-reliability`: 0 likely mistakes, 0 to review.
+- `npm run facts -- gcp`: 0 names not in the reference.
+- Screenshots: steps 3, 7, 8, 9 at 1440×900 and step 7 at 390×844, under `/tmp/shots-pubsub-reliability`. Read, then deleted. Not written to `shots/`.
+
+### Open doubts
+
+- `gcloud` 499.0.0 still says `--max-retry-delay` defaults to 10 seconds. Docs say that once exponential backoff is selected, the defaults are 10 s and 600 s. The lesson sets both flags and states no default for the maximum.
+- #4’s deliveries at 10 s and 20 s assume immediate redelivery and that the window ends at 25 s. An ack after its deadline is not guaranteed. Lease docs also say acknowledgment deadlines are not guaranteed unless exactly-once delivery is on.
+- #5: a crashed worker “can” wait out the whole deadline. Lease extension stops when the client stops calling `modifyAckDeadline`; I still have no sentence that a broken stream always releases early.
+- #8: unacknowledged messages for one key “can potentially delay” other keys during server restarts or traffic changes (`ordering`). The lesson and Q4 state the normal per-key rule.
+- #8’s two boxes are lanes of one Billing service, not two deployments.
+- #7: seeking a subscription resets delivery-attempt counts to 0 (`replay-overview`). Not taught.
+- A snapshot’s life is at most 7 days, and shorter by the age of the oldest unacked message. The panel already says “at most 7 days.” The glossary line calls a snapshot a record of what was not yet acked; it also includes messages published after the snapshot.
+- Exactly-once still allows a service-side duplicate publish of the same `message_id` (`exactly-once-delivery`, “Things to know”). The callout covers a client publishing again, which gets a new id.
+- Client libraries also set message ordering on the publisher (`EnableMessageOrdering`). `gcloud topics publish --ordering-key` does not. Not taught.
+- Step 7 at 390×844 crops the 800 px canvas, so Fulfillment and `orders-dlq-sub` sit off-screen. Desktop 1440×900 is clear. Not redrawn.
+- Guide text of #7 and #8 still scrolls slightly at 1440×900. The cards did that before this pass.

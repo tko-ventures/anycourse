@@ -73,3 +73,40 @@ Rewrote and expanded quiz from 4 questions (with strawman distractors like *"GKE
   - `content/gcp/pages/cheatsheet.js`: lines `39` and `168` still list sidecars as a reason for GKE (already noted in `choosing-compute.md`), and line `80` states `< 10 TB` Spanner pricing broadly.
   - `content/gcp/lessons/design-web-platform.js` (lines `82`, `149`, `278`) and `design-landing-zone.js` (`107`, `184`, etc.) still re-wrap terms already defined in earlier modules (`Cloud Run`, `Regional HA`, `Cloud Spanner`, `Organization Policy`, `Shared VPC`).
   - `content/gcp/facts/gcp-reference.json`: does not currently track Spanner 10 TiB/node or 100-PU granularity, Cloud SQL 64 TB max storage / ~60 s HA failover, or GKE `$0.10/hr` cluster management fee / `$74.40` monthly credit rules.
+
+## Second pass (2026-12-03)
+
+Checked against the corrections that landed in `choosing-compute`, `cloud-spanner`, `gke-architecture`, `cloud-sql-alloydb`, `regions-zones`, `multi-region-dr`, `dataflow-pipelines`, `bigquery-architecture`, `finops-quotas`, and `security-vpc-sc`. Did not edit those lessons. Budgets, CUDs, Spot, and the BigQuery on-demand rate are not in this lesson (no `$6.25` conflict). Autopilot-for-GPUs is not claimed here. Sidecars were already not a reason to leave Cloud Run.
+
+### Factual fixes (`#step: before → after (evidence)`)
+
+- **#2, #8, recap, goal 1, quiz 1: “under ~10 TB” as the switch to Spanner.** Before: callout “Save Cloud Spanner for > ~10 TB”, panel “Spanner fits > 10 TB”, step 8 “global active-active ACID”. After: about 10 TB is this course’s rule of thumb, not a limit (`cloud-spanner` step 9). One node allots 10 TiB (`cloud.google.com/spanner/docs/compute-capacity`, fetched 2026-12-03: 10 TiB per node at 1000 PUs; 1024 GiB per 100 PUs below that). Cloud SQL stores up to 64 TB for an instance with an unshared vCPU (`sql/docs/postgres/instance-settings`). Pick Spanner when writes do not fit one primary, or the database must outlive a region. “Global active-active ACID” dropped: in `nam-eur-asia1` writes still go to the leader (`multi-region-dr`).
+- **#2, #3, #4, #5, #9: monthly dollars as list prices.** Before: `$2,800/mo illustrative` but `$420/mo` bare, and `$1,100`, `$180`, `$95`, `$150` bare. After: each pair is “in this example”, and the #2 panel says “not list prices”. Could not load a Belgium quote equal to either figure. The Spanner pricing page’s default regional table (Iowa) was Standard `$0.90` per node-hour; `node -e` gives `0.90 * 730 = 657`, not `$2,800`. Sums unchanged: `2800 + 1100 + 1400 + 3900 = 9200`, `420 + 180 + 95 + 150 = 845`, `9200 / 845 = 10.89` (`~11×`).
+- **#3, #8, recap, quiz 2: GKE reasons.** Before: “Kubernetes API, Helm charts, or node access”, and `$1,100` bundled as “cluster fees”. After: Cloud Run still runs sidecars. GKE for the Kubernetes API or custom resources; Standard only for node access (matches `choosing-compute`; Autopilot runs GPUs, so Standard is not “for GPUs”). `$1,100` is this example’s idle node VMs, not the fee. The fee is `$0.10` per cluster-hour; the `$74.40` monthly credit covers one zonal or Autopilot cluster, not a regional cluster (`kubernetes-engine/pricing`).
+- **#5: “3 zones” and “multi-region split-brain”.** Before: diagram “3 zones”; callout said multi-zone avoids multi-region split-brain. After: “zone failover” (Cloud SQL Regional HA is a primary and one standby, two zones). Split-brain stays the async Cloud SQL case from `multi-region-dr`. Zones stay under 2 ms, matching `regions-zones`.
+- **#1 metrics: red chips for over-engineering.** `tone: 'bad'` → `tone: 'warn'`. Red `style: 'fail'` remains only on #6, where day-one VPC-SC returns 403. VPC-SC has no separate charge (`vpc-service-controls` pricing); Organization Policy Service is “at no charge” (`resource-manager/docs/organization-policy/overview` custom-policy page, Pricing).
+- **#8: “seconds-level BI”.** After: sub-minute windows, matching `dataflow-pipelines` and the panel. Scheduled queries are priced the same as manual queries (`bigquery/docs/scheduling-queries`, Pricing). No new per-TiB rate.
+
+### Learnability
+
+- #2 callout shortened so “10 TiB” and “64 TB” are not cut off by Next.
+- Recap bullets shortened (76 → 64 words) so the five lines stay on screen. “Custom resources” stays on #3 and #8; the recap names the Kubernetes API and node access.
+
+### Quiz
+
+- Q1 `why`: one region, writes fit one primary, extensions, ~60 s failover. About 10 TB is a rule of thumb. Regional HA does not span continents.
+- Q2 `why`: a sidecar is not a reason to run GKE. Standard still bills idle node VMs and does not waive the cluster management fee. Options unchanged (`answer` still 1, 2, 0, 1, 2).
+
+### Verification
+
+- `npm run validate -- gcp/when-not-gcp`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/when-not-gcp`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 501 mentions, 0 names missing. (Count moved from 508 because other lessons changed; this file added no API names.)
+- Screenshots read: desktop 1, 2, 3, 5, 8, 9, 10 and phone 2 (`390x844`) under `/tmp/shots-when-not-gcp`. #2 callout fits after the shorten. Panels do not overflow. Deleted the temp dirs. Not written into `shots/`.
+
+### Open doubts
+
+- `$9,200`, `$2,800`, `$1,100`, `$1,400`, `$3,900`, `$420`, `$180`, `$95`, `$150`, and `$845` are this example only. No Belgium list price was loaded for the Spanner or Cloud SQL lines.
+- Phone width crops the right-hand boxes of the wide comparison layout. Desktop does not. Not redrawn.
+- Recap quiz header still sits in the scrolling guide under the bullets at `1440×900`. Bullets themselves are fully visible. Not shortened further.
+- `goals` still has 6 items and no `quiz[].goal`, same as the first pass.

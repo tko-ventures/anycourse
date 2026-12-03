@@ -118,7 +118,7 @@ export default {
       chapter: 'setup',
       title: 'Store objects in globally unique buckets with flat keys',
       body: [
-        'Nimbus Shop keeps product photos and invoice PDFs in <span class="term">Cloud Storage</span> (<code>storage.googleapis.com</code>). Each file is stored as an <span class="term">object</span>: its bytes plus metadata, under a key.',
+        'Nimbus Shop keeps product photos and invoice PDFs in <span class="term">Cloud Storage</span> (<code>storage.googleapis.com</code>), Google Cloud’s service for storing file objects. Each file is stored as an <span class="term">object</span>: its bytes plus metadata, under a key.',
         'Objects live in a <span class="term">bucket</span>, a container whose name must be unique across all of Google Cloud. Inside it there is a <span class="term">flat namespace</span>: the slashes in <code>2026/01/inv-1042.pdf</code> are characters of one key, not nested directories.',
       ],
       callout: { kind: 'tip', text: 'Start bucket names with your company and project, as in <code>nimbus-prod-invoices-eu</code>. Bucket names are publicly visible, so keep secrets out of them.' },
@@ -181,7 +181,7 @@ export default {
       chapter: 'technique',
       title: 'Pick regional, dual-region, or multi-region bucket placement',
       body: [
-        'Every bucket has a <span class="term">bucket location</span>, fixed at creation. It is a region, a dual-region (two regions) or a multi-region (a large area such as the EU). Created without one, the invoices bucket got the default: the <code>US</code> multi-region.',
+        'Every bucket has a <span class="term">bucket location</span>, fixed at creation: a region, a dual-region (two regions) or a multi-region (a large area such as the EU). Created without one, the invoices bucket got the default: the <code>US</code> multi-region.',
         'Nimbus recreates it in <code>europe-west1</code>, next to Checkout. That avoids cross-region transfer fees, and the objects still sit in at least two zones of the region.',
       ],
       callout: { kind: 'insight', text: 'A location is not a setting you edit. Changing it means a bucket relocation, which can block writes, or copying every object into a new bucket.' },
@@ -217,7 +217,7 @@ export default {
       chapter: 'problem',
       title: 'Legacy per-object ACLs leak files even when IAM looks tight',
       body: [
-        'Unless you switch them off, a bucket also honours <span class="term">object ACLs</span> (access control lists). These legacy per-object permission lists grant access on top of the bucket’s IAM policy.',
+        'Unless you switch them off, a bucket also honours <span class="term">object ACLs</span> (access control lists): legacy per-object rules that grant access on top of IAM. Organizations created on or after 3 May 2024 force them off for new buckets, so this leak cannot happen there.',
         'An upload script sets public read on one invoice by mistake. The bucket’s IAM policy still names only the billing group, yet anyone on the internet can download that customer’s PDF.',
       ],
       callout: { kind: 'warn', text: 'A request passes if IAM or an ACL allows it. With ACLs on, auditing a bucket means checking every object, not one policy.' },
@@ -256,7 +256,7 @@ export default {
       chapter: 'solution',
       title: 'Enforce uniform bucket-level access and least-privilege roles',
       body: [
-        'Turn on <span class="term">uniform bucket-level access</span> (UBLA). It disables every object ACL in the bucket, so IAM policies alone decide who reaches each object.',
+        'Turn on <span class="term">uniform bucket-level access</span> (UBLA), which disables object ACLs so IAM alone decides access.',
         'An Org Policy constraint can require it on every new bucket. Then grant narrow roles on the bucket: <code>roles/storage.objectCreator</code> to upload workers, <code>roles/storage.objectViewer</code> to readers, and <code>roles/storage.objectAdmin</code> only to jobs that must overwrite or delete.',
       ],
       callout: { kind: 'insight', text: 'A worker holding only <code>roles/storage.objectCreator</code> can add objects, but cannot read, list, overwrite or delete the ones already there.' },
@@ -279,7 +279,7 @@ export default {
             '+ constraints/storage.uniformBucketLevelAccess',
             '+ roles/storage.objectCreator (create only)',
             '+ roles/storage.objectViewer  (read + list)',
-            '# can be switched off for 90 days, then it is locked',
+            '# reversible within 90 days, then it locks',
           ], { w: 560 }),
         },
         {
@@ -300,7 +300,7 @@ export default {
       chapter: 'problem',
       title: 'Storing 7-day backups in Archive triggers early-deletion penalties',
       body: [
-        'Nightly database snapshots are kept for 7 days, then deleted. To pay the lowest price per GB, someone gives their bucket the Archive <span class="term">storage class</span>, the coldest price tier for stored objects.',
+        'Nightly database snapshots are kept for 7 days, then deleted. To pay the lowest price per GB, someone sets the <span class="term">storage class</span>, the price tier for an object’s bytes, to Archive, the coldest.',
         'Archive has a 365-day <span class="term">minimum storage duration</span>: delete sooner and the rest is still billed. Each snapshot deleted on day 7 pays for 358 more days, and each test restore pays a retrieval fee.',
       ],
       callout: { kind: 'warn', text: 'A cold class is cheap only for data that stays put. Delete early or read often, and it can cost more than Standard.' },
@@ -337,7 +337,7 @@ export default {
       title: 'Match Standard, Nearline, Coldline, and Archive to access cadence',
       body: [
         'Standard, Nearline, Coldline and Archive are equally durable and all serve the first byte in milliseconds. A colder class is cheaper to keep data in and dearer to read or delete early.',
-        'Standard has no minimum. Nearline uses a 30-day minimum. Coldline uses a 90-day minimum, and Archive uses a 365-day minimum. The 7-day snapshots belong in Standard.',
+        'Standard has no minimum. Nearline uses a 30-day minimum. Coldline uses a 90-day minimum, and Archive uses a 365-day minimum. The 7-day snapshots belong in Standard. A new bucket also keeps each delete for 7 more days; in Standard that time is billed too.',
       ],
       callout: { kind: 'insight', text: 'Unlike a tape archive, Coldline and Archive return an object in milliseconds. You pay for coldness in fees, not in waiting.' },
       changes: [
@@ -378,9 +378,9 @@ export default {
       title: 'Automate transitions with Object Lifecycle or Autoclass',
       body: [
         'Invoices cool on a schedule, so use <span class="term">Object Lifecycle Management</span>: bucket rules that act on objects by age. Invoices move to Nearline at 30 days, Coldline at 90 and Archive at 365, and are deleted when retention ends.',
-        'When nobody can predict reads, turn on <span class="term">Autoclass</span> instead. It moves unread objects of at least 128 KiB to colder classes and back to Standard on a read, with no retrieval or early-deletion fees.',
+        'When nobody can predict reads, turn on <span class="term">Autoclass</span> instead, which sets each object’s class from its reads. It moves unread objects of at least 128 KiB to colder classes and back to Standard on a read, with no retrieval or early-deletion fees.',
       ],
-      callout: { kind: 'tip', text: 'Autoclass adds a management fee. Lifecycle actions are asynchronous: expect a lag, and up to 24 hours before a changed rule applies.' },
+      callout: { kind: 'tip', text: 'Autoclass adds a management fee and an enablement charge. Lifecycle actions are asynchronous: expect a lag, and up to 24 hours before a changed rule applies.' },
       changes: [
         '+ Lifecycle / Auto · Cloud Storage Tiering: Standard, Near / Cold, Archive / Del',
         '− Nimbus Workloads · Standard, Nearline, Coldline, Archive boxes · classes panel',

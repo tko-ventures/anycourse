@@ -50,3 +50,47 @@ Reviewer pass against `docs/REVIEW.md`, `docs/AUTHORING.md`, `docs/GROUND-TRUTH.
 ## 5. Open Doubts
 
 - None.
+
+## Second pass (2026-12-03)
+
+Rechecked the first-pass fixes against the lesson, `gcp-reference.json`, read-only `gcloud 499.0.0` help, and current Cloud docs. They still hold: blocked count is `0, 2, 5, 5, 5, 5, 5, 5, 5, 5` (`2 + 3 = 5`) on the metric, the “5 baseline rules” / “all 5 on” nodes, and every later step; `in:eu-locations` is the EU value group (not `eu-west1`); Secret Manager paths use numeric `1`, `2`, and alias `latest`; `style: 'fail'` stays on real denials; next lesson is still `Global VPC & Regional Subnets`.
+
+### Factual fixes
+
+- **#8:** callout `FIPS 140-2 / 140-3 Level 3` → `FIPS 140-2 Level 3` (Cloud HSM and protection-levels docs, 2026-11-18 and KMS overview 2026-12-02: multi-tenant and single-tenant HSM are FIPS 140-2 Level 3, not 140-3 Level 3).
+- **#9 / #10:** link label `wiped` and a down-state ✕ on the key during the timer → `no unwrap`, key stays up with `30 d timer ticking`. `DESTROY_SCHEDULED` rejects crypto calls immediately, but key material is deleted only when the window ends (key-states, destroy-restore, updated 2026-12-02). Panel `# restore … to recover data` → `# restore returns disabled; enable it to read` (restore returns the version to `DISABLED`).
+- **#1:** opening “Even with least-privilege IAM, a project owner…” → a project owner (`roles/owner`) can still create the key, public VM, and US bucket. Those calls are allowed, so their packets changed from `denied` to `http`. Aligned the owner with the US bucket so `us-east1` sits above the line instead of under the packet.
+- **#4:** plaintext env injection used a `denied` packet → `http`. The leak is allowed; red is only the link tone.
+- **#6:** body `v2` → version `2` (gcloud: numeric id or alias `latest`). “breaks at once” / “rollbacks stay instant” → new instances that resolve `latest` break on startup; a pin is a tested deploy and a known rollback.
+- **#3:** panel lists the 3 new constraints and now says they sit on top of the 2 from the previous step, so the on-screen 3 and the “5 baseline rules” node match. Metric chip `Org + Folder` overlapped Replay → `Org+Folder`.
+
+### Learnability
+
+- **#9:** glossary sentence for `cryptographic shredding` now says it is deletion of the key material so ciphertext cannot be decrypted. The 30-day default (24 hours to 120 days) stays in the next sentence.
+- **#10:** recap names non-EU locations with the other four bans. All five bullets still fit the desktop sidebar.
+
+### Quiz
+
+- **Q2 why:** `live pods` / instant rollback → versions are immutable (you cannot overwrite version 1); pinning avoids surprise changes in running instances; plain env vars leak the key. Options unchanged (answer index 0).
+- **Q4 why:** calls fail when destruction is scheduled, which is why “immediately permanent” is tempting; restore is possible until the window ends and returns the version to disabled. Options unchanged (answer index 2). Answer order stays `[2, 0, 1, 2]`.
+
+### Verification
+
+- `npm run validate -- gcp/org-policies-kms`: 1 lesson, 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/org-policies-kms --all`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names not in `gcp/facts/gcp-reference.json`.
+- `node -e` digest: bodies 35–70 words, no sentence over 25 words, no token over 36 characters. Blocked series `0,2,5×8`.
+- Screenshots of steps 1, 3, 4, 8, 9, 10 at 1440×900 and step 3 at 390×844, read, then deleted. Desktop: `us-east1` readable, no Replay overlap, recap not clipped, destroy step shows a ticking key rather than a wiped one. Phone pans by design (`styles.css`); the visible part of step 3 does not overlap.
+
+### Open doubts
+
+- `gcloud kms keys versions destroy --help` on 499.0.0 (core dated 2024-10-25) still says destruction is scheduled “in 24 hours”. Primary pages updated 2026-12-02 say the default `destroyScheduledDuration` is 30 days, minimum 24 hours for generated keys (0 for import-only), maximum 120 days. The lesson follows those pages. The Go sample on the same destroy page still says 24 hours.
+- `constraints/cloudkms.minimumDestroyScheduledDuration` only accepts `in:7d`, `in:15d`, `in:30d`, `in:60d`, `in:90d`, or `in:120d` (control-key-destruction, updated 2026-12-02). The lesson’s 24 h–120 d range is the key field, not that allowed-value set. The callout only says the policy can require a minimum up to 120 days.
+- Software-key FIPS level disagrees across primary docs: protection-levels and the KMS overview say FIPS 140-3 Level 1; the key-management deep dive (2026-12-01) still says FIPS 140-2 Level 1. The callout does not state a software level.
+- After `DESTROYED`, customer restore is impossible, but Google says backup copies can remain for up to 45 days for regional disaster recovery only (key-management deep dive). The quiz treats the window end as the point the customer loses the data.
+- `constraints/compute.vmExternalIpAccess` exceptions are VM instance resource names. A folder policy can hold that narrow allow list; it is not a switch that opens every VM in the folder.
+
+### Outside-file continuity notes
+
+- Do not “fix” `kms.destroy-scheduled-duration` in `gcp-reference.json` to 24 hours from the stale gcloud help. The 30-day default matches the 2026 docs.
+- Checkout’s database is called Cloud SQL in this lesson’s KMS panel. That name is already in the reference and in `service-accounts`; the Cloud SQL lesson itself is later. No sibling file edited.

@@ -95,9 +95,9 @@ export default {
       chapter: 'setup',
       title: 'Admin Activity audit logs record config writes for free',
       body: [
-        'Security must track who modified IAM policies, created buckets, or hit policy denials in <code>nimbus-prod</code>.',
-        '<span class="term">Admin Activity audit logs</span> record control-plane writes like <code>SetIamPolicy</code>; alongside <span class="term">System Event</span> logs, they stay free for 400 days in <code>_Required</code>.',
-        '<span class="term">Policy Denied</span> logs also run by default in <code>_Default</code> (30 days, billed), yet Admin Activity skips object reads in Cloud Storage.',
+        '<span class="term">Admin Activity audit logs</span> record control-plane writes in <code>nimbus-prod</code>, such as <code>SetIamPolicy</code>, and stay free for 400 days in <code>_Required</code>.',
+        '<span class="term">System Event</span> logs record Google-driven changes, such as autoscaling, and stay free for 400 days in <code>_Required</code>.',
+        '<span class="term">Policy Denied</span> logs record security-policy denials and run by default in <code>_Default</code> (30 days, billable). Admin Activity does not record object reads.',
       ],
       callout: { kind: 'tip', text: 'Admin Activity and System Event logs cannot be disabled or excluded. Use them as an immutable baseline of administrative changes.' },
       metrics: { audit: 'defaults on', edge: 'open ALB', exfil: 'unknown', mode: 'no perimeter' },
@@ -128,13 +128,14 @@ export default {
       title: 'Enable opt-in Data Access audit logs for Cloud Storage reads',
       body: [
         '<span class="term">Data Access audit logs</span> capture API calls that read resource metadata or user data.',
-        'BigQuery Data Access logs stay enabled by default, while Cloud Storage starts off. Security enables Data Access on <code>prod-invoices</code>; both go to <code>_Default</code> (30-day retention, $0.50/GiB after 50 GiB free).',
+        'BigQuery Data Access logs stay on and cannot be disabled. Cloud Storage starts off, and you enable it per service, not per bucket.',
+        'Turning it on logs every bucket, including <code>prod-invoices</code>, into <code>_Default</code> (30 days, $0.50/GiB after 50 GiB free).',
       ],
-      callout: { kind: 'warn', text: 'Enable Data Access logs only on sensitive buckets and datasets so high-QPS reads do not spike logging bills.' },
+      callout: { kind: 'warn', text: 'Enabling Cloud Storage Data Access logs every object read in the project, so a busy bucket can spike the logging bill.' },
       changes: [
         '+ Analyst Caller, BigQuery Tables and Data Access audit logs panel',
         '− Admin Caller, Control API and Cloud Audit Logs baseline defaults panel hidden',
-        '~ GCS Buckets enables opt-in Data Access; Cloud Audit Logs stores 30 d _Default',
+        '~ Cloud Storage Data Access on project-wide; Cloud Audit Logs stores 30 d _Default',
         '~ Audit trail defaults on → all + GCS · Exfil verdict unknown → monitored',
       ],
       metrics: { audit: { v: 'all + GCS', tone: 'good' }, edge: 'open ALB', exfil: 'monitored', mode: 'no perimeter' },
@@ -142,7 +143,7 @@ export default {
         {
           analyst: box(96, 180, 'Analyst Caller', { icon: 'user', tone: 'slate', sub: 'reads PII & invoices' }),
           bq: bqBox(374, 126, { sub: 'default Data Access: ON' }),
-          gcs: gcsBox(374, 236, { sub: 'opt-in Data Access: ON' }),
+          gcs: gcsBox(374, 236, { sub: 'service Data Access: ON' }),
           audit: auditLogs(678, 180, { sub: '30 d _Default · billed', tags: [tag('GCS audit on', 'amber')] }),
           dataPanel: panel(400, 412, 'Data Access audit logs', [
             '+ BigQuery : default on (JobService.InsertJob DATA_READ)',
@@ -182,7 +183,7 @@ export default {
           shoppers: box(96, 114, 'Shoppers', { icon: 'users', tone: 'slate', sub: 'valid orders' }),
           bots: box(96, 246, 'Botnet Flood', { icon: 'alert', tone: 'red', sub: 'DDoS + SQLi / XSS', tags: [tag('L7 attack', 'red')] }),
           alb: box(382, 180, 'Global ALB', { icon: 'globe', tone: 'blue', sub: 'no security policy' }),
-          checkout: box(678, 180, 'Checkout API', { icon: 'service', tone: 'red', state: 'hot', load: 0.96, sub: 'CPU saturated!', tags: [tag('503 overload', 'red')] }),
+          checkout: box(678, 180, 'Checkout API', { icon: 'service', tone: 'red', state: 'hot', load: 0.96, sub: 'CPU saturated!', tags: [tag('stalled', 'red')] }),
           atkPanel: panel(400, 412, 'Unfiltered Layer 7 attack', [
             '! GET /search?q=1%27+OR+1=1 -> passes straight to Checkout',
             '! VPC firewalls inspect L3/L4 IPs/ports and miss HTTP payloads',
@@ -204,8 +205,8 @@ export default {
       chapter: 'solution',
       title: 'Cloud Armor drops DDoS floods and OWASP threats at the edge',
       body: [
-        'Attach a <span class="term">Cloud Armor</span> security policy (<code>compute.securityPolicies</code>) to the Global External ALB backend service.',
-        'Enforcing per-IP rate limits and preconfigured <span class="term">OWASP WAF rules</span> (ModSecurity signatures for SQLi and XSS) drops floods and exploits at Google edge PoPs.',
+        'Attach a <span class="term">Cloud Armor</span> security policy (<code>compute.securityPolicies</code>) to the Global External ALB backend service. It runs on cache misses and dynamic calls. Cache hits are answered first.',
+        'Per-IP rate limits answer excess with <code>429</code>. Preconfigured <span class="term">OWASP WAF rules</span> are Core Rule Set signatures for SQLi and XSS, and they answer with <code>403</code>.',
       ],
       callout: { kind: 'tip', text: 'Test new rules in preview mode (--preview) first, and enable Adaptive Protection to detect anomalous L7 DDoS floods with ML.' },
       changes: [
@@ -222,9 +223,9 @@ export default {
           armor: box(382, 180, 'Cloud Armor WAF', { icon: 'shield', tone: 'amber', sub: 'backend securityPolicy', tags: [tag('rate limit + OWASP', 'green')] }),
           checkout: box(678, 180, 'Checkout API', { icon: 'service', tone: 'blue', sub: 'healthy 28 ms', tags: [tag('protected', 'green')] }),
           wafPanel: panel(400, 412, 'Cloud Armor edge protection', [
-            '+ dropped at Google edge PoPs (GFEs) before VPC entry',
-            '+ rules: throttle (429), OWASP ModSecurity (403), preview mode',
-            '+ Adaptive Protection: ML detects L7 DDoS anomalies & signatures',
+            '+ misses and dynamic calls dropped at the GFE, before the VPC',
+            '+ throttle excess returns 429; OWASP CRS rules return 403',
+            '+ Adaptive Protection: ML detects L7 DDoS and suggests rules',
           ], { w: 590 }),
         },
         {
@@ -317,9 +318,9 @@ export default {
       chapter: 'solution',
       title: 'VPC Service Controls wrap projects in a service perimeter',
       body: [
-        'Create a <span class="term">VPC Service Controls</span> (VPC-SC) <span class="term">service perimeter</span> around <code>nimbus-prod</code> for BigQuery and GCS via <code>accesscontextmanager.googleapis.com</code>.',
+        'A <span class="term">VPC Service Controls</span> <span class="term">service perimeter</span>, via <code>accesscontextmanager.googleapis.com</code>, limits which networks and identities can call BigQuery and GCS in <code>nimbus-prod</code>.',
         'It blocks copies to <code>attacker-proj</code> and untrusted external calls, even with a stolen token.',
-        'Only <span class="term">access levels</span> (IP, device, identity) and <span class="term">ingress/egress rules</span> permit trusted partner calls.',
+        '<span class="term">Access levels</span> (IP, device, or identity) and <span class="term">ingress/egress rules</span> are the exception path for a trusted partner.',
       ],
       callout: { kind: 'tip', text: 'Grant Access Context Manager admin roles sparingly; VPC-SC denials return 403 and emit Policy Denied audit logs.' },
       changes: [
@@ -440,7 +441,7 @@ export default {
       body: [
         `<ul class="takeaways">
           <li><b>Admin Activity</b> & <b>System Event</b> stay free 400 d; <b>Policy Denied</b> & BigQuery log by default, GCS is opt-in.</li>
-          <li><b>Cloud Armor</b> enforces rate limits and <b>OWASP</b> WAF rules on Global ALB backends at edge PoPs.</li>
+          <li><b>Cloud Armor</b> on a backend service checks misses and dynamic calls: excess is 429, OWASP rules are 403.</li>
           <li>IAM checks callers, not boundaries: stolen tokens copy BigQuery or GCS data across projects.</li>
           <li><b>VPC Service Controls</b>, access levels, and <code>restricted.googleapis.com</code> stop exfiltration.</li>
           <li>Test in <b>dry-run mode</b> first so Policy Denied logs reveal valid cross-project jobs safely.</li>

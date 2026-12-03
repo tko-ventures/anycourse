@@ -43,7 +43,7 @@ export default {
         'A Workflows execution per order: call the partner, sleep 24 hours, send the email',
       ],
       answer: 1,
-      why: 'A Cloud Tasks queue sends at the rate you set and holds each task until its <code>scheduleTime</code>. A push subscription has no rate setting, and its retry backoff stops at 10 minutes. Separate executions share no rate limit, so a sale would still flood the partner.',
+      why: 'A Cloud Tasks queue sends at the rate you set and holds each task until its <code>scheduleTime</code>. A push subscription has no rate setting, and you cannot set its retry delay above 10 minutes. Separate executions share no rate limit, so a sale would still flood the partner.',
     },
     {
       q: 'The partner queue dispatches 20 tasks a second. A flash sale adds 500 tasks a second for 60 seconds. What does the partner see?',
@@ -166,9 +166,8 @@ export default {
       chapter: 'solution',
       title: 'Cloud Tasks adds rate limits, delays, and targeted retries',
       body: [
-        '<span class="term">Cloud Tasks</span> (<code>cloudtasks.googleapis.com</code>) is a managed <span class="term">task queue</span>. Each task is one HTTP request to one URL, retried on failure.',
-        'Checkout holds <code>roles/cloudtasks.enqueuer</code> and adds one task per order. The queue sends 20 a second, so a 60-second sale of 30,000 orders drains in 25 minutes: late, not lost.',
-        'A task’s <code>scheduleTime</code> can be up to 30 days ahead, which covers the review request.',
+        '<span class="term">Cloud Tasks</span> (<code>cloudtasks.googleapis.com</code>) is a managed <span class="term">task queue</span>: one HTTP request per task. A 2xx response deletes the task, and the queue retries any other response.',
+        'Checkout holds <code>roles/cloudtasks.enqueuer</code> and adds one task per order. At 20 a second, a 60-second sale’s 30,000 orders drain in 25 minutes: late, not lost. <code>scheduleTime</code> can be up to 30 days ahead.',
       ],
       callout: { kind: 'insight', text: 'With Cloud Tasks the sender picks the target, the pace and the time.' },
       changes: [
@@ -184,9 +183,9 @@ export default {
           queue: box(382, 184, 'Cloud Tasks Queue', { icon: 'clock', tone: 'green', sub: 'partner-queue', tags: [tag('max 20/s', 'green'), tag('28,800 waiting', 'amber')] }),
           partner: box(686, 184, 'Partner Webhook', { icon: 'globe', tone: 'teal', sub: '200 OK · steady 20/s', tags: [tag('0 dropped', 'green')] }),
           taskPanel: panel(400, 424, 'Producer-controlled HTTP task queue', [
-            '+ max-dispatches-per-second = 20: no more 429s',
+            '+ max-dispatches-per-second = 20, the steady dispatch rate',
             '> 60 s of 500/s = 30,000 tasks -> 25 min to drain',
-            '+ scheduleTime (up to 30 days) · retry with backoff',
+            '+ scheduleTime up to 30 days; retries are set on the queue',
           ], { w: 555 }),
         },
         {
@@ -328,7 +327,7 @@ export default {
       title: 'Cloud Workflows runs the steps in order and keeps each result',
       body: [
         'Move the order flow into <span class="term">Cloud Workflows</span> (<code>workflows.googleapis.com</code>), a serverless <span class="term">orchestrator</span>. One YAML or JSON definition lists the steps in order.',
-        'Checkout holds <code>roles/workflows.invoker</code> and starts one <span class="term">execution</span> per order: a single run that calls the three services in turn and stores each result. A call is retried only if its step declares a <code>retry</code> policy.',
+        'Checkout holds <code>roles/workflows.invoker</code> and starts one <span class="term">execution</span> per order: one run that calls three Cloud Run services over HTTP and stores each result. An HTTP call is retried only if its step declares a <code>retry</code> policy.',
       ],
       callout: { kind: 'insight', text: 'One definition holds the sequence. One execution shows how far an order got.' },
       changes: [
@@ -438,7 +437,7 @@ export default {
           wf: box(616, 306, 'Cloud Workflows', { icon: 'controller', tone: 'blue', sub: 'one definition · try/except' }),
           cmpPanel: panel(400, 426, 'Async tool comparison trade-offs', [
             '+ Pub/Sub / Eventarc : sender does not know the receivers',
-            '> Tasks / Workflows  : sender names each target, pace and order',
+            '> Tasks sets pace and time; Workflows sets step order',
           ], { w: 555 }),
         },
         {
@@ -483,7 +482,7 @@ export default {
           wf: box(616, 306, 'Cloud Workflows', { icon: 'controller', tone: 'blue', sub: 'one definition · try/except' }),
           cmpPanel: panel(400, 426, 'Async tool comparison trade-offs', [
             '+ Pub/Sub / Eventarc : sender does not know the receivers',
-            '> Tasks / Workflows  : sender names each target, pace and order',
+            '> Tasks sets pace and time; Workflows sets step order',
           ], { w: 555 }),
         },
         {

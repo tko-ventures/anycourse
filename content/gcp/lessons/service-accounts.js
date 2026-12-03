@@ -15,7 +15,7 @@ export default {
   level: 'beginner',
   metrics: [
     { key: 'keys', label: 'Static keys', better: 'lower' },
-    { key: 'ttl', label: 'Token TTL' },
+    { key: 'ttl', label: 'Credential TTL' },
     { key: 'auth', label: 'Auth path' },
     { key: 'scope', label: 'Identity scope' },
   ],
@@ -66,12 +66,12 @@ export default {
     {
       q: 'What happens during GitHub Actions OIDC authentication with Workload Identity Federation?',
       options: [
-        'GitHub exports a permanent Google JSON private key during every workflow run',
-        'The runner exchanges a GitHub JWT at sts.googleapis.com for a 1-hour token',
-        'A workflow skips IAM checks completely whenever it targets iam.googleapis.com',
+        'GitHub exports a permanent Google JSON private key file during every workflow run',
+        'A GitHub JWT goes to sts.googleapis.com, then iamcredentials mints a 1-hour token',
+        'A workflow skips all IAM checks completely whenever it targets iam.googleapis.com',
       ],
       answer: 1,
-      why: 'Security Token Service (sts.googleapis.com) verifies the external OIDC claims and, paired with roles/iam.workloadIdentityUser, issues a short-lived token.',
+      why: 'sts.googleapis.com accepts the GitHub OIDC token. The federated token lasts only as long as that JWT. roles/iam.workloadIdentityUser then lets iamcredentials mint a 1-hour access token.',
     },
   ],
   steps: [
@@ -112,8 +112,8 @@ export default {
       chapter: 'problem',
       title: 'Shared default service accounts with Editor violate isolation',
       body: [
-        'Another team deploys Label Worker and leaves it on the default Compute Engine service account, which historically carried <code>roles/editor</code> across the whole project.',
-        'Both Checkout and Label Worker now share one identity. Compromising Label Worker lets an attacker read <code>Orders DB</code> and overwrite <code>Prod Invoices</code>.',
+        'Another team deploys Label Worker on the shared default Compute Engine service account, which still holds <code>roles/editor</code> on this project.',
+        'Organizations created after May 3, 2024 do not get that Editor grant automatically. Both workloads still share one identity, so one compromise can read <code>Orders DB</code> and overwrite <code>Prod Invoices</code>.',
       ],
       callout: { kind: 'warn', text: 'Attaching a service account grants every permission it owns. Sharing one over-privileged identity collapses service isolation.' },
       changes: [
@@ -188,16 +188,16 @@ export default {
       title: 'Static JSON keys turn temporary access into permanent risk',
       body: [
         'To test locally and deploy from CI, a developer downloads a private JSON key file for <code>checkout-sa</code> and commits it into a local script.',
-        'User-managed JSON keys never expire by default. Once leaked in Git history, laptops, or container layers, anyone holding the file owns <code>checkout-sa</code> indefinitely.',
+        'User-managed JSON keys never expire by default. Once leaked in Git history, laptops, or image layers, the file mints new 3600 s tokens forever.',
       ],
       callout: { kind: 'warn', text: 'Static JSON private keys are the number-one credential leak on Google Cloud.' },
       changes: [
         '+ sa-key.json & Leaked copy added',
         '− Label Worker, checkout-sa, worker-sa, Invoices & identities',
-        '~ Static keys → 1 · Token TTL → indefinite',
+        '~ Static keys → 1 · Credential TTL → no expiry',
         '~ Auth path → static key · Identity scope → leaked secret',
       ],
-      metrics: { keys: 1, ttl: { v: 'indefinite', tone: 'bad' }, auth: { v: 'static key', tone: 'bad' }, scope: { v: 'leaked secret', tone: 'bad' } },
+      metrics: { keys: 1, ttl: { v: 'no expiry', tone: 'bad' }, auth: { v: 'static key', tone: 'bad' }, scope: { v: 'leaked secret', tone: 'bad' } },
       scene: scene(
         {
           checkout: checkout(140, { sub: 'uses sa-key.json' }),
@@ -227,9 +227,9 @@ export default {
       ],
       callout: { kind: 'insight', text: 'Nothing sits on disk: tokens live in memory, cover one hour, and rotate automatically before expiry.' },
       changes: [
-        '+ Cloud Run / Compute VM host & Metadata Server added',
+        '+ Cloud Run / Compute VM host, Metadata Server & token panel',
         '− Leaked copy & sa-key.json removed',
-        '~ Static keys → 0 · Token TTL → 3600 s',
+        '~ Static keys → 0 · Credential TTL → 3600 s',
         '~ Auth path → Metadata Server · Identity scope → runtime host',
       ],
       metrics: { keys: 0, ttl: { v: '3600 s', tone: 'good' }, auth: { v: 'Metadata Server', tone: 'good' }, scope: { v: 'runtime host', tone: 'good' } },
@@ -263,7 +263,7 @@ export default {
         'On a developer laptop, there is no GCP Metadata Server. Still, Nimbus Shop refuses static JSON keys.',
         'Instead, an engineer holding <code>roles/iam.serviceAccountTokenCreator</code> uses <span class="term">service account impersonation</span> via <code>iamcredentials.googleapis.com</code> to mint a 1-hour token.',
       ],
-      callout: { kind: 'tip', text: 'Cloud Audit Logs record both the human identity and the impersonated service account on every call.' },
+      callout: { kind: 'tip', text: 'Most Cloud Audit Logs show both the human caller and the impersonated service account.' },
       changes: [
         '+ Dev laptop & IAM Credentials added',
         '− Host zone, Checkout API, Metadata & token request panel',
@@ -299,7 +299,7 @@ export default {
         'GitHub Actions runs outside Google Cloud, yet deploying Checkout still needs zero stored secrets.',
         '<span class="term">Workload Identity Federation</span> exchanges a short-lived GitHub OIDC token at <code>sts.googleapis.com</code>, then uses <code>roles/iam.workloadIdentityUser</code> on <code>checkout-sa</code> to mint a 1-hour Google token.',
       ],
-      callout: { kind: 'insight', text: 'Bind the Workload Identity Pool condition to a specific repo and branch so forks can never impersonate production.' },
+      callout: { kind: 'insight', text: 'Set the provider attribute condition to your repo and branch so a fork cannot impersonate production.' },
       changes: [
         '+ GitHub CI, STS API, Cloud Run & CI token exchange panel',
         '− Dev laptop, Orders DB & impersonation panel removed',
@@ -314,7 +314,7 @@ export default {
           run: box(690, 140, 'Cloud Run', { icon: 'service', tone: 'blue', sub: 'checkout' }),
           wifPanel: panel(400, 396, 'Keyless CI token exchange', [
             '+ 1. GitHub mints short-lived repo OIDC JWT',
-            '+ 2. sts.googleapis.com checks repo & branch claim',
+            '+ 2. attribute condition checks repo and branch',
             '+ 3. iamcredentials issues 1 h checkout-sa token',
           ], { w: 500 }),
         },
@@ -335,7 +335,7 @@ export default {
       title: 'GKE Workload Identity isolates every Kubernetes pod',
       body: [
         'On GKE, sharing the node’s Metadata Server would give every pod on that VM identical GCP permissions.',
-        'Instead, GKE intercepts metadata calls per pod and binds each Kubernetes ServiceAccount to its own GCP service account via <code>roles/iam.workloadIdentityUser</code>.',
+        'Workload Identity intercepts those calls per pod. You bind each Kubernetes ServiceAccount to its own GCP service account with <code>roles/iam.workloadIdentityUser</code>.',
       ],
       callout: { kind: 'tip', text: 'Two pods sharing one GKE node still carry separate IAM identities without ever mounting a JSON secret.' },
       changes: [
@@ -353,8 +353,8 @@ export default {
           db: db(134, { x: 682, tags: [tag('checkout-sa', 'blue')] }),
           inv: invBucket(242, { x: 682, tags: [tag('billing-sa', 'green')] }),
           panelGke: panel(400, 398, 'Per-pod IAM without node bloat', [
-            '+ Checkout Pod maps K8s SA -> checkout-sa (SQL)',
-            '+ Billing Pod maps K8s SA  -> billing-sa (GCS)',
+            '+ Checkout Pod maps K8s SA → checkout-sa (SQL)',
+            '+ Billing Pod maps K8s SA  → billing-sa (GCS)',
             '# node VM SA holds zero app data permissions',
           ], { w: 495 }),
         },
@@ -375,7 +375,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Keyless auth wins everywhere except legacy appliances',
       body: [
-        'Short-lived tokens limit leaks to one hour, rotate automatically, and remove credential rotation fire drills across Cloud Run, GKE, VMs, laptops and CI.',
+        'By default, short-lived tokens expire within one hour, rotate automatically, and remove credential rotation fire drills across Cloud Run, GKE, VMs, laptops and CI.',
         'The narrow exception: legacy third-party appliances that cannot speak OIDC or STS yet. Even there, prefer organization rules banning keys anywhere else.',
       ],
       callout: { kind: 'warn', text: 'Isolate any unavoidable legacy key in its own minimal project and rotate it on a strict schedule.' },
@@ -418,7 +418,7 @@ export default {
           <li>Give each workload a dedicated service account; retire shared default Editor identities.</li>
           <li>Inside GCP, workloads fetch 3600 s tokens from the <b>Metadata Server</b> (<code>169.254.169.254</code>).</li>
           <li>Developers use <b>impersonation</b> via <code>roles/iam.serviceAccountTokenCreator</code> with full audit trails.</li>
-          <li>CI and GKE pods use <b>Workload Identity Federation</b> (<code>sts.googleapis.com</code>) with zero keys.</li>
+          <li>GitHub CI calls <code>sts.googleapis.com</code>. GKE pods use the metadata server. Both keep zero keys.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Org Policies, Secrets & Cloud KMS</b>. Hard configuration guardrails, versioned secrets and customer-managed keys.' },

@@ -38,3 +38,35 @@ Independent first-pass review, 2026-12-03, against `docs/REVIEW.md`, `docs/AUTHO
 
 - **Open doubts:** Latency (`140, 320, 95, 45, 28 ms`) and availability (`99.9%–99.99%`) metrics are illustrative; `Global p99` tracks the read/browse path (`28 ms`) in Steps 6–10 while EU order writes to `nam-eur-asia1` cross the Atlantic (~115 ms). Step 5 shows one region (`EU Cloud Run`) to keep the cache + Signed URL diagram clear.
 - **Outside-file items (not edited):** `content/gcp/lessons/design-analytics-pipeline.js` line 148 also wraps `<span class="term">Pub/Sub</span>` and line 149 uses `"after 5 delivery attempts"` (good) alongside `ordering key` (already defined in `pubsub-reliability`); `content/gcp/pages/cheatsheet.js` line 49/162 items noted in earlier reviews remain untouched.
+
+## Second pass (2026-12-03)
+
+Rechecked the lesson against the landed corrections, `cloud-run.js`, `cloud-spanner.js`, `load-balancing.js`, `observability.js`, `gcp-reference.json`, read-only `gcloud 499.0.0` help, and Google Cloud docs fetched 2026-12-03. Only this lesson and this note were edited.
+
+### Factual errors fixed (`#step: before → after (evidence)`)
+
+- **#4 callout: "Warm min-instances prevent cold starts" → "min-instances keeps only those instances warm; a burst past them still cold-starts."** Matches the Cloud Run correction: one warm floor does not cover scale-out past it (`cloud-run.js` recap; `gcloud run deploy --help` only describes `--min-instances` as the minimum count). Same callout: "outlier detection drives failover" → "enable outlier detection". Serverless NEGs are not probed, and outlier detection is optional on the backend service, not the default (`docs.cloud.google.com/load-balancing/docs/negs/serverless-neg-concepts`, "Enable outlier detection", fetched 2026-12-03). `gcloud 499.0.0 compute backend-services update --help` has no outlier flag; the field is API `outlierDetection`.
+- **#7 callout: "EU/Asia replicas serve reads" → "Stale reads can use the EU replica; a strong read still asks the leader."** `nam-eur-asia1` still has every voting replica in North America (Iowa leader, Oklahoma, South Carolina witness; Belgium and Taiwan are read-only). A strong read asks the leader for the latest timestamp (`cloud-spanner.js`; instance-configurations doc, 2026-12-01). Not local active-active.
+- **#9 callout: "ALB and Cloud Run pass traceparent into Spanner client spans" → "Cloud Run forwards traceparent on the request. Copy it into Pub/Sub attributes so worker spans join that same trace."** The load balancer does not write Spanner spans. Pub/Sub’s own OpenTelemetry path starts a new message trace and injects `googclient_` attributes (`docs.cloud.google.com/pubsub/docs/open-telemetry-tracing`, 2026-12-02). Joining the checkout waterfall is an app copy of `traceparent`.
+
+### Quiz
+
+- **Q2 why:** "Global External ALB uses outlier detection" → "With outlier detection enabled, consecutive 5xx responses eject the failing region." Answer stays index 2. Probes from `35.191.0.0/16` remain the wrong option for a serverless NEG.
+
+### Learnability
+
+- No scene edits. Desktop shots of steps 2, 3 (busiest), 4, 7, 8, 9 and phone shots of 3 and 7 (`390x844`) showed no new overlap or clipped callouts. Temp dirs removed. Not written into `shots/`.
+
+### Verification
+
+- `npm run validate -- gcp/design-web-platform`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/design-web-platform`: 0 likely mistakes, 0 to review. No `checks.ignore`.
+- `npm run facts -- gcp`: 0 names missing (501 mentions of known names).
+- `node -e`: edited callouts and the Q2 why stay at or under 18 words a sentence. No em dashes.
+
+### Open doubts
+
+- **Global p99 stays 28 ms** on steps 6–10. That figure is the browse path from step 5. An EU order write to `nam-eur-asia1` still crosses to Iowa (about 115 ms in `cloud-spanner`). The chip does not move.
+- **Cloud Run service health** (docs 2026-11-18) can also shift a global external Application Load Balancer off an unhealthy region using aggregated readiness probes (60% of instances). It is not an LB probe from `35.191.0.0/16`. This lesson keeps outlier detection, which earlier lessons teach. Not added.
+- **Spanner 99.999%** on the step 7 panel matches the multi-region configurations page. Editions now put multi-region on Enterprise Plus ("up to 99.999%"). The panel does not name the edition.
+- Availability percents and the other latencies stay illustrative, as in the first pass.

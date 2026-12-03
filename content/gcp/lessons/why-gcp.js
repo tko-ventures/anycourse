@@ -158,11 +158,11 @@ export default {
       chapter: 'solution',
       title: 'Elastic compute adds capacity in seconds',
       body: [
-        'Nimbus Shop moves to Google Cloud. When the sale hits, <span class="term">elasticity</span> lets the platform launch eight extra servers from a prebuilt image in seconds.',
+        'Nimbus Shop moves to Google Cloud in Belgium (<code>europe-west1</code>). During the sale, <span class="term">elasticity</span> launches eight prebuilt servers in seconds.',
         'Twelve servers now share the load cleanly at around 80% utilization. Dropped orders return to zero without touching a screwdriver.',
       ],
       callout: { kind: 'insight', text: 'Cloud data centers hold vast shared pools of compute already wired and powered, so your capacity tracks real demand.' },
-      changes: ['~ Rack replaced by Google Cloud zone', '+ Scale pool adds 8 servers in seconds', '~ Active servers 4 → 12 · Idle 0 → 20% · Dropped 420 → 0', '− Lead time trap panel closed'],
+      changes: ['~ Rack replaced by Google Cloud (europe-west1)', '+ Scale pool adds 8 servers in seconds', '~ Servers 4 → 12 · Idle 0 → 20% · Dropped 420 → 0', '− Lead time trap panel closed'],
       metrics: { servers: { v: 12, tone: 'good' }, idle: { v: 20, tone: 'good' }, rtt: 150, lost: { v: 0, tone: 'good' } },
       scene: scene(
         {
@@ -170,13 +170,13 @@ export default {
           storefront: storefront(185, { tags: [tag('8× traffic', 'amber')] }),
           rack: hostZone('Google Cloud · europe-west1', 'elastic pool', { tone: 'blue' }),
           checkout: checkout(160, { load: 0.8 }),
-          burst: burst(470, 260, { sub: '+8 servers', tags: [tag('added in ~15 s', 'green')] }),
+          burst: burst(470, 260, { sub: '+8 servers', tags: [tag('added in seconds', 'green')] }),
           ordersDb: ordersDb(682, 160, { load: 0.68, sub: 'scaled tier' }),
         },
         {
           s1: req('shoppers', 'storefront', { label: 'HTTPS' }),
-          s2: req('storefront', 'checkout', { mid: 0.4 }),
-          s2b: req('storefront', 'burst', { fromSide: 'b', toSide: 'l', mid: 0.3 }),
+          s2: req('storefront', 'checkout', { fromShift: -8, mid: 0.38 }),
+          s2b: req('storefront', 'burst', { fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.48 }),
           s3: req('checkout', 'ordersDb', { label: 'SQL' }),
           s3b: req('burst', 'ordersDb', { fromSide: 'r', toSide: 'b' }),
         },
@@ -249,11 +249,11 @@ export default {
       chapter: 'solution',
       title: 'Ride Google’s private backbone early',
       body: [
-        'Google operates over a hundred edge <span class="term">Points of Presence</span> (PoPs) where user traffic enters its private subsea and terrestrial fiber.',
-        'US requests enter Google’s network in North America, avoiding congested public peering. Adding a closer backend cuts US shopper RTT from 150 ms to 45 ms.',
+        'Google operates over 200 edge <span class="term">Points of Presence</span> (PoPs) where user traffic enters its private subsea and terrestrial fiber.',
+        'US requests enter Google’s network in North America, avoiding congested public peering. Pairing edge entry with a US backend cuts US shopper RTT from 150 ms to 45 ms.',
       ],
       callout: { kind: 'insight', text: 'Google Cloud runs workloads on the same private global network that powers Search and YouTube, not rented best-effort transit.' },
-      changes: ['+ Google PoP brings US traffic onto private fiber', '~ US shopper RTT 150 → 45 ms'],
+      changes: ['+ Google PoP brings US traffic onto private fiber', '~ Checkout spreads across EU + US backends', '~ US shopper RTT 150 → 45 ms'],
       metrics: { servers: 2, idle: 40, rtt: { v: 45, tone: 'good' }, lost: 0 },
       scene: scene(
         {
@@ -318,10 +318,10 @@ export default {
       title: 'Cloud is shared responsibility, not zero risk',
       body: [
         'Under the <span class="term">shared responsibility</span> model, Google secures data centers, hardware and managed control planes while the customer secures configuration and data.',
-        'Nimbus Shop still owns access rules, firewall ports, application code and how customer data is classified.',
+        'Nimbus Shop still owns access rules, firewall ports, app code and data classification.',
       ],
-      callout: { kind: 'warn', text: 'Cloud misconfigurations, such as public buckets or overly broad permissions, are almost always customer mistakes, not cloud outages.' },
-      changes: ['− Deployment view hidden for security split', '+ Nimbus Shop owns and Google Cloud owns zones shown'],
+      callout: { kind: 'warn', text: 'Cloud misconfigurations, such as public buckets or overly broad roles, are almost always customer errors, not outages.' },
+      changes: ['− Deployment view hidden for security split', '+ Customer vs Google Cloud ownership zones'],
       metrics: { servers: 2, idle: 40, rtt: 45, lost: 0 },
       scene: scene(
         {
@@ -356,7 +356,7 @@ export default {
           shoppers: shoppers(160),
           storefront: storefront(160),
           rack: hostZone('Google Cloud · billing running', '6 active servers', { tone: 'amber' }),
-          checkout: checkout(155, { sub: '2 prod servers', load: 0.6 }),
+          checkout: checkout(155, { sub: 'Cloud Run · 2 prod', load: 0.6 }),
           ordersDb: ordersDb(682, 155, { sub: 'Cloud SQL · HA', load: 0.3 }),
           waste: burst(470, 255, { label: 'Forgotten dev VMs', icon: 'alert', tone: 'red', sub: '4 idle · billing 24/7', tags: [tag('meter running', 'red')] }),
           meter: panel(572, 395, 'Unexpected weekend bill', ['! +4 test VMs left running', '! cross-region egress charges', '# meter runs whether traffic visits or not']),

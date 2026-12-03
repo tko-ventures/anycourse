@@ -24,7 +24,7 @@ export default {
   goals: [
     { text: 'Why ad-hoc projects cause CIDR collisions, firewall drift, and static key leaks', step: 2 },
     { text: 'How Organization and Folders isolate Production and Non-Prod team projects', step: 3 },
-    { text: 'How Organization Policies lock static keys, external VM IPs, buckets, and regions', step: 4 },
+    { text: 'How five Organization Policies lock domains, keys, external IPs, buckets, and EU regions', step: 4 },
     { text: 'How Shared VPC, Cloud NAT, restricted VIPs, and Identity-Aware Proxy secure networks', step: 5 },
     { text: 'How Workload Identity Federation and Cloud Deploy ship without static keys', step: 7 },
     { text: 'How aggregated audit sinks and BigQuery Billing Export centralize governance', step: 8 },
@@ -68,7 +68,7 @@ export default {
         'Exchange OIDC tokens at sts.googleapis.com via Workload Identity Federation',
       ],
       answer: 2,
-      why: 'Workload Identity Federation exchanges GitHub OIDC tokens at <code>sts.googleapis.com</code> for 1-hour tokens, triggering Cloud Build and Cloud Deploy with zero static keys.',
+      why: '<code>sts.googleapis.com</code> accepts the GitHub OIDC token, and that federated token lasts only as long as the JWT. <code>iamcredentials</code> then mints the 1-hour access token. A GitHub runner is outside GCP, so it has no metadata server at <code>169.254.169.254</code>.',
     },
     {
       q: 'Why does Nimbus Shop export Org Audit Logs via an aggregated sink into a locked <code>nimbus-ops</code> bucket instead of leaving logs only in team projects?',
@@ -78,7 +78,7 @@ export default {
         'Aggregated sinks automatically anonymize IAM tokens and billing SKUs',
       ],
       answer: 1,
-      why: 'Individual projects keep Admin Activity logs for 400 days, yet a central aggregated sink (<code>--include-children</code>) into a locked <code>nimbus-ops</code> archive stops project admins from tampering.',
+      why: 'Admin Activity already stays 400 days in <code>_Required</code>, and that bucket cannot be edited. Shutting down the team project still deletes that copy. A retention-locked bucket in <code>nimbus-ops</code> keeps a copy team admins cannot shorten. A sink does not anonymize tokens or SKUs.',
     },
   ],
   steps: [
@@ -96,9 +96,9 @@ export default {
         {
           teams: box(94, 180, '3 Product Teams', { icon: 'users', tone: 'slate', sub: 'personal IAM + keys' }),
           allProj: zone(530, 180, 476, 232, 'Single Project: nimbus-all', { tone: 'amber', sub: 'shared quotas + 3 SA keys' }),
-          store: box(414, 126, 'Store + Checkout', { icon: 'cart', tone: 'orange', sub: 'public IP + editor' }),
+          store: box(414, 126, 'Store + Checkout', { icon: 'cart', tone: 'orange', sub: 'public IP · personal editor' }),
           ana: box(648, 126, 'Analytics Jobs', { icon: 'chart', tone: 'violet', sub: 'competes for quota' }),
-          keysBox: box(530, 250, '3 Static JSON Keys', { icon: 'key', tone: 'red', sub: 'on laptops & CI' }),
+          keysBox: box(530, 250, '3 Static JSON Keys', { icon: 'key', tone: 'red', sub: 'exported to laptops' }),
           info: panel(400, 418, 'Single-project startup state', [
             '! zero isolation : dev tests share prod quotas and IAM scope',
             '! 3 exported JSON keys + 4 ad-hoc config drift items',
@@ -120,7 +120,7 @@ export default {
       title: 'Ad-hoc team projects trigger CIDR collisions and policy drift',
       body: [
         'Splitting teams into separate ad-hoc projects without central rules backfires: Storefront and Checkout both pick <code>10.10.0.0/20</code> and cannot peer privately.',
-        'Each project duplicates IAM and firewall rules (6 drift items), while a 4th static JSON key leaks into CI logs.',
+        'The 4 startup drift items remain. Copied firewalls and this CIDR clash join them. Drift items are now 6, and a 4th static JSON key leaks into CI logs.',
       ],
       callout: { kind: 'warn', text: 'Separate projects without shared hierarchy, network ownership, and guardrails trade one blast radius for unmanageable sprawl.' },
       changes: [
@@ -153,15 +153,15 @@ export default {
       title: 'Anchor teams under an Organization, Folders, and isolated Projects',
       body: [
         'Anchor teams under an Organization via <code>cloudresourcemanager.googleapis.com</code> and separate <code>Production</code> from <code>Non-Prod</code> Folders.',
-        'Grant Google Groups least-privilege roles per project, clearing 2 IAM drift items and isolating quotas.',
+        'Grant Google Groups least-privilege roles per project. That clears the one personal-IAM drift item. Drift items are now 5, and each project keeps its own quota.',
       ],
       callout: { kind: 'insight', text: 'Policies inherit downward from Organization to Folders to Projects, while each project isolates APIs, quotas, and blast radius.' },
       changes: [
         '+ Organization, Folder: Production, Folder: Non-Prod',
         '− Store Project, Checkout Project, Analytics Project',
-        '~ Teams isolated 3 (ad-hoc) → 3 · Drift items 6 → 4',
+        '~ Teams isolated 3 (ad-hoc) → 3 · Drift items 6 → 5',
       ],
-      metrics: { teams: { v: 3, tone: 'good' }, drift: 4, keys: 4 },
+      metrics: { teams: { v: 3, tone: 'good' }, drift: { v: 5, tone: 'warn' }, keys: { v: 4, tone: 'bad' } },
       scene: scene(
         {
           org: orgNode(98, 180),
@@ -189,30 +189,31 @@ export default {
     {
       short: 'Org Policies',
       chapter: 'solution',
-      title: 'Organization Policy guardrails lock keys, IPs, buckets, and regions',
+      title: 'Organization Policies lock domains, keys, IPs, buckets, and regions',
       body: [
-        'Enforce Organization Policy constraints via <code>orgpolicy.googleapis.com</code> at the Org root so project owners cannot weaken security.',
-        'Block new static keys, external VM IPs, legacy bucket ACLs, and stray regions, retiring 3 app keys onto attached service accounts.',
+        'Five Organization Policy constraints bind project owners from the Org root, through <code>orgpolicy.googleapis.com</code>.',
+        'They block new keys, outside domains, public VM IPs, legacy ACLs, and locations outside <code>in:eu-locations</code>. Keys are now 1. Drift items are now 2.',
       ],
-      callout: { kind: 'tip', text: 'Disabling key creation blocks new keys only; delete existing app keys so just 1 legacy CI key remains.' },
+      callout: { kind: 'tip', text: 'A JSON key does not expire on its own, so delete the 3 app keys. Firewalls and the CIDR clash are the drift left.' },
       changes: [
         '+ Org Policy Gate, Non-Compliant Create, Compliant Teams',
         '− Folder: Production, prod projects, Folder: Non-Prod, dev / staging sandboxes',
-        '~ Drift items 4 → 2 · Keys 4 → 1',
+        '~ Drift items 5 → 2 · Keys 4 → 1',
       ],
-      metrics: { teams: 3, drift: 2, keys: 1 },
+      metrics: { teams: 3, drift: { v: 2, tone: 'warn' }, keys: { v: 1, tone: 'warn' } },
       scene: scene(
         {
           org: orgNode(114, 180, { sub: 'orgpolicy.googleapis.com' }),
-          gate: box(404, 180, 'Org Policy Gate', { icon: 'shield', tone: 'amber', sub: '4 core guardrails', tags: [tag('inherited downward', 'green')] }),
+          gate: box(404, 180, 'Org Policy Gate', { icon: 'shield', tone: 'amber', sub: '5 baseline rules', tags: [tag('inherited downward', 'green')] }),
           badCall: box(684, 114, 'Non-Compliant Create', { icon: 'alert', tone: 'red', state: 'down', sub: 'JSON key / public IP' }),
-          goodCall: box(684, 248, 'Compliant Teams', { icon: 'box', tone: 'green', sub: 'EU/US · UBLA · keyless', tags: [tag('1 CI key left', 'amber')] }),
-          info: panel(400, 404, 'Org-wide policy guardrails (4 constraints)', [
+          goodCall: box(684, 248, 'Compliant Teams', { icon: 'box', tone: 'green', sub: 'EU only · UBLA · keyless', tags: [tag('1 CI key left', 'amber')] }),
+          info: panel(400, 404, 'Five Organization Policy constraints', [
             '+ constraints/iam.disableServiceAccountKeyCreation',
+            '+ constraints/iam.allowedPolicyMemberDomains',
             '+ constraints/compute.vmExternalIpAccess',
             '+ constraints/storage.uniformBucketLevelAccess',
-            '+ constraints/gcp.resourceLocations',
-          ], { w: 500 }),
+            '+ constraints/gcp.resourceLocations = in:eu-locations',
+          ], { w: 560 }),
         },
         {
           o2g: link('org', 'gate', { tone: 'amber', label: 'enforce', labelAt: 0.45 }),
@@ -231,8 +232,8 @@ export default {
       chapter: 'solution',
       title: 'Shared VPC centralizes subnets, Cloud NAT, and restricted VIPs',
       body: [
-        'Grant <code>roles/compute.xpnAdmin</code> at the Org or Folder level to set up a Host Project (<code>nimbus-net-host</code>) running Shared VPC.',
-        'Attach team Service Projects to disjoint subnets (<code>10.10.4.0/24</code>, <code>10.10.5.0/24</code>), route external egress via Cloud NAT, and call Google APIs over <code>restricted.googleapis.com</code>.',
+        'Grant <code>roles/compute.xpnAdmin</code> at the Org or a Folder, not on the host project, so NetOps can enable Shared VPC on <code>nimbus-net-host</code>.',
+        'Service projects use store-subnet <code>10.10.4.0/24</code> and checkout-subnet <code>10.10.5.0/24</code>. Host firewalls and Cloud NAT clear the copied rules and the clash. Drift items are now 0. API calls use <code>restricted.googleapis.com</code>.',
       ],
       callout: { kind: 'insight', text: 'Need separate VPCs instead of Shared VPC? Network Connectivity Center, <code>networkconnectivity.googleapis.com</code>, links them as hub spokes.' },
       changes: [
@@ -240,7 +241,7 @@ export default {
         '− Organization, Org Policy Gate, Non-Compliant Create, Compliant Teams',
         '~ Drift items 2 → 0',
       ],
-      metrics: { teams: 3, drift: { v: 0, tone: 'good' }, keys: 1 },
+      metrics: { teams: 3, drift: { v: 0, tone: 'good' }, keys: { v: 1, tone: 'warn' } },
       scene: scene(
         {
           hostZ: zone(298, 178, 536, 250, 'Host Project: nimbus-net-host (Shared VPC)', { tone: 'blue', sub: 'nimbus-vpc · central NAT & rules' }),
@@ -278,7 +279,7 @@ export default {
         '+ Operator, IAP Tunnel Gate, Private Checkout VM',
         '− Host Project: nimbus-net-host, store-subnet, checkout-subnet, Cloud NAT, Restricted VIP, Google APIs',
       ],
-      metrics: { teams: 3, drift: 0, keys: 1 },
+      metrics: { teams: 3, drift: { v: 0, tone: 'good' }, keys: { v: 1, tone: 'warn' } },
       scene: scene(
         {
           admin: box(96, 180, 'Operator', { icon: 'user', tone: 'slate', sub: 'tunnel user IAM' }),
@@ -303,8 +304,8 @@ export default {
       chapter: 'solution',
       title: 'Workload Identity Federation removes the last CI static key',
       body: [
-        'Replace the final CI key with Workload Identity Federation via <code>sts.googleapis.com</code> and <code>iamcredentials.googleapis.com</code>.',
-        'A dedicated build account (<code>roles/logging.logWriter</code>, <code>roles/artifactregistry.writer</code>) pushes scanned <code>@sha256</code> images for Cloud Deploy.',
+        'GitHub sends its OIDC JWT to <code>sts.googleapis.com</code>. That token lasts only as long as the JWT. <code>iamcredentials.googleapis.com</code> then mints the 1-hour access token.',
+        'A user-managed build account, <code>checkout-build</code>, holds <code>roles/logging.logWriter</code> and <code>roles/artifactregistry.writer</code>. It pushes scanned <code>@sha256</code> images for Cloud Deploy.',
       ],
       callout: { kind: 'insight', text: 'Scope Workload Identity Pool conditions to exact Git repositories and branches so forks never gain deploy tokens.' },
       changes: [
@@ -316,16 +317,17 @@ export default {
       scene: scene(
         {
           git: box(96, 124, 'Git CI', { icon: 'code', tone: 'slate', sub: 'OIDC JWT' }),
-          wif: box(228, 254, 'STS + IAM Creds', { icon: 'key', tone: 'amber', sub: '1h OIDC · 0 keys', tags: [tag('repo-scoped', 'green')] }),
+          wif: box(228, 254, 'STS + IAM Creds', { icon: 'key', tone: 'amber', sub: 'JWT in, then 1h token', tags: [tag('repo-scoped', 'green')] }),
           ci: box(392, 124, 'Cloud Build + Reg', { icon: 'registry', tone: 'teal', sub: 'checkout-build · @sha256' }),
           cd: box(688, 124, 'Cloud Deploy', { icon: 'layers', tone: 'green', sub: 'canary → prod', tags: [tag('0 keys', 'green')] }),
           info: panel(400, 412, 'Keyless CI/CD pipeline (keys = 0)', [
-            '+ sts.googleapis.com + iamcredentials.googleapis.com (1h TTL)',
+            '+ sts.googleapis.com accepts the GitHub JWT',
+            '+ iamcredentials mints the 1-hour token',
             '+ cloudbuild → artifactregistry (@sha256) → clouddeploy',
           ], { w: 615 }),
         },
         {
-          g2w: link('git', 'wif', { fromSide: 'b', toSide: 'l', mid: 0.5, labelAt: 0.72, tone: 'amber', label: 'OIDC ↔ 1h' }),
+          g2w: link('git', 'wif', { fromSide: 'b', toSide: 'l', mid: 0.5, labelAt: 0.72, tone: 'amber', label: 'OIDC JWT' }),
           g2c: link('git', 'ci', { fromSide: 'r', toSide: 'l', tone: 'teal', label: 'trigger build' }),
           c2d: link('ci', 'cd', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'promote @sha256' }),
         },
@@ -340,10 +342,10 @@ export default {
       chapter: 'technique',
       title: 'Centralize Audit Logs and Billing Export with an aggregated sink',
       body: [
-        'An <span class="term">aggregated sink</span>, an Organization-level Cloud Logging sink with <code>--include-children</code>, routes Admin Activity and Data Access logs to <code>nimbus-ops</code>.',
+        'An <span class="term">aggregated sink</span>, an Organization-level Cloud Logging sink with <code>--include-children</code>, copies Admin Activity logs into <code>nimbus-ops</code>. Data Access logs stay off by default except BigQuery.',
         'Export Cloud Billing (<code>cloudbilling.googleapis.com</code>) usage to BigQuery (<code>bigquery.googleapis.com</code>) with <code>env</code> and <code>team</code> labels.',
       ],
-      callout: { kind: 'tip', text: 'Retention-locked GCS buckets keep audit logs immutable, while <code>roles/billing.viewer</code> gives finance read-only spend views.' },
+      callout: { kind: 'tip', text: 'Retention-locked GCS keeps the archive immutable, and <code>roles/billing.viewer</code> is console spend, not the BigQuery export.' },
       changes: [
         '+ Organization, Billing Account, Aggregated Sink, Project: nimbus-ops',
         '− Git CI, STS + IAM Creds, Cloud Build + Reg, Cloud Deploy',
@@ -358,8 +360,8 @@ export default {
           gcs: box(650, 118, 'GCS Audit Archive', { icon: 'disk', tone: 'teal', sub: 'locked retention (WORM)' }),
           bq: box(650, 248, 'BigQuery', { icon: 'chart', tone: 'violet', sub: 'audit + billing SKUs' }),
           info: panel(400, 418, 'Central audit & FinOps governance', [
-            '+ Admin Activity (400 d free) + aggregated sink → nimbus-ops',
-            '+ BigQuery Billing Export · finance holds roles/billing.viewer',
+            '+ Admin Activity: 400 d in _Required, copy in nimbus-ops',
+            '+ Billing Export to BigQuery · labels env and team',
           ], { w: 615 }),
         },
         {
@@ -391,7 +393,7 @@ export default {
       metrics: { teams: { v: 3, tone: 'good' }, drift: { v: 0, tone: 'good' }, keys: { v: 0, tone: 'good' } },
       scene: scene(
         {
-          orgPol: box(100, 96, 'Org + Policies', { icon: 'bank', tone: 'amber', sub: '4 guardrails · folders' }),
+          orgPol: box(100, 96, 'Org + Policies', { icon: 'bank', tone: 'amber', sub: '5 guardrails · folders' }),
           netHub: box(100, 188, 'Shared VPC + IAP', { icon: 'globe', tone: 'blue', sub: 'Host + NAT + VIP' }),
           ciHub: box(100, 280, 'Keyless CI/CD', { icon: 'registry', tone: 'teal', sub: 'WIF + Build + Deploy' }),
           teamsHub: box(402, 188, 'Team Folders', { icon: 'layers', tone: 'green', sub: 'Prod vs Sandbox override', tags: [tag('3 isolated teams', 'green')] }),
@@ -422,17 +424,17 @@ export default {
       body: [
         `<ul class="takeaways">
           <li>Group projects under an <b>Organization</b> and <code>Production</code> / <code>Non-Prod</code> <b>Folders</b>.</li>
-          <li>Enforce <b>Organization Policies</b> on static keys, public IPs, bucket ACLs, and regions.</li>
-          <li>Centralize subnets, Cloud NAT, restricted VIPs, and SSH via <code>35.235.240.0/20</code> (<b>IAP</b>) in <b>Shared VPC</b>.</li>
-          <li>Ship via <b>Workload Identity Federation</b>, scoped build accounts, and <b>Cloud Deploy</b> with 0 keys.</li>
-          <li>Centralize org <b>aggregated sinks</b> and <b>Billing Export</b> in <code>nimbus-ops</code>; scope overrides to <code>Sandbox</code>.</li>
+          <li>Enforce five <b>Organization Policies</b>, including domains and <code>in:eu-locations</code>.</li>
+          <li>Centralize subnets, Cloud NAT, restricted VIPs, and <b>IAP</b> in <b>Shared VPC</b>.</li>
+          <li>Ship with <b>Workload Identity Federation</b> and a user-managed build account. Keep 0 keys.</li>
+          <li>Centralize <b>aggregated sinks</b> and <b>Billing Export</b> in <code>nimbus-ops</code>.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>When Not to Over-Engineer on GCP</b>. Match GCP complexity to real scale.' },
       metrics: { teams: { v: 3, tone: 'good' }, drift: { v: 0, tone: 'good' }, keys: { v: 0, tone: 'good' } },
       scene: scene(
         {
-          orgPol: box(100, 96, 'Org + Policies', { icon: 'bank', tone: 'amber', sub: '4 guardrails · folders' }),
+          orgPol: box(100, 96, 'Org + Policies', { icon: 'bank', tone: 'amber', sub: '5 guardrails · folders' }),
           netHub: box(100, 188, 'Shared VPC + IAP', { icon: 'globe', tone: 'blue', sub: 'Host + NAT + VIP' }),
           ciHub: box(100, 280, 'Keyless CI/CD', { icon: 'registry', tone: 'teal', sub: 'WIF + Build + Deploy' }),
           teamsHub: box(402, 188, 'Team Folders', { icon: 'layers', tone: 'green', sub: 'Prod vs Sandbox override', tags: [tag('3 isolated teams', 'green')] }),

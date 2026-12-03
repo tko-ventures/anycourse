@@ -127,3 +127,96 @@ question: 67/65/68, 62/64/68, 66/64/66, 66/60/61, 69/60/58. Answers: 1, 2, 0, 2,
 - `content/gcp/lessons/design-web-platform.js`: serverless NEGs "for automatic regional
   failover": serverless NEGs have no health checks, so that failover relies on outlier
   detection; worth a check by that lesson’s reviewer.
+
+## Second pass (2026-12-03)
+
+First-pass fixes still hold: zonal NEG (not “instance NEG”), backend bucket, CDN before a
+backend security policy, throttle 429 / preconfigured WAF 403, GET-only caching,
+serverless NEGs not probed, regional ALB has no Anycast IP, no cross-region failover and
+no Cloud CDN but does support Cloud Armor. Cache math recomputed:
+`node -e "console.log(0.78*12+0.22*35)"` → `17.06`, metric stays 17 ms. Illustrative
+inputs stay labelled as examples.
+
+### Factual errors fixed (`#step: before → after (evidence)`)
+
+- **#4:** dead EU backends “fail with 502, the proxy’s error for a backend that gave no
+  valid answer” → **503**, “the status this load balancer returns when a backend drops
+  the connection” (metric, panel, link, sub). Evidence: data-plane table on
+  `load-balancing/docs/https/migrate-to-global` (global external ALB: early upstream
+  connection reset and “all backends unhealthy” return **503**; classic returns **502**).
+  Same 503 for all-unhealthy on `load-balancing/docs/health-check-concepts`. This step is
+  the detection window (US still healthy), so the code cited is the connection reset, not
+  “no healthy backend”.
+- **#1:** US RTT **115 ms** → **95 ms** (tag, link, panel, metric, step-2 `changes`).
+  `regions-zones` already uses ~95 ms for this Atlantic crossing on Google fiber. Default
+  `--network-tier` is `PREMIUM` (`gcloud compute forwarding-rules create --help`). Text
+  now says that default carries the handshake on Google’s backbone. Public internet the
+  whole way is Standard Tier only (`load-balancing/docs/https`: a regional external ALB
+  on Premium Tier still enters at the nearest PoP).
+- **#5 callout and recap:** both ranges described as “the source of probes and of the
+  load balancer’s requests” → probes are `35.191.0.0/16`; `130.211.0.0/22` is allowed as
+  well because proxied requests use both. Evidence: `load-balancing/docs/firewall-rules`
+  and `health-check-concepts` “Probe IP ranges for GFE-based load balancer backends”
+  (IPv4 probes `35.191.0.0/16` only; GFE proxy IPv4 is `35.191.0.0/16` and
+  `130.211.0.0/22`). Not taken from the MIG autohealing page.
+- **#5 body:** “probes every backend” → “a probe of each VM backend”. Serverless NEGs
+  are not probed (`health-check-concepts`; panel line kept). Defaults rechecked on
+  gcloud 499.0.0: `--check-interval` `5s`, `--unhealthy-threshold` `2`, `--timeout` `5s`.
+  “About 10 seconds” kept for probes that fail fast.
+- **#7 panel:** “randomized query strings bypass cache” and “Cloud Run / VMs … DB pools”
+  → “POST /api/* is not cached” and “Checkout in both regions burns CPU”. Default cache
+  key includes the query string (`cdn/docs/caching`); a unique query misses, it does not
+  bypass. `/api/*` is the Cloud Run NEG, not the storefront VMs.
+- **#7 diagram:** flood links were `tone: 'red'` with kind `denied` (legend “L7 flood”)
+  on a path the cache allows through → amber links, kind `http`. Red stays on the botnet
+  and the saturated backends. `style: 'fail'` remains only on the step-4 503 path and the
+  step-8 block.
+- **#9 / recap tag:** “data residency” (defined in `regions-zones` as where personal rows
+  are stored) → “TLS in-region”.
+
+### Learnability
+
+- **#5:** the health-check sentence now defines it (a probe of each VM backend).
+- **#8:** the `<span class="term">` sits on the sentence that defines Cloud Armor.
+- **#6:** the 78% hit rate is marked “in this example”, same as the 12 ms / 35 ms inputs.
+- **#2:** “US RTT in this example drops to 35 ms”, matching the panel’s 14 + backbone + backend.
+
+### Quiz
+
+- **Q4:** “serves 78% … when a botnet starts” contradicted step 7, where the hit rate
+  falls to 22%. Now: the 78% was before the POSTs. Options and answer index unchanged.
+
+### Verification
+
+- `npm run validate -- gcp/load-balancing`: 10 steps, 0 errors, 0 warnings.
+- `npm run content -- gcp/load-balancing --all`: 0 likely mistakes, 0 to review. No
+  `checks.ignore`.
+- `npm run facts -- gcp`: 0 names not in `gcp-reference.json`.
+- Screenshots of steps 1, 2, 4, 7, 8, 9, 10 at 1440×900 and step 8 at 390×844, then deleted.
+  Desktop scenes are uncrowded; the phone shot crops the wide diagram inside the viewport
+  (same layout as before, not a new overlap).
+
+### Open doubts
+
+- “About 10 seconds” is the slow end: one interval until the first failed probe, then
+  another 5 s. A probe already in flight can mark the backend sooner. Multiple probers
+  make the gap less predictable (`health-check-concepts`, “Multiple probes”).
+- 95 ms, 35 ms, 25 ms, 12/14 ms, 140 ms and the 78% / 22% rates are examples, not
+  measurements. 35 ms is 14 ms to the PoP plus an unsplit backbone and backend.
+- gcloud 499.0.0 `--enable-cdn` help still says Cloud CDN is only for
+  `--load-balancing-scheme=EXTERNAL` (classic). 2026 docs
+  (`load-balancing/docs/features`) allow it on global and classic, not regional. The
+  lesson follows the docs.
+- Throttle’s exceed action is chosen; 429 is the documented recommendation
+  (`armor/docs/rate-limiting-overview`), not the only legal code. Preconfigured WAF
+  examples use `deny-403`.
+
+### Outside my files (not changed)
+
+- `content/gcp/lessons/multi-region-dr.js` draws a Global External ALB with “no healthy
+  target” and a fail link labelled **502**. For this product, all backends unhealthy
+  returns **503** (classic returns 502).
+- On this read, `firewalls-nat.js` already separates probe range `35.191.0.0/16` from
+  proxied requests (both ranges), and `gcp-reference.json` `lb-health-check.cidrs` says
+  the same. `design-web-platform.js` already attributes Cloud Run failover to outlier
+  detection, not health checks. No edit.

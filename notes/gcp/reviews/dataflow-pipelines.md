@@ -170,3 +170,44 @@ within 9 characters of each other in every question.
   API, which this lesson now uses from #3 on; if its reviewer changes that figure, change
   `~2 s` here (#3 to #10).
 - `content/gcp/facts/gcp-reference.json`: nothing needed.
+
+## Second pass (2026-12-03)
+
+Independent second pass. First-pass text above is unchanged. First-pass fixes still hold: 12 clicks at 11:01 and 6 at 11:08, watermark illustration at about 11:02, Pub/Sub publish time unless `withTimestampAttribute` / `timestamp_attribute`, window definitions, one Cloud Storage dead-letter sink, Dataflow Shuffle on by default for batch, `roles/dataflow.worker`, and red only for a real drop or a failed job. Quiz answers stay at indexes 1, 2, 0, 1, 0. No templates, and the click stream is not the `orders` topic.
+
+### Errors fixed
+
+- #7: "a second result, 18, is emitted" → the default trigger's late pane is the 6 new clicks; a sink that adds them reaches 18. Accumulating panes repeat 18, so that sink must overwrite. Diagram: `panes 12, then 6`, link `12, then 6`, green `0 dropped` (not a fail mark). Evidence: Beam programming guide (fetched 2026-12-03), "If allowed lateness is set, the default trigger will emit new results immediately whenever late data arrives," and the default windowing uses discarding fired panes with allowed lateness 0. `node -e` gives 12+6=18 and 11:00+30 min=11:30.
+- #7: "The trigger then emits those 6 clicks" sat after "the watermark reaches 11:30," which reads as if the 6 wait until lateness expires. Now: state stays until the watermark reaches 11:30, and the trigger emits the 6 on arrival. Same guide sentence. 11:30 is when further late data is dropped (quiz Q5).
+- #7: late data is a record that arrives after the watermark passed the window end. The trigger is the rule for when a window emits. Allowed lateness default 0 is the guide's default, not an invented number. Goal and recap match.
+- #3/#4: streaming autoscaling is the default only with Streaming Engine (`horizontal-autoscaling`). #3 now says autoscaling is on in this example (3 to 16 stays an example). #4: on by default in the Python and Go SDKs; Java passes `--enableStreamingEngine`; with it on, streaming autoscaling is the default, and without it you turn autoscaling on. Closes the first-pass doubt on #3.
+- #5–#8: Freshness `~2 s stream` → `hourly`, so an hourly window is not shown as two-second fresh next to a watermark that passes 11:00 at about 11:02. #5 changes list the chip. #9 body: "Here that freshness is ~2 s." Changes: `Freshness hourly → batch vs 2 s`. The ~2 s figure is the example from `bigquery-architecture` (Storage Write API), not a Streaming Engine claim.
+
+### Learnability
+
+Glossary sentences for Dataflow, Apache Beam, runner, DAG, state, Streaming Engine, watermark, trigger, late data, allowed lateness, pane, side output and dead-letter are one self-contained sentence each. Streaming Engine body no longer says "compute only" (a boot disk remains). Recap bullet 2 still says workers are compute only.
+
+### Quiz
+
+Unchanged. Q1 and Q5 still match #7: lateness 0 drops data after the watermark passes the window end; after 11:30 the 10:55 click is dropped.
+
+### Verify
+
+- `npm run validate -- gcp/dataflow-pipelines`: 0 errors, 0 warnings. Step 7 body is 109 words. No `checks.ignore`.
+- `npm run content -- gcp/dataflow-pipelines`: 0 likely mistakes, 0 to review.
+- `npm run facts -- gcp`: 502 mentions, 0 unknown names. No names added to the facts file.
+- `gcloud 499.0.0` `dataflow jobs run --help` (read-only): `--enable-streaming-engine` is present.
+- Screenshots at 1440×900 of steps 6, 7 and 9, and step 7 at 390×844, under `/tmp`, then deleted. #6 drop stays a fail link. #7 late-but-accepted path is green. Panel lines fit. Phone view clips the wide diagram and the legend; that is the narrow canvas, not a new overlap.
+
+### Open doubts
+
+- #7 "passes 11:00 at about 11:02" is an illustration. With a timestamp attribute the watermark follows the backlog, and the docs give no fixed lag. A watermark that tracks the clock within seconds would also make the 12 clicks sent at 11:01 late.
+- #4 "on by default in the Python and Go SDKs" matches the doc lead. Python still needs the SDK, Python 3, no CMEK, and workers in the job region; Go can disable it. Java stays opt-in.
+- #5 defines processing time as arrival plus handling. Beam processing time is the worker clock. The metric says "arrival time." The #6 callout correctly names Pub/Sub publish time as the default stamp.
+- #5–#8 freshness "hourly" is the window size. With 30 minutes of lateness the total can still change until 11:30.
+- #9 "~2 s" is an example for the unwindowed stream, not an hourly-window result and not an SLA. Streaming Engine is billed separately. "2–8 smaller VMs" is an example.
+- Recap still says workers are "compute only." A small boot disk remains; the #4 body says workers no longer hold shuffle and state.
+- The six clicks at 11:08 are drawn as one late pane of 6. The guide says the default trigger fires whenever late data arrives, so separate arrivals could be separate panes.
+- Node `b11` still changes from "11:00 Bucket" to "Late Stragglers."
+- Spark reading Pub/Sub in #2 was not rechecked.
+- Clicks stay "Pub/Sub Events," not topic `orders`. At-least-once, the 10-second ack deadline, and "Dataflow does not nack when your code throws" stay aligned with the messaging lessons. The 2026 Pub/Sub doc also says Dataflow can nack for internal reasons, which is why Google says not to combine the two. The lesson's narrower claim is the one that matches the callout.

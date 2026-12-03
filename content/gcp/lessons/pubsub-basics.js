@@ -49,14 +49,14 @@ export default {
       why: 'Independent subscriptions on the same topic each receive their own full copy (fan-out). Adding a worker to Billing’s subscription would split messages between Billing and Fraud instead.',
     },
     {
-      q: 'During a flash sale, Fulfillment needs ten Cloud Run containers sharing the same backlog so each order packs once. Which setup works?',
+      q: 'During a flash sale, Fulfillment needs ten Cloud Run containers sharing one backlog, so they do not each pack every order. Which setup works?',
       options: [
         'Create ten separate subscriptions on the orders topic, one per worker',
         'Disable acknowledgements so every container reads every message freely',
         'Point all ten workers at one shared fulfill-sub subscription together',
       ],
       answer: 2,
-      why: 'Workers that pull from the same subscription are competing consumers: Pub/Sub gives each message to one of them. Ten separate subscriptions would each get every order, so each order would be packed ten times.',
+      why: 'Workers that pull from the same subscription are competing consumers: Pub/Sub gives each delivery to one of them. Ten separate subscriptions would each get every order, so each order would be packed ten times.',
     },
     {
       q: 'An internal GKE worker fleet processes 20,000 orders per minute inside a private VPC with strict backpressure control. Which delivery mode fits best?',
@@ -96,7 +96,7 @@ export default {
       title: 'Synchronous calls stack latency across every order',
       body: [
         'When a shopper pays, Nimbus Shop’s Checkout API calls Billing, Fulfillment, Email, and Analytics sequentially over HTTP.',
-        'Checkout cannot answer the shopper until all four have answered. This is <span class="term">synchronous coupling</span>. In this example the four calls take 180, 420, 310 and 510 ms, so an order takes 1,420 ms.',
+        'Checkout cannot answer the shopper until all four have answered, which is <span class="term">synchronous coupling</span>. In this example the four calls take 180, 420, 310 and 510 ms, so an order takes 1,420 ms.',
       ],
       callout: { kind: 'tip', text: 'The shopper only needs to hear “order received”. The charge, the shipping label, the receipt and the metrics can all finish a moment later.' },
       metrics: { latency: 1420, subs: 0, delivery: 'sync HTTP', unacked: 0 },
@@ -178,8 +178,8 @@ export default {
       chapter: 'solution',
       title: 'Publish once to a Pub/Sub topic and decouple consumers',
       body: [
-        'Checkout stops calling the four services. It becomes a <span class="term">publisher</span>: it sends one message per order to Cloud Pub/Sub (<code>pubsub.googleapis.com</code>), Google Cloud’s messaging service. The shopper gets an answer in 35 ms in this example.',
-        'The message goes to a <span class="term">topic</span>, a named channel, here <code>orders</code>. A <span class="term">subscription</span>, here <code>billing-sub</code>, is one consumer’s queue on that topic: each message stays in it until Billing <span class="term">acknowledges</span> (acks) it.',
+        'Checkout stops calling the four services. Checkout becomes a <span class="term">publisher</span>: it sends one message per order to Cloud Pub/Sub (<code>pubsub.googleapis.com</code>), a Google Cloud messaging service. The shopper gets an answer in 35 ms in this example.',
+        'The message goes to a <span class="term">topic</span>, a named channel, here <code>orders</code>. A <span class="term">subscription</span>, here <code>billing-sub</code>, is one service’s backlog on that topic. Billing <span class="term">acknowledges</span> (acks) a message to tell Pub/Sub it is done, and 2 are still unacked.',
       ],
       callout: { kind: 'tip', text: 'A subscription only gets messages published after it was created. By default a topic without one keeps nothing.' },
       changes: [
@@ -219,14 +219,14 @@ export default {
       chapter: 'technique',
       title: 'Independent subscriptions fan out copies to every team',
       body: [
-        'Attach three more subscriptions to <code>orders</code>: <code>fulfill-sub</code>, <code>email-sub</code>, and <code>analytics-sub</code>. Pub/Sub puts a copy of every message into each subscription. That is <span class="term">fan-out</span>.',
-        'Billing, Fulfillment, Email and Analytics each get their own copy and work at their own pace. Analytics, just restarted, still has 12 messages waiting in <code>analytics-sub</code>, and that slows nobody else.',
+        'Attach three more subscriptions to <code>orders</code>: <code>fulfill-sub</code>, <code>email-sub</code>, and <code>analytics-sub</code>. Pub/Sub puts a copy of every new message into each subscription, which is <span class="term">fan-out</span>.',
+        'Billing, Fulfillment, Email and Analytics each get their own copy and work at their own pace. Analytics just restarted and is slow, so 12 messages already wait in <code>analytics-sub</code>, and that slows nobody else.',
       ],
       callout: { kind: 'insight', text: 'A fifth consumer next quarter, say a fraud team, is one more subscription. Checkout does not change.' },
       changes: [
         '+ fulfill-sub, email-sub, analytics-sub, Fulfillment, Email & One topic, four independent copies',
         '− Shoppers & Decoupled publish path',
-        '~ Analytics recovers and drains its buffered copy',
+        '~ Analytics is back but slow, with 12 waiting in analytics-sub',
         '~ Subscriptions 1 → 4 · Delivery mode topic + 1 sub → fan-out (4 subs) · Unacked backlog 2 → 12',
       ],
       metrics: { latency: 35, subs: { v: 4, tone: 'good' }, delivery: 'fan-out (4 subs)', unacked: 12 },
@@ -272,14 +272,14 @@ export default {
       chapter: 'technique',
       title: 'Competing consumers inside one subscription split the work',
       body: [
-        'Flash-sale traffic jumps 5× and one Fulfillment worker cannot keep up. Start three workers that all pull from the same <code>fulfill-sub</code>: they are <span class="term">competing consumers</span>.',
-        'Pub/Sub gives each message to one of them, so the three split the stream and the backlog in <code>fulfill-sub</code> stays at 2. Separate subscriptions would do the opposite: each would get every order.',
+        'Flash-sale traffic jumps 5× and one Fulfillment worker cannot keep up. Three workers pulling the same <code>fulfill-sub</code> are <span class="term">competing consumers</span>: Pub/Sub gives each delivery to only one of them.',
+        'The three split the stream, and <code>fulfill-sub</code> holds 2 unacked. Separate subscriptions would do the opposite: each would get every order.',
       ],
       callout: { kind: 'insight', text: 'Rule of thumb: different services get separate subscriptions (fan-out); replicas of the same service share one subscription.' },
       changes: [
         '+ Worker 1, Worker 2, Worker 3 & Fan-out vs competing consumers',
         '− email-sub, analytics-sub, Fulfillment, Email, Analytics & One topic, four independent copies',
-        '~ Delivery mode fan-out (4 subs) → competing pull · Unacked backlog 12 → 2',
+        '~ Delivery mode fan-out (4 subs) → competing pull · Unacked backlog now shows fulfill-sub’s 2',
       ],
       metrics: { latency: 35, subs: 4, delivery: 'competing pull', unacked: { v: 2, tone: 'good' } },
       scene: scene(
@@ -319,7 +319,7 @@ export default {
       title: 'Pick pull streams for fleets or push webhooks for serverless',
       body: [
         'With a <span class="term">pull subscription</span>, the default, workers connect out to Pub/Sub, usually over a long-lived gRPC <code>StreamingPull</code> stream. They decide how many messages they hold at once and need no public endpoint.',
-        'With a <span class="term">push subscription</span>, Pub/Sub sends each message as an HTTPS POST to an endpoint such as a Cloud Run service. It can sign the request with an OIDC token. A success response such as 200 is the ack. A push also wakes a service that has scaled to zero.',
+        'With a <span class="term">push subscription</span>, Pub/Sub sends each message as an HTTPS POST to an endpoint such as a Cloud Run service. It can sign the request with an OIDC token. A success status such as 200 is the ack, and any other status sends the message again. A push also wakes a service that has scaled to zero.',
       ],
       callout: { kind: 'tip', text: 'Cloud Run targets pair cleanly with push subscriptions; high-volume GKE or Compute Engine fleets usually choose pull.' },
       changes: [
@@ -334,15 +334,15 @@ export default {
           fulfillSub: box(184, 120, 'fulfill-sub', { icon: 'split', tone: 'green', sub: 'mode: Pull' }),
           emailSub: box(184, 248, 'email-sub', { icon: 'split', tone: 'green', sub: 'mode: Push' }),
           fleet: box(616, 120, 'Fulfillment Fleet', { icon: 'truck', tone: 'teal', sub: 'StreamingPull gRPC', tags: [tag('worker controls rate', 'green')] }),
-          emailRun: box(616, 248, 'Email Cloud Run', { icon: 'mail', tone: 'slate', sub: 'HTTPS + OIDC verify', tags: [tag('scales from 0', 'blue')] }),
+          emailRun: box(616, 248, 'Email Cloud Run', { icon: 'mail', tone: 'slate', sub: 'success status acks', tags: [tag('scales from 0', 'blue')] }),
           modePanel: panel(400, 424, 'Pull vs Push delivery modes', [
             '+ Pull : private VPC, StreamingPull, worker backpressure',
-            '+ Push : serverless HTTPS POST + OIDC token, zero poll loop',
+            '+ Push : HTTPS POST, success status is the ack',
           ], { w: 540 }),
         },
         {
           pullReq: link('fleet', 'fulfillSub', { fromSide: 'l', toSide: 'r', tone: 'teal', label: 'StreamingPull' }),
-          pushReq: link('emailSub', 'emailRun', { fromSide: 'r', toSide: 'l', tone: 'blue', label: 'HTTPS POST + OIDC' }),
+          pushReq: link('emailSub', 'emailRun', { fromSide: 'r', toSide: 'l', tone: 'blue', label: 'HTTPS POST' }),
         },
         [
           { path: ['pullReq'], kind: 'fetch', bounce: true, back: 'event', rate: 0.9 },
@@ -355,22 +355,22 @@ export default {
       chapter: 'technique',
       title: 'Ack deadlines drive at-least-once delivery',
       body: [
-        'Pub/Sub promises <span class="term">at-least-once delivery</span>: a message stays in the subscription until the subscriber acks it. It arrives once or more, never zero times.',
-        'After each delivery Pub/Sub waits for the subscription’s <span class="term">ack deadline</span>: 10 s by default, 600 s at most. If no ack arrives in time, because the worker hung or crashed, it delivers the message again.',
+        'Pub/Sub’s default is <span class="term">at-least-once delivery</span>: a live subscriber sees each message once or more, and must ack it or Pub/Sub sends it again.',
+        'The <span class="term">ack deadline</span> is how long Pub/Sub waits after a delivery for the ack: 10 s by default and at minimum, 600 s at most. If none arrives in time, Pub/Sub delivers the message again.',
       ],
       callout: { kind: 'warn', text: 'An ack can arrive late or get lost, so a worker must cope with seeing the same message twice.' },
       changes: [
         '+ Ack deadline behavior (10 s default)',
         '− email-sub, Email Cloud Run & Pull vs Push delivery modes',
-        '~ Fulfillment Fleet hits 10 s ack timer on a stalled order',
-        '~ Delivery mode pull + push → at-least-once · Unacked backlog 2 → 4',
+        '~ A stalled fulfill-sub order is delivered again when the 10 s deadline passes',
+        '~ Delivery mode pull + push → at-least-once',
       ],
-      metrics: { latency: 35, subs: 4, delivery: 'at-least-once', unacked: { v: 4, tone: 'warn' } },
+      metrics: { latency: 35, subs: 4, delivery: 'at-least-once', unacked: 2 },
       scene: scene(
         {
           psZone: zone(184, 184, 240, 220, 'Cloud Pub/Sub (global)', { tone: 'green' }),
           fulfillSub: box(184, 184, 'fulfill-sub', { icon: 'split', tone: 'green', sub: 'ack deadline: 10 s', tags: [tag('max 600 s', 'blue')] }),
-          fleet: box(616, 184, 'Fulfillment Fleet', { icon: 'truck', tone: 'teal', sub: 'processes & acks', tags: [tag('4 unacked in flight', 'amber')] }),
+          fleet: box(616, 184, 'Fulfillment Fleet', { icon: 'truck', tone: 'teal', sub: 'processes & acks', tags: [tag('2 unacked', 'amber')] }),
           ackPanel: panel(400, 424, 'Ack deadline behavior (10 s default)', [
             '+ ack() within 10 s  : message removed from subscription',
             '! no ack within 10 s : Pub/Sub delivers the message again',
@@ -392,14 +392,14 @@ export default {
       chapter: 'tradeoff',
       title: 'Unacked messages stay buffered for 7 days by default',
       body: [
-        'Analytics is down for six hours of maintenance. At about 40 orders an hour, 240 messages wait in <code>analytics-sub</code>. <span class="term">Message retention</span> is how long a subscription keeps an unacked message: 7 days by default.',
+        'Analytics is down for six hours of maintenance. At 40 orders an hour over those six hours, 40 × 6 = 240 messages wait in <code>analytics-sub</code>. <span class="term">Message retention</span> is how long a subscription keeps an unacked message: 7 days by default.',
         'That limit is the cost: a message still unacked when its retention runs out is deleted for good.',
       ],
       callout: { kind: 'insight', text: 'Retention is set per subscription, from 10 minutes to 31 days. Alert on the age of the oldest unacked message.' },
       changes: [
         '+ orders Topic, analytics-sub, Analytics & Subscription retention trade-off',
         '− Cloud Pub/Sub (global), fulfill-sub, Fulfillment Fleet & Ack deadline behavior (10 s default)',
-        '~ Delivery mode at-least-once → 7-day backlog · Unacked backlog 4 → 240',
+        '~ Delivery mode at-least-once → 7-day backlog · Unacked backlog follows analytics-sub: 240',
       ],
       metrics: { latency: 35, subs: 4, delivery: '7-day backlog', unacked: { v: 240, tone: 'warn' } },
       scene: scene(
@@ -410,8 +410,8 @@ export default {
             slots: 8,
             to: 8,
             offsets: false,
-            cells: { '0-1': 'dim', '2-7': 'hot' },
-            marks: [mark(2, 'acked', 'green'), mark(8, '240 queued', 'amber', 'bottom')],
+            cells: { '0-7': 'hot' },
+            marks: [mark(8, '240 queued', 'amber', 'bottom')],
           }),
           analytics: analytics(722, 184, { state: 'down', tone: 'red', sub: 'offline 6 h', tags: [tag('safe < 7 days', 'amber')] }),
           retPanel: panel(400, 424, 'Subscription retention trade-off', [
@@ -431,7 +431,7 @@ export default {
       chapter: 'technique',
       title: 'Scope Pub/Sub IAM roles per topic and subscription',
       body: [
-        'A role granted on the project covers every topic and subscription in it: any service could publish fake orders or take another team’s messages.',
+        'A role granted on the project covers every topic and subscription in it. A publisher grant lets a service publish fake orders. A subscriber grant lets it take another team’s messages.',
         'Grant on the resource instead: <code>roles/pubsub.publisher</code> to Checkout’s service account on the <code>orders</code> topic, <code>roles/pubsub.subscriber</code> to Billing’s on <code>billing-sub</code> and to Fulfillment’s on <code>fulfill-sub</code>. Fulfillment pulling from <code>billing-sub</code> now gets a 403.',
       ],
       callout: { kind: 'tip', text: 'Per-resource IAM bindings enforce least privilege even inside the same Google Cloud project.' },
@@ -481,7 +481,7 @@ export default {
         `<ul class="takeaways">
           <li>Decoupling Checkout via a Cloud Pub/Sub <b>topic</b> (<code>pubsub.googleapis.com</code>) eliminates synchronous latency and cascading failures.</li>
           <li>Independent <b>subscriptions</b> provide <b>fan-out</b> copies; multiple workers sharing one subscription act as <b>competing consumers</b>.</li>
-          <li>Pick <b>pull</b> (<code>StreamingPull</code>) for private VPC backpressure, or <b>push</b> HTTPS + OIDC for serverless Cloud Run targets.</li>
+          <li>Pick <b>pull</b> (<code>StreamingPull</code>) for private VPC backpressure, or <b>push</b> HTTPS for a Cloud Run endpoint that acks with a success status.</li>
           <li><b>At-least-once delivery</b> uses a 10 s default <b>ack deadline</b> (up to 600 s) and a subscription retains unacked messages for 7 days by default.</li>
           <li>Bind <code>roles/pubsub.publisher</code> per topic and <code>roles/pubsub.subscriber</code> per subscription for least privilege.</li>
         </ul>`,

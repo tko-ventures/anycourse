@@ -51,7 +51,7 @@ export default {
     ['fail', '403 blocked'],
   ],
   goals: [
-    { text: 'Why Cloud SQL Regional HA beats Cloud Spanner for single-region stores under 10 TB', step: 2 },
+    { text: 'Why Cloud SQL Regional HA beats Cloud Spanner while writes fit one primary', step: 2 },
     { text: 'Why Cloud Run beats GKE clusters for stateless HTTP services', step: 3 },
     { text: 'Why BigQuery SQL and materialized views beat 24/7 Dataflow for hourly reports', step: 4 },
     { text: 'Why single-region multi-zone HA beats premature Active-Active multi-region', step: 5 },
@@ -67,7 +67,7 @@ export default {
         'Cloud SQL Regional HA replicates writes synchronously across three continents',
       ],
       answer: 1,
-      why: 'Under ~10 TB in one region, Cloud SQL Regional HA delivers synchronous intra-region zero RPO, ~60 s zonal failover, and full PostgreSQL extensions. Cloud Spanner has a PostgreSQL interface, but omits extensions and stored procedures; Regional HA stays in one region.',
+      why: 'The shop is in one region, its writes fit one primary, and it needs PostgreSQL extensions, which Spanner’s interface does not have. Cloud SQL Regional HA keeps RPO at 0 in the region and fails over in about 60 seconds. About 10 TB is a rule of thumb, not a limit, and Regional HA does not span continents.',
     },
     {
       q: 'A team runs three stateless REST APIs with quiet nights. Why does Cloud Run fit better than GKE Standard, even if one API needs an OpenTelemetry sidecar?',
@@ -77,7 +77,7 @@ export default {
         'Cloud Run supports sidecar containers and scales to zero without node-pool ops',
       ],
       answer: 2,
-      why: 'Cloud Run natively runs multi-container sidecars and scales stateless HTTP containers to zero with no node pools to manage. GKE Standard charges for idle node VMs and cluster management; only Cloud Run lacks the Kubernetes API.',
+      why: 'Cloud Run runs sidecar containers and scales to zero, so a sidecar is not a reason to run GKE. GKE Standard still bills node VMs while they sit idle, and it does not waive the cluster management fee. What Cloud Run lacks is the Kubernetes API.',
     },
     {
       q: 'Merchandising refreshes sales dashboards every hour from orders already stored in BigQuery. Why beat 24/7 Dataflow Streaming Engine with BigQuery SQL?',
@@ -120,7 +120,7 @@ export default {
         'Premature <span class="term">over-engineering</span> means adopting complex enterprise tools before scale requires them. Here it pushes illustrative spend to $9,200/mo and buries a small team in ops.',
       ],
       callout: { kind: 'insight', text: 'Enterprise GCP tools are easy to provision and expensive to maintain when simpler managed services already meet your SLOs.' },
-      metrics: { cost: { v: '$9,200', tone: 'bad' }, ops: { v: 'high', tone: 'bad' }, fit: { v: 'overbuilt', tone: 'bad' } },
+      metrics: { cost: { v: '$9,200', tone: 'warn' }, ops: { v: 'high', tone: 'warn' }, fit: { v: 'overbuilt', tone: 'warn' } },
       scene: scene(
         {
           ask: ask('Launch App', 'cart', 'orange', { sub: '400 GB · EU launch' }),
@@ -142,12 +142,12 @@ export default {
     {
       short: 'DB trap',
       chapter: 'problem',
-      title: 'Cloud SQL Regional HA beats Cloud Spanner under 10 TB',
+      title: 'Cloud SQL Regional HA beats Cloud Spanner while writes fit one primary',
       body: [
         'Nimbus Shop’s launch catalog and orders total 400 GB inside <code>europe-west1</code> using PostgreSQL extensions.',
-        'A multi-node Cloud Spanner setup (<code>spanner.googleapis.com</code>) costs $2,800/mo illustrative and omits PostgreSQL extensions. Cloud SQL Regional HA (<code>sqladmin.googleapis.com</code>) delivers synchronous intra-region zero RPO for $420/mo.',
+        'A multi-node Cloud Spanner setup (<code>spanner.googleapis.com</code>) is $2,800/mo in this example, and it omits PostgreSQL extensions. Cloud SQL Regional HA (<code>sqladmin.googleapis.com</code>) is $420/mo in this example, with synchronous intra-region zero RPO.',
       ],
-      callout: { kind: 'tip', text: 'Save Cloud Spanner for > ~10 TB or multi-region ACID writes; Cloud SQL scales up to 64 TB in one region.' },
+      callout: { kind: 'tip', text: 'About 10 TB is a rule of thumb, not a limit. One node allots 10 TiB, and Cloud SQL stores up to 64 TB.' },
       changes: [
         '+ Cloud Spanner & Cloud SQL Regional HA',
         '− Full Enterprise Stack',
@@ -159,10 +159,11 @@ export default {
         {
           ask: ask('400 GB Store', 'db', 'orange', { sub: 'europe-west1 · PG' }),
           heavy: heavy('Cloud Spanner', 'db', { state: 'dim', sub: '$2,800/mo · no PG ext' }),
-          simple: simple('Cloud SQL Regional HA', 'db', 'violet', { sub: '$420/mo · RPO 0 local', tags: [tag('fits < 10 TB', 'green')] }),
+          simple: simple('Cloud SQL Regional HA', 'db', 'violet', { sub: '$420/mo · RPO 0 local', tags: [tag('writes fit', 'green')] }),
           info: info('Trap 1: Global DB for a 400 GB EU store', [
-            '> Spanner fits > 10 TB or global writes; no PG extensions',
-            '+ Cloud SQL Regional HA gives ~60 s failover + full Postgres',
+            '# $2,800 and $420 are this example, not list prices',
+            '> ~10 TB is a rule of thumb; Spanner PG has no extensions',
+            '+ Cloud SQL Regional HA: ~60 s failover, full Postgres',
           ]),
         },
         {
@@ -181,9 +182,9 @@ export default {
       title: 'Cloud Run beats GKE for stateless HTTP services',
       body: [
         'Three stateless REST microservices need HTTPS scaling with quiet nights and no Kubernetes manifests.',
-        'GKE Standard (<code>container.googleapis.com</code>) bills idle node VMs and cluster fees ($1,100/mo). Cloud Run (<code>run.googleapis.com</code>) scales containers to zero with no node pools ($180/mo).',
+        'GKE Standard (<code>container.googleapis.com</code>) bills its node VMs while they sit idle: $1,100/mo in this example. Cloud Run (<code>run.googleapis.com</code>) scales containers to zero with no node pools: $180/mo in this example.',
       ],
-      callout: { kind: 'warn', text: 'Cloud Run supports sidecar containers too. Choose GKE only when you need the Kubernetes API, Helm charts, or node access.' },
+      callout: { kind: 'warn', text: 'Cloud Run supports sidecar containers too. Choose GKE for the Kubernetes API or custom resources, and Standard only for node access.' },
       changes: [
         '~ Trap shifts to 3 HTTP APIs: GKE Standard ($1,100/mo) vs Cloud Run ($180/mo)',
         '~ Monthly $ $420 → $180 · Ops overhead low → minimal · Best fit Cloud SQL HA → Cloud Run',
@@ -195,8 +196,9 @@ export default {
           heavy: heavy('GKE Standard', 'controller', { state: 'dim', sub: '$1,100/mo · idle VMs' }),
           simple: simple('Cloud Run', 'service', 'blue', { sub: '$180/mo · scale 0 → N', tags: [tag('zero node ops', 'green')] }),
           info: info('Trap 2: Kubernetes cluster for 3 HTTP APIs', [
-            '> GKE Standard bills idle node VMs, pools, and cluster fees',
-            '+ Cloud Run runs containers + sidecars serverlessly (or Autopilot if K8s)',
+            '> GKE Standard bills idle node VMs while pods sit idle',
+            '+ Cloud Run runs sidecars and scales to zero (prices: this example)',
+            '+ Autopilot for the K8s API; Standard only for node access',
           ]),
         },
         {
@@ -215,7 +217,7 @@ export default {
       title: 'BigQuery SQL and materialized views beat 24/7 Dataflow for hourly reports',
       body: [
         'Merchandising refreshes sales dashboards once an hour from order rows already landed in BigQuery (<code>bigquery.googleapis.com</code>).',
-        'Keeping 24/7 Dataflow Streaming Engine workers (<code>dataflow.googleapis.com</code>) alive burns $1,400/mo illustrative. Instead, BigQuery <span class="term">scheduled queries</span> (recurring SQL jobs on a timer) and materialized views compute hourly rollups for $95/mo.',
+        'Keeping 24/7 Dataflow Streaming Engine workers (<code>dataflow.googleapis.com</code>) alive burns $1,400/mo in this example. Instead, BigQuery <span class="term">scheduled queries</span> (recurring SQL jobs on a timer) and materialized views compute hourly rollups for $95/mo in this example.',
       ],
       callout: { kind: 'insight', text: 'Reserve 24/7 Dataflow Streaming Engine for sub-minute event-time windows, watermarks, and custom Beam transforms.' },
       changes: [
@@ -249,9 +251,9 @@ export default {
       title: 'Single-region multi-zone HA beats premature Active-Active multi-region',
       body: [
         'Almost all Nimbus Shop buyers sit in Europe, where a 99.95% SLO tolerates brief recovery rather than multi-region failover.',
-        'Active-Active duplicates regional compute and cross-ocean egress ($3,900/mo illustrative) and complicates EU residency. <span class="term">Multi-zone HA</span> (spreading compute and standby disks across zones in one region) plus EU backup storage adds $150/mo.',
+        'Active-Active duplicates regional compute and cross-ocean egress ($3,900/mo in this example) and complicates EU residency. <span class="term">Multi-zone HA</span> (spreading compute and standby disks across zones in one region) plus EU backup storage adds $150/mo in this example.',
       ],
-      callout: { kind: 'warn', text: 'Zones in one region sit < 2 ms apart on private fiber, avoiding cross-ocean egress and multi-region split-brain risks.' },
+      callout: { kind: 'warn', text: 'Zones in one region sit under 2 ms apart on private fiber, so you skip cross-ocean egress and async replica split-brain.' },
       changes: [
         '~ Trap shifts to EU Shoppers: Active-Active Dual-Reg ($3,900/mo) vs Multi-Zone HA + Backups ($150/mo)',
         '~ Monthly $ $95 → $150 · Ops overhead minimal → low · Best fit BigQuery SQL → Multi-Zone HA',
@@ -261,7 +263,7 @@ export default {
         {
           ask: ask('EU Shoppers', 'users', 'orange', { sub: '99.95% SLO · EU data' }),
           heavy: heavy('Active-Active Dual-Reg', 'globe', { state: 'dim', sub: '$3,900/mo · WAN egress' }),
-          simple: simple('Multi-Zone HA + Backups', 'layers', 'teal', { sub: '$150/mo · 3 zones + EU GCS', tags: [tag('EU residency ok', 'green')] }),
+          simple: simple('Multi-Zone HA + Backups', 'layers', 'teal', { sub: '$150/mo · zone failover + EU', tags: [tag('EU residency ok', 'green')] }),
           info: info('Trap 4: Active-Active when one region suffices', [
             '> dual-region doubles compute, WAN egress & residency complexity',
             '+ multi-zone HA survives zone outages (< 2 ms fiber) cleanly',
@@ -351,7 +353,7 @@ export default {
       title: 'Upgrade only when scale thresholds actually demand distributed complexity',
       body: [
         'Lean Stack B wins ($845/mo illustrative vs $9,200/mo). A <span class="term">scale threshold</span> is a concrete data, traffic, or SLO limit that justifies upgrading to a complex service.',
-        'Upgrade past ~10 TB, for the Kubernetes API, seconds-level BI, multi-continent RPO = 0 writes, or strict PII perimeters.',
+        'Upgrade when writes no longer fit one primary, or the database must outlive a region. Also upgrade for the Kubernetes API or custom resources, sub-minute windows, or a strict PII perimeter.',
       ],
       callout: { kind: 'insight', text: 'Every upgrade rule is measurable: never adopt distributed complexity ahead of the constraint that justifies it.' },
       changes: [
@@ -365,8 +367,8 @@ export default {
           simple: box(370, 174, 'Lean Default Stack', { icon: 'service', tone: 'green', sub: '$845/mo · start lean', tags: [tag('start here', 'green')] }),
           heavy: box(686, 174, 'Enterprise Upgrade', { icon: 'layers', tone: 'violet', sub: 'when threshold hits', tags: [tag('proven need', 'amber')] }),
           info: info('When to cross each GCP complexity threshold', [
-            '> Cloud SQL → Spanner : > 10 TB or global active-active ACID',
-            '> Cloud Run → GKE     : Kubernetes API, Helm, or node access',
+            '> Cloud SQL → Spanner : past one primary, or outlive a region',
+            '> Cloud Run → GKE     : K8s API, custom resources, node access',
             '> BQ SQL    → Dataflow: sub-minute windows + watermarks',
           ]),
         },
@@ -385,7 +387,7 @@ export default {
       chapter: 'solution',
       title: 'Run Nimbus Shop cleanly on a lean, managed GCP foundation',
       body: [
-        'Combine all five lean picks in one multi-zone region: Cloud Run ($180), Cloud SQL HA ($420), HA backups ($150), and BigQuery SQL ($95).',
+        'In this example the parts are Cloud Run $180, Cloud SQL HA $420, backups $150, and BigQuery SQL $95.',
         'Together they run production cleanly for $845/mo illustrative, inside isolated Projects with Google Groups, keyless auth, and Org Policies.',
       ],
       callout: { kind: 'tip', text: 'Clean project and IAM boundaries let you swap in Spanner, GKE, Dataflow, or dry-run VPC-SC smoothly later without rewriting everything.' },
@@ -403,8 +405,8 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>Pick <b>Cloud SQL Regional HA</b> under ~10 TB; save <b>Cloud Spanner</b> for larger scale.</li>
-          <li>Run stateless HTTP APIs on <b>Cloud Run</b> instead of managing <b>GKE</b> node pools and idle VMs.</li>
+          <li><b>Cloud SQL</b> while writes fit one primary. <b>Spanner</b> when they do not, or to outlive a region.</li>
+          <li><b>Cloud Run</b> for HTTP, sidecars included. <b>Autopilot</b> for the Kubernetes API; <b>Standard</b> for node access.</li>
           <li>Use <b>BigQuery</b> <b>scheduled queries</b> and <b>materialized views</b> before 24/7 <b>Dataflow</b>.</li>
           <li>Use single-region <b>multi-zone HA</b> and backups until global reach needs Active-Active.</li>
           <li>Enforce <b>Projects</b>, <b>IAM</b>, and <b>Org Policies</b> first; add dry-run <b>VPC-SC</b> later.</li>
