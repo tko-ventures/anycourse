@@ -4,6 +4,34 @@ import { box, zone, panel, link, tag, scene } from '../../../engine/kit.js';
 const chk = (y = 178, o = {}) => box(96, y, 'Checkout API', { icon: 'service', tone: 'blue', sub: 'nimbus-prod', ...o });
 const invBucket = (x = 555, y = 182, o = {}) => box(x, y, 'nimbus-prod-invoices-eu', { icon: 'disk', tone: 'teal', ...o });
 
+// Steps 9 and 10 (the recap) show the same Signed URL scene.
+const signedUrlScene = () => scene(
+  {
+    shopper: box(96, 180, 'Shopper Browser', { icon: 'users', tone: 'slate', sub: 'return photo upload' }),
+    chk: chk(86, { x: 344, sub: 'signs V4 URL (15 m)' }),
+    anon: box(344, 274, 'Expired URL', { icon: 'alert', tone: 'red', sub: 'used after 15 minutes' }),
+    gcs: zone(626, 180, 298, 224, 'Private Cloud Storage', { tone: 'teal', sub: 'no public access' }),
+    bucket: box(626, 184, 'nimbus-prod-returns', { icon: 'disk', tone: 'teal', sub: 'private bucket', tags: [tag('zero client creds', 'green')] }),
+    sigPanel: panel(400, 420, 'V4 Signed URL flow (scoped browser access)', [
+      '+ 1. Checkout checks the shopper, signs a 15-min PUT URL',
+      '+ 2. Browser PUTs the photo straight to Cloud Storage',
+      '! altered URL → 403 SignatureDoesNotMatch',
+      '! expired URL → 400 ExpiredToken',
+      '# the bucket needs a CORS rule for the shop’s origin',
+    ], { w: 560 }),
+  },
+  {
+    askUrl: link('shopper', 'chk', { fromSide: 't', toSide: 'l', tone: 'blue', label: '1. ask URL', labelAt: 0.65 }),
+    putObj: link('shopper', 'bucket', { fromSide: 'r', toSide: 'l', toShift: -10, tone: 'green', label: '2. direct PUT', labelAt: 0.45 }),
+    badUrl: link('anon', 'bucket', { fromSide: 'r', toSide: 'l', toShift: 12, style: 'fail', label: '400 expired', mid: 0.45 }),
+  },
+  [
+    { path: ['askUrl'], kind: 'http', bounce: true, back: 'token', rate: 0.7 },
+    { path: ['putObj'], kind: 'record', bounce: true, back: 'ack', rate: 0.8 },
+    { path: ['badUrl'], kind: 'fail', rate: 0.6 },
+  ],
+);
+
 export default {
   id: 'cloud-storage',
   title: 'Cloud Storage: Buckets, Classes & Lifecycle',
@@ -12,18 +40,18 @@ export default {
   level: 'beginner',
   metrics: [
     { key: 'placement', label: 'Placement' },
-    { key: 'minDays', label: 'Min days', unit: 'd' },
+    { key: 'minDays', label: 'Min days' },
     { key: 'access', label: 'Access guard' },
     { key: 'fees', label: 'Cost shape' },
   ],
   legend: [
     ['http', 'API / HTTPS call'],
-    ['record', 'object upload'],
+    ['record', 'object'],
     ['ack', 'response / ok'],
     ['token', 'IAM / Signed URL'],
-    ['meta', 'lifecycle / rule'],
-    ['denied', 'ACL leak / cost trap'],
-    ['fail', 'blocked / clash'],
+    ['meta', 'lifecycle rule'],
+    ['repl', 'object copy'],
+    ['fail', 'refused'],
   ],
   goals: [
     { text: 'Why bucket names are globally unique and object keys form a flat namespace', step: 1 },
@@ -34,44 +62,54 @@ export default {
   ],
   quiz: [
     {
-      q: 'Nimbus Shop tries creating a Cloud Storage bucket simply named <code>invoices</code> and receives HTTP 409 conflict. Why did creation fail?',
+      q: 'Nimbus Shop tries to create a bucket named <code>invoices</code> in <code>nimbus-prod</code> and gets HTTP 409. What makes the create succeed?',
       options: [
-        'Cloud Storage reserves words under ten letters for system billing',
-        'Bucket names share one global namespace across all Google Cloud',
-        'Regional buckets require attaching a VPC subnet before creation',
+        'Run it in another Nimbus project, where no bucket has that name yet',
+        'Choose a name no Google Cloud customer has taken, using a prefix',
+        'Pick another location, because bucket names are reserved per region',
       ],
       answer: 1,
-      why: 'Cloud Storage bucket names are globally unique across every Google Cloud customer. Prefixing buckets with your org or project avoids collisions.',
+      why: 'Bucket names share one namespace across all of Google Cloud, not one per project or per region. <code>invoices</code> is taken, so a prefixed name such as <code>nimbus-prod-invoices-eu</code> is the way out.',
     },
     {
-      q: 'An engineer enforces uniform bucket-level access and needs an ingest worker to drop logs without reading other files. Which role fits best?',
+      q: 'A bucket has uniform bucket-level access on. An ingest worker must add log files but must not read or replace existing ones. What do you grant?',
       options: [
-        'Grant <code>roles/storage.objectAdmin</code> so the worker can rewrite buckets',
-        'Attach per-object ACL grants on each uploaded file at write time',
-        'Bind <code>roles/storage.objectCreator</code> on that single destination bucket',
+        '<code>roles/storage.objectAdmin</code> on the bucket, since uploads need write access',
+        'An object ACL giving the worker write access on each file it uploads',
+        '<code>roles/storage.objectCreator</code> on that one bucket and nothing more',
       ],
       answer: 2,
-      why: '<code>roles/storage.objectCreator</code> allows creating new objects without listing, reading, or overwriting existing objects. Uniform bucket-level access disables ACL drift.',
+      why: '<code>roles/storage.objectCreator</code> can create objects but cannot view, list, overwrite or delete them. <code>roles/storage.objectAdmin</code> adds reading and deleting, and with uniform bucket-level access on, object ACLs are disabled.',
     },
     {
-      q: 'A script stores 7-day rolling nightly database snapshots in Archive storage to save money. What surprises the monthly Cloud Billing invoice?',
+      q: 'Nightly snapshots are deleted after 7 days, and their bucket uses the Archive class to save money. What does the bill show?',
       options: [
-        'Deleting 7-day objects early bills the remaining 358 days per copy',
-        'Archive refuses deleting objects until a full 365 days pass',
-        'Every write into Archive waits 24 hours before persisting on disk',
+        'Each snapshot is billed for 365 days of Archive storage, not 7',
+        'Nothing new: the deletes are refused until a snapshot is 365 days old',
+        'Seven days of Archive storage per snapshot, the lowest rate there is',
       ],
       answer: 0,
-      why: 'Archive enforces a 365-day minimum storage duration. Removing objects after 7 days triggers early-deletion charges for the remaining 358 days, plus retrieval fees on reads.',
+      why: 'Archive has a 365-day minimum storage duration. A delete on day 7 succeeds, but the other 358 days are still charged as an early-deletion fee. Standard has no minimum, so it suits a 7-day snapshot.',
     },
     {
-      q: 'Shoppers need to upload return photos directly from browsers into a private Cloud Storage bucket for 15 minutes. Which design is safest?',
+      q: 'Shoppers upload return photos from the browser into a private bucket. Which design keeps the bucket private and the files out of Checkout?',
       options: [
-        'Grant <code>roles/storage.objectCreator</code> to <code>allUsers</code> on the bucket path',
-        'Mint a short-lived V4 Signed URL scoped to one <code>PUT</code> object path',
-        'Embed a service account JSON key inside the storefront bundle',
+        'Grant <code>roles/storage.objectCreator</code> to <code>allUsers</code> on the returns bucket',
+        'Checkout returns a V4 Signed URL for one <code>PUT</code>, valid for 15 minutes',
+        'Ship a service account key in the storefront code and upload with it',
       ],
       answer: 1,
-      why: 'A Signed URL gives temporary cryptographic permission for one specific HTTP method and object key while keeping buckets private and avoiding client credentials.',
+      why: 'A Signed URL allows one HTTP method on one object for a short time, so the bucket stays private and the browser never holds a credential. <code>allUsers</code> lets anyone write, and a shipped key can be copied by every visitor.',
+    },
+    {
+      q: 'Some product photos are opened daily for years, others never after the first week, and nobody can predict which. What keeps storage cheap without fee surprises?',
+      options: [
+        'A lifecycle rule that moves every photo to Coldline at 30 days',
+        'Archive as the bucket’s default class, since most photos go cold',
+        'Autoclass on the bucket, so each photo’s class follows its reads',
+      ],
+      answer: 2,
+      why: 'Autoclass moves each object by its own access pattern and charges no retrieval or early-deletion fees. An age-based rule or a cold default class makes every read of a popular photo pay a retrieval fee.',
     },
   ],
   steps: [
@@ -80,24 +118,24 @@ export default {
       chapter: 'setup',
       title: 'Store objects in globally unique buckets with flat keys',
       body: [
-        'Nimbus Shop stores product photos and invoice PDFs in <span class="term">Cloud Storage</span> (<code>storage.googleapis.com</code>). Objects live inside a <span class="term">bucket</span>, a top-level container whose name must be globally unique across all Google Cloud.',
-        'Unlike a POSIX filesystem, buckets use a <span class="term">flat namespace</span>: slashes in <code>2026/01/inv-1042.pdf</code> are characters inside one object key string, not nested directories.',
+        'Nimbus Shop keeps product photos and invoice PDFs in <span class="term">Cloud Storage</span> (<code>storage.googleapis.com</code>). Each file is stored as an <span class="term">object</span>: its bytes plus metadata, under a key.',
+        'Objects live in a <span class="term">bucket</span>, a container whose name must be unique across all of Google Cloud. Inside it there is a <span class="term">flat namespace</span>: the slashes in <code>2026/01/inv-1042.pdf</code> are characters of one key, not nested directories.',
       ],
-      callout: { kind: 'tip', text: 'Prefix bucket names with your company and project ID, such as <code>nimbus-prod-invoices-eu</code>, to claim unique names cleanly.' },
-      metrics: { placement: 'europe-west1', minDays: 0, access: 'IAM default', fees: 'Standard / GB' },
+      callout: { kind: 'tip', text: 'Start bucket names with your company and project, as in <code>nimbus-prod-invoices-eu</code>. Bucket names are publicly visible, so keep secrets out of them.' },
+      metrics: { placement: 'US (default)', minDays: 0, access: 'IAM + ACLs', fees: 'Standard / GB' },
       scene: scene(
         {
           chk: chk(178),
           gcs: zone(555, 178, 390, 224, 'Cloud Storage', { tone: 'teal', sub: 'storage.googleapis.com' }),
-          bucket: invBucket(555, 182, { sub: 'region · flat key-value', tags: [tag('globally unique', 'green')] }),
+          bucket: invBucket(555, 182, { sub: 'created with defaults', tags: [tag('globally unique', 'green')] }),
           flatPanel: panel(400, 398, 'Flat object namespace (not POSIX folders)', [
-            '+ key : "2026/01/inv-1042.pdf" (single string key)',
-            '> Console groups "/" visually as virtual folders',
-            '# objects are immutable; updates write a new object',
+            '+ key : "2026/01/inv-1042.pdf" (one string)',
+            '> Console shows "/" as folders; none exist',
+            '# objects are immutable; an update writes a new one',
           ], { w: 545 }),
         },
         {
-          put: link('chk', 'bucket', { tone: 'teal', label: 'PUT 2026/01/inv.pdf' }),
+          put: link('chk', 'bucket', { tone: 'teal', label: 'PUT inv-1042.pdf' }),
         },
         [{ path: ['put'], kind: 'record', bounce: true, back: 'ack', rate: 0.8 }],
       ),
@@ -107,34 +145,34 @@ export default {
       chapter: 'problem',
       title: 'Generic bucket names collide and prefix renames rewrite every object',
       body: [
-        'Two early surprises hit teams coming from local disks. First, creating a generic bucket named <code>invoices</code> fails immediately because another Google Cloud customer already owns that name.',
-        'Second, renaming a pseudo-folder like <code>2026/</code> is not a fast directory pointer swap: Cloud Storage must copy and delete every matching object individually.',
+        'Two surprises hit teams coming from local disks. First, creating a bucket named <code>invoices</code> fails with HTTP <code>409</code>: another Google Cloud customer owns that name.',
+        'Second, renaming the <span class="term">prefix</span> <code>2026/</code>, the start many keys share, renames no directory. Each of the N matching objects is renamed alone, usually as a copy plus a delete.',
       ],
-      callout: { kind: 'warn', text: 'Never treat object prefixes like POSIX directories: renaming millions of keys costs N copy and N delete operations.' },
+      callout: { kind: 'tip', text: 'A bucket created with <span class="term">hierarchical namespace</span> has real folders that rename in one step. It can only be chosen at creation.' },
       changes: [
-        '+ Bucket “invoices” & Global names & pseudo-folder renames panel',
-        '− Cloud Storage zone & Flat object namespace panel removed',
-        '~ Placement europe-west1 → name clash! · Cost shape Standard / GB → N copy+del ops',
+        '+ Bucket “invoices” (409) · Global names & prefix renames panel',
+        '− Cloud Storage zone · Flat object namespace panel',
+        '~ Cost shape Standard / GB → N copies + deletes',
       ],
-      metrics: { placement: { v: 'name clash!', tone: 'bad' }, minDays: 0, access: 'IAM default', fees: { v: 'N copy+del ops', tone: 'bad' } },
+      metrics: { placement: 'US (default)', minDays: 0, access: 'IAM + ACLs', fees: { v: 'N copies + deletes', tone: 'warn' } },
       scene: scene(
         {
           chk: chk(178),
           globalNs: box(555, 114, 'Bucket "invoices"', { icon: 'globe', tone: 'red', state: 'down', sub: '409 name taken!' }),
-          bucket: invBucket(555, 240, { tone: 'orange', sub: 'mv 2026/ -> arch/', tags: [tag('N copy + del ops', 'red')] }),
-          clashPanel: panel(400, 405, 'Global names & pseudo-folder renames', [
-            '! "invoices" exists globally in another GCP org -> 409',
-            '! prefix rename executes N copies + N deletes across keys',
-            '# design stable immutable key prefixes from day one',
+          bucket: invBucket(555, 240, { tone: 'amber', sub: 'rename 2026/ → arch/', tags: [tag('N copies + N deletes', 'amber')] }),
+          clashPanel: panel(400, 405, 'Global names & prefix renames', [
+            '! "invoices" belongs to another customer → 409',
+            '> renaming a prefix = N copies + N deletes',
+            '# plan key prefixes before the first upload',
           ], { w: 550 }),
         },
         {
           badName: link('chk', 'globalNs', { fromSide: 'r', toSide: 'l', fromShift: -10, style: 'fail', label: '409 clash', mid: 0.45 }),
-          renameOps: link('chk', 'bucket', { fromSide: 'r', toSide: 'l', fromShift: 10, tone: 'red', label: 'N copy+del', mid: 0.45 }),
+          renameOps: link('chk', 'bucket', { fromSide: 'r', toSide: 'l', fromShift: 10, tone: 'amber', label: 'N copy+del', mid: 0.45 }),
         },
         [
           { path: ['badName'], kind: 'fail', rate: 0.8 },
-          { path: ['renameOps'], kind: 'denied', rate: 0.8 },
+          { path: ['renameOps'], kind: 'repl', rate: 1.6 },
         ],
       ),
     },
@@ -143,26 +181,27 @@ export default {
       chapter: 'technique',
       title: 'Pick regional, dual-region, or multi-region bucket placement',
       body: [
-        'Once you pick a unique name, set <span class="term">bucket placement</span> at creation time. Regional keeps data in one metro, dual-region pairs two regions, and multi-region spans a continent.',
-        'Co-locating <code>nimbus-prod-invoices-eu</code> in <code>europe-west1</code> alongside Checkout avoids cross-region transfer fees while keeping multi-zone durability inside Belgium.',
+        'Every bucket has a <span class="term">bucket location</span>, fixed at creation. It is a region, a dual-region (two regions) or a multi-region (a large area such as the EU). Created without one, the invoices bucket got the default: the <code>US</code> multi-region.',
+        'Nimbus recreates it in <code>europe-west1</code>, next to Checkout. That avoids cross-region transfer fees, and the objects still sit in at least two zones of the region.',
       ],
-      callout: { kind: 'insight', text: 'Bucket location cannot be changed in place later; moving regions requires creating a new bucket and transferring objects.' },
+      callout: { kind: 'insight', text: 'A location is not a setting you edit. Changing it means a bucket relocation, which can block writes, or copying every object into a new bucket.' },
       changes: [
-        '+ Region (europe-west1), Dual-region (eur4), Multi-region (EU) & Placement trade-offs panel',
-        '− Bucket “invoices”, nimbus-prod-invoices-eu & Global names panel removed',
-        '~ Placement name clash! → europe-west1 · Cost shape N copy+del ops → regional base',
+        '+ Region, Dual-region, Multi-region · Location trade-offs panel',
+        '− Bucket “invoices” · nimbus-prod-invoices-eu · Global names panel',
+        '~ Placement US (default) → europe-west1 · Cost shape → regional base',
       ],
-      metrics: { placement: { v: 'europe-west1', tone: 'good' }, minDays: 0, access: 'IAM default', fees: 'regional base' },
+      metrics: { placement: { v: 'europe-west1', tone: 'good' }, minDays: 0, access: 'IAM + ACLs', fees: 'regional base' },
       scene: scene(
         {
           chk: chk(168, { sub: 'europe-west1' }),
-          reg: box(575, 72, 'Region (europe-west1)', { icon: 'disk', tone: 'teal', sub: 'multi-zone · lowest $', tags: [tag('co-located', 'green')] }),
-          dual: box(575, 178, 'Dual-region (eur4)', { icon: 'layers', tone: 'blue', sub: '2 EU regions · RPO 0 opt' }),
-          multi: box(575, 266, 'Multi-region (EU)', { icon: 'globe', tone: 'violet', sub: 'continent geo-spread' }),
-          placePanel: panel(400, 412, 'Placement trade-offs (chosen at creation)', [
-            '+ Region       : lowest GB & transfer cost near compute',
-            '> Dual-region  : 2 chosen regions + optional Turbo RPO 0',
-            '> Multi-region : wide EU/US availability, higher cost',
+          reg: box(575, 72, 'Region (europe-west1)', { icon: 'disk', tone: 'teal', sub: '≥ 2 zones · lowest $', tags: [tag('co-located', 'green')] }),
+          dual: box(575, 178, 'Dual-region (eur4)', { icon: 'layers', tone: 'blue', sub: 'Finland + Netherlands' }),
+          multi: box(575, 266, 'Multi-region (EU)', { icon: 'globe', tone: 'violet', sub: 'regions across the EU' }),
+          placePanel: panel(400, 412, 'Location trade-offs (chosen at creation)', [
+            '+ Region       : cheapest, no transfer fee to its compute',
+            '> Dual-region  : survives a region loss; 2 named regions',
+            '> Multi-region : EU / US / ASIA; wider, costs more',
+            '! no --location : the US multi-region (the default)',
           ], { w: 550 }),
         },
         {
@@ -178,27 +217,27 @@ export default {
       chapter: 'problem',
       title: 'Legacy per-object ACLs leak files even when IAM looks tight',
       body: [
-        'Older buckets allow fine-grained <span class="term">object ACLs</span>, legacy per-file permission lists stored alongside bucket IAM policies.',
-        'An upload script sets public read on one invoice object by mistake. Even though project IAM restricts the bucket, anyone on the internet downloads that customer PDF.',
+        'Unless you switch them off, a bucket also honours <span class="term">object ACLs</span> (access control lists). These legacy per-object permission lists grant access on top of the bucket’s IAM policy.',
+        'An upload script sets public read on one invoice by mistake. The bucket’s IAM policy still names only the billing group, yet anyone on the internet can download that customer’s PDF.',
       ],
-      callout: { kind: 'warn', text: 'Per-object ACLs make auditing bucket security painful because every individual object can drift from IAM.' },
+      callout: { kind: 'warn', text: 'A request passes if IAM or an ACL allows it. With ACLs on, auditing a bucket means checking every object, not one policy.' },
       changes: [
-        '+ Upload Script, Public Internet, Bucket Policy, Cloud Storage, nimbus-prod-invoices-eu & Why per-object ACLs leak data panel',
-        '− Checkout API, Region (europe-west1), Dual-region (eur4), Multi-region (EU) & Placement trade-offs panel removed',
-        '~ Access guard IAM default → ACL leak! · Cost shape regional base → egress spike!',
+        '+ Upload Script · Public Internet · Access check · bucket in Cloud Storage',
+        '− Checkout API · Region, Dual-region, Multi-region · Location panel',
+        '~ Access guard IAM + ACLs → ACL leak!',
       ],
-      metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'ACL leak!', tone: 'bad' }, fees: { v: 'egress spike!', tone: 'bad' } },
+      metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'ACL leak!', tone: 'bad' }, fees: 'regional base' },
       scene: scene(
         {
           ingest: box(88, 114, 'Upload Script', { icon: 'code', tone: 'orange', sub: 'sets object ACL' }),
           anon: box(88, 242, 'Public Internet', { icon: 'users', tone: 'red', sub: 'unauthenticated' }),
-          iamGate: box(320, 178, 'Bucket Policy', { icon: 'shield', tone: 'amber', sub: 'IAM + legacy ACLs' }),
+          iamGate: box(320, 178, 'Access check', { icon: 'shield', tone: 'amber', sub: 'IAM or ACL allows' }),
           gcs: zone(636, 178, 286, 224, 'Cloud Storage', { tone: 'red', sub: 'ACLs active!' }),
           bucket: invBucket(636, 182, { tone: 'red', sub: 'inv-1042: allUsers!', tags: [tag('public ACL leak!', 'red')] }),
           aclPanel: panel(400, 405, 'Why per-object ACLs leak data', [
-            '+ Bucket IAM : billing group read only',
-            '! Object ACL : overrides intent on single PDF',
-            '! Result     : public internet reads private invoice',
+            '+ Bucket IAM : billing group, read only',
+            '! Object ACL : allUsers may read inv-1042.pdf',
+            '! Result     : either one allowing is enough',
           ], { w: 545 }),
         },
         {
@@ -207,8 +246,8 @@ export default {
           leakOut: link('iamGate', 'bucket', { fromSide: 'r', toSide: 'l', tone: 'red', label: 'ACL allow' }),
         },
         [
-          { path: ['up'], kind: 'record', rate: 0.6 },
-          { path: ['leakIn', 'leakOut'], kind: 'denied', rate: 0.9 },
+          { path: ['up'], kind: 'http', rate: 0.6 },
+          { path: ['leakIn', 'leakOut'], kind: 'http', bounce: true, back: 'record', rate: 0.9 },
         ],
       ),
     },
@@ -217,14 +256,15 @@ export default {
       chapter: 'solution',
       title: 'Enforce uniform bucket-level access and least-privilege roles',
       body: [
-        'Enable <span class="term">uniform bucket-level access</span>, which disables per-object ACLs completely so only IAM policies and IAM Conditions govern every object.',
-        'Lock the rule org-wide via Org Policy, then bind <code>roles/storage.objectCreator</code> for upload workers, <code>roles/storage.objectViewer</code> for readers, and <code>roles/storage.objectAdmin</code> only for lifecycle admins.',
+        'Turn on <span class="term">uniform bucket-level access</span> (UBLA). It disables every object ACL in the bucket, so IAM policies alone decide who reaches each object.',
+        'An Org Policy constraint can require it on every new bucket. Then grant narrow roles on the bucket: <code>roles/storage.objectCreator</code> to upload workers, <code>roles/storage.objectViewer</code> to readers, and <code>roles/storage.objectAdmin</code> only to jobs that must overwrite or delete.',
       ],
-      callout: { kind: 'insight', text: 'Granting <code>roles/storage.objectCreator</code> lets dropbox workers upload new files without reading or deleting prior uploads.' },
+      callout: { kind: 'insight', text: 'A worker holding only <code>roles/storage.objectCreator</code> can add objects, but cannot read, list, overwrite or delete the ones already there.' },
       changes: [
-        '+ Upload Worker, Billing Analyst, Uniform IAM & Uniform bucket-level access panel',
-        '− Upload Script, Bucket Policy & Why per-object ACLs leak data panel removed',
-        '~ Access guard ACL leak! → IAM + UBLA · Cost shape egress spike! → regional base',
+        '+ Billing Analyst · Uniform bucket-level access panel',
+        '− Why per-object ACLs leak data panel',
+        '~ Upload Script → Upload Worker · Access check: IAM only',
+        '~ Access guard ACL leak! → IAM + UBLA',
       ],
       metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'IAM + UBLA', tone: 'good' }, fees: 'regional base' },
       scene: scene(
@@ -232,18 +272,19 @@ export default {
           ingest: box(96, 94, 'Upload Worker', { icon: 'truck', tone: 'teal', sub: 'objectCreator' }),
           analyst: box(96, 198, 'Billing Analyst', { icon: 'user', tone: 'slate', sub: 'objectViewer' }),
           anon: box(96, 302, 'Public Internet', { icon: 'users', tone: 'red', sub: 'unauthenticated' }),
-          iamGate: box(354, 198, 'Uniform IAM', { icon: 'shield', tone: 'amber', sub: 'ACLs disabled' }),
-          gcs: zone(626, 198, 286, 240, 'Cloud Storage', { tone: 'teal', sub: 'UBLA enforced' }),
-          bucket: invBucket(626, 200, { sub: 'IAM governs all keys', tags: [tag('ACLs stripped', 'green')] }),
+          iamGate: box(354, 198, 'Access check', { icon: 'shield', tone: 'amber', sub: 'IAM only' }),
+          gcs: zone(626, 198, 286, 240, 'Cloud Storage', { tone: 'teal', sub: 'UBLA on' }),
+          bucket: invBucket(626, 200, { sub: 'IAM governs every object', tags: [tag('ACLs ignored', 'green')] }),
           ublaPanel: panel(400, 424, 'Uniform bucket-level access & least privilege', [
             '+ constraints/storage.uniformBucketLevelAccess',
-            '+ roles/storage.objectCreator (upload, no read)',
-            '+ roles/storage.objectViewer  (read) vs objectAdmin',
+            '+ roles/storage.objectCreator (create only)',
+            '+ roles/storage.objectViewer  (read + list)',
+            '# can be switched off for 90 days, then it is locked',
           ], { w: 560 }),
         },
         {
           up: link('ingest', 'iamGate', { fromSide: 'r', toSide: 'l', toShift: -14, tone: 'teal', label: 'upload', mid: 0.45 }),
-          rd: link('analyst', 'iamGate', { fromSide: 'r', toSide: 'l', toShift: 0, tone: 'green', label: 'read', mid: 0.45 }),
+          rd: link('analyst', 'iamGate', { fromSide: 'r', toSide: 'l', toShift: 0, tone: 'green', label: 'read', mid: 0.45, labelAt: 0.25 }),
           blk: link('anon', 'iamGate', { fromSide: 'r', toSide: 'l', toShift: 14, style: 'fail', label: '403 denied', mid: 0.45 }),
           toBkt: link('iamGate', 'bucket', { fromSide: 'r', toSide: 'l', tone: 'green', label: 'IAM ok' }),
         },
@@ -259,13 +300,13 @@ export default {
       chapter: 'problem',
       title: 'Storing 7-day backups in Archive triggers early-deletion penalties',
       body: [
-        'Nightly database snapshots rotate every 7 days. Chasing the lowest per-GB storage rate, someone places the backup bucket in Archive storage.',
-        'Archive requires a 365-day <span class="term">minimum storage duration</span> plus per-GB retrieval fees. Deleting 7-day snapshots charges early-deletion fees for all 358 remaining days.',
+        'Nightly database snapshots are kept for 7 days, then deleted. To pay the lowest price per GB, someone gives their bucket the Archive <span class="term">storage class</span>, the coldest price tier for stored objects.',
+        'Archive has a 365-day <span class="term">minimum storage duration</span>: delete sooner and the rest is still billed. Each snapshot deleted on day 7 pays for 358 more days, and each test restore pays a retrieval fee.',
       ],
-      callout: { kind: 'warn', text: 'Cheap per-GB cold classes become far costlier than Standard if objects are deleted early or restored often.' },
+      callout: { kind: 'warn', text: 'A cold class is cheap only for data that stays put. Delete early or read often, and it can cost more than Standard.' },
       changes: [
-        '+ Nightly Backup, nimbus-db-snapshots & Archive early-deletion surprise panel',
-        '− Upload Worker, Billing Analyst, Public Internet, Uniform IAM, nimbus-prod-invoices-eu & Uniform bucket-level access panel removed',
+        '+ Nightly Backup · nimbus-prod-db-snapshots (Archive)',
+        '− Upload Worker, Billing Analyst, Public Internet, Access check · UBLA panel',
         '~ Min days 0 → 365 · Cost shape regional base → early-del + read!',
       ],
       metrics: { placement: 'europe-west1', minDays: { v: 365, tone: 'bad' }, access: 'IAM + UBLA', fees: { v: 'early-del + read!', tone: 'bad' } },
@@ -273,11 +314,11 @@ export default {
         {
           backupJob: box(96, 178, 'Nightly Backup', { icon: 'clock', tone: 'orange', sub: '1 TB/night · 7d keep' }),
           gcs: zone(555, 178, 376, 224, 'Cloud Storage', { tone: 'red', sub: 'Archive class!' }),
-          bucket: box(555, 182, 'nimbus-db-snapshots', { icon: 'disk', tone: 'red', sub: '365-day minimum!', tags: [tag('358 d penalty!', 'red')] }),
+          bucket: box(555, 182, 'nimbus-prod-db-snapshots', { icon: 'disk', tone: 'red', sub: '365-day minimum!', tags: [tag('358 d still billed', 'red')] }),
           trapPanel: panel(400, 405, 'Archive early-deletion & retrieval surprise', [
-            '! deleted at day 7 -> billed 358 remaining days',
-            '! test restore     -> extra per-GB retrieval fee',
-            '# Archive fits >= 365-day cold retention only',
+            '! deleted on day 7 → billed 358 more days',
+            '! test restore     → per-GB retrieval fee',
+            '# Archive suits data kept a year or longer',
           ], { w: 545 }),
         },
         {
@@ -285,8 +326,8 @@ export default {
           restore: link('bucket', 'backupJob', { fromSide: 'l', toSide: 'r', fromShift: 14, toShift: 14, tone: 'red', label: 'retrieval $', labelAt: 0.35 }),
         },
         [
-          { path: ['write7'], kind: 'denied', rate: 0.8 },
-          { path: ['restore'], kind: 'denied', rate: 0.7 },
+          { path: ['write7'], kind: 'http', bounce: true, back: 'ack', rate: 0.8 },
+          { path: ['restore'], kind: 'record', rate: 0.7 },
         ],
       ),
     },
@@ -295,16 +336,16 @@ export default {
       chapter: 'technique',
       title: 'Match Standard, Nearline, Coldline, and Archive to access cadence',
       body: [
-        'All four Cloud Storage classes offer identical durability and millisecond first-byte latency, differing strictly in storage price, minimum duration, and retrieval fees.',
-        'Standard uses a 0-day minimum for active reads. Nearline uses a 30-day minimum. Coldline uses a 90-day minimum, and Archive uses a 365-day minimum.',
+        'Standard, Nearline, Coldline and Archive are equally durable and all serve the first byte in milliseconds. A colder class is cheaper to keep data in and dearer to read or delete early.',
+        'Standard has no minimum. Nearline uses a 30-day minimum. Coldline uses a 90-day minimum, and Archive uses a 365-day minimum. The 7-day snapshots belong in Standard.',
       ],
-      callout: { kind: 'insight', text: 'Unlike tape archives, Coldline and Archive return objects in milliseconds; only their billing minimums and retrieval fees differ.' },
+      callout: { kind: 'insight', text: 'Unlike a tape archive, Coldline and Archive return an object in milliseconds. You pay for coldness in fees, not in waiting.' },
       changes: [
-        '+ Nimbus Workloads, Standard (0 d min), Nearline (30 d min), Coldline (90 d min), Archive (365 d min) & Storage classes panel',
-        '− Nightly Backup, Cloud Storage zone, nimbus-db-snapshots & Archive early-deletion surprise panel removed',
-        '~ Min days 365 → 30 · Cost shape early-del + read! → matched tier',
+        '+ Nimbus Workloads · Standard, Nearline, Coldline, Archive · classes panel',
+        '− Nightly Backup · Cloud Storage zone · snapshots bucket · early-deletion panel',
+        '~ Min days 365 → 0 · Cost shape early-del + read! → matched tier',
       ],
-      metrics: { placement: 'europe-west1', minDays: 30, access: 'IAM + UBLA', fees: 'matched tier' },
+      metrics: { placement: 'europe-west1', minDays: { v: 0, tone: 'good' }, access: 'IAM + UBLA', fees: { v: 'matched tier', tone: 'good' } },
       scene: scene(
         {
           app: box(96, 162, 'Nimbus Workloads', { icon: 'service', tone: 'blue', sub: 'by read cadence' }),
@@ -313,10 +354,10 @@ export default {
           tCold: box(578, 192, 'Coldline (90 d min)', { icon: 'disk', tone: 'amber', h: 44 }),
           tArch: box(578, 260, 'Archive (365 d min)', { icon: 'disk', tone: 'slate', h: 44 }),
           tierPanel: panel(400, 405, 'Cloud Storage classes & billing minimums', [
-            '+ Standard : 0-day min   | hot reads ($0 retrieval)',
-            '+ Nearline : 30-day min  | <= 1x / month backups',
-            '+ Coldline : 90-day min  | <= 1x / quarter audits',
-            '+ Archive  : 365-day min | <= 1x / year compliance',
+            '+ Standard : no minimum  | hot data, no retrieval fee',
+            '+ Nearline : 30-day min  | read about once a month',
+            '+ Coldline : 90-day min  | read about once a quarter',
+            '+ Archive  : 365-day min | read less than once a year',
           ], { w: 545 }),
         },
         {
@@ -336,33 +377,34 @@ export default {
       chapter: 'solution',
       title: 'Automate transitions with Object Lifecycle or Autoclass',
       body: [
-        'Use <span class="term">Object Lifecycle Management</span> when retention follows a calendar: automatically downgrade invoices after 30 days to Nearline, 90 days to Coldline, and delete expired files.',
-        'When read patterns are unpredictable, turn on <span class="term">Autoclass</span> instead. It cools unused objects (128 KiB or larger) automatically and warms reads back to Standard without retrieval or early-deletion penalties.',
+        'Invoices cool on a schedule, so use <span class="term">Object Lifecycle Management</span>: bucket rules that act on objects by age. Invoices move to Nearline at 30 days, Coldline at 90 and Archive at 365, and are deleted when retention ends.',
+        'When nobody can predict reads, turn on <span class="term">Autoclass</span> instead. It moves unread objects of at least 128 KiB to colder classes and back to Standard on a read, with no retrieval or early-deletion fees.',
       ],
-      callout: { kind: 'tip', text: 'Lifecycle rules run asynchronously within roughly 24 hours; pick Lifecycle for scheduled deletion and Autoclass for unknown access.' },
+      callout: { kind: 'tip', text: 'Autoclass adds a management fee. Lifecycle actions are asynchronous: expect a lag, and up to 24 hours before a changed rule applies.' },
       changes: [
-        '+ Lifecycle / Auto, Cloud Storage Tiering zone, Standard, Near / Cold, Archive / Del & Lifecycle vs Autoclass panel',
-        '− Nimbus Workloads, Standard (0 d min), Nearline (30 d min), Coldline (90 d min), Archive (365 d min) & Storage classes panel removed',
-        '~ Min days 30 → 0 · Cost shape matched tier → auto-tiered',
+        '+ Lifecycle / Auto · Cloud Storage Tiering: Standard, Near / Cold, Archive / Del',
+        '− Nimbus Workloads · Standard, Nearline, Coldline, Archive boxes · classes panel',
+        '~ Min days 0 → met by age · Cost shape matched tier → auto-tiered',
       ],
-      metrics: { placement: 'europe-west1', minDays: { v: 0, tone: 'good' }, access: 'IAM + UBLA', fees: { v: 'auto-tiered', tone: 'good' } },
+      metrics: { placement: 'europe-west1', minDays: { v: 'met by age', tone: 'good' }, access: 'IAM + UBLA', fees: { v: 'auto-tiered', tone: 'good' } },
       scene: scene(
         {
-          policy: box(92, 174, 'Lifecycle / Auto', { icon: 'clock', tone: 'amber', sub: 'storage policy' }),
-          gcs: zone(504, 174, 548, 210, 'Cloud Storage Tiering', { tone: 'teal', sub: 'Lifecycle vs Autoclass' }),
+          policy: box(92, 174, 'Lifecycle / Auto', { icon: 'clock', tone: 'amber', sub: 'rules on the bucket' }),
+          gcs: zone(504, 174, 548, 210, 'Cloud Storage Tiering', { tone: 'teal', sub: 'invoices by age' }),
           std: box(310, 180, 'Standard', { icon: 'disk', tone: 'teal', sub: 'day 0+' }),
-          near: box(498, 180, 'Near / Cold', { icon: 'disk', tone: 'blue', sub: '30–90 d' }),
-          arch: box(700, 180, 'Archive / Del', { icon: 'disk', tone: 'slate', sub: '365 d / TTL' }),
+          near: box(498, 180, 'Near / Cold', { icon: 'disk', tone: 'blue', sub: 'day 30 / day 90' }),
+          arch: box(700, 180, 'Archive / Del', { icon: 'disk', tone: 'slate', sub: 'day 365 / end' }),
           lifePanel: panel(400, 398, 'Lifecycle Management vs Autoclass', [
-            '+ Lifecycle : calendar rules (30d Near, 90d Cold, Delete)',
-            '+ Autoclass : access-driven (>= 128 KiB), no early-del $',
-            '# pair Object Versioning + NoncurrentAge delete rules',
+            '+ Lifecycle : by age (30d Near, 90d Cold, 365d Arch, delete)',
+            '> days already stored count toward the new minimum',
+            '+ Autoclass : by last read (≥ 128 KiB), no early-del fee',
+            '# Autoclass stops at Nearline unless set to Archive',
           ], { w: 560 }),
         },
         {
-          r0: link('policy', 'std', { tone: 'amber', label: 'rule' }),
+          r0: link('policy', 'std', { tone: 'amber' }),
           r1: link('std', 'near', { tone: 'blue', label: '30 d' }),
-          r2: link('near', 'arch', { tone: 'slate', label: '365d' }),
+          r2: link('near', 'arch', { tone: 'slate', label: '365 d' }),
         },
         [
           { path: ['r0'], kind: 'meta', rate: 0.7 },
@@ -375,40 +417,17 @@ export default {
       chapter: 'technique',
       title: 'Issue short-lived Signed URLs for direct browser transfers',
       body: [
-        'Shoppers need to upload return photos without proxying multi-megabyte files through Checkout and without opening buckets publicly.',
-        'Checkout mints a <span class="term">Signed URL</span>, a time-limited cryptographic URL authorizing one HTTP <code>PUT</code> or <code>GET</code> directly against Cloud Storage for 15 minutes.',
+        'Shoppers upload photos of the items they return. Passing multi-megabyte files through Checkout wastes its capacity, and a publicly writable bucket is out of the question.',
+        'Checkout creates a <span class="term">Signed URL</span>: a URL whose signature allows one HTTP method on one object until it expires, here a <code>PUT</code> for 15 minutes. With it, the browser uploads straight to Cloud Storage.',
       ],
-      callout: { kind: 'insight', text: 'Cloud Run or Compute workloads sign V4 URLs via IAM Credentials without storing static JSON key files on disk.' },
+      callout: { kind: 'insight', text: 'On Cloud Run, Checkout signs through the IAM Credentials API as its service account, so no key file exists. A V4 Signed URL lasts at most 7 days.' },
       changes: [
-        '+ Shopper Browser, Checkout API, Expired / Tampered, Private Cloud Storage zone, nimbus-prod-returns & V4 Signed URL flow panel',
-        '− Lifecycle / Auto, Cloud Storage Tiering zone, Standard, Near / Cold, Archive / Del & Lifecycle vs Autoclass panel removed',
-        '~ Access guard IAM + UBLA → Signed URL (15m) · Cost shape auto-tiered → direct edge',
+        '+ Shopper Browser · Checkout API · Expired URL · returns bucket',
+        '− Lifecycle / Auto · Standard, Near / Cold, Archive / Del · Lifecycle panel',
+        '~ Min days → 0 · Access guard → Signed URL (15m) · Cost shape → direct upload',
       ],
-      metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'Signed URL (15m)', tone: 'good' }, fees: 'direct edge' },
-      scene: scene(
-        {
-          shopper: box(96, 180, 'Shopper Browser', { icon: 'users', tone: 'slate', sub: 'return photo upload' }),
-          chk: chk(86, { x: 344, sub: 'signs V4 URL (15 m)' }),
-          anon: box(344, 274, 'Expired / Tampered', { icon: 'alert', tone: 'red', sub: 'past 15-min TTL' }),
-          gcs: zone(626, 180, 298, 224, 'Private Cloud Storage', { tone: 'teal', sub: 'no public access' }),
-          bucket: box(626, 184, 'nimbus-prod-returns', { icon: 'disk', tone: 'teal', sub: 'private bucket', tags: [tag('zero client creds', 'green')] }),
-          sigPanel: panel(400, 412, 'V4 Signed URL flow (scoped browser access)', [
-            '+ 1. Checkout checks auth & signs 15-min PUT URL',
-            '+ 2. Browser uploads photo straight to Cloud Storage',
-            '! expired or altered signature -> 403 SignatureDoesNotMatch',
-          ], { w: 560 }),
-        },
-        {
-          askUrl: link('shopper', 'chk', { fromSide: 't', toSide: 'l', tone: 'blue', label: '1. ask URL', labelAt: 0.65 }),
-          putObj: link('shopper', 'bucket', { fromSide: 'r', toSide: 'l', toShift: -10, tone: 'green', label: '2. direct PUT', labelAt: 0.45 }),
-          badUrl: link('anon', 'bucket', { fromSide: 'r', toSide: 'l', toShift: 12, style: 'fail', label: '403 expired', mid: 0.45 }),
-        },
-        [
-          { path: ['askUrl'], kind: 'http', bounce: true, back: 'token', rate: 0.7 },
-          { path: ['putObj'], kind: 'record', bounce: true, back: 'ack', rate: 0.8 },
-          { path: ['badUrl'], kind: 'fail', rate: 0.6 },
-        ],
-      ),
+      metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'Signed URL (15m)', tone: 'good' }, fees: 'direct upload' },
+      scene: signedUrlScene(),
     },
     {
       short: 'Recap',
@@ -416,39 +435,16 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>Bucket names are <b>globally unique</b>, while keys form a <b>flat namespace</b> without POSIX folders.</li>
-          <li>Pick <b>regional</b> placement near compute, or <b>dual-region</b> / <b>multi-region</b> for wider durability.</li>
-          <li>Enforce <b>uniform bucket-level access</b> and scoped roles (<code>objectCreator</code>, <code>objectViewer</code>) over ACLs.</li>
-          <li>Match class minimums (0 / 30 / 90 / 365 days) so early deletes avoid penalty bills.</li>
-          <li>Automate tiering via <b>Lifecycle</b> or <b>Autoclass</b>, and mint <b>Signed URLs</b> for browsers.</li>
+          <li>Bucket names are <b>globally unique</b>; keys are a <b>flat namespace</b> with no real folders.</li>
+          <li>Choose the <b>location</b> at creation: a region near compute, or a wider one to outlive a region.</li>
+          <li>Use <b>uniform bucket-level access</b> and narrow roles (<code>objectCreator</code>, <code>objectViewer</code>), not ACLs.</li>
+          <li>Class minimums are 0 / 30 / 90 / 365 days; an earlier delete is still billed.</li>
+          <li><b>Lifecycle</b> tiers by age, <b>Autoclass</b> by access; <b>Signed URLs</b> let browsers upload directly.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Cloud SQL & AlloyDB</b>. Managed PostgreSQL/MySQL, regional failover, and high-throughput AlloyDB.' },
-      metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'Signed URL (15m)', tone: 'good' }, fees: 'direct edge' },
-      scene: scene(
-        {
-          shopper: box(96, 180, 'Shopper Browser', { icon: 'users', tone: 'slate', sub: 'return photo upload' }),
-          chk: chk(86, { x: 344, sub: 'signs V4 URL (15 m)' }),
-          anon: box(344, 274, 'Expired / Tampered', { icon: 'alert', tone: 'red', sub: 'past 15-min TTL' }),
-          gcs: zone(626, 180, 298, 224, 'Private Cloud Storage', { tone: 'teal', sub: 'no public access' }),
-          bucket: box(626, 184, 'nimbus-prod-returns', { icon: 'disk', tone: 'teal', sub: 'private bucket', tags: [tag('zero client creds', 'green')] }),
-          sigPanel: panel(400, 412, 'V4 Signed URL flow (scoped browser access)', [
-            '+ 1. Checkout checks auth & signs 15-min PUT URL',
-            '+ 2. Browser uploads photo straight to Cloud Storage',
-            '! expired or altered signature -> 403 SignatureDoesNotMatch',
-          ], { w: 560 }),
-        },
-        {
-          askUrl: link('shopper', 'chk', { fromSide: 't', toSide: 'l', tone: 'blue', label: '1. ask URL', labelAt: 0.65 }),
-          putObj: link('shopper', 'bucket', { fromSide: 'r', toSide: 'l', toShift: -10, tone: 'green', label: '2. direct PUT', labelAt: 0.45 }),
-          badUrl: link('anon', 'bucket', { fromSide: 'r', toSide: 'l', toShift: 12, style: 'fail', label: '403 expired', mid: 0.45 }),
-        },
-        [
-          { path: ['askUrl'], kind: 'http', bounce: true, back: 'token', rate: 0.7 },
-          { path: ['putObj'], kind: 'record', bounce: true, back: 'ack', rate: 0.8 },
-          { path: ['badUrl'], kind: 'fail', rate: 0.6 },
-        ],
-      ),
+      metrics: { placement: 'europe-west1', minDays: 0, access: { v: 'Signed URL (15m)', tone: 'good' }, fees: 'direct upload' },
+      scene: signedUrlScene(),
     },
   ],
 };
