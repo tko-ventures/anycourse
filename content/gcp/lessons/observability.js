@@ -1,4 +1,4 @@
-import { box, zone, panel, link, tag, scene } from '../../../engine/kit.js';
+import { box, panel, link, tag, scene } from '../../../engine/kit.js';
 
 // The cast: Shoppers/Checkout on the left, Logging/Monitoring/Trace in the center/right.
 const shoppers = (x = 84, y = 180, o = {}) => box(x, y, 'Shoppers', { icon: 'users', tone: 'slate', sub: 'checkout flow', ...o });
@@ -8,7 +8,7 @@ const sql = (x = 678, y = 180, o = {}) => box(x, y, 'Cloud SQL', { icon: 'db', t
 export default {
   id: 'observability',
   title: 'Cloud Logging, Monitoring & Trace',
-  summary: 'Correlate structured JSON logs, trim ingestion bills with sinks, alert on SLO burn, and trace slow SQL spans.',
+  summary: 'Logs joined by a trace ID, exclusion filters and sinks, SLO burn-rate alerts, and the trace of a slow query.',
   minutes: 10,
   level: 'beginner',
   metrics: [
@@ -18,85 +18,94 @@ export default {
     { key: 'view', label: 'Visibility' },
   ],
   legend: [
-    ['http', 'checkout request'],
-    ['metric', 'logs / metrics / trace'],
-    ['ack', 'healthy / routed'],
-    ['denied', 'debug flood / SLO burn'],
-    ['fail', 'p99 spike / excluded'],
+    ['http', 'checkout / SQL request'],
+    ['metric', 'log / metric / span / alert'],
+    ['ack', 'kept / routed / fast'],
+    ['fail', 'excluded (dropped)'],
   ],
   goals: [
-    { text: 'Why unstructured stderr prints hinder observability across distributed hops', step: 1 },
-    { text: 'How Cloud Logging correlates structured JSON logs with trace IDs', step: 2 },
+    { text: 'Why plain-text logs cannot say which request was slow', step: 1 },
+    { text: 'How structured JSON logs and a trace ID tie one request’s lines together', step: 2 },
     { text: 'How exclusion filters and Log Router sinks cut logging cost', step: 4 },
     { text: 'How Cloud Monitoring tracks four golden signals and SLO burn alerts', step: 6 },
-    { text: 'How Cloud Trace span waterfalls pinpoint slow SQL queries', step: 8 },
+    { text: 'How a Cloud Trace waterfall pinpoints a slow SQL span', step: 8 },
   ],
   quiz: [
     {
-      q: 'Checkout logs errors across multiple Cloud Run containers, yet engineers cannot tell which shopper order triggered a slow Cloud SQL lock. What fixes this?',
+      q: 'Checkout runs on several Cloud Run instances and logs every error, yet engineers cannot tell which log lines belong to the one slow order. What fixes this?',
       options: [
-        'Write larger multi-line ASCII stack traces straight to stderr',
-        'Increase Cloud Run max instances so containers restart less often',
-        'Emit structured JSON logs sharing a Cloud Trace correlation ID',
+        'Print the same plain-text lines to stdout instead of stderr',
+        'Turn on DEBUG logging so that every line carries more detail',
+        'Write JSON log lines that all carry the request’s trace ID',
       ],
       answer: 2,
-      why: 'Structured JSON logs carrying the request trace ID let Cloud Logging group every container log line and link straight into Cloud Trace spans.',
+      why: 'A shared trace ID in <code>logging.googleapis.com/trace</code> lets one filter show every line of one request. Plain text is collected from stdout and stderr alike, and more detail without an ID is only more noise.',
     },
     {
-      q: 'A team accidentally leaves verbose <code>DEBUG</code> logs enabled in production, blowing up Cloud Logging ingestion to 420 GB/day. How do you stop the bill fast without losing errors?',
+      q: '<code>DEBUG</code> logging is left on in production and Cloud Logging now stores 420 GB a day. What stops the bill fastest without losing INFO and ERROR entries?',
       options: [
-        'Delete old log rows manually after Cloud Logging finishes indexing them',
-        'Add a Log Router exclusion filter dropping severity DEBUG before ingest',
-        'Disable Cloud Logging API so Checkout stops emitting stdout entirely',
+        'Shorten the _Default bucket’s retention from 30 days to 7 days',
+        'Add an exclusion filter for severity=DEBUG to the _Default sink',
+        'Add a sink that copies DEBUG entries to a Cloud Storage bucket',
       ],
       answer: 1,
-      why: 'Exclusion filters evaluate before Cloud Logging charges for ingestion, dropping noisy debug traffic while keeping INFO and ERROR entries intact.',
+      why: 'Excluded entries are not stored, so they are not billed, and other severities are untouched. Shorter retention does not help, because the charge is for taking entries in. A second sink only adds a copy.',
     },
     {
-      q: 'Why does Nimbus Shop page on-call engineers on a 99.9% SLO error-budget burn rate instead of paging whenever CPU briefly crosses 80%?',
+      q: 'Why does Nimbus Shop page on-call on the burn rate of its 99.9% SLO instead of whenever CPU crosses 80%?',
       options: [
-        'Burn-rate alerts fire only when shopper latency or errors threaten SLOs',
-        'Cloud Monitoring cannot collect CPU utilization metrics on Cloud Run',
-        'SLO alerts automatically fix unindexed SQL queries without human action',
+        'Burn rate rises only when shoppers really get slow or failed requests',
+        'Cloud Monitoring has no CPU metric for Cloud Run services to alert on',
+        'A burn-rate alert fires before any request has actually been slow',
       ],
       answer: 0,
-      why: 'High CPU during normal autoscaling is harmless if requests stay fast. Burn-rate alerts focus paging strictly on user-facing SLO erosion.',
+      why: 'High CPU while Cloud Run scales out is harmless if requests stay fast. Burn rate counts requests that missed the target, so it pages for real user pain, and only after some has happened. Cloud Run does report CPU.',
     },
     {
-      q: 'Compliance requires keeping raw Checkout security logs for 7 years at minimal cost without paying for daily full-text log search. Which sink fits best?',
+      q: 'Auditors want Checkout’s payment and sign-in log entries kept for 7 years, cheaply. Nobody will search them day to day. What fits?',
       options: [
-        'Keep every raw byte inside the default 30-day Cloud Logging bucket',
-        'Stream every log entry into Cloud Trace as a custom span attribute',
-        'Configure a Log Router sink exporting logs to Cloud Storage Archive',
+        'Leave them in the _Default log bucket with its 30-day retention',
+        'Attach each entry to its Cloud Trace span as a custom attribute',
+        'Add a sink that routes them to an Archive-class Cloud Storage bucket',
       ],
       answer: 2,
-      why: 'A Log Router sink exports matching logs directly to Cloud Storage without Cloud Logging ingestion or indexing charges, ideal for multi-year retention.',
+      why: 'A sink copies matching entries to a Cloud Storage bucket, and the Archive class is the cheapest place for data that is rarely read. The <code>_Default</code> bucket deletes entries after 30 days, and Cloud Trace is not an archive.',
+    },
+    {
+      q: 'Checkout logs carry trace <code>8b41</code>, and Cloud Trace shows the outer Cloud Run span, yet the SQL query inside it never appears as a child span. What is missing?',
+      options: [
+        'Grant Cloud SQL roles/cloudtrace.agent so the database exports spans',
+        'Instrument Checkout to propagate context and export child SQL spans',
+        'Route Cloud Logging entries into Cloud Trace via a Log Router sink',
+      ],
+      answer: 1,
+      why: 'Cloud Run records the outer HTTP span automatically, while your instrumented app exports child spans using <code>roles/cloudtrace.agent</code> and <code>traceparent</code>. Cloud SQL does not emit Cloud Trace spans itself, and logs never turn into spans via a sink.',
     },
   ],
   steps: [
     {
       short: 'Blind logs',
       chapter: 'problem',
-      title: 'Unstructured stderr prints hinder distributed observability',
+      title: 'Plain-text stderr logs hide which request was slow',
       body: [
-        'Shoppers complain Checkout feels sluggish (<code>p99</code> hits 1,850 ms), slowly draining the monthly error budget.',
-        'Checkout prints plain-text lines to <code>stderr</code> across replicas without request IDs. That lack of <span class="term">observability</span> hides whether Cloud Run or Cloud SQL stalled.',
+        'In this example, shoppers see Checkout’s 99th-percentile latency (<code>p99</code>) hit 1,850 ms, eating into the monthly reliability allowance.',
+        '<span class="term">Observability</span> is how well you can infer a system’s internal state from its logs, metrics, and request traces. Checkout prints plain-text lines to <code>stderr</code> across Cloud Run instances with no request ID, hiding whether app code or Cloud SQL stalled.',
       ],
-      callout: { kind: 'warn', text: 'Interleaved plain text across ephemeral containers cannot stitch one shopper request to its database query.' },
+      callout: { kind: 'warn', text: 'Cloud Run marks plain-text stderr lines as ERROR by default and cannot group them by request without an ID.' },
       metrics: { p99: { v: 1850, tone: 'bad' }, budget: { v: 62, tone: 'warn' }, logGb: 40, view: { v: 'blind text', tone: 'bad' } },
       scene: scene(
         {
-          shoppers: shoppers(84, 180, { tags: [tag('1,850 ms p99!', 'red')] }),
+          shoppers: shoppers(84, 180, { tags: [tag('1,850 ms p99', 'amber')] }),
           checkout: checkout(360, 180, { sub: 'plain stderr prints', tags: [tag('no request ID', 'amber')] }),
           sql: sql(678, 180, { sub: 'slow query?' }),
-          blindPanel: panel(400, 412, 'Unstructured stderr output', [
+          info: panel(400, 412, 'Unstructured stderr output', [
             '! [stderr] Payment started',
             '! [stderr] Query took a while',
-            '# cannot tell which container served which shopper',
+            '# plain stderr defaults to ERROR; no request ID',
           ], { w: 500 }),
         },
         {
-          s2c: link('shoppers', 'checkout', { tone: 'red', label: '1,850 ms' }),
+          s2c: link('shoppers', 'checkout', { tone: 'amber', label: '1,850 ms' }),
           c2q: link('checkout', 'sql', { style: 'dashed', label: 'blind SQL' }),
         },
         [
@@ -105,29 +114,30 @@ export default {
       ),
     },
     {
-      short: 'JSON logs',
+      short: 'JSON',
       chapter: 'solution',
-      title: 'Cloud Logging correlates structured JSON logs with trace IDs',
+      title: 'Structured JSON logs and a trace ID join one request’s lines',
       body: [
-        'Checkout switches to <span class="term">structured JSON logs</span> on stdout, ingested by <span class="term">Cloud Logging</span> (<code>logging.googleapis.com</code>) via <code>roles/logging.logWriter</code>.',
-        'Including a shared <code>trace</code> field binds every log message from a request together so engineers filter one order cleanly.',
+        'Checkout switches to <span class="term">structured JSON logs</span>, single-line JSON records parsed by <span class="term">Cloud Logging</span> (<code>logging.googleapis.com</code>) from <code>stdout</code> or <code>stderr</code>.',
+        'Including <code>logging.googleapis.com/trace</code> links every entry from one order so engineers filter it cleanly. Services calling the Logging API directly use <code>roles/logging.logWriter</code>.',
       ],
-      callout: { kind: 'tip', text: 'Cloud Run and GKE parse one-line JSON written to stdout automatically into severity, payload, and trace fields.' },
+      callout: { kind: 'tip', text: 'Cloud Run and GKE parse one-line JSON automatically, promoting severity, message, and logging.googleapis.com/trace into top-level LogEntry fields.' },
       changes: [
-        '+ Cloud Logging and Structured JSON log format panel',
-        '− Shoppers, Cloud SQL and Unstructured stderr output panel hidden',
+        '+ Cloud Logging',
+        '− Shoppers and Cloud SQL',
         '~ Visibility blind text → JSON + trace',
       ],
       metrics: { p99: 1850, budget: 62, logGb: 40, view: 'JSON + trace' },
       scene: scene(
         {
-          checkout: checkout(140, 180, { sub: 'roles/logging.logWriter' }),
+          checkout: checkout(140, 180, { sub: 'structured JSON stdout' }),
           logging: box(566, 180, 'Cloud Logging', { icon: 'bell', tone: 'pink', sub: 'logging.googleapis.com', tags: [tag('trace indexed', 'green')] }),
-          jsonPanel: panel(400, 412, 'Structured JSON log format', [
+          info: panel(400, 412, 'Structured JSON log entry', [
             '+ {"severity":"INFO","orderId":"ord-91","ms":1840,',
-            '+  "trace":"projects/nimbus-prod/traces/8b41"}',
-            '# filter all hops for trace=8b41 in Logs Explorer',
-          ], { w: 530 }),
+            '+  "logging.googleapis.com/trace":',
+            '+    "projects/nimbus-prod/traces/4bf9...8b41"}',
+            '# single-line JSON on stdout/stderr; trace links hops',
+          ], { w: 540 }),
         },
         {
           c2l: link('checkout', 'logging', { tone: 'pink', label: 'JSON stdout' }),
@@ -142,63 +152,61 @@ export default {
       chapter: 'problem',
       title: 'Verbose debug logs spike daily Cloud Logging ingestion bills',
       body: [
-        'To hunt the slowdown, an engineer enables <code>DEBUG</code> logging in production, dumping full headers and payloads at 420 GB per day.',
-        'That <span class="term">log flood</span> buries real errors under noise and drives up Cloud Logging ingestion charges quickly.',
+        'To hunt the slowdown, an engineer enables <code>DEBUG</code> logging in production, dumping full headers and payloads at 420 GB per day here.',
+        'That <span class="term">log flood</span> buries real errors under noise and drives up Cloud Logging ingestion charges fast.',
       ],
-      callout: { kind: 'warn', text: 'Cloud Logging bills per gigabyte ingested above the free allotment, so unthrottled debug logs burn cash fast.' },
+      callout: { kind: 'warn', text: 'Each project gets 50 GiB free per month, then Cloud Logging charges $0.50 per GiB ingested into log buckets.' },
       changes: [
-        '+ Production log flood breakdown panel',
-        '− Structured JSON log format panel hidden',
-        '~ Checkout API floods 420 GB/d DEBUG logs into Cloud Logging',
+        '~ Checkout API enables DEBUG (420 GB/d)',
         '~ Log ingest 40 → 420 GB/d · Visibility JSON + trace → log flood!',
       ],
       metrics: { p99: 1850, budget: 62, logGb: { v: 420, tone: 'bad' }, view: { v: 'log flood!', tone: 'bad' } },
       scene: scene(
         {
-          checkout: checkout(140, 180, { state: 'hot', load: 0.9, sub: 'DEBUG enabled', tags: [tag('420 GB/day!', 'red')] }),
-          logging: box(566, 180, 'Cloud Logging', { icon: 'bell', tone: 'red', sub: 'ingestion bill spike', tags: [tag('bill surge', 'red')] }),
-          floodPanel: panel(400, 412, 'Production log flood breakdown', [
-            '! 92% DEBUG payloads + health-check noise (388 GB/d)',
-            '+  8% INFO + ERROR entries needed for ops (32 GB/d)',
+          checkout: checkout(140, 180, { state: 'hot', load: 0.9, sub: 'DEBUG enabled', tags: [tag('420 GB/d!', 'red')] }),
+          logging: box(566, 180, 'Cloud Logging', { icon: 'bell', tone: 'pink', sub: 'logging.googleapis.com', tags: [tag('bill surge', 'red')] }),
+          info: panel(400, 412, 'Production log flood breakdown (example)', [
+            '! 92% DEBUG payloads + /healthz noise (388 GB/d)',
+            '+  8% INFO / WARN / ERROR ops logs (32 GB/d)',
           ], { w: 520 }),
         },
         {
-          c2l: link('checkout', 'logging', { tone: 'red', label: '420 GB/d flood' }),
+          c2l: link('checkout', 'logging', { tone: 'amber', label: '420 GB/d flood' }),
         },
         [
-          { path: ['c2l'], kind: 'denied', rate: 2.2 },
+          { path: ['c2l'], kind: 'metric', rate: 3.2 },
         ],
       ),
     },
     {
-      short: 'Exclusions',
+      short: 'Exclude',
       chapter: 'solution',
       title: 'Exclusion filters drop noisy debug logs before billing',
       body: [
-        'Add an <span class="term">exclusion filter</span> on the Log Router <code>_Default</code> sink matching <code>severity="DEBUG"</code> and load-balancer health probes.',
-        'Exclusion filters discard matching entries before Cloud Logging stores or bills them, cutting daily ingestion back to 32 GB while keeping every error.',
+        'Add an <span class="term">exclusion filter</span> to the Log Router <code>_Default</code> sink matching <code>severity=DEBUG</code> or health-probe URLs.',
+        'Exclusion filters drop matching entries before Cloud Logging stores or bills them, cutting daily ingestion to 32 GB here while keeping every error.',
       ],
-      callout: { kind: 'insight', text: 'Filtering at the Log Router avoids paying ingestion fees for noise you never intend to search.' },
+      callout: { kind: 'insight', text: 'The _Required sink (400-day audit logs, free) allows no exclusions, while the _Default sink (30-day bucket) drops excluded logs before billing.' },
       changes: [
-        '+ Log Router, Dropped Noise, _Default Bucket and Pre-ingest exclusion filter panel',
-        '− Cloud Logging and Production log flood breakdown panel hidden',
+        '+ Log Router, Dropped Noise, and _Default Bucket',
+        '− Cloud Logging',
         '~ Log ingest 420 → 32 GB/d · Visibility log flood! → filtered',
       ],
       metrics: { p99: 1850, budget: 62, logGb: { v: 32, tone: 'good' }, view: 'filtered' },
       scene: scene(
         {
           checkout: checkout(104, 180, { sub: '420 GB/d raw' }),
-          router: box(374, 180, 'Log Router', { icon: 'filter', tone: 'pink', sub: 'exclusion filter' }),
-          drop: box(678, 114, 'Dropped Noise', { icon: 'alert', tone: 'slate', state: 'dim', sub: 'severity=DEBUG', tags: [tag('0 $ billed', 'green')] }),
-          bucket: box(678, 246, '_Default Bucket', { icon: 'disk', tone: 'teal', sub: '32 GB/d INFO+ERR', tags: [tag('30 d hot', 'green')] }),
-          exPanel: panel(400, 412, 'Pre-ingest exclusion filter', [
-            '! excluded : severity="DEBUG" OR resource="/healthz"',
+          router: box(374, 180, 'Log Router', { icon: 'filter', tone: 'pink', sub: '_Default exclusion' }),
+          drop: box(678, 114, 'Dropped Noise', { icon: 'alert', tone: 'slate', state: 'dim', sub: 'DEBUG + /healthz', tags: [tag('$0 billed', 'green')] }),
+          bucket: box(678, 246, '_Default Bucket', { icon: 'disk', tone: 'pink', sub: '32 GB/d INFO+ERR', tags: [tag('30 d retention', 'green')] }),
+          info: panel(400, 412, 'Pre-ingest exclusion on _Default sink', [
+            '! excluded : severity=DEBUG OR httpRequest.requestUrl:"/healthz"',
             '+ kept     : INFO / WARN / ERROR -> 32 GB/d stored',
-          ], { w: 520 }),
+          ], { w: 560 }),
         },
         {
           c2r: link('checkout', 'router', { tone: 'pink', label: '420 GB/d' }),
-          r2d: link('router', 'drop', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.4, style: 'fail', label: '92% drop' }),
+          r2d: link('router', 'drop', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.4, style: 'fail', label: '388 GB/d drop' }),
           r2b: link('router', 'bucket', { fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.4, tone: 'teal', label: '32 GB/d' }),
         },
         [
@@ -210,32 +218,32 @@ export default {
     {
       short: 'Log sinks',
       chapter: 'technique',
-      title: 'Log Router sinks route cold archives to GCS and SQL to BigQuery',
+      title: 'Log Router sinks route logs to Cloud Storage and BigQuery',
       body: [
-        'Attach a <span class="term">Log Router sink</span> to send streams outside Cloud Logging’s 30-day default retention without duplicate indexing.',
-        'Route compliance records to Cloud Storage for long-term cold archiving and export structured order events to BigQuery for SQL trend analysis.',
+        'A <span class="term">Log Router sink</span> copies matching entries to destinations outside Cloud Logging’s 30-day default bucket.',
+        'Route compliance records to Cloud Storage Archive for 7-year retention, and export order events to BigQuery for SQL analysis. Sinks evaluate in parallel, so exclude entries from <code>_Default</code> if you want no Logging copy.',
       ],
-      callout: { kind: 'tip', text: 'Cloud Storage sinks let you archive raw JSON logs for years at object-storage prices without full-text indexing fees.' },
+      callout: { kind: 'tip', text: 'Cloud Logging charges no ingestion fee for logs routed straight to Cloud Storage or BigQuery; only destination storage or query fees apply.' },
       changes: [
-        '+ GCS Archive Sink, BigQuery Sink and Multi-destination Log Router sinks panel',
-        '− Checkout API, Dropped Noise and Pre-ingest exclusion filter panel hidden',
+        '+ GCS Archive Sink and BigQuery Sink',
+        '− Checkout API and Dropped Noise',
         '~ Visibility filtered → routed sinks',
       ],
       metrics: { p99: 1850, budget: 62, logGb: 32, view: 'routed sinks' },
       scene: scene(
         {
-          router: box(144, 180, 'Log Router', { icon: 'filter', tone: 'pink', sub: '32 GB/d matched' }),
-          bucket: box(642, 84, '_Default Bucket', { icon: 'disk', tone: 'blue', sub: '30 d live search' }),
-          gcsSink: box(642, 180, 'GCS Archive Sink', { icon: 'disk', tone: 'teal', sub: '7-yr cold compliance' }),
+          router: box(144, 180, 'Log Router', { icon: 'filter', tone: 'pink', sub: 'parallel sinks' }),
+          bucket: box(642, 84, '_Default Bucket', { icon: 'disk', tone: 'pink', sub: '30 d live search' }),
+          gcsSink: box(642, 180, 'GCS Archive Sink', { icon: 'disk', tone: 'teal', sub: 'Archive (365-d min)' }),
           bqSink: box(642, 276, 'BigQuery Sink', { icon: 'chart', tone: 'violet', sub: 'SQL trend queries' }),
-          sinkPanel: panel(400, 412, 'Multi-destination Log Router sinks', [
-            '+ _Default : 30-day operational debugging in Console',
-            '+ GCS Sink : cheap Archive class compliance retention',
-            '+ BQ Sink  : ad-hoc SQL over latency & error trends',
-          ], { w: 540 }),
+          info: panel(400, 412, 'Parallel Log Router sinks', [
+            '+ _Default : 30-day operational search in Cloud Logging',
+            '+ GCS Sink : Archive class for 7-yr compliance (no Logging fee)',
+            '+ BQ Sink  : partitioned tables for SQL latency & error trends',
+          ], { w: 590 }),
         },
         {
-          r2def: link('router', 'bucket', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.35, tone: 'blue', label: '30 d ops', labelAt: 0.72 }),
+          r2def: link('router', 'bucket', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.35, tone: 'pink', label: '30 d ops', labelAt: 0.72 }),
           r2gcs: link('router', 'gcsSink', { fromSide: 'r', toSide: 'l', tone: 'teal', label: 'cold sink' }),
           r2bq: link('router', 'bqSink', { fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.35, tone: 'violet', label: 'SQL sink', labelAt: 0.72 }),
         },
@@ -251,13 +259,13 @@ export default {
       chapter: 'technique',
       title: 'Cloud Monitoring tracks the four golden signals',
       body: [
-        'Logs show single events, whereas <span class="term">Cloud Monitoring</span> (<code>monitoring.googleapis.com</code>) collects numeric time series emitted via <code>roles/monitoring.metricWriter</code>.',
-        'Monitor the <span class="term">four golden signals</span>: latency (1,850 ms p99), traffic rate (1,200 req/s), error ratio (1.4%), and CPU or pool saturation.',
+        'Logs capture individual events, whereas <span class="term">Cloud Monitoring</span> (<code>monitoring.googleapis.com</code>) collects numeric time series. Cloud Run reports built-in HTTP and CPU metrics automatically, while apps emit custom metrics via <code>roles/monitoring.metricWriter</code>.',
+        'Track the <span class="term">four golden signals</span>: latency (1,850 ms p99), traffic (1,200 req/s), errors (0.04% 5xx), and saturation (DB pool 88% full).',
       ],
-      callout: { kind: 'insight', text: 'Metrics stay tiny and constant in storage regardless of traffic volume, making 28-day trends fast to query.' },
+      callout: { kind: 'insight', text: 'Time-series metrics aggregate counts and percentiles into compact numeric points, making 28-day trends fast to query even at high traffic.' },
       changes: [
-        '+ Checkout API, Cloud Monitoring and Four golden signals panel',
-        '− Log Router, _Default Bucket, GCS Archive Sink, BigQuery Sink and Multi-destination Log Router sinks panel hidden',
+        '+ Checkout API and Cloud Monitoring',
+        '− Log Router, _Default Bucket, GCS Archive Sink, and BigQuery Sink',
         '~ Visibility routed sinks → 4 signals',
       ],
       metrics: { p99: 1850, budget: 62, logGb: 32, view: '4 signals' },
@@ -265,9 +273,9 @@ export default {
         {
           checkout: checkout(140, 180, { sub: 'roles/monitoring.metricWriter' }),
           mon: box(566, 180, 'Cloud Monitoring', { icon: 'bell', tone: 'pink', sub: 'monitoring.googleapis.com', tags: [tag('time-series', 'green')] }),
-          sigPanel: panel(400, 412, 'Four golden signals', [
-            '! Latency    : 1,850 ms p99   (SLO target < 500 ms)',
-            '> Traffic    : 1,200 req/s    Errors: 1.4%',
+          info: panel(400, 412, 'Four golden signals (example)', [
+            '! Latency    : 1,850 ms p99   (2.0% > 500 ms)',
+            '> Traffic    : 1,200 req/s    Errors (5xx): 0.04%',
             '> Saturation : DB pool 88% full',
           ], { w: 540 }),
         },
@@ -284,68 +292,68 @@ export default {
       chapter: 'solution',
       title: 'Alert on SLO burn rate instead of noisy CPU spikes',
       body: [
-        'Define a <span class="term">Service Level Objective</span> (SLO): 99.9% of Checkout requests must finish under 500 ms over a 28-day window.',
-        'Rather than paging on brief CPU blips, configure a <span class="term">burn-rate alert</span> that pages on-call only when Checkout drains its error budget fast.',
+        'Pick a <span class="term">Service Level Indicator</span> (SLI): the share of Checkout requests finishing under 500 ms. Set a 99.9% <span class="term">Service Level Objective</span> (SLO) over 28 days, leaving a 0.1% <span class="term">error budget</span>.',
+        'Rather than paging on CPU spikes, set a <span class="term">burn-rate alert</span> across two lookback windows, such as 1 hour and 5 minutes. It pages on-call only when Checkout drains budget rapidly right now.',
       ],
-      callout: { kind: 'tip', text: 'A 2% failure rate drains the 28-day 99.9% SLO allowance 20 times faster than steady state, catching real shopper pain immediately.' },
+      callout: { kind: 'tip', text: 'With 2.0% of requests over 500 ms against a 0.1% budget, Checkout burns budget 20× faster than steady state, catching real pain fast.' },
       changes: [
-        '+ On-Call Alert and SLO error-budget burn alert panel',
-        '− Four golden signals panel hidden',
-        '~ Error budget enters rapid burn alert · Visibility 4 signals → SLO burn!',
+        '+ On-Call Alert',
+        '~ Checkout API breaches 500 ms target (20× burn)',
+        '~ Visibility 4 signals → SLO burn!',
       ],
       metrics: { p99: { v: 1850, tone: 'bad' }, budget: { v: 62, tone: 'bad' }, logGb: 32, view: { v: 'SLO burn!', tone: 'bad' } },
       scene: scene(
         {
-          checkout: checkout(104, 180, { state: 'hot', sub: '1,850 ms p99' }),
-          mon: box(382, 180, 'Cloud Monitoring', { icon: 'bell', tone: 'red', sub: 'SLO 99.9% < 500 ms', tags: [tag('20x burn rate!', 'red')] }),
+          checkout: checkout(104, 180, { state: 'hot', sub: '2.0% > 500 ms' }),
+          mon: box(382, 180, 'Cloud Monitoring', { icon: 'bell', tone: 'pink', sub: 'SLO 99.9% < 500 ms', tags: [tag('20x burn rate!', 'red')] }),
           pager: box(678, 180, 'On-Call Alert', { icon: 'mail', tone: 'pink', sub: 'PagerDuty / Slack', tags: [tag('actionable page', 'amber')] }),
-          sloPanel: panel(400, 412, 'SLO error-budget burn alert', [
-            '> target    : 99.9% under 500 ms (28-day window)',
-            '! burn alert: 62% budget remaining -> page on-call',
-          ], { w: 530 }),
+          info: panel(400, 412, 'Multi-window SLO burn-rate alert', [
+            '> SLI / SLO  : 99.9% under 500 ms (28 d · 0.1% budget)',
+            '! 1h + 5m    : 2.0% slow = 20x burn (> 13.4x) -> page!',
+          ], { w: 560 }),
         },
         {
-          c2m: link('checkout', 'mon', { tone: 'red', label: 'p99 breach' }),
+          c2m: link('checkout', 'mon', { tone: 'amber', label: '20x burn' }),
           m2p: link('mon', 'pager', { tone: 'pink', label: 'burn page' }),
         },
         [
-          { path: ['c2m', 'm2p'], kind: 'denied', rate: 1.0 },
+          { path: ['c2m'], kind: 'metric', rate: 1.0 },
+          { path: ['m2p'], kind: 'metric', rate: 0.8 },
         ],
       ),
     },
     {
-      short: 'Cloud Trace',
+      short: 'Trace',
       chapter: 'solution',
       title: 'Cloud Trace waterfalls pinpoint slow SQL spans',
       body: [
-        'Now open <span class="term">Cloud Trace</span> (<code>cloudtrace.googleapis.com</code>), where Checkout records timed <span class="term">spans</span> via <code>roles/cloudtrace.agent</code> using the exact trace ID from JSON logs.',
-        'The trace waterfall exposes an unindexed <code>SELECT</code> in Cloud SQL consuming 1,710 ms out of the 1,850 ms total.',
+        'Open <span class="term">Cloud Trace</span> (<code>cloudtrace.googleapis.com</code>). Cloud Run propagates <code>traceparent</code> (or legacy <code>X-Cloud-Trace-Context</code>), and Checkout exports timed child <span class="term">spans</span>, each measuring one operation’s start and duration, via <code>roles/cloudtrace.agent</code>.',
+        'In this example, the span waterfall for trace <code>8b41</code> exposes an unindexed Cloud SQL <code>SELECT</code> taking 1,728 ms out of 1,850 ms.',
       ],
-      callout: { kind: 'insight', text: 'Cloud Trace connects directly to Cloud Logging trace IDs so you jump from a slow request log straight to the offending span.' },
+      callout: { kind: 'insight', text: 'Cloud Run samples automatic traces at 0.1 req/s per instance to keep overhead low; child spans inherit that sampling flag from traceparent.' },
       changes: [
-        '+ Cloud Trace, Cloud SQL and Trace waterfall (trace 8b41) panel',
-        '− Cloud Monitoring, On-Call Alert and SLO error-budget burn alert panel hidden',
+        '+ Cloud Trace and Cloud SQL',
+        '− Cloud Monitoring and On-Call Alert',
         '~ Visibility SLO burn! → trace span',
       ],
       metrics: { p99: { v: 1850, tone: 'bad' }, budget: 62, logGb: 32, view: 'trace span' },
       scene: scene(
         {
-          checkout: checkout(104, 224, { sub: 'app logic: 80 ms' }),
-          trace: box(382, 88, 'Cloud Trace', { icon: 'search', tone: 'pink', sub: 'cloudtrace.googleapis.com', tags: [tag('trace 8b41', 'amber')] }),
-          sql: sql(678, 224, { state: 'hot', load: 0.94, sub: 'SQL scan: 1,710 ms!', tags: [tag('missing index!', 'red')] }),
-          trPanel: panel(400, 412, 'Trace waterfall (trace 8b41)', [
-            '> Checkout GET /order  [==== 1,850 ms ====]',
-            '>   |- Auth verify     [= 30 ms]',
-            '!   |- Cloud SQL query [========== 1,710 ms!]',
-          ], { w: 500 }),
+          checkout: checkout(104, 214, { sub: 'app + auth: 122 ms' }),
+          trace: box(390, 82, 'Cloud Trace', { icon: 'search', tone: 'pink', sub: 'cloudtrace.googleapis.com', tags: [tag('trace 8b41', 'amber')] }),
+          sql: sql(678, 214, { state: 'hot', load: 0.94, sub: 'SQL scan: 1,728 ms!', tags: [tag('missing index!', 'red')] }),
+          info: panel(400, 412, 'Trace waterfall (trace 8b41 · example)', [
+            '> Checkout GET /order   [==== 1,850 ms ====]',
+            '>   |- Auth + handler   [== 122 ms]',
+            '!   |- Cloud SQL SELECT [========== 1,728 ms!]',
+          ], { w: 520 }),
         },
         {
-          c2t: link('checkout', 'trace', { fromSide: 't', toSide: 'l', tone: 'pink', label: 'spans', labelAt: 0.72 }),
-          c2q: link('checkout', 'sql', { tone: 'red', label: '1,710 ms' }),
-          q2t: link('sql', 'trace', { fromSide: 't', toSide: 'r', tone: 'pink', label: 'SQL span', labelAt: 0.72 }),
+          c2t: link('checkout', 'trace', { fromSide: 't', toSide: 'l', tone: 'pink', label: 'req + SQL spans', labelAt: 0.72 }),
+          c2q: link('checkout', 'sql', { tone: 'amber', label: '1,728 ms' }),
         },
         [
-          { path: ['c2q'], kind: 'fail', rate: 0.9 },
+          { path: ['c2q'], kind: 'http', rate: 0.8 },
           { path: ['c2t'], kind: 'metric', rate: 0.8 },
         ],
       ),
@@ -355,40 +363,40 @@ export default {
       chapter: 'solution',
       title: 'Adding the SQL index cuts p99 latency and restores the budget',
       body: [
-        'Engineers add the composite index on <code>orders</code> in Cloud SQL. The SQL span shrinks from 1,710 ms to 18 ms, bringing Checkout p99 down to 140 ms.',
+        'Engineers add the composite index on <code>orders</code> in Cloud SQL. The SQL span drops from 1,728 ms to 18 ms, bringing Checkout p99 down to 140 ms.',
         'As the bad incident ages out of the 28-day window, error budget headroom recovers to 98%. Metrics alert, traces isolate, and logs explain.',
       ],
       callout: { kind: 'tip', text: 'Keep all three pillars linked by trace ID: Monitoring alerts on SLOs, Trace isolates slow spans, and Logging gives detail.' },
       changes: [
-        '+ Cloud Logging, Cloud Monitoring and Unified GCP observability trio panel',
-        '− Trace waterfall (trace 8b41) panel hidden',
-        '~ Cloud SQL index shrinks span to 18 ms · Checkout p99 1850 → 140 ms · Error budget 62 → 98% · Visibility trace span → correlated',
+        '+ Cloud Logging and Cloud Monitoring',
+        '~ Cloud SQL index shrinks query to 18 ms',
+        '~ Checkout p99 1850 → 140 ms · Error budget 62 → 98% · Visibility trace span → correlated',
       ],
       metrics: { p99: { v: 140, tone: 'good' }, budget: { v: 98, tone: 'good' }, logGb: { v: 32, tone: 'good' }, view: { v: 'correlated', tone: 'good' } },
       scene: scene(
         {
-          checkout: checkout(104, 180, { sub: '140 ms p99 ok', tags: [tag('healthy', 'green')] }),
-          sql: sql(340, 260, { sub: '18 ms indexed', tags: [tag('indexed', 'green')] }),
-          logging: box(666, 86, 'Cloud Logging', { icon: 'bell', tone: 'pink', sub: '32 GB/d · trace ID' }),
-          mon: box(666, 180, 'Cloud Monitoring', { icon: 'chart', tone: 'pink', sub: '98% budget · 4 signals' }),
+          checkout: checkout(104, 176, { sub: '140 ms p99 ok', tags: [tag('healthy', 'green')] }),
+          sql: sql(356, 274, { sub: '18 ms indexed', tags: [tag('indexed', 'green')] }),
+          logging: box(666, 76, 'Cloud Logging', { icon: 'bell', tone: 'pink', sub: '32 GB/d · trace ID' }),
+          mon: box(666, 176, 'Cloud Monitoring', { icon: 'chart', tone: 'pink', sub: '98% budget · 4 signals' }),
           trace: box(666, 274, 'Cloud Trace', { icon: 'search', tone: 'pink', sub: '140 ms waterfall' }),
-          triPanel: panel(400, 412, 'Unified GCP observability trio', [
+          info: panel(400, 416, 'Unified GCP observability trio', [
             '+ Cloud Logging    : structured JSON + exclusion filters + sinks',
             '+ Cloud Monitoring : 4 golden signals + SLO burn-rate alerts',
-            '+ Cloud Trace      : distributed spans pinned to trace ID',
-          ], { w: 580 }),
+            '+ Cloud Trace      : traceparent spans pinned to trace ID',
+          ], { w: 590 }),
         },
         {
-          c2q: link('checkout', 'sql', { fromSide: 'b', toSide: 'l', tone: 'green', label: '18 ms' }),
-          c2l: link('checkout', 'logging', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.4, tone: 'pink', label: 'JSON', labelAt: 0.72 }),
-          c2m: link('checkout', 'mon', { fromSide: 'r', toSide: 'l', tone: 'pink', label: 'SLOs' }),
-          q2t: link('sql', 'trace', { fromSide: 'r', toSide: 'l', tone: 'pink', label: 'spans' }),
+          c2q: link('checkout', 'sql', { fromSide: 'r', toSide: 'l', fromShift: 14, mid: 0.42, tone: 'green', label: '18 ms', labelAt: 0.72 }),
+          c2l: link('checkout', 'logging', { fromSide: 'r', toSide: 'l', fromShift: -14, mid: 0.62, tone: 'pink', label: 'JSON', labelAt: 0.80 }),
+          c2m: link('checkout', 'mon', { fromSide: 'r', toSide: 'l', fromShift: -4, mid: 0.70, tone: 'pink', label: 'SLOs', labelAt: 0.82 }),
+          c2t: link('checkout', 'trace', { fromSide: 'r', toSide: 'l', fromShift: 5, mid: 0.72, tone: 'pink', label: 'spans', labelAt: 0.84 }),
         },
         [
           { path: ['c2q'], kind: 'ack', rate: 0.8 },
           { path: ['c2l'], kind: 'metric', rate: 0.7 },
           { path: ['c2m'], kind: 'metric', rate: 0.7 },
-          { path: ['q2t'], kind: 'metric', rate: 0.7 },
+          { path: ['c2t'], kind: 'metric', rate: 0.7 },
         ],
       ),
     },
@@ -398,39 +406,39 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>Write <b>structured JSON logs</b> with a shared <code>trace</code> ID so <b>Cloud Logging</b> (<code>logging.googleapis.com</code>) correlates distributed hops.</li>
-          <li>Drop verbose <code>DEBUG</code> noise using pre-ingestion <b>exclusion filters</b> and route archives to GCS or BigQuery via <b>Log Router sinks</b>.</li>
-          <li>Use <b>Cloud Monitoring</b> (<code>monitoring.googleapis.com</code>) to track the <b>four golden signals</b> and page on <b>SLO burn rate</b>.</li>
-          <li>Inspect <b>Cloud Trace</b> (<code>cloudtrace.googleapis.com</code>) span waterfalls to isolate slow SQL queries or downstream RPCs.</li>
-          <li>Scope emitters cleanly with <code>roles/logging.logWriter</code>, <code>roles/monitoring.metricWriter</code>, and <code>roles/cloudtrace.agent</code>.</li>
+          <li>Write JSON logs with <code>logging.googleapis.com/trace</code> so <b>Cloud Logging</b> groups each request.</li>
+          <li>Drop noise before billing with <b>exclusion filters</b> on <code>_Default</code>; route archives via parallel <b>sinks</b>.</li>
+          <li>Track the <b>four golden signals</b> in <b>Cloud Monitoring</b> and page on multi-window <b>SLO burn rate</b>.</li>
+          <li>Propagate <code>traceparent</code> into <b>Cloud Trace</b> to isolate slow SQL spans in a waterfall.</li>
+          <li>Grant direct emitters <code>roles/logging.logWriter</code>, <code>roles/monitoring.metricWriter</code>, and <code>roles/cloudtrace.agent</code>.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Audit Logs, Cloud Armor & VPC Service Controls</b>. Auditing every API call and stopping credential exfiltration.' },
       metrics: { p99: { v: 140, tone: 'good' }, budget: { v: 98, tone: 'good' }, logGb: { v: 32, tone: 'good' }, view: { v: 'correlated', tone: 'good' } },
       scene: scene(
         {
-          checkout: checkout(104, 180, { sub: '140 ms p99 ok', tags: [tag('healthy', 'green')] }),
-          sql: sql(340, 260, { sub: '18 ms indexed', tags: [tag('indexed', 'green')] }),
-          logging: box(666, 86, 'Cloud Logging', { icon: 'bell', tone: 'pink', sub: '32 GB/d · trace ID' }),
-          mon: box(666, 180, 'Cloud Monitoring', { icon: 'chart', tone: 'pink', sub: '98% budget · 4 signals' }),
+          checkout: checkout(104, 176, { sub: '140 ms p99 ok', tags: [tag('healthy', 'green')] }),
+          sql: sql(356, 274, { sub: '18 ms indexed', tags: [tag('indexed', 'green')] }),
+          logging: box(666, 76, 'Cloud Logging', { icon: 'bell', tone: 'pink', sub: '32 GB/d · trace ID' }),
+          mon: box(666, 176, 'Cloud Monitoring', { icon: 'chart', tone: 'pink', sub: '98% budget · 4 signals' }),
           trace: box(666, 274, 'Cloud Trace', { icon: 'search', tone: 'pink', sub: '140 ms waterfall' }),
-          triPanel: panel(400, 412, 'Unified GCP observability trio', [
+          info: panel(400, 416, 'Unified GCP observability trio', [
             '+ Cloud Logging    : structured JSON + exclusion filters + sinks',
             '+ Cloud Monitoring : 4 golden signals + SLO burn-rate alerts',
-            '+ Cloud Trace      : distributed spans pinned to trace ID',
-          ], { w: 580 }),
+            '+ Cloud Trace      : traceparent spans pinned to trace ID',
+          ], { w: 590 }),
         },
         {
-          c2q: link('checkout', 'sql', { fromSide: 'b', toSide: 'l', tone: 'green', label: '18 ms' }),
-          c2l: link('checkout', 'logging', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.4, tone: 'pink', label: 'JSON', labelAt: 0.72 }),
-          c2m: link('checkout', 'mon', { fromSide: 'r', toSide: 'l', tone: 'pink', label: 'SLOs' }),
-          q2t: link('sql', 'trace', { fromSide: 'r', toSide: 'l', tone: 'pink', label: 'spans' }),
+          c2q: link('checkout', 'sql', { fromSide: 'r', toSide: 'l', fromShift: 14, mid: 0.42, tone: 'green', label: '18 ms', labelAt: 0.72 }),
+          c2l: link('checkout', 'logging', { fromSide: 'r', toSide: 'l', fromShift: -14, mid: 0.62, tone: 'pink', label: 'JSON', labelAt: 0.80 }),
+          c2m: link('checkout', 'mon', { fromSide: 'r', toSide: 'l', fromShift: -4, mid: 0.70, tone: 'pink', label: 'SLOs', labelAt: 0.82 }),
+          c2t: link('checkout', 'trace', { fromSide: 'r', toSide: 'l', fromShift: 5, mid: 0.72, tone: 'pink', label: 'spans', labelAt: 0.84 }),
         },
         [
           { path: ['c2q'], kind: 'ack', rate: 0.8 },
           { path: ['c2l'], kind: 'metric', rate: 0.7 },
           { path: ['c2m'], kind: 'metric', rate: 0.7 },
-          { path: ['q2t'], kind: 'metric', rate: 0.7 },
+          { path: ['c2t'], kind: 'metric', rate: 0.7 },
         ],
       ),
     },
