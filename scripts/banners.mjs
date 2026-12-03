@@ -84,7 +84,7 @@ export function bannerProblem(s, dir = root) {
 }
 
 // run, not imported (the real path: a temp dir under /var on macOS is /private/var)
-if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
+async function main() {
   const args = process.argv.slice(2);
   const names = args.filter((a) => !a.startsWith('--'));
   const targets = names.length ? names.map((n) => (n === 'site' ? null : (findSubject(n) ?? (console.error(`no subject "${n}"`), process.exit(1))))) : [null, ...subjects];
@@ -124,3 +124,5 @@ if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.me
   }
   await b.close();
 }
+
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) main();
