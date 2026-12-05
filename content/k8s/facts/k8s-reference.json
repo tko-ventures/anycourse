@@ -1,0 +1,997 @@
+{
+  "version": "Kubernetes 1.35+ (2026) · server v1.35.11+k3s1 / kubectl v1.33.9",
+  "source": "Extracted 48 API groups/versions from live cluster v1.35.11+k3s1 and merged with verified Kubernetes 1.35+ components, labels, taints and defaults",
+  "names": {
+    "apps/v1": {
+      "scope": "api",
+      "default": "Deployment, ReplicaSet, StatefulSet, DaemonSet",
+      "kinds": [
+        "ControllerRevision",
+        "DaemonSet",
+        "Deployment",
+        "ReplicaSet",
+        "StatefulSet"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "batch/v1": {
+      "scope": "api",
+      "default": "Job, CronJob",
+      "kinds": [
+        "CronJob",
+        "Job"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "policy/v1": {
+      "scope": "api",
+      "default": "PodDisruptionBudget",
+      "kinds": [
+        "PodDisruptionBudget"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "autoscaling/v1": {
+      "scope": "api",
+      "default": "legacy HorizontalPodAutoscaler (CPU only)",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "autoscaling/v2": {
+      "scope": "api",
+      "default": "HorizontalPodAutoscaler (CPU, memory, custom)",
+      "kinds": [
+        "HorizontalPodAutoscaler"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "autoscaling.k8s.io": {
+      "scope": "api",
+      "default": "VerticalPodAutoscaler CRD API group",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "autoscaling.k8s.io/v1": {
+      "scope": "api",
+      "default": "VerticalPodAutoscaler resource version",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "discovery.k8s.io": {
+      "scope": "api",
+      "default": "EndpointSlice backend discovery group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "discovery.k8s.io/v1": {
+      "scope": "api",
+      "default": "EndpointSlice (replaces v1 Endpoints)",
+      "kinds": [
+        "EndpointSlice"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "networking.k8s.io": {
+      "scope": "api",
+      "default": "NetworkPolicy and Ingress API group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "networking.k8s.io/v1": {
+      "scope": "api",
+      "default": "NetworkPolicy, Ingress, IngressClass",
+      "kinds": [
+        "IPAddress",
+        "Ingress",
+        "IngressClass",
+        "NetworkPolicy",
+        "ServiceCIDR"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "gateway.networking.k8s.io": {
+      "scope": "api",
+      "default": "Gateway API (role-oriented L4/L7 routing)",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "gateway.networking.k8s.io/v1": {
+      "scope": "api",
+      "default": "GatewayClass, Gateway, HTTPRoute, GRPCRoute",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "gateway.networking.k8s.io/v1beta1": {
+      "scope": "api",
+      "default": "ReferenceGrant (cross-namespace route allowlist)",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "storage.k8s.io": {
+      "scope": "api",
+      "default": "CSI storage provisioning API group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "storage.k8s.io/v1": {
+      "scope": "api",
+      "default": "StorageClass, CSIDriver, VolumeAttachment",
+      "kinds": [
+        "CSIDriver",
+        "CSINode",
+        "CSIStorageCapacity",
+        "StorageClass",
+        "VolumeAttachment",
+        "VolumeAttributesClass"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "snapshot.storage.k8s.io": {
+      "scope": "api",
+      "default": "CSI VolumeSnapshot API group",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "snapshot.storage.k8s.io/v1": {
+      "scope": "api",
+      "default": "VolumeSnapshot, VolumeSnapshotClass",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "rbac.authorization.k8s.io": {
+      "scope": "api",
+      "default": "RBAC authorization API group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "rbac.authorization.k8s.io/v1": {
+      "scope": "api",
+      "default": "Role, RoleBinding, ClusterRole, ClusterRoleBinding",
+      "kinds": [
+        "ClusterRole",
+        "ClusterRoleBinding",
+        "Role",
+        "RoleBinding"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "admissionregistration.k8s.io": {
+      "scope": "api",
+      "default": "Admission webhooks & CEL policies",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "admissionregistration.k8s.io/v1": {
+      "scope": "api",
+      "default": "ValidatingAdmissionPolicy, Webhooks",
+      "kinds": [
+        "MutatingWebhookConfiguration",
+        "ValidatingAdmissionPolicy",
+        "ValidatingAdmissionPolicyBinding",
+        "ValidatingWebhookConfiguration"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "apiextensions.k8s.io": {
+      "scope": "api",
+      "default": "CustomResourceDefinition API group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "apiextensions.k8s.io/v1": {
+      "scope": "api",
+      "default": "CustomResourceDefinition",
+      "kinds": [
+        "CustomResourceDefinition"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "apiregistration.k8s.io": {
+      "scope": "api",
+      "default": "API aggregation layer group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "apiregistration.k8s.io/v1": {
+      "scope": "api",
+      "default": "APIService",
+      "kinds": [
+        "APIService"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "authentication.k8s.io": {
+      "scope": "api",
+      "default": "TokenReview & TokenRequest group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "authentication.k8s.io/v1": {
+      "scope": "api",
+      "default": "TokenReview, SelfSubjectReview",
+      "kinds": [
+        "SelfSubjectReview",
+        "TokenReview"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "authorization.k8s.io": {
+      "scope": "api",
+      "default": "SubjectAccessReview authorization checks",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "authorization.k8s.io/v1": {
+      "scope": "api",
+      "default": "SubjectAccessReview, SelfSubjectAccessReview",
+      "kinds": [
+        "LocalSubjectAccessReview",
+        "SelfSubjectAccessReview",
+        "SelfSubjectRulesReview",
+        "SubjectAccessReview"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "certificates.k8s.io": {
+      "scope": "api",
+      "default": "X.509 CertificateSigningRequest group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "certificates.k8s.io/v1": {
+      "scope": "api",
+      "default": "CertificateSigningRequest",
+      "kinds": [
+        "CertificateSigningRequest"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "coordination.k8s.io": {
+      "scope": "api",
+      "default": "Leader election and node Lease heartbeats",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "coordination.k8s.io/v1": {
+      "scope": "api",
+      "default": "Lease",
+      "kinds": [
+        "Lease"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "events.k8s.io": {
+      "scope": "api",
+      "default": "Structured cluster Event objects",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "events.k8s.io/v1": {
+      "scope": "api",
+      "default": "Event",
+      "kinds": [
+        "Event"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "flowcontrol.apiserver.k8s.io": {
+      "scope": "api",
+      "default": "API Priority and Fairness (APF)",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "flowcontrol.apiserver.k8s.io/v1": {
+      "scope": "api",
+      "default": "FlowSchema, PriorityLevelConfiguration",
+      "kinds": [
+        "FlowSchema",
+        "PriorityLevelConfiguration"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "metrics.k8s.io": {
+      "scope": "api",
+      "default": "Resource Metrics API (Metrics Server)",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "metrics.k8s.io/v1beta1": {
+      "scope": "api",
+      "default": "NodeMetrics, PodMetrics",
+      "kinds": [
+        "NodeMetrics",
+        "PodMetrics"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "custom.metrics.k8s.io": {
+      "scope": "api",
+      "default": "Custom Metrics API (Pod and Object metrics for the HPA; served by an adapter)",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "custom.metrics.k8s.io/v1beta2": {
+      "scope": "api",
+      "default": "MetricValueList",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "external.metrics.k8s.io": {
+      "scope": "api",
+      "default": "External Metrics API (metrics from outside the cluster for the HPA; served by an adapter)",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "external.metrics.k8s.io/v1beta1": {
+      "scope": "api",
+      "default": "ExternalMetricValueList",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "node.k8s.io": {
+      "scope": "api",
+      "default": "Container runtime class API group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "node.k8s.io/v1": {
+      "scope": "api",
+      "default": "RuntimeClass",
+      "kinds": [
+        "RuntimeClass"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "resource.k8s.io": {
+      "scope": "api",
+      "default": "Dynamic Resource Allocation (DRA)",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "resource.k8s.io/v1": {
+      "scope": "api",
+      "default": "ResourceClaim, DeviceClass",
+      "kinds": [
+        "DeviceClass",
+        "ResourceClaim",
+        "ResourceClaimTemplate",
+        "ResourceSlice"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "scheduling.k8s.io": {
+      "scope": "api",
+      "default": "Pod scheduling priority group",
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "scheduling.k8s.io/v1": {
+      "scope": "api",
+      "default": "PriorityClass",
+      "kinds": [
+        "PriorityClass"
+      ],
+      "provenance": "live-k3s-v1.35-and-docs"
+    },
+    "kustomize.config.k8s.io": {
+      "scope": "api",
+      "default": "Kustomize manifest overlay group",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "kustomize.config.k8s.io/v1beta1": {
+      "scope": "api",
+      "default": "Kustomization resource",
+      "provenance": "kubernetes.io/docs/reference"
+    },
+    "apps": {
+      "scope": "api",
+      "default": "live cluster API group",
+      "provenance": "live-k3s-v1.35"
+    },
+    "autoscaling": {
+      "scope": "api",
+      "default": "live cluster API group",
+      "provenance": "live-k3s-v1.35"
+    },
+    "batch": {
+      "scope": "api",
+      "default": "live cluster API group",
+      "provenance": "live-k3s-v1.35"
+    },
+    "helm.cattle.io/v1": {
+      "scope": "api",
+      "default": "HelmChart, HelmChartConfig",
+      "provenance": "live-k3s-v1.35"
+    },
+    "helm.cattle.io": {
+      "scope": "api",
+      "default": "live cluster API group",
+      "provenance": "live-k3s-v1.35"
+    },
+    "k3s.cattle.io/v1": {
+      "scope": "api",
+      "default": "Addon, ETCDSnapshotFile",
+      "provenance": "live-k3s-v1.35"
+    },
+    "k3s.cattle.io": {
+      "scope": "api",
+      "default": "live cluster API group",
+      "provenance": "live-k3s-v1.35"
+    },
+    "policy": {
+      "scope": "api",
+      "default": "live cluster API group",
+      "provenance": "live-k3s-v1.35"
+    },
+    "v1": {
+      "scope": "api",
+      "default": "Binding, ComponentStatus, ConfigMap, Endpoints, Event, LimitRange, Namespace, Node, PersistentVolume, PersistentVolumeClaim, Pod, PodTemplate, ReplicationController, ResourceQuota, Secret, Service, ServiceAccount",
+      "provenance": "live-k3s-v1.35"
+    },
+    "kube-apiserver": {
+      "scope": "component",
+      "default": "stateless API front-end; only etcd client",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-scheduler": {
+      "scope": "component",
+      "default": "filters & scores nodes, sets spec.nodeName",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-controller-manager": {
+      "scope": "component",
+      "default": "runs ReplicaSet, Deployment, Node & GC loops",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-proxy": {
+      "scope": "component",
+      "default": "programs node nftables/IPVS/iptables VIP rules",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-dns": {
+      "scope": "component",
+      "default": "CoreDNS cluster Service in kube-system (port 53)",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-state-metrics": {
+      "scope": "component",
+      "default": "exports K8s object state metrics to Prometheus",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-reserved": {
+      "scope": "component",
+      "default": "node CPU/memory reserved for Kubernetes daemons",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-system": {
+      "scope": "namespace",
+      "default": "built-in namespace for control plane & addons",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-public": {
+      "scope": "namespace",
+      "default": "built-in readable namespace for cluster info",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-node-lease": {
+      "scope": "namespace",
+      "default": "built-in namespace holding node Lease objects",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kube-root-ca": {
+      "scope": "component",
+      "default": "auto-projected cluster CA ConfigMap prefix",
+      "provenance": "kubernetes.io/docs/concepts/overview/components"
+    },
+    "kubernetes.io/hostname": {
+      "scope": "label",
+      "default": "node hostname topology key",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/os": {
+      "scope": "label",
+      "default": "node OS label (linux, windows)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/arch": {
+      "scope": "label",
+      "default": "node CPU arch label (amd64, arm64)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/metadata.name": {
+      "scope": "label",
+      "default": "auto-set on every Namespace (v1.21+)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/service-name": {
+      "scope": "label",
+      "default": "links an EndpointSlice to its Service",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/service-account.name": {
+      "scope": "label",
+      "default": "annotation binding Secret to ServiceAccount",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/service-account-token": {
+      "scope": "label",
+      "default": "legacy static ServiceAccount token Secret type",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/tls": {
+      "scope": "label",
+      "default": "TLS keypair Secret type (tls.crt + tls.key)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/dockerconfigjson": {
+      "scope": "label",
+      "default": "imagePullSecrets registry credential Secret type",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/ingress.class": {
+      "scope": "label",
+      "default": "deprecated Ingress annotation (use ingressClassName)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/pvc-protection": {
+      "scope": "label",
+      "default": "finalizer keeping bound PVCs until Pods stop",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "kubernetes.io/pv-protection": {
+      "scope": "label",
+      "default": "finalizer keeping PVs while still bound",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "topology.kubernetes.io/zone": {
+      "scope": "label",
+      "default": "availability zone topology key",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "topology.kubernetes.io/region": {
+      "scope": "label",
+      "default": "cloud region topology key",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "app.kubernetes.io/name": {
+      "scope": "label",
+      "default": "recommended label for application name",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "app.kubernetes.io/instance": {
+      "scope": "label",
+      "default": "recommended label for release instance",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "app.kubernetes.io/version": {
+      "scope": "label",
+      "default": "recommended label for app version",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "app.kubernetes.io/component": {
+      "scope": "label",
+      "default": "recommended label for workload tier",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "app.kubernetes.io/part-of": {
+      "scope": "label",
+      "default": "recommended label for parent system",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "app.kubernetes.io/managed-by": {
+      "scope": "label",
+      "default": "recommended label for deployment tool",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod-security.kubernetes.io/enforce": {
+      "scope": "label",
+      "default": "PSA mode rejecting non-compliant Pods",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod-security.kubernetes.io/enforce-version": {
+      "scope": "label",
+      "default": "pinned PSA policy version (default: latest)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod-security.kubernetes.io/audit": {
+      "scope": "label",
+      "default": "PSA mode logging violations to audit logs",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod-security.kubernetes.io/audit-version": {
+      "scope": "label",
+      "default": "pinned PSA audit policy version",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod-security.kubernetes.io/warn": {
+      "scope": "label",
+      "default": "PSA mode returning kubectl user warnings",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod-security.kubernetes.io/warn-version": {
+      "scope": "label",
+      "default": "pinned PSA warn policy version",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "storageclass.kubernetes.io/is-default-class": {
+      "scope": "label",
+      "default": "annotation marking cluster default StorageClass",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node-role.kubernetes.io/control-plane": {
+      "scope": "label",
+      "default": "standard label & NoSchedule taint on control plane",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/not-ready": {
+      "scope": "taint",
+      "default": "node NotReady taint (NoExecute)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/unreachable": {
+      "scope": "taint",
+      "default": "node unreachable taint (NoExecute)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/memory-pressure": {
+      "scope": "taint",
+      "default": "node RAM pressure taint; triggers eviction",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/disk-pressure": {
+      "scope": "taint",
+      "default": "node disk pressure taint; triggers GC/eviction",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/pid-pressure": {
+      "scope": "taint",
+      "default": "node PID limit pressure taint",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/unschedulable": {
+      "scope": "taint",
+      "default": "set by kubectl cordon (NoSchedule)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "node.kubernetes.io/out-of-service": {
+      "scope": "taint",
+      "default": "set by hand on a powered-off node: force-deletes its Pods, detaches volumes (GA 1.28)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "rbac.authorization.k8s.io/aggregate-to-view": {
+      "scope": "label",
+      "default": "ClusterRole label: controller merges its rules into view (view itself carries aggregate-to-edit)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "rbac.authorization.k8s.io/aggregate-to-edit": {
+      "scope": "label",
+      "default": "ClusterRole label: controller merges its rules into edit (edit itself carries aggregate-to-admin)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "rbac.authorization.k8s.io/aggregate-to-admin": {
+      "scope": "label",
+      "default": "ClusterRole label: controller merges its rules into admin",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "service.kubernetes.io/load-balancer-cleanup": {
+      "scope": "label",
+      "default": "finalizer guarding cloud LB teardown on delete",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "endpointslice.kubernetes.io/managed-by": {
+      "scope": "label",
+      "default": "identifies controller managing an EndpointSlice",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "endpoints.kubernetes.io/over-capacity": {
+      "scope": "label",
+      "default": "annotation set when legacy Endpoints > 1000",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "batch.kubernetes.io/job-completion-index": {
+      "scope": "label",
+      "default": "annotation giving Indexed Job Pod index (0..N-1)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "batch.kubernetes.io/controller-uid": {
+      "scope": "label",
+      "default": "auto-generated selector label for Job Pods",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "batch.kubernetes.io/job-name": {
+      "scope": "label",
+      "default": "Pod label linking back to owning Job name",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "apps.kubernetes.io/pod-index": {
+      "scope": "label",
+      "default": "ordinal label added to StatefulSet Pods",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "cluster-autoscaler.kubernetes.io/safe-to-evict": {
+      "scope": "label",
+      "default": "Pod annotation: \"false\" blocks Cluster Autoscaler scale-down of its node, \"true\" lifts the local-storage, no-controller and kube-system blocks (not PDBs) (Cluster Autoscaler FAQ)",
+      "provenance": "github.com/kubernetes/autoscaler cluster-autoscaler/FAQ.md"
+    },
+    "cluster-autoscaler.kubernetes.io/safe-to-evict-local-volumes": {
+      "scope": "label",
+      "default": "Pod annotation listing local volumes Cluster Autoscaler may discard on scale-down (Cluster Autoscaler FAQ)",
+      "provenance": "github.com/kubernetes/autoscaler cluster-autoscaler/FAQ.md"
+    },
+    "nginx.ingress.kubernetes.io": {
+      "scope": "label",
+      "default": "vendor annotation prefix (community Ingress-NGINX retired Mar 2026)",
+      "provenance": "kubernetes.io/docs/reference/labels-annotations-taints"
+    },
+    "pod.terminationGracePeriodSeconds": {
+      "scope": "workload",
+      "default": "30 s",
+      "note": "delay between preStop + SIGTERM and SIGKILL (137)",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "pod.restartPolicy": {
+      "scope": "workload",
+      "default": "Always",
+      "note": "Pod default; Jobs use Never or OnFailure",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "deployment.strategy": {
+      "scope": "workload",
+      "default": "RollingUpdate",
+      "note": "or Recreate for zero version overlap",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "deployment.maxSurge": {
+      "scope": "workload",
+      "default": "25%",
+      "note": "max extra Pods above spec.replicas during rollout",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "deployment.maxUnavailable": {
+      "scope": "workload",
+      "default": "25%",
+      "note": "max unavailable Pods during rollout",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "deployment.revisionHistoryLimit": {
+      "scope": "workload",
+      "default": "10",
+      "note": "old ReplicaSets retained for kubectl rollout undo",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "probe.periodSeconds": {
+      "scope": "workload",
+      "default": "10 s",
+      "note": "default interval between kubelet probe runs",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "probe.timeoutSeconds": {
+      "scope": "workload",
+      "default": "1 s",
+      "note": "default timeout per probe check",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "probe.failureThreshold": {
+      "scope": "workload",
+      "default": "3",
+      "note": "consecutive failures before failing readiness or restarting",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "probe.successThreshold": {
+      "scope": "workload",
+      "default": "1",
+      "note": "consecutive passes to mark healthy (must be 1 for liveness/startup)",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "service.type": {
+      "scope": "network",
+      "default": "ClusterIP",
+      "note": "default Service type when spec.type is omitted",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "service.nodePort-range": {
+      "scope": "network",
+      "default": "30000–32767",
+      "note": "default --service-node-port-range on kube-apiserver",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "endpointslice.maxEndpoints": {
+      "scope": "network",
+      "default": "100",
+      "note": "default max endpoints per EndpointSlice object",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "dns.ndots": {
+      "scope": "network",
+      "default": "5",
+      "note": "default /etc/resolv.conf ndots triggering search domains",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "job.backoffLimit": {
+      "scope": "workload",
+      "default": "6",
+      "note": "default retries before Job is marked Failed",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "cronjob.concurrencyPolicy": {
+      "scope": "workload",
+      "default": "Allow",
+      "note": "set Forbid or Replace to prevent overlapping runs",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "hpa.scaleDown-stabilizationWindowSeconds": {
+      "scope": "scaling",
+      "default": "300 s",
+      "note": "5 min default lookback preventing premature scale-down",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "hpa.scaleUp-stabilizationWindowSeconds": {
+      "scope": "scaling",
+      "default": "0 s",
+      "note": "immediate scale-up default in autoscaling/v2",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "hpa.tolerance": {
+      "scope": "scaling",
+      "default": "10%",
+      "note": "default +/-0.1 ratio deadband before scaling replicas",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "exitCode.sigkill-oom": {
+      "scope": "workload",
+      "default": "137",
+      "note": "128 + 9 (SIGKILL / Linux OOM killer termination)",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "exitCode.sigterm": {
+      "scope": "workload",
+      "default": "143",
+      "note": "128 + 15 (SIGTERM graceful exit if unhandled)",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "etcd.quorum-3": {
+      "scope": "control-plane",
+      "default": "2 of 3",
+      "note": "tolerates 1 member failure; 4 members also tolerates only 1",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "etcd.quorum-5": {
+      "scope": "control-plane",
+      "default": "3 of 5",
+      "note": "tolerates 2 member failures at higher Raft write RTT",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "sa.token-ttl": {
+      "scope": "control-plane",
+      "default": "3600 s (1 h)",
+      "note": "default TokenRequest projected JWT expirationSeconds",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "skew.kubelet": {
+      "scope": "control-plane",
+      "default": "n to n-3",
+      "note": "kubelet may be up to 3 minor versions older, never newer than kube-apiserver",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "skew.controllers": {
+      "scope": "control-plane",
+      "default": "n or n-1",
+      "note": "kube-scheduler & kube-controller-manager never newer than kube-apiserver",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    },
+    "skew.kubectl": {
+      "scope": "control-plane",
+      "default": "n-1 to n+1",
+      "note": "supported within one minor version of kube-apiserver",
+      "provenance": "verified-on-v1.35.11+k3s1"
+    }
+  },
+  "defaults": {
+    "pod.terminationGracePeriodSeconds": {
+      "scope": "workload",
+      "default": "30 s",
+      "note": "delay between preStop + SIGTERM and SIGKILL (137)"
+    },
+    "pod.restartPolicy": {
+      "scope": "workload",
+      "default": "Always",
+      "note": "Pod default; Jobs use Never or OnFailure"
+    },
+    "deployment.strategy": {
+      "scope": "workload",
+      "default": "RollingUpdate",
+      "note": "or Recreate for zero version overlap"
+    },
+    "deployment.maxSurge": {
+      "scope": "workload",
+      "default": "25%",
+      "note": "max extra Pods above spec.replicas during rollout"
+    },
+    "deployment.maxUnavailable": {
+      "scope": "workload",
+      "default": "25%",
+      "note": "max unavailable Pods during rollout"
+    },
+    "deployment.revisionHistoryLimit": {
+      "scope": "workload",
+      "default": "10",
+      "note": "old ReplicaSets retained for kubectl rollout undo"
+    },
+    "probe.periodSeconds": {
+      "scope": "workload",
+      "default": "10 s",
+      "note": "default interval between kubelet probe runs"
+    },
+    "probe.timeoutSeconds": {
+      "scope": "workload",
+      "default": "1 s",
+      "note": "default timeout per probe check"
+    },
+    "probe.failureThreshold": {
+      "scope": "workload",
+      "default": "3",
+      "note": "consecutive failures before failing readiness or restarting"
+    },
+    "probe.successThreshold": {
+      "scope": "workload",
+      "default": "1",
+      "note": "consecutive passes to mark healthy (must be 1 for liveness/startup)"
+    },
+    "service.type": {
+      "scope": "network",
+      "default": "ClusterIP",
+      "note": "default Service type when spec.type is omitted"
+    },
+    "service.nodePort-range": {
+      "scope": "network",
+      "default": "30000–32767",
+      "note": "default --service-node-port-range on kube-apiserver"
+    },
+    "endpointslice.maxEndpoints": {
+      "scope": "network",
+      "default": "100",
+      "note": "default max endpoints per EndpointSlice object"
+    },
+    "dns.ndots": {
+      "scope": "network",
+      "default": "5",
+      "note": "default /etc/resolv.conf ndots triggering search domains"
+    },
+    "job.backoffLimit": {
+      "scope": "workload",
+      "default": "6",
+      "note": "default retries before Job is marked Failed"
+    },
+    "cronjob.concurrencyPolicy": {
+      "scope": "workload",
+      "default": "Allow",
+      "note": "set Forbid or Replace to prevent overlapping runs"
+    },
+    "hpa.scaleDown-stabilizationWindowSeconds": {
+      "scope": "scaling",
+      "default": "300 s",
+      "note": "5 min default lookback preventing premature scale-down"
+    },
+    "hpa.scaleUp-stabilizationWindowSeconds": {
+      "scope": "scaling",
+      "default": "0 s",
+      "note": "immediate scale-up default in autoscaling/v2"
+    },
+    "hpa.tolerance": {
+      "scope": "scaling",
+      "default": "10%",
+      "note": "default +/-0.1 ratio deadband before scaling replicas"
+    },
+    "exitCode.sigkill-oom": {
+      "scope": "workload",
+      "default": "137",
+      "note": "128 + 9 (SIGKILL / Linux OOM killer termination)"
+    },
+    "exitCode.sigterm": {
+      "scope": "workload",
+      "default": "143",
+      "note": "128 + 15 (SIGTERM graceful exit if unhandled)"
+    },
+    "etcd.quorum-3": {
+      "scope": "control-plane",
+      "default": "2 of 3",
+      "note": "tolerates 1 member failure; 4 members also tolerates only 1"
+    },
+    "etcd.quorum-5": {
+      "scope": "control-plane",
+      "default": "3 of 5",
+      "note": "tolerates 2 member failures at higher Raft write RTT"
+    },
+    "sa.token-ttl": {
+      "scope": "control-plane",
+      "default": "3600 s (1 h)",
+      "note": "default TokenRequest projected JWT expirationSeconds"
+    },
+    "skew.kubelet": {
+      "scope": "control-plane",
+      "default": "n to n-3",
+      "note": "kubelet may be up to 3 minor versions older, never newer than kube-apiserver"
+    },
+    "skew.controllers": {
+      "scope": "control-plane",
+      "default": "n or n-1",
+      "note": "kube-scheduler & kube-controller-manager never newer than kube-apiserver"
+    },
+    "skew.kubectl": {
+      "scope": "control-plane",
+      "default": "n-1 to n+1",
+      "note": "supported within one minor version of kube-apiserver"
+    }
+  }
+}
