@@ -22,7 +22,7 @@ export const modules = [
     blurb: 'Keeping answers close, and keeping them right.',
     lessons: [
       { id: 'why-cache', title: 'Why Cache' },
-      { id: 'expiry-invalidation', title: 'Expiry & Invalidation', planned: true }, // in the outline, not written yet
+      { id: 'expiry-invalidation', title: 'Expiry & Invalidation' },
     ],
   },
   {
@@ -31,8 +31,8 @@ export const modules = [
     tone: 'violet',
     blurb: 'Spreading keys over servers and surviving when one goes.',
     lessons: [
-      { id: 'consistent-hashing', title: 'Consistent Hashing', planned: true },
-      { id: 'stampedes', title: 'Stampedes & Hot Keys', planned: true },
+      { id: 'consistent-hashing', title: 'Consistent Hashing' },
+      { id: 'stampedes', title: 'Stampedes & Hot Keys' },
     ],
   },
 ];
