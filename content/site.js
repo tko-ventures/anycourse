@@ -7,6 +7,7 @@
 import * as caching from './caching/subject.js';
 import * as kafka from './kafka/subject.js';
 import * as gcp from './gcp/subject.js';
+import * as k8s from './k8s/subject.js';
 
 export const meta = {
   id: 'anycourse', // storage namespace: progress is saved as anycourse:<subject>/<lesson>
@@ -22,4 +23,4 @@ export const meta = {
   // logo: '<svg class="logo" width="28" height="28" viewBox="0 0 32 32">…</svg>',  // optional
 };
 
-export const subjects = [kafka, gcp, caching];
+export const subjects = [kafka, gcp, k8s, caching];

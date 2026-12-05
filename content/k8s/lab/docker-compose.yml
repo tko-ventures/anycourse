@@ -1,0 +1,25 @@
+# Private local Kubernetes 1.35 lab (k3s server bound strictly to 127.0.0.1:16443).
+# Start: docker compose -f content/k8s/lab/docker-compose.yml up -d
+# Stop:  docker compose -f content/k8s/lab/docker-compose.yml down -v
+
+services:
+  k3s:
+    image: rancher/k3s:v1.35.11-k3s1
+    container_name: anycourse-k8s-lab
+    privileged: true
+    cgroup: host
+    tmpfs:
+      - /run
+      - /var/run
+    command:
+      - server
+      - --https-listen-port=6443
+      - --tls-san=127.0.0.1
+      - --disable=traefik
+    ports:
+      - "127.0.0.1:16443:6443"
+    volumes:
+      - k3s-data:/var/lib/rancher/k3s
+
+volumes:
+  k3s-data:
