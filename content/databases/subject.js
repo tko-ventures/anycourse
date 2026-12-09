@@ -29,8 +29,8 @@ export const modules = [
     lessons: [
       { id: 'why-databases', title: 'Why Databases Exist' },
       { id: 'pages-buffer-pool', title: 'Pages, Slotted Storage & the Buffer Pool' },
-      { id: 'btrees', title: 'B+Trees: How Databases Find Rows Fast', planned: true },
-      { id: 'lsm-trees', title: 'LSM-Trees, Memtables & Compaction', planned: true },
+      { id: 'btrees', title: 'B+Trees: How Databases Find Rows Fast' },
+      { id: 'lsm-trees', title: 'LSM-Trees, Memtables & Compaction' },
     ],
   },
   {
