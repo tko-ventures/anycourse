@@ -27,8 +27,8 @@ export const modules = [
     tone: 'slate',
     blurb: 'Why databases exist, how rows live in disk pages and buffer pools, and the B+Tree vs LSM-Tree storage trade-off.',
     lessons: [
-      { id: 'why-databases', title: 'Why Databases Exist', planned: true },
-      { id: 'pages-buffer-pool', title: 'Pages, Slotted Storage & the Buffer Pool', planned: true },
+      { id: 'why-databases', title: 'Why Databases Exist' },
+      { id: 'pages-buffer-pool', title: 'Pages, Slotted Storage & the Buffer Pool' },
       { id: 'btrees', title: 'B+Trees: How Databases Find Rows Fast', planned: true },
       { id: 'lsm-trees', title: 'LSM-Trees, Memtables & Compaction', planned: true },
     ],
