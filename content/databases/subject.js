@@ -132,7 +132,15 @@ export const modules = [
 
 /** Extra pages of this subject, in the top bar and on its map: #/databases/<id>. */
 export const pages = [
-  // Cheatsheet will be added in Step 2 alongside Ground Truth (content/databases/facts/db-reference.json).
+  {
+    id: 'cheatsheet',
+    title: 'Cheatsheet',
+    icon: 'table',
+    blurb: 'Workload architectures, storage/isolation/index pickers, and verified PostgreSQL 17.12, SQLite 3.51.0, InnoDB and PgBouncer defaults.',
+    nav: true,
+    card: true,
+    load: () => import('./pages/cheatsheet.js'),
+  },
   { builtin: 'glossary' },
 ];
 
@@ -145,8 +153,23 @@ export const kinds = {
   abort: { shape: 'sq', tone: 'red', label: 'rollback / conflict' },
 };
 
-/** Ground truth for `npm run facts` (docs/GROUND-TRUTH.md); wired to facts/db-reference.json in Step 2. */
-export const facts = null;
+/**
+ * Ground truth for `npm run facts` and `npm run content`: live PostgreSQL 17.12 settings,
+ * system catalogs/views/tools, SQLite 3.51.0 pragmas, and InnoDB 8.4 / PgBouncer reference
+ * (content/databases/facts/dump-facts.mjs).
+ */
+export const facts = {
+  source: 'facts/db-reference.json',
+  pattern: 'pg_[a-z0-9_]+|innodb_[a-z0-9_]+|autovacuum_[a-z0-9_]+|bgwriter_[a-z0-9_]+|checkpoint_[a-z0-9_]+|wal_[a-z0-9_]+|vacuum_[a-z0-9_]+|hot_standby(?:_[a-z0-9_]+)?|archive_[a-z0-9_]+|synchronous_[a-z0-9_]+|deadlock_timeout|lock_timeout|statement_timeout|idle_in_transaction_[a-z0-9_]+|shared_buffers|work_mem|maintenance_work_mem|effective_(?:cache_size|io_concurrency)|random_page_cost|seq_page_cost|full_page_writes|default_(?:statistics_target|transaction_isolation|pool_size)|max_(?:connections|wal_size|wal_senders|replication_slots|parallel_workers[a-z0-9_]*|standby[a-z0-9_]*|worker_processes|client_conn|db_connections)|min_wal_size|track_io_timing|log_min_duration_statement|data_checksums|block_size|pool_mode|reserve_pool_size|PRAGMA\\s+[a-z_]+',
+  allow: [],
+  ignore: '^(?:pg_hba\\.conf|wal_events|wal_dir)$',
+};
 
-/** Canonical claims for `npm run content`; populated in Step 2 alongside Ground Truth. */
-export const claims = [];
+/** Canonical claims across lessons so defaults cannot drift apart (npm run content). */
+export const claims = [
+  { id: 'pg-block-size', pattern: 'block_size[^.\\n]{0,35}defaults? to\\s+(\\d+)\\s*bytes', value: '8192' },
+  { id: 'pg-deadlock-timeout', pattern: 'deadlock_timeout[^.\\n]{0,35}defaults? to\\s+(\\d+\\s*s)\\b', value: '1 s' },
+  { id: 'pg-freeze-max-age', pattern: 'autovacuum_freeze_max_age[^.\\n]{0,35}defaults? to\\s+(\\d+)\\b', value: '200000000' },
+  { id: 'sqlite-page-size', pattern: 'PRAGMA page_size[^.\\n]{0,35}defaults? to\\s+(\\d+)\\s*bytes', value: '4096' },
+  { id: 'innodb-page-size', pattern: 'innodb_page_size[^.\\n]{0,35}defaults? to\\s+(\\d+\\s*KiB)\\b', value: '16 KiB' },
+];

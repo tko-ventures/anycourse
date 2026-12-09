@@ -1,0 +1,3476 @@
+{
+  "version": "PostgreSQL 17.12 & SQLite 3.51.0 (with InnoDB 8.4 / PgBouncer reference)",
+  "source": "Live pg_settings (385 settings) from PostgreSQL 17.12 on aarch64-unknown-linux-musl, compiled by gcc (Alpine 15.2.0) 15.2.0, 64-bit, live SQLite 3.51.0 PRAGMAs, and verified PostgreSQL/InnoDB/PgBouncer reference",
+  "names": {
+    "DateStyle": {
+      "scope": "postgres-guc",
+      "default": "ISO, MDY",
+      "bootVal": "ISO, MDY",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "IntervalStyle": {
+      "scope": "postgres-guc",
+      "default": "postgres",
+      "bootVal": "postgres",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "TimeZone": {
+      "scope": "postgres-guc",
+      "default": "GMT",
+      "bootVal": "GMT",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "allow_alter_system": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Version and Platform Compatibility / Other Platforms and Clients",
+      "provenance": "live-postgres-17.12"
+    },
+    "allow_in_place_tablespaces": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "allow_system_table_mods": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "application_name": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "archive_cleanup_command": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Archive Recovery",
+      "provenance": "live-postgres-17.12"
+    },
+    "archive_command": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Archiving",
+      "provenance": "live-postgres-17.12"
+    },
+    "archive_library": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Archiving",
+      "provenance": "live-postgres-17.12"
+    },
+    "archive_mode": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Archiving",
+      "provenance": "live-postgres-17.12"
+    },
+    "archive_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 s",
+      "bootVal": "0",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Archiving",
+      "provenance": "live-postgres-17.12"
+    },
+    "array_nulls": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "authentication_timeout": {
+      "scope": "postgres-guc",
+      "default": "60 s",
+      "bootVal": "60",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Connections and Authentication / Authentication",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_analyze_scale_factor": {
+      "scope": "postgres-guc",
+      "default": "0.1",
+      "bootVal": "0.1",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_analyze_threshold": {
+      "scope": "postgres-guc",
+      "default": "50",
+      "bootVal": "50",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_freeze_max_age": {
+      "scope": "postgres-guc",
+      "default": "200000000",
+      "bootVal": "200000000",
+      "context": "postmaster",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_max_workers": {
+      "scope": "postgres-guc",
+      "default": "3",
+      "bootVal": "3",
+      "context": "postmaster",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_multixact_freeze_max_age": {
+      "scope": "postgres-guc",
+      "default": "400000000",
+      "bootVal": "400000000",
+      "context": "postmaster",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_naptime": {
+      "scope": "postgres-guc",
+      "default": "60 s",
+      "bootVal": "60",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_vacuum_cost_delay": {
+      "scope": "postgres-guc",
+      "default": "2 ms",
+      "bootVal": "2",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_vacuum_cost_limit": {
+      "scope": "postgres-guc",
+      "default": "-1",
+      "bootVal": "-1",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_vacuum_insert_scale_factor": {
+      "scope": "postgres-guc",
+      "default": "0.2",
+      "bootVal": "0.2",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_vacuum_insert_threshold": {
+      "scope": "postgres-guc",
+      "default": "1000",
+      "bootVal": "1000",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_vacuum_scale_factor": {
+      "scope": "postgres-guc",
+      "default": "0.2",
+      "bootVal": "0.2",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_vacuum_threshold": {
+      "scope": "postgres-guc",
+      "default": "50",
+      "bootVal": "50",
+      "context": "sighup",
+      "category": "Autovacuum",
+      "provenance": "live-postgres-17.12"
+    },
+    "autovacuum_work_mem": {
+      "scope": "postgres-guc",
+      "default": "-1 KiB",
+      "bootVal": "-1",
+      "unit": "kB",
+      "context": "sighup",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "backend_flush_after": {
+      "scope": "postgres-guc",
+      "default": "0 KiB",
+      "bootVal": "0",
+      "unit": "8kB",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "backslash_quote": {
+      "scope": "postgres-guc",
+      "default": "safe_encoding",
+      "bootVal": "safe_encoding",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "backtrace_functions": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "bgwriter_delay": {
+      "scope": "postgres-guc",
+      "default": "200 ms",
+      "bootVal": "200",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Resource Usage / Background Writer",
+      "provenance": "live-postgres-17.12"
+    },
+    "bgwriter_flush_after": {
+      "scope": "postgres-guc",
+      "default": "512 KiB",
+      "bootVal": "64",
+      "unit": "8kB",
+      "context": "sighup",
+      "category": "Resource Usage / Background Writer",
+      "provenance": "live-postgres-17.12"
+    },
+    "bgwriter_lru_maxpages": {
+      "scope": "postgres-guc",
+      "default": "100",
+      "bootVal": "100",
+      "context": "sighup",
+      "category": "Resource Usage / Background Writer",
+      "provenance": "live-postgres-17.12"
+    },
+    "bgwriter_lru_multiplier": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "sighup",
+      "category": "Resource Usage / Background Writer",
+      "provenance": "live-postgres-17.12"
+    },
+    "block_size": {
+      "scope": "postgres-guc",
+      "default": "8192 B (8 KiB)",
+      "bootVal": "8192",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "bonjour": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "bonjour_name": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "bytea_output": {
+      "scope": "postgres-guc",
+      "default": "hex",
+      "bootVal": "hex",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "check_function_bodies": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "checkpoint_completion_target": {
+      "scope": "postgres-guc",
+      "default": "0.9",
+      "bootVal": "0.9",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Checkpoints",
+      "provenance": "live-postgres-17.12"
+    },
+    "checkpoint_flush_after": {
+      "scope": "postgres-guc",
+      "default": "256 KiB",
+      "bootVal": "32",
+      "unit": "8kB",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Checkpoints",
+      "provenance": "live-postgres-17.12"
+    },
+    "checkpoint_timeout": {
+      "scope": "postgres-guc",
+      "default": "300 s",
+      "bootVal": "300",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Checkpoints",
+      "provenance": "live-postgres-17.12"
+    },
+    "checkpoint_warning": {
+      "scope": "postgres-guc",
+      "default": "30 s",
+      "bootVal": "30",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Checkpoints",
+      "provenance": "live-postgres-17.12"
+    },
+    "client_connection_check_interval": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Connections and Authentication / TCP Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "client_encoding": {
+      "scope": "postgres-guc",
+      "default": "SQL_ASCII",
+      "bootVal": "SQL_ASCII",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "client_min_messages": {
+      "scope": "postgres-guc",
+      "default": "notice",
+      "bootVal": "notice",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "cluster_name": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Reporting and Logging / Process Title",
+      "provenance": "live-postgres-17.12"
+    },
+    "commit_delay": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "superuser",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "commit_siblings": {
+      "scope": "postgres-guc",
+      "default": "5",
+      "bootVal": "5",
+      "context": "user",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "commit_timestamp_buffers": {
+      "scope": "postgres-guc",
+      "default": "0 KiB",
+      "bootVal": "0",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "composite_type_mismatch": {
+      "scope": "postgres-guc",
+      "default": "error",
+      "bootVal": "error",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "compute_query_id": {
+      "scope": "postgres-guc",
+      "default": "auto",
+      "bootVal": "auto",
+      "context": "superuser",
+      "category": "Statistics / Monitoring",
+      "provenance": "live-postgres-17.12"
+    },
+    "config_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "File Locations",
+      "provenance": "live-postgres-17.12"
+    },
+    "constraint_exclusion": {
+      "scope": "postgres-guc",
+      "default": "partition",
+      "bootVal": "partition",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "cpu_index_tuple_cost": {
+      "scope": "postgres-guc",
+      "default": "0.005",
+      "bootVal": "0.005",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "cpu_operator_cost": {
+      "scope": "postgres-guc",
+      "default": "0.0025",
+      "bootVal": "0.0025",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "cpu_tuple_cost": {
+      "scope": "postgres-guc",
+      "default": "0.01",
+      "bootVal": "0.01",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "createrole_self_grant": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "cursor_tuple_fraction": {
+      "scope": "postgres-guc",
+      "default": "0.1",
+      "bootVal": "0.1",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "data_checksums": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "data_directory": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "File Locations",
+      "provenance": "live-postgres-17.12"
+    },
+    "data_directory_mode": {
+      "scope": "postgres-guc",
+      "default": "448",
+      "bootVal": "448",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "data_sync_retry": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Error Handling",
+      "provenance": "live-postgres-17.12"
+    },
+    "deadlock_timeout": {
+      "scope": "postgres-guc",
+      "default": "1 s (1000 ms)",
+      "bootVal": "1000",
+      "unit": "ms",
+      "context": "superuser",
+      "category": "Lock Management",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_assertions": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_discard_caches": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_io_direct": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_logical_replication_streaming": {
+      "scope": "postgres-guc",
+      "default": "buffered",
+      "bootVal": "buffered",
+      "context": "user",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_parallel_query": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_pretty_print": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_print_parse": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_print_plan": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "debug_print_rewritten": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_statistics_target": {
+      "scope": "postgres-guc",
+      "default": "100",
+      "bootVal": "100",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_table_access_method": {
+      "scope": "postgres-guc",
+      "default": "heap",
+      "bootVal": "heap",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_tablespace": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_text_search_config": {
+      "scope": "postgres-guc",
+      "default": "pg_catalog.simple",
+      "bootVal": "pg_catalog.simple",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_toast_compression": {
+      "scope": "postgres-guc",
+      "default": "pglz",
+      "bootVal": "pglz",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_transaction_deferrable": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_transaction_isolation": {
+      "scope": "postgres-guc",
+      "default": "read committed",
+      "bootVal": "read committed",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "default_transaction_read_only": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "dynamic_library_path": {
+      "scope": "postgres-guc",
+      "default": "$libdir",
+      "bootVal": "$libdir",
+      "context": "superuser",
+      "category": "Client Connection Defaults / Other Defaults",
+      "provenance": "live-postgres-17.12"
+    },
+    "dynamic_shared_memory_type": {
+      "scope": "postgres-guc",
+      "default": "posix",
+      "bootVal": "posix",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "effective_cache_size": {
+      "scope": "postgres-guc",
+      "default": "4 GiB",
+      "bootVal": "524288",
+      "unit": "8kB",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "effective_io_concurrency": {
+      "scope": "postgres-guc",
+      "default": "1",
+      "bootVal": "1",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_async_append": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_bitmapscan": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_gathermerge": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_group_by_reordering": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_hashagg": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_hashjoin": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_incremental_sort": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_indexonlyscan": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_indexscan": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_material": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_memoize": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_mergejoin": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_nestloop": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_parallel_append": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_parallel_hash": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_partition_pruning": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_partitionwise_aggregate": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_partitionwise_join": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_presorted_aggregate": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_seqscan": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_sort": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "enable_tidscan": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Planner Method Configuration",
+      "provenance": "live-postgres-17.12"
+    },
+    "escape_string_warning": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "event_source": {
+      "scope": "postgres-guc",
+      "default": "PostgreSQL",
+      "bootVal": "PostgreSQL",
+      "context": "postmaster",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "event_triggers": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "exit_on_error": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Error Handling",
+      "provenance": "live-postgres-17.12"
+    },
+    "external_pid_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "File Locations",
+      "provenance": "live-postgres-17.12"
+    },
+    "extra_float_digits": {
+      "scope": "postgres-guc",
+      "default": "1",
+      "bootVal": "1",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "file_extend_method": {
+      "scope": "postgres-guc",
+      "default": "posix_fallocate",
+      "bootVal": "posix_fallocate",
+      "context": "sighup",
+      "category": "Resource Usage / Disk",
+      "provenance": "live-postgres-17.12"
+    },
+    "from_collapse_limit": {
+      "scope": "postgres-guc",
+      "default": "8",
+      "bootVal": "8",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "fsync": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "full_page_writes": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo_effort": {
+      "scope": "postgres-guc",
+      "default": "5",
+      "bootVal": "5",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo_generations": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo_pool_size": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo_seed": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo_selection_bias": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "geqo_threshold": {
+      "scope": "postgres-guc",
+      "default": "12",
+      "bootVal": "12",
+      "context": "user",
+      "category": "Query Tuning / Genetic Query Optimizer",
+      "provenance": "live-postgres-17.12"
+    },
+    "gin_fuzzy_search_limit": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "user",
+      "category": "Client Connection Defaults / Other Defaults",
+      "provenance": "live-postgres-17.12"
+    },
+    "gin_pending_list_limit": {
+      "scope": "postgres-guc",
+      "default": "4 MiB",
+      "bootVal": "4096",
+      "unit": "kB",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "gss_accept_delegation": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Connections and Authentication / Authentication",
+      "provenance": "live-postgres-17.12"
+    },
+    "hash_mem_multiplier": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "user",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "hba_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "File Locations",
+      "provenance": "live-postgres-17.12"
+    },
+    "hot_standby": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "postmaster",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "hot_standby_feedback": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "huge_page_size": {
+      "scope": "postgres-guc",
+      "default": "0 KiB",
+      "bootVal": "0",
+      "unit": "kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "huge_pages": {
+      "scope": "postgres-guc",
+      "default": "try",
+      "bootVal": "try",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "huge_pages_status": {
+      "scope": "postgres-guc",
+      "default": "unknown",
+      "bootVal": "unknown",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "icu_validation_level": {
+      "scope": "postgres-guc",
+      "default": "warning",
+      "bootVal": "warning",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "ident_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "File Locations",
+      "provenance": "live-postgres-17.12"
+    },
+    "idle_in_transaction_session_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "idle_session_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "ignore_checksum_failure": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "ignore_invalid_pages": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "ignore_system_indexes": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "backend",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "in_hot_standby": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "integer_datetimes": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "io_combine_limit": {
+      "scope": "postgres-guc",
+      "default": "128 KiB",
+      "bootVal": "16",
+      "unit": "8kB",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_above_cost": {
+      "scope": "postgres-guc",
+      "default": "100000",
+      "bootVal": "100000",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_debugging_support": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser-backend",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_dump_bitcode": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_expressions": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_inline_above_cost": {
+      "scope": "postgres-guc",
+      "default": "500000",
+      "bootVal": "500000",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_optimize_above_cost": {
+      "scope": "postgres-guc",
+      "default": "500000",
+      "bootVal": "500000",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_profiling_support": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser-backend",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_provider": {
+      "scope": "postgres-guc",
+      "default": "llvmjit",
+      "bootVal": "llvmjit",
+      "context": "postmaster",
+      "category": "Client Connection Defaults / Shared Library Preloading",
+      "provenance": "live-postgres-17.12"
+    },
+    "jit_tuple_deforming": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "join_collapse_limit": {
+      "scope": "postgres-guc",
+      "default": "8",
+      "bootVal": "8",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "krb_caseins_users": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Connections and Authentication / Authentication",
+      "provenance": "live-postgres-17.12"
+    },
+    "krb_server_keyfile": {
+      "scope": "postgres-guc",
+      "default": "FILE:/usr/local/etc/postgresql/krb5.keytab",
+      "bootVal": "FILE:/usr/local/etc/postgresql/krb5.keytab",
+      "context": "sighup",
+      "category": "Connections and Authentication / Authentication",
+      "provenance": "live-postgres-17.12"
+    },
+    "lc_messages": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "superuser",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "lc_monetary": {
+      "scope": "postgres-guc",
+      "default": "C",
+      "bootVal": "C",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "lc_numeric": {
+      "scope": "postgres-guc",
+      "default": "C",
+      "bootVal": "C",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "lc_time": {
+      "scope": "postgres-guc",
+      "default": "C",
+      "bootVal": "C",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "listen_addresses": {
+      "scope": "postgres-guc",
+      "default": "localhost",
+      "bootVal": "localhost",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "lo_compat_privileges": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "local_preload_libraries": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Client Connection Defaults / Shared Library Preloading",
+      "provenance": "live-postgres-17.12"
+    },
+    "lock_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_autovacuum_min_duration": {
+      "scope": "postgres-guc",
+      "default": "600 s (600000 ms)",
+      "bootVal": "600000",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_checkpoints": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_connections": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser-backend",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_destination": {
+      "scope": "postgres-guc",
+      "default": "stderr",
+      "bootVal": "stderr",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_directory": {
+      "scope": "postgres-guc",
+      "default": "log",
+      "bootVal": "log",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_disconnections": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser-backend",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_duration": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_error_verbosity": {
+      "scope": "postgres-guc",
+      "default": "default",
+      "bootVal": "default",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_executor_stats": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Statistics / Monitoring",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_file_mode": {
+      "scope": "postgres-guc",
+      "default": "384",
+      "bootVal": "384",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_filename": {
+      "scope": "postgres-guc",
+      "default": "postgresql-%Y-%m-%d_%H%M%S.log",
+      "bootVal": "postgresql-%Y-%m-%d_%H%M%S.log",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_hostname": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_line_prefix": {
+      "scope": "postgres-guc",
+      "default": "%m [%p] ",
+      "bootVal": "%m [%p] ",
+      "context": "sighup",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_lock_waits": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_min_duration_sample": {
+      "scope": "postgres-guc",
+      "default": "-1 ms",
+      "bootVal": "-1",
+      "unit": "ms",
+      "context": "superuser",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_min_duration_statement": {
+      "scope": "postgres-guc",
+      "default": "-1 ms",
+      "bootVal": "-1",
+      "unit": "ms",
+      "context": "superuser",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_min_error_statement": {
+      "scope": "postgres-guc",
+      "default": "error",
+      "bootVal": "error",
+      "context": "superuser",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_min_messages": {
+      "scope": "postgres-guc",
+      "default": "warning",
+      "bootVal": "warning",
+      "context": "superuser",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_parameter_max_length": {
+      "scope": "postgres-guc",
+      "default": "-1 B",
+      "bootVal": "-1",
+      "unit": "B",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_parameter_max_length_on_error": {
+      "scope": "postgres-guc",
+      "default": "0 B",
+      "bootVal": "0",
+      "unit": "B",
+      "context": "user",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_parser_stats": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Statistics / Monitoring",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_planner_stats": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Statistics / Monitoring",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_recovery_conflict_waits": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_replication_commands": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_rotation_age": {
+      "scope": "postgres-guc",
+      "default": "1440 min",
+      "bootVal": "1440",
+      "unit": "min",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_rotation_size": {
+      "scope": "postgres-guc",
+      "default": "10 MiB",
+      "bootVal": "10240",
+      "unit": "kB",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_startup_progress_interval": {
+      "scope": "postgres-guc",
+      "default": "10 s (10000 ms)",
+      "bootVal": "10000",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_statement": {
+      "scope": "postgres-guc",
+      "default": "none",
+      "bootVal": "none",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_statement_sample_rate": {
+      "scope": "postgres-guc",
+      "default": "1",
+      "bootVal": "1",
+      "context": "superuser",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_statement_stats": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Statistics / Monitoring",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_temp_files": {
+      "scope": "postgres-guc",
+      "default": "-1 KiB",
+      "bootVal": "-1",
+      "unit": "kB",
+      "context": "superuser",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_timezone": {
+      "scope": "postgres-guc",
+      "default": "GMT",
+      "bootVal": "GMT",
+      "context": "sighup",
+      "category": "Reporting and Logging / What to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_transaction_sample_rate": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "superuser",
+      "category": "Reporting and Logging / When to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "log_truncate_on_rotation": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "logging_collector": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "logical_decoding_work_mem": {
+      "scope": "postgres-guc",
+      "default": "64 MiB",
+      "bootVal": "65536",
+      "unit": "kB",
+      "context": "user",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "maintenance_io_concurrency": {
+      "scope": "postgres-guc",
+      "default": "10",
+      "bootVal": "10",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "maintenance_work_mem": {
+      "scope": "postgres-guc",
+      "default": "64 MiB",
+      "bootVal": "65536",
+      "unit": "kB",
+      "context": "user",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_connections": {
+      "scope": "postgres-guc",
+      "default": "100",
+      "bootVal": "100",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_files_per_process": {
+      "scope": "postgres-guc",
+      "default": "1000",
+      "bootVal": "1000",
+      "context": "postmaster",
+      "category": "Resource Usage / Kernel Resources",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_function_args": {
+      "scope": "postgres-guc",
+      "default": "100",
+      "bootVal": "100",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_identifier_length": {
+      "scope": "postgres-guc",
+      "default": "63",
+      "bootVal": "63",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_index_keys": {
+      "scope": "postgres-guc",
+      "default": "32",
+      "bootVal": "32",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_locks_per_transaction": {
+      "scope": "postgres-guc",
+      "default": "64",
+      "bootVal": "64",
+      "context": "postmaster",
+      "category": "Lock Management",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_logical_replication_workers": {
+      "scope": "postgres-guc",
+      "default": "4",
+      "bootVal": "4",
+      "context": "postmaster",
+      "category": "Replication / Subscribers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_notify_queue_pages": {
+      "scope": "postgres-guc",
+      "default": "1048576",
+      "bootVal": "1048576",
+      "context": "postmaster",
+      "category": "Resource Usage / Disk",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_parallel_apply_workers_per_subscription": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "sighup",
+      "category": "Replication / Subscribers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_parallel_maintenance_workers": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_parallel_workers": {
+      "scope": "postgres-guc",
+      "default": "8",
+      "bootVal": "8",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_parallel_workers_per_gather": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_pred_locks_per_page": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "sighup",
+      "category": "Lock Management",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_pred_locks_per_relation": {
+      "scope": "postgres-guc",
+      "default": "-2",
+      "bootVal": "-2",
+      "context": "sighup",
+      "category": "Lock Management",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_pred_locks_per_transaction": {
+      "scope": "postgres-guc",
+      "default": "64",
+      "bootVal": "64",
+      "context": "postmaster",
+      "category": "Lock Management",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_prepared_transactions": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_replication_slots": {
+      "scope": "postgres-guc",
+      "default": "10",
+      "bootVal": "10",
+      "context": "postmaster",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_slot_wal_keep_size": {
+      "scope": "postgres-guc",
+      "default": "-1 MiB",
+      "bootVal": "-1",
+      "unit": "MB",
+      "context": "sighup",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_stack_depth": {
+      "scope": "postgres-guc",
+      "default": "100 KiB",
+      "bootVal": "100",
+      "unit": "kB",
+      "context": "superuser",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_standby_archive_delay": {
+      "scope": "postgres-guc",
+      "default": "30 s (30000 ms)",
+      "bootVal": "30000",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_standby_streaming_delay": {
+      "scope": "postgres-guc",
+      "default": "30 s (30000 ms)",
+      "bootVal": "30000",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_sync_workers_per_subscription": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "sighup",
+      "category": "Replication / Subscribers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_wal_senders": {
+      "scope": "postgres-guc",
+      "default": "10",
+      "bootVal": "10",
+      "context": "postmaster",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_wal_size": {
+      "scope": "postgres-guc",
+      "default": "1024 MiB",
+      "bootVal": "1024",
+      "unit": "MB",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Checkpoints",
+      "provenance": "live-postgres-17.12"
+    },
+    "max_worker_processes": {
+      "scope": "postgres-guc",
+      "default": "8",
+      "bootVal": "8",
+      "context": "postmaster",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "min_dynamic_shared_memory": {
+      "scope": "postgres-guc",
+      "default": "0 MiB",
+      "bootVal": "0",
+      "unit": "MB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "min_parallel_index_scan_size": {
+      "scope": "postgres-guc",
+      "default": "512 KiB",
+      "bootVal": "64",
+      "unit": "8kB",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "min_parallel_table_scan_size": {
+      "scope": "postgres-guc",
+      "default": "8 MiB",
+      "bootVal": "1024",
+      "unit": "8kB",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "min_wal_size": {
+      "scope": "postgres-guc",
+      "default": "80 MiB",
+      "bootVal": "80",
+      "unit": "MB",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Checkpoints",
+      "provenance": "live-postgres-17.12"
+    },
+    "multixact_member_buffers": {
+      "scope": "postgres-guc",
+      "default": "256 KiB",
+      "bootVal": "32",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "multixact_offset_buffers": {
+      "scope": "postgres-guc",
+      "default": "128 KiB",
+      "bootVal": "16",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "notify_buffers": {
+      "scope": "postgres-guc",
+      "default": "128 KiB",
+      "bootVal": "16",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "output_plugin_libraries": {
+      "scope": "postgres-guc",
+      "default": "pgoutput, test_decoding",
+      "bootVal": "pgoutput, test_decoding",
+      "context": "superuser",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "parallel_leader_participation": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Resource Usage / Asynchronous Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "parallel_setup_cost": {
+      "scope": "postgres-guc",
+      "default": "1000",
+      "bootVal": "1000",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "parallel_tuple_cost": {
+      "scope": "postgres-guc",
+      "default": "0.1",
+      "bootVal": "0.1",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "password_encryption": {
+      "scope": "postgres-guc",
+      "default": "scram-sha-256",
+      "bootVal": "scram-sha-256",
+      "context": "user",
+      "category": "Connections and Authentication / Authentication",
+      "provenance": "live-postgres-17.12"
+    },
+    "pg_stat_statements.max": {
+      "scope": "postgres-guc",
+      "default": "5000",
+      "bootVal": "5000",
+      "context": "postmaster",
+      "category": "Customized Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "pg_stat_statements.save": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Customized Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "pg_stat_statements.track": {
+      "scope": "postgres-guc",
+      "default": "top",
+      "bootVal": "top",
+      "context": "superuser",
+      "category": "Customized Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "pg_stat_statements.track_planning": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Customized Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "pg_stat_statements.track_utility": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Customized Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "plan_cache_mode": {
+      "scope": "postgres-guc",
+      "default": "auto",
+      "bootVal": "auto",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "port": {
+      "scope": "postgres-guc",
+      "default": "5432",
+      "bootVal": "5432",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "post_auth_delay": {
+      "scope": "postgres-guc",
+      "default": "0 s",
+      "bootVal": "0",
+      "unit": "s",
+      "context": "backend",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "pre_auth_delay": {
+      "scope": "postgres-guc",
+      "default": "0 s",
+      "bootVal": "0",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "primary_conninfo": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "primary_slot_name": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "quote_all_identifiers": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "random_page_cost": {
+      "scope": "postgres-guc",
+      "default": "4",
+      "bootVal": "4",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_end_command": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Archive Recovery",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_init_sync_method": {
+      "scope": "postgres-guc",
+      "default": "fsync",
+      "bootVal": "fsync",
+      "context": "sighup",
+      "category": "Error Handling",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_min_apply_delay": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_prefetch": {
+      "scope": "postgres-guc",
+      "default": "try",
+      "bootVal": "try",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Recovery",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_action": {
+      "scope": "postgres-guc",
+      "default": "pause",
+      "bootVal": "pause",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_inclusive": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_lsn": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_name": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_time": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_timeline": {
+      "scope": "postgres-guc",
+      "default": "latest",
+      "bootVal": "latest",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recovery_target_xid": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery Target",
+      "provenance": "live-postgres-17.12"
+    },
+    "recursive_worktable_factor": {
+      "scope": "postgres-guc",
+      "default": "10",
+      "bootVal": "10",
+      "context": "user",
+      "category": "Query Tuning / Other Planner Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "remove_temp_files_after_crash": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "reserved_connections": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "restart_after_crash": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Error Handling",
+      "provenance": "live-postgres-17.12"
+    },
+    "restore_command": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Archive Recovery",
+      "provenance": "live-postgres-17.12"
+    },
+    "restrict_nonsystem_relation_kind": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "row_security": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "scram_iterations": {
+      "scope": "postgres-guc",
+      "default": "4096",
+      "bootVal": "4096",
+      "context": "user",
+      "category": "Connections and Authentication / Authentication",
+      "provenance": "live-postgres-17.12"
+    },
+    "search_path": {
+      "scope": "postgres-guc",
+      "default": "\"$user\", public",
+      "bootVal": "\"$user\", public",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "segment_size": {
+      "scope": "postgres-guc",
+      "default": "1 GiB",
+      "bootVal": "131072",
+      "unit": "8kB",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "send_abort_for_crash": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "send_abort_for_kill": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "seq_page_cost": {
+      "scope": "postgres-guc",
+      "default": "1",
+      "bootVal": "1",
+      "context": "user",
+      "category": "Query Tuning / Planner Cost Constants",
+      "provenance": "live-postgres-17.12"
+    },
+    "serializable_buffers": {
+      "scope": "postgres-guc",
+      "default": "256 KiB",
+      "bootVal": "32",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "server_encoding": {
+      "scope": "postgres-guc",
+      "default": "SQL_ASCII",
+      "bootVal": "SQL_ASCII",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "server_version": {
+      "scope": "postgres-guc",
+      "default": "17.12",
+      "bootVal": "17.12",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "server_version_num": {
+      "scope": "postgres-guc",
+      "default": "170012",
+      "bootVal": "170012",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "session_preload_libraries": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "superuser",
+      "category": "Client Connection Defaults / Shared Library Preloading",
+      "provenance": "live-postgres-17.12"
+    },
+    "session_replication_role": {
+      "scope": "postgres-guc",
+      "default": "origin",
+      "bootVal": "origin",
+      "context": "superuser",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "shared_buffers": {
+      "scope": "postgres-guc",
+      "default": "128 MiB",
+      "bootVal": "16384",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "shared_memory_size": {
+      "scope": "postgres-guc",
+      "default": "0 MiB",
+      "bootVal": "0",
+      "unit": "MB",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "shared_memory_size_in_huge_pages": {
+      "scope": "postgres-guc",
+      "default": "-1",
+      "bootVal": "-1",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "shared_memory_type": {
+      "scope": "postgres-guc",
+      "default": "mmap",
+      "bootVal": "mmap",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "shared_preload_libraries": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Client Connection Defaults / Shared Library Preloading",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_ca_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_cert_file": {
+      "scope": "postgres-guc",
+      "default": "server.crt",
+      "bootVal": "server.crt",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_ciphers": {
+      "scope": "postgres-guc",
+      "default": "HIGH:MEDIUM:+3DES:!aNULL",
+      "bootVal": "HIGH:MEDIUM:+3DES:!aNULL",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_crl_dir": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_crl_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_dh_params_file": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_ecdh_curve": {
+      "scope": "postgres-guc",
+      "default": "prime256v1",
+      "bootVal": "prime256v1",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_key_file": {
+      "scope": "postgres-guc",
+      "default": "server.key",
+      "bootVal": "server.key",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_library": {
+      "scope": "postgres-guc",
+      "default": "OpenSSL",
+      "bootVal": "OpenSSL",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_max_protocol_version": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_min_protocol_version": {
+      "scope": "postgres-guc",
+      "default": "TLSv1.2",
+      "bootVal": "TLSv1.2",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_passphrase_command": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_passphrase_command_supports_reload": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "ssl_prefer_server_ciphers": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Connections and Authentication / SSL",
+      "provenance": "live-postgres-17.12"
+    },
+    "standard_conforming_strings": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "statement_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "stats_fetch_consistency": {
+      "scope": "postgres-guc",
+      "default": "cache",
+      "bootVal": "cache",
+      "context": "user",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "subtransaction_buffers": {
+      "scope": "postgres-guc",
+      "default": "0 KiB",
+      "bootVal": "0",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "summarize_wal": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Summarization",
+      "provenance": "live-postgres-17.12"
+    },
+    "superuser_reserved_connections": {
+      "scope": "postgres-guc",
+      "default": "3",
+      "bootVal": "3",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "sync_replication_slots": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "synchronize_seqscans": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Previous PostgreSQL Versions",
+      "provenance": "live-postgres-17.12"
+    },
+    "synchronized_standby_slots": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Replication / Primary Server",
+      "provenance": "live-postgres-17.12"
+    },
+    "synchronous_commit": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "user",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "synchronous_standby_names": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "sighup",
+      "category": "Replication / Primary Server",
+      "provenance": "live-postgres-17.12"
+    },
+    "syslog_facility": {
+      "scope": "postgres-guc",
+      "default": "local0",
+      "bootVal": "local0",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "syslog_ident": {
+      "scope": "postgres-guc",
+      "default": "postgres",
+      "bootVal": "postgres",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "syslog_sequence_numbers": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "syslog_split_messages": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "sighup",
+      "category": "Reporting and Logging / Where to Log",
+      "provenance": "live-postgres-17.12"
+    },
+    "tcp_keepalives_count": {
+      "scope": "postgres-guc",
+      "default": "0",
+      "bootVal": "0",
+      "context": "user",
+      "category": "Connections and Authentication / TCP Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "tcp_keepalives_idle": {
+      "scope": "postgres-guc",
+      "default": "0 s",
+      "bootVal": "0",
+      "unit": "s",
+      "context": "user",
+      "category": "Connections and Authentication / TCP Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "tcp_keepalives_interval": {
+      "scope": "postgres-guc",
+      "default": "0 s",
+      "bootVal": "0",
+      "unit": "s",
+      "context": "user",
+      "category": "Connections and Authentication / TCP Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "tcp_user_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Connections and Authentication / TCP Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "temp_buffers": {
+      "scope": "postgres-guc",
+      "default": "8 MiB",
+      "bootVal": "1024",
+      "unit": "8kB",
+      "context": "user",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "temp_file_limit": {
+      "scope": "postgres-guc",
+      "default": "-1 KiB",
+      "bootVal": "-1",
+      "unit": "kB",
+      "context": "superuser",
+      "category": "Resource Usage / Disk",
+      "provenance": "live-postgres-17.12"
+    },
+    "temp_tablespaces": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "timezone_abbreviations": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "user",
+      "category": "Client Connection Defaults / Locale and Formatting",
+      "provenance": "live-postgres-17.12"
+    },
+    "trace_connection_negotiation": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "trace_notify": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "trace_sort": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_activities": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_activity_query_size": {
+      "scope": "postgres-guc",
+      "default": "1024 B",
+      "bootVal": "1024",
+      "unit": "B",
+      "context": "postmaster",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_commit_timestamp": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_counts": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_functions": {
+      "scope": "postgres-guc",
+      "default": "none",
+      "bootVal": "none",
+      "context": "superuser",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_io_timing": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "track_wal_io_timing": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Statistics / Cumulative Query and Index Statistics",
+      "provenance": "live-postgres-17.12"
+    },
+    "transaction_buffers": {
+      "scope": "postgres-guc",
+      "default": "0 KiB",
+      "bootVal": "0",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "transaction_deferrable": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "transaction_isolation": {
+      "scope": "postgres-guc",
+      "default": "read committed",
+      "bootVal": "read committed",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "transaction_read_only": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "transaction_timeout": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "transform_null_equals": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "user",
+      "category": "Version and Platform Compatibility / Other Platforms and Clients",
+      "provenance": "live-postgres-17.12"
+    },
+    "unix_socket_directories": {
+      "scope": "postgres-guc",
+      "default": "/run/postgresql",
+      "bootVal": "/run/postgresql",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "unix_socket_group": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "unix_socket_permissions": {
+      "scope": "postgres-guc",
+      "default": "511",
+      "bootVal": "511",
+      "context": "postmaster",
+      "category": "Connections and Authentication / Connection Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "update_process_title": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Reporting and Logging / Process Title",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_buffer_usage_limit": {
+      "scope": "postgres-guc",
+      "default": "2 MiB",
+      "bootVal": "2048",
+      "unit": "kB",
+      "context": "user",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_cost_delay": {
+      "scope": "postgres-guc",
+      "default": "0 ms",
+      "bootVal": "0",
+      "unit": "ms",
+      "context": "user",
+      "category": "Resource Usage / Cost-Based Vacuum Delay",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_cost_limit": {
+      "scope": "postgres-guc",
+      "default": "200",
+      "bootVal": "200",
+      "context": "user",
+      "category": "Resource Usage / Cost-Based Vacuum Delay",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_cost_page_dirty": {
+      "scope": "postgres-guc",
+      "default": "20",
+      "bootVal": "20",
+      "context": "user",
+      "category": "Resource Usage / Cost-Based Vacuum Delay",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_cost_page_hit": {
+      "scope": "postgres-guc",
+      "default": "1",
+      "bootVal": "1",
+      "context": "user",
+      "category": "Resource Usage / Cost-Based Vacuum Delay",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_cost_page_miss": {
+      "scope": "postgres-guc",
+      "default": "2",
+      "bootVal": "2",
+      "context": "user",
+      "category": "Resource Usage / Cost-Based Vacuum Delay",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_failsafe_age": {
+      "scope": "postgres-guc",
+      "default": "1600000000",
+      "bootVal": "1600000000",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_freeze_min_age": {
+      "scope": "postgres-guc",
+      "default": "50000000",
+      "bootVal": "50000000",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_freeze_table_age": {
+      "scope": "postgres-guc",
+      "default": "150000000",
+      "bootVal": "150000000",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_multixact_failsafe_age": {
+      "scope": "postgres-guc",
+      "default": "1600000000",
+      "bootVal": "1600000000",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_multixact_freeze_min_age": {
+      "scope": "postgres-guc",
+      "default": "5000000",
+      "bootVal": "5000000",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "vacuum_multixact_freeze_table_age": {
+      "scope": "postgres-guc",
+      "default": "150000000",
+      "bootVal": "150000000",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_block_size": {
+      "scope": "postgres-guc",
+      "default": "8192",
+      "bootVal": "8192",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_buffers": {
+      "scope": "postgres-guc",
+      "default": "-8 KiB",
+      "bootVal": "-1",
+      "unit": "8kB",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_compression": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_consistency_checking": {
+      "scope": "postgres-guc",
+      "default": "(empty)",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_decode_buffer_size": {
+      "scope": "postgres-guc",
+      "default": "524288 B",
+      "bootVal": "524288",
+      "unit": "B",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Recovery",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_init_zero": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_keep_size": {
+      "scope": "postgres-guc",
+      "default": "0 MiB",
+      "bootVal": "0",
+      "unit": "MB",
+      "context": "sighup",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_level": {
+      "scope": "postgres-guc",
+      "default": "replica",
+      "bootVal": "replica",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_log_hints": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "postmaster",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_receiver_create_temp_slot": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_receiver_status_interval": {
+      "scope": "postgres-guc",
+      "default": "10 s",
+      "bootVal": "10",
+      "unit": "s",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_receiver_timeout": {
+      "scope": "postgres-guc",
+      "default": "60 s (60000 ms)",
+      "bootVal": "60000",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_recycle": {
+      "scope": "postgres-guc",
+      "default": "on",
+      "bootVal": "on",
+      "context": "superuser",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_retrieve_retry_interval": {
+      "scope": "postgres-guc",
+      "default": "5 s (5000 ms)",
+      "bootVal": "5000",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Replication / Standby Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_segment_size": {
+      "scope": "postgres-guc",
+      "default": "16777216 B",
+      "bootVal": "16777216",
+      "unit": "B",
+      "context": "internal",
+      "category": "Preset Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_sender_timeout": {
+      "scope": "postgres-guc",
+      "default": "60 s (60000 ms)",
+      "bootVal": "60000",
+      "unit": "ms",
+      "context": "user",
+      "category": "Replication / Sending Servers",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_skip_threshold": {
+      "scope": "postgres-guc",
+      "default": "2 MiB",
+      "bootVal": "2048",
+      "unit": "kB",
+      "context": "user",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_summary_keep_time": {
+      "scope": "postgres-guc",
+      "default": "14400 min",
+      "bootVal": "14400",
+      "unit": "min",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Summarization",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_sync_method": {
+      "scope": "postgres-guc",
+      "default": "fdatasync",
+      "bootVal": "fdatasync",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_writer_delay": {
+      "scope": "postgres-guc",
+      "default": "200 ms",
+      "bootVal": "200",
+      "unit": "ms",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "wal_writer_flush_after": {
+      "scope": "postgres-guc",
+      "default": "1 MiB",
+      "bootVal": "128",
+      "unit": "8kB",
+      "context": "sighup",
+      "category": "Write-Ahead Log / Settings",
+      "provenance": "live-postgres-17.12"
+    },
+    "work_mem": {
+      "scope": "postgres-guc",
+      "default": "4 MiB",
+      "bootVal": "4096",
+      "unit": "kB",
+      "context": "user",
+      "category": "Resource Usage / Memory",
+      "provenance": "live-postgres-17.12"
+    },
+    "xmlbinary": {
+      "scope": "postgres-guc",
+      "default": "base64",
+      "bootVal": "base64",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "xmloption": {
+      "scope": "postgres-guc",
+      "default": "content",
+      "bootVal": "content",
+      "context": "user",
+      "category": "Client Connection Defaults / Statement Behavior",
+      "provenance": "live-postgres-17.12"
+    },
+    "zero_damaged_pages": {
+      "scope": "postgres-guc",
+      "default": "off",
+      "bootVal": "off",
+      "context": "superuser",
+      "category": "Developer Options",
+      "provenance": "live-postgres-17.12"
+    },
+    "pg_settings": {
+      "scope": "postgres-catalog",
+      "default": "view of active server parameters and boot defaults",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_catalog": {
+      "scope": "postgres-catalog",
+      "default": "system schema holding core relation and type tables",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_class": {
+      "scope": "postgres-catalog",
+      "default": "catalog of tables, indexes, sequences, and views",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_index": {
+      "scope": "postgres-catalog",
+      "default": "catalog of index definitions, columns, and validity flags",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_statistic": {
+      "scope": "postgres-catalog",
+      "default": "internal planner statistics updated by ANALYZE",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stats": {
+      "scope": "postgres-catalog",
+      "default": "readable view over pg_statistic (MCVs, histograms, null_frac)",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_activity": {
+      "scope": "postgres-view",
+      "default": "one row per backend showing state, query, and wait_event",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_statements": {
+      "scope": "postgres-extension",
+      "default": "tracks planning/execution counts, time, and buffers per normalized SQL",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_locks": {
+      "scope": "postgres-view",
+      "default": "active lock modes, lock targets, and granted/waiting status",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_replication": {
+      "scope": "postgres-view",
+      "default": "primary view of connected WAL senders and replica LSNs",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_replication_slots": {
+      "scope": "postgres-view",
+      "default": "physical and logical replication slots retaining WAL",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_user_tables": {
+      "scope": "postgres-view",
+      "default": "seq/idx scans, live/dead tuples, and vacuum timestamps",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_user_indexes": {
+      "scope": "postgres-view",
+      "default": "idx_scan, idx_tup_read, and idx_tup_fetch counters",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_bgwriter": {
+      "scope": "postgres-view",
+      "default": "background writer buffer flushes and allocations",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_checkpointer": {
+      "scope": "postgres-view",
+      "default": "PostgreSQL 17 checkpointer timing, buffers written, and WAL sync stats",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_io": {
+      "scope": "postgres-view",
+      "default": "per-backend-type read/write/extend/fsync I/O statistics",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_database": {
+      "scope": "postgres-view",
+      "default": "database-wide commits, rollbacks, blks_hit, blks_read, deadlocks",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_progress_vacuum": {
+      "scope": "postgres-view",
+      "default": "live phase and heap/index progress of active VACUUM runs",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_archiver": {
+      "scope": "postgres-view",
+      "default": "archive_command successes, failures, and last archived WAL",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_buffercache": {
+      "scope": "postgres-extension",
+      "default": "inspects shared_buffers pages, usage counts, and dirty flags",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_prewarm": {
+      "scope": "postgres-extension",
+      "default": "preloads relation pages into OS cache or shared_buffers",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_trgm": {
+      "scope": "postgres-extension",
+      "default": "trigram similarity and GIN/GiST LIKE/ILIKE index support",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pgvector": {
+      "scope": "postgres-extension",
+      "default": "vector column type with IVFFlat and HNSW similarity indexes",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_partman": {
+      "scope": "postgres-extension",
+      "default": "partition management extension for automated range/time rollovers",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_repack": {
+      "scope": "postgres-extension",
+      "default": "online table/index bloat compaction without long exclusive locks",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_wal": {
+      "scope": "postgres-dir",
+      "default": "directory storing 16 MiB WAL segment files",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_toast": {
+      "scope": "postgres-catalog",
+      "default": "out-of-line storage schema for oversized column values (> ~2 KiB)",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_xact": {
+      "scope": "postgres-dir",
+      "default": "commit status (CLOG) bitmaps tracking committed vs aborted XIDs",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_visibility": {
+      "scope": "postgres-extension",
+      "default": "visibility map inspection for all-visible and all-frozen pages",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_freespacemap": {
+      "scope": "postgres-extension",
+      "default": "per-page free space map inspection",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_basebackup": {
+      "scope": "postgres-cli",
+      "default": "physical streaming base backup tool (-Fp / -Ft, -R for standby)",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_dump": {
+      "scope": "postgres-cli",
+      "default": "logical per-database snapshot export (SQL or custom format)",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_restore": {
+      "scope": "postgres-cli",
+      "default": "restores pg_dump custom/directory archives with optional parallelism",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_upgrade": {
+      "scope": "postgres-cli",
+      "default": "in-place major-version upgrade tool (--link hard-links data files)",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_rewind": {
+      "scope": "postgres-cli",
+      "default": "resynchronizes a diverged former primary against a new timeline",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_checksums": {
+      "scope": "postgres-cli",
+      "default": "offline enable/disable/verify of cluster page data checksums",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_isready": {
+      "scope": "postgres-cli",
+      "default": "connection readiness probe for scripts and healthchecks",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_hba": {
+      "scope": "postgres-config",
+      "default": "host-based authentication rules file (pg_hba.conf)",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_logical_slot_get_changes": {
+      "scope": "postgres-func",
+      "default": "consumes decoded change events from a logical replication slot",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_current_wal_lsn": {
+      "scope": "postgres-func",
+      "default": "returns current primary WAL write Log Sequence Number",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_wal_lsn_diff": {
+      "scope": "postgres-func",
+      "default": "computes byte lag between two WAL LSN positions",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_cancel_backend": {
+      "scope": "postgres-func",
+      "default": "sends SIGINT to cancel a running query without closing session",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_terminate_backend": {
+      "scope": "postgres-func",
+      "default": "sends SIGTERM to terminate a backend session and roll back its transaction",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_blocking_pids": {
+      "scope": "postgres-func",
+      "default": "lists backend PIDs holding locks blocking a given PID",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_relation_size": {
+      "scope": "postgres-func",
+      "default": "returns on-disk size in bytes for a table or index fork",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_total_relation_size": {
+      "scope": "postgres-func",
+      "default": "returns total disk bytes including heap, TOAST, and indexes",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_is_in_recovery": {
+      "scope": "postgres-func",
+      "default": "returns true on a streaming standby or during WAL recovery",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_promote": {
+      "scope": "postgres-func",
+      "default": "promotes a standby server cleanly to a writable primary",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pg_stat_reset": {
+      "scope": "postgres-func",
+      "default": "resets current database statistics counters",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "pageinspect": {
+      "scope": "postgres-extension",
+      "default": "low-level inspection of 8 KiB heap, B+Tree, and FSM pages",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "autovacuum_daemon": {
+      "scope": "postgres-concept",
+      "default": "background worker spawning vacuum and analyze jobs",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "wal_level_values": {
+      "scope": "postgres-concept",
+      "default": "minimal, replica (default), or logical",
+      "provenance": "postgres-17.12-catalog-and-docs"
+    },
+    "PRAGMA page_size": {
+      "scope": "sqlite-pragma",
+      "default": "4096 B (4 KiB)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA journal_mode": {
+      "scope": "sqlite-pragma",
+      "default": "delete (WAL recommended for concurrency)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA synchronous": {
+      "scope": "sqlite-pragma",
+      "default": "2 (FULL; NORMAL=1 common in WAL mode)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA foreign_keys": {
+      "scope": "sqlite-pragma",
+      "default": "0 (OFF per connection unless enabled)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA busy_timeout": {
+      "scope": "sqlite-pragma",
+      "default": "0 ms (immediate SQLITE_BUSY unless raised)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA wal_autocheckpoint": {
+      "scope": "sqlite-pragma",
+      "default": "1000 pages (~4 MiB at 4 KiB pages)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA cache_size": {
+      "scope": "sqlite-pragma",
+      "default": "2000 pages (negative value = KiB)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "PRAGMA auto_vacuum": {
+      "scope": "sqlite-pragma",
+      "default": "0 (NONE)",
+      "provenance": "live-sqlite-3.51.0"
+    },
+    "innodb_page_size": {
+      "scope": "innodb-8.4",
+      "default": "16 KiB (16384 B)",
+      "provenance": "mysql-8.4-reference-manual"
+    },
+    "innodb_buffer_pool_size": {
+      "scope": "innodb-8.4",
+      "default": "128 MiB (compiled default)",
+      "provenance": "mysql-8.4-reference-manual"
+    },
+    "innodb_flush_log_at_trx_commit": {
+      "scope": "innodb-8.4",
+      "default": "1 (fsync redo log on every commit)",
+      "provenance": "mysql-8.4-reference-manual"
+    },
+    "innodb_lock_wait_timeout": {
+      "scope": "innodb-8.4",
+      "default": "50 s",
+      "provenance": "mysql-8.4-reference-manual"
+    },
+    "innodb_deadlock_detect": {
+      "scope": "innodb-8.4",
+      "default": "ON",
+      "provenance": "mysql-8.4-reference-manual"
+    },
+    "innodb_file_per_table": {
+      "scope": "innodb-8.4",
+      "default": "ON",
+      "provenance": "mysql-8.4-reference-manual"
+    },
+    "pool_mode": {
+      "scope": "pgbouncer",
+      "default": "session (transaction recommended for high concurrency)",
+      "provenance": "pgbouncer-1.23-docs"
+    },
+    "default_pool_size": {
+      "scope": "pgbouncer",
+      "default": "20 server connections per user/db pair",
+      "provenance": "pgbouncer-1.23-docs"
+    },
+    "max_client_conn": {
+      "scope": "pgbouncer",
+      "default": "100 client connections",
+      "provenance": "pgbouncer-1.23-docs"
+    },
+    "max_db_connections": {
+      "scope": "pgbouncer",
+      "default": "0 (unlimited)",
+      "provenance": "pgbouncer-1.23-docs"
+    },
+    "reserve_pool_size": {
+      "scope": "pgbouncer",
+      "default": "0",
+      "provenance": "pgbouncer-1.23-docs"
+    }
+  }
+}
