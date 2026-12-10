@@ -52,8 +52,8 @@ export const modules = [
     lessons: [
       { id: 'index-design', title: 'Composite, Covering & Partial Indexes' },
       { id: 'specialized-indexes', title: 'Hash, GIN, GiST, BRIN & Full-Text Indexes' },
-      { id: 'query-planner', title: 'The Query Planner, Statistics & EXPLAIN', planned: true },
-      { id: 'joins-aggregations', title: 'Join Algorithms, Sorting & Parallel Queries', planned: true },
+      { id: 'query-planner', title: 'The Query Planner, Statistics & EXPLAIN' },
+      { id: 'joins-aggregations', title: 'Join Algorithms, Sorting & Parallel Queries' },
       { id: 'sql-antipatterns', title: 'N+1 Queries, Pagination & Parameterized Plans', planned: true },
     ],
   },
