@@ -100,6 +100,8 @@ docs/         COURSE-DESIGN · AUTHORING · GROUND-TRUTH · REVIEW · ENGINE · 
 (new deploys are picked up on the next route change; docs/ENGINE.md). Vercel builds and
 deploys it (`vercel.json`): production from every push to `main`, a preview for every
 other branch. Any static host works, at `/` or under a sub-path: upload `dist/`.
+Builds Vercel runs include Vercel Web Analytics (enabled on the project): a page view
+per subject, lesson or page, with no cookies; local builds leave it out.
 
 The site used to live on GitHub Pages; the `pages` workflow now publishes only
 redirects there (`scripts/pages-redirect.mjs`): every old link, `#/route` included,

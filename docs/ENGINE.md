@@ -72,6 +72,14 @@ bar's page links are the current subject's pages. "Next lesson" stays within the
 the subject's last lesson finishes back on its map. Search indexes every subject and
 shows each result's subject.
 
+## Analytics
+
+When Vercel runs the build (`VERCEL=1`), `scripts/build.mjs` adds Vercel Web Analytics
+to `index.html`: its script from `/_vercel/insights/script.js` with auto-tracking off
+(it tracks paths, and every route here is after `#`), and an inline script that sends a
+page view per route, path `/<subject>/<lesson-or-page>`. A lesson's steps are one view.
+Nothing else is tracked. Other builds, `npm run dev` and `npm run check` include none of it.
+
 ## Moving the site
 
 `scripts/pages-redirect.mjs` turns a build into redirects for a site's old home (the
