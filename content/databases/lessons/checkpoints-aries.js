@@ -39,7 +39,7 @@ const wal = (from, to, keys, o = {}) =>
   });
 
 const c2ram = (o = {}) =>
-  link('checkout', 'frames', { label: 'RAM', fromSide: 'r', toSide: 'l', fromShift: -8, toShift: -14, labelAt: 0.48, ...o });
+  link('checkout', 'frames', { label: 'RAM', fromSide: 'r', toSide: 'l', fromShift: -8, toShift: -14, labelAt: 0.22, ...o });
 const s2ram = (o = {}) =>
   link('settlement', 'frames', { fromSide: 'r', toSide: 'l', fromShift: -10, toShift: 10, mid: 0.48, ...o });
 const c2wal = (o = {}) =>
@@ -48,11 +48,11 @@ const s2wal = (o = {}) =>
   link('settlement', 'wal', { fromSide: 'b', toSide: 'l', toShift: 10, ...o });
 
 const ram2cp = (o = {}) =>
-  link('frames', 'checkpointer', { label: 'dirty', fromSide: 'r', toSide: 't', toShift: -18, labelAt: 0.65, ...o });
+  link('frames', 'checkpointer', { label: 'dirty', fromSide: 'r', toSide: 't', toShift: -18, labelAt: 0.20, ...o });
 const cp2ssd = (o = {}) =>
-  link('checkpointer', 'ssd', { label: 'flush', fromSide: 'r', toSide: 'b', labelAt: 0.55, ...o });
+  link('checkpointer', 'ssd', { label: 'flush', fromSide: 'r', toSide: 'b', labelAt: 0.68, ...o });
 const cp2wal = (o = {}) =>
-  link('checkpointer', 'wal', { label: 'REDO LSN', fromSide: 'b', toSide: 'r', labelAt: 0.25, ...o });
+  link('checkpointer', 'wal', { label: 'REDO LSN', fromSide: 'b', toSide: 'r', labelAt: 0.62, ...o });
 
 const steadyScene = scene(
   {
@@ -133,7 +133,7 @@ export default {
       q: 'Meridian Pay sets <code>checkpoint_completion_target = 0.9</code> on a 300 s interval. If power fails halfway through a fuzzy checkpoint while Checkout keeps updating hot pages, where must WAL replay begin?',
       options: [
         'At the latest transaction commit LSN written just before power dropped',
-        'At the LSN when the checkpointer actually finishes its final fsync',
+        'At the LSN of the last dirty page flushed just before power cut',
         'At the REDO LSN recorded when the fuzzy checkpoint began flushing',
         'At LSN 0 because uncommitted dirty pages remain inside shared_buffers',
       ],
@@ -141,10 +141,10 @@ export default {
       why: 'A fuzzy checkpoint logs its REDO LSN before pacing writes over 270 s. Replay starts from that earlier REDO pointer so edits made while pages were flushing are never missed.',
     },
     {
-      q: 'Power cuts while PostgreSQL flushes an 8 KiB heap page over 4 KiB disk sectors, leaving half new bytes and half old bytes. Why can normal logical WAL delta records not fix this page?',
+      q: 'Power cuts while PostgreSQL flushes an 8 KiB heap page over 4 KiB disk sectors, leaving half new bytes and half old bytes. Why can normal incremental WAL delta records not fix this page?',
       options: [
         'Deltas assume an intact page image, whereas full_page_writes restores the whole 8 KiB page',
-        'Logical WAL deltas only protect index pages and never log changes made to heap tuples',
+        'Incremental WAL deltas only protect index pages and never log changes made to heap tuples',
         'Torn pages trigger immediate page splits that rewrite every line pointer on reboot',
         'PostgreSQL skips fsync during checkpoints unless full_page_writes is turned off',
       ],
@@ -157,7 +157,7 @@ export default {
         'Redo permanently commits T2 balances unless Undo finds a matching savepoint',
         'PostgreSQL has no pg_xact bitmap and relies on Redo to delete dead tuples',
         'Skipping T2 during Redo would force the buffer pool to pin every frame indefinitely',
-        'Repeating history restores exact page LSNs so physical or CLR Undo runs safely',
+        'Repeating history restores exact page LSNs so Undo rolls back T2 cleanly',
       ],
       answer: 3,
       why: 'ARIES repeats history so every disk page reaches the exact state and page LSN from before the crash. Only then can Undo cleanly revert uncommitted changes using Compensation Log Records.',
@@ -166,12 +166,12 @@ export default {
       q: 'After repeating history in WAL recovery, how does PostgreSQL handle an open uncommitted transaction differently from classic ARIES engines like InnoDB?',
       options: [
         'It rewrites all heap pages backward via physical undo records before opening ports',
-        'It marks the XID aborted in pg_xact bitmaps and leaves dead tuples for vacuum',
+        'It leaves the XID uncommitted in pg_xact bitmaps and lets vacuum clean dead tuples',
         'It deletes the uncommitted transaction’s WAL segment from pg_wal during Analysis',
         'It blocks all Checkout reads until a new fuzzy checkpoint removes the dead rows',
       ],
       answer: 1,
-      why: 'Because PostgreSQL stores multiple tuple versions (MVCC) and tracks transaction status in <code>pg_xact</code>, uncommitted rows become invisible once marked aborted, avoiding physical Undo logs.',
+      why: 'Because PostgreSQL stores multiple tuple versions (MVCC) and tracks commit status in <code>pg_xact</code>, rows from an uncommitted XID stay invisible to readers until vacuum removes them, avoiding physical Undo logs.',
     },
     {
       q: 'To cut crash recovery from 45 s to 10 s, an engineer lowers <code>checkpoint_timeout</code> from 300 s to 30 s on a write-heavy Meridian Pay cluster. What unintended problem appears?',
@@ -306,7 +306,7 @@ export default {
       changes: [
         '+ Checkpointer (LSN 5 synced)',
         '~ Buffer Pool restored (A–D flushed)',
-        '~ pg_wal segments 0–4 recycled',
+        '~ pg_wal entries 0–4 recycled past REDO',
         '~ Recovery time 420 → 25 s',
         '~ WAL retained 10240 → 512 MiB',
       ],
@@ -419,7 +419,7 @@ export default {
       body: [
         'A <span class="term">fuzzy checkpoint</span> spreads dirty-page writes across the interval while recording a REDO LSN upfront so live traffic avoids I/O stalls.',
         'Because pages keep changing during the slow flush, the engine logs the REDO position before writing dirty pages. Recovery replays forward from that earlier REDO point.',
-        'In PostgreSQL 17.12, <code>checkpoint_completion_target</code> defaults to 0.9, pacing writes across 270 s of a 300 s window. Operators monitor timing via <code>pg_stat_checkpointer</code>.',
+        'In PostgreSQL 17.12, <code>checkpoint_completion_target</code> defaults to 0.9, pacing writes across 270 s of a 300 s window. Keeping that earlier REDO LSN holds 640 MiB in <code>pg_wal</code> (25 s recovery here), monitored via <code>pg_stat_checkpointer</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -433,7 +433,7 @@ export default {
         '~ Recovery time 20 → 25 s',
         '~ WAL retained 512 → 640 MiB',
       ],
-      metrics: { recoveryS: 25, walMb: 640, torn: 0, undone: 0 },
+      metrics: { recoveryS: { v: 25, tone: 'none' }, walMb: { v: 640, tone: 'warn' }, torn: 0, undone: 0 },
       scene: scene(
         {
           checkout: checkout({ tags: [tag('no stall', 'green')] }),
@@ -485,7 +485,7 @@ export default {
       title: 'Power loss mid-flush tears an 8 KiB page across 4 KiB blocks',
       body: [
         'PostgreSQL <code>block_size</code> defaults to 8192 bytes (8 KiB), whereas OS filesystems and SSD hardware often transfer 4 KiB blocks.',
-        'A <span class="term">torn page</span> occurs when power fails mid-flush and only part of a multi-sector page reaches disk, leaving mixed old and new bytes. Logical WAL deltas cannot repair a half-written page.',
+        'A <span class="term">torn page</span> occurs when power fails mid-flush and only part of a multi-sector page reaches disk, leaving mixed old and new bytes. Incremental WAL deltas cannot repair a half-written page.',
       ],
       callout: {
         kind: 'warn',
@@ -553,7 +553,7 @@ export default {
       chapter: 'solution',
       title: 'Full-page writes protect torn pages at extra WAL cost',
       body: [
-        'A <span class="term">full-page write</span> logs an entire page image into the WAL on its first edit after a checkpoint to overwrite any torn page.',
+        'A <span class="term">full-page write</span> (FPW) logs an entire page image into the WAL on its first edit after a checkpoint to overwrite any torn page.',
         'PostgreSQL <code>full_page_writes</code> defaults to <code>on</code>, so recovery restores Page A’s complete 8 KiB image from <code>pg_wal</code> before applying smaller deltas.',
         'Once Page A has one post-checkpoint image in WAL, subsequent edits log compact deltas again. WAL retained rises from 640 to 896 MiB.',
       ],
@@ -569,7 +569,7 @@ export default {
         '~ WAL retained 640 → 896 MiB',
         '~ Torn pages 1 → 0',
       ],
-      metrics: { recoveryS: 25, walMb: 896, torn: 0, undone: 0 },
+      metrics: { recoveryS: 25, walMb: { v: 896, tone: 'warn' }, torn: 0, undone: 0 },
       scene: scene(
         {
           checkout: checkout({ tags: [tag('safe recovery', 'green')] }),
@@ -659,8 +659,8 @@ export default {
             tags: [tag('T2 B on SSD!', 'amber')],
           }),
           walZone: walZone({ sub: 'records for T1 & T2' }),
-          wal: wal(14, 20, 'KABCBD', {
-            cells: { 14: 'marker', 15: 'hot', 16: 'open', 17: 'marker', 18: 'open', 19: 'hot' },
+          wal: wal(14, 20, 'KABCBB', {
+            cells: { 14: 'marker', 15: 'hot', 16: 'open', 17: 'marker', 18: 'open', 19: 'open' },
             marks: [mark(14, 'ckpt', 'teal'), mark(17, 'T1 commit', 'green', 'bottom'), mark(20, 'crash!', 'red')],
           }),
           infoPanel: panel(672, 408, 'Steal & No-Force dilemma', [
@@ -690,7 +690,7 @@ export default {
       body: [
         '<span class="term">ARIES</span> is a three-phase crash recovery algorithm (Analysis, Redo, Undo) that repeats history from the oldest dirty-page LSN before undoing uncommitted changes.',
         '<b>Analysis</b> scans forward from the last checkpoint to find active transactions (<code>T2</code>) and dirty pages. <b>Redo</b> replays all edits forward from the smallest <code>recLSN</code>, including <code>T2</code>.',
-        '<b>Undo</b> rolls back <code>T2</code> backward using Compensation Log Records (CLRs) so crashes mid-recovery stay idempotent. Classic engines like InnoDB use Undo logs; PostgreSQL MVCC marks <code>T2</code> aborted in <code>pg_xact</code> bitmaps instead.',
+        '<b>Undo</b> rolls back <code>T2</code> backward using Compensation Log Records (CLRs) so crashes mid-recovery stay idempotent. Classic engines like InnoDB use Undo logs; PostgreSQL MVCC leaves <code>T2</code> uncommitted in <code>pg_xact</code> bitmaps so readers ignore it until vacuum.',
       ],
       callout: {
         kind: 'tip',
@@ -725,8 +725,8 @@ export default {
             tags: [tag('PG uses pg_xact', 'teal')],
           }),
           walZone: walZone({ sub: '3 recovery passes' }),
-          wal: wal(14, 21, 'KABCBDX', {
-            cells: { 14: 'marker', 15: 'hot', 16: 'abort', 17: 'marker', 18: 'abort', 19: 'hot', 20: 'tomb' },
+          wal: wal(14, 21, 'KABCBBX', {
+            cells: { 14: 'marker', 15: 'hot', 16: 'abort', 17: 'marker', 18: 'abort', 19: 'abort', 20: 'tomb' },
             marks: [
               mark(14, '1. Analysis', 'blue', 'top'),
               mark(15, '2. Redo (recLSN)', 'orange', 'bottom'),
@@ -737,13 +737,13 @@ export default {
             '1. Analysis: find dirty & T2',
             '2. Redo: replay from recLSN',
             '3. Undo: revert T2 via CLRs',
-            '# PG: marks pg_xact aborted',
+            '# PG: no undo; uses pg_xact',
           ]),
         },
         {
           wal2aries: link('wal', 'ariesBox', { label: 'scan + CLR', fromSide: 'r', toSide: 'b', labelAt: 0.36, heads: 'both' }),
-          aries2ram: link('ariesBox', 'frames', { label: '2. Redo', fromSide: 't', fromShift: -18, toSide: 'r', labelAt: 0.65 }),
-          aries2ssd: link('ariesBox', 'ssd', { label: '3. Flush', fromSide: 'r', toSide: 'b', labelAt: 0.55 }),
+          aries2ram: link('ariesBox', 'frames', { label: '2. Redo', fromSide: 't', fromShift: -18, toSide: 'r', labelAt: 0.78 }),
+          aries2ssd: link('ariesBox', 'ssd', { label: 'write SSD', fromSide: 'r', toSide: 'b', labelAt: 0.72 }),
         },
         [
           { path: ['wal2aries'], kind: 'wal', bounce: true, back: 'abort', rate: 1 },
@@ -825,7 +825,7 @@ export default {
           <li>A <b>checkpoint</b> flushes dirty pages up to a recorded LSN so older WAL segments recycle, bounding restart time.</li>
           <li><b>Fuzzy checkpoints</b> pace writes over <code>checkpoint_completion_target</code> (0.9 default) from an upfront REDO pointer.</li>
           <li><b>Full-page writes</b> (<code>full_page_writes = on</code>) log full 8 KiB images post-checkpoint to repair <b>torn pages</b> cleanly.</li>
-          <li>Under <b>steal/no-force</b>, <b>ARIES</b> runs Analysis, Redo from smallest <code>recLSN</code>, and Undo via CLRs (while PostgreSQL marks <code>pg_xact</code>).</li>
+          <li>Under <b>steal/no-force</b>, <b>ARIES</b> runs Analysis, Redo from smallest <code>recLSN</code>, and Undo via CLRs (while PostgreSQL uses <code>pg_xact</code>).</li>
           <li>Short checkpoints speed restarts; longer intervals amortize repeated full-page images on hot pages.</li>
         </ul>`,
       ],
@@ -838,7 +838,7 @@ export default {
         '~ Recovery time 8 → 25 s',
         '~ WAL retained 192 → 896 MiB',
       ],
-      metrics: { recoveryS: 25, walMb: 896, torn: 0, undone: 1 },
+      metrics: { recoveryS: { v: 25, tone: 'none' }, walMb: { v: 896, tone: 'warn' }, torn: 0, undone: 1 },
       scene: steadyScene,
     },
   ],

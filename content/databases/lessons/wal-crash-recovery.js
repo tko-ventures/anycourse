@@ -6,34 +6,34 @@ const settlement = (o = {}) => box(80, 285, 'Settlement', { icon: 'bank', tone: 
 const db = (o = {}) => box(284, 220, 'DB Engine', { icon: 'db', tone: 'violet', sub: 'primary node', ...o });
 
 const ramZone = (o = {}) =>
-  zone(602, 112, 376, 214, 'RAM · Volatile Memory', { tone: 'blue', sub: 'shared_buffers', ...o });
+  zone(602, 106, 376, 206, 'RAM · Volatile Memory', { tone: 'blue', sub: 'shared_buffers', ...o });
 const frames = (to, keys, o = {}) =>
-  log(632, 70, 'Buffer pool', { slots: 4, to, keys, offsets: false, tone: 'teal', sub: '8 KiB frames', ...o });
+  log(632, 66, 'Buffer pool', { slots: 4, to, keys, offsets: false, tone: 'teal', sub: '8 KiB frames', ...o });
 const walBuf = (o = {}) =>
-  box(632, 156, 'WAL + OS Cache', { icon: 'layers', tone: 'amber', sub: 'volatile until fsync', ...o });
+  box(632, 150, 'WAL + OS Cache', { icon: 'layers', tone: 'amber', sub: 'volatile until fsync', ...o });
 
 // Before Step 4, NVMe SSD only holds data pages (y: 420, h: 152); in Step 4+ it expands to hold pg_wal above Heap + B+Tree.
 const diskZone = (o = {}) =>
-  zone(602, 368, 376, 252, 'NVMe SSD · Durable Disk', { tone: 'teal', sub: 'durable storage', ...o });
+  zone(602, 374, 376, 244, 'NVMe SSD · Durable Disk', { tone: 'teal', sub: 'durable storage', ...o });
 const wal = (from, to, keys, o = {}) =>
-  log(632, 312, 'pg_wal', { from, to, slots: 5, keys, tone: 'orange', sub: '16 MiB segs', ...o });
+  log(632, 324, 'pg_wal', { from, to, slots: 5, keys, tone: 'orange', sub: '16 MiB segs', ...o });
 const diskPages = (o = {}) =>
-  box(632, 432, 'Heap + B+Tree', { icon: 'disk', tone: 'teal', sub: '8 KiB data pages', ...o });
+  box(632, 438, 'Heap + B+Tree', { icon: 'disk', tone: 'teal', sub: '8 KiB data pages', ...o });
 
-const p2d = (o = {}) => link('payments', 'db', { label: 'tx A', fromSide: 'r', toSide: 'l', toShift: -10, ...o });
-const s2d = (o = {}) => link('settlement', 'db', { label: 'tx B', fromSide: 'r', toSide: 'l', toShift: 10, ...o });
+const p2d = (o = {}) => link('payments', 'db', { label: 'tx A', fromSide: 'r', toSide: 'l', toShift: -10, labelAt: 0.22, ...o });
+const s2d = (o = {}) => link('settlement', 'db', { label: 'tx B', fromSide: 'r', toSide: 'l', toShift: 10, labelAt: 0.22, ...o });
 const d2f = (o = {}) =>
   link('db', 'frames', { label: 'RAM page', fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.32, labelAt: 0.72, ...o });
 const d2wb = (o = {}) =>
   link('db', 'walBuf', { label: 'write buf', fromSide: 'r', toSide: 'l', fromShift: 0, mid: 0.45, labelAt: 0.74, ...o });
 const wb2w = (o = {}) =>
-  link('walBuf', 'wal', { label: 'fsync', fromSide: 'b', toSide: 't', tone: 'orange', ...o });
+  link('walBuf', 'wal', { label: 'fsync', fromSide: 'b', toSide: 't', tone: 'orange', labelAt: 0.42, ...o });
 const d2w = (o = {}) =>
   link('db', 'wal', { label: 'append WAL', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.38, labelAt: 0.74, ...o });
 const d2p = (o = {}) =>
   link('db', 'diskPages', { label: 'page I/O', fromSide: 'r', toSide: 'l', fromShift: 14, mid: 0.32, labelAt: 0.75, ...o });
 const w2p = (o = {}) =>
-  link('wal', 'diskPages', { label: 'replay', fromSide: 'b', toSide: 't', tone: 'green', ...o });
+  link('wal', 'diskPages', { label: 'replay', fromSide: 'b', toSide: 't', tone: 'green', labelAt: 0.72, ...o });
 
 const groupPanel = panel(200, 420, 'Group commit batching', [
   '  tx A + tx B + tx C → WAL buf',
@@ -101,7 +101,7 @@ export default {
     {
       q: 'Why does appending a record to the write-ahead log on commit beat flushing dirty 8 KiB heap and B+Tree pages immediately to NVMe SSD?',
       options: [
-        'WAL records skip durability checks completely so writes only stay in RAM buffers',
+        'WAL records are tiny enough to bypass fsync altogether and still survive crashes',
         'Heap pages bypass the OS page cache while WAL writes stay permanently in volatile RAM',
         'Appending compact deltas to pg_wal is sequential I/O instead of scattered random page rewrites',
         'Flushing dirty data pages on commit requires locking the entire database file first',
@@ -231,7 +231,7 @@ export default {
       title: 'Flushing every page forces slow random SSD I/O',
       body: [
         'To prevent data loss, imagine forcing the database to flush every dirty 8 KiB heap and B+Tree page to NVMe SSD before replying to <code>COMMIT</code>. Nothing stays only in RAM (Dirty RAM pages: 0, Data lost: 0).',
-        'In this illustrative workload, writing scattered 8 KiB pages across the table and indexes causes slow random SSD I/O. Commit latency climbs to 12 ms and blocks concurrent payouts behind disk seeks.',
+        'In this illustrative workload, writing scattered 8 KiB pages across the table and indexes causes slow random SSD I/O. Commit latency climbs to 12 ms and stalls concurrent payouts behind random writes.',
       ],
       callout: { kind: 'warn', text: 'Updating one 120-byte merchant row can dirty a heap page plus several B+Tree pages, multiplying random writes on every commit.' },
       changes: [
@@ -282,7 +282,7 @@ export default {
         '~ Dirty RAM pages 0 → 1',
         '+ WAL LSN → 101',
       ],
-      metrics: { commitMs: 2, dirty: 1, lost: 0, lsn: 101 },
+      metrics: { commitMs: 2, dirty: { v: 1, tone: 'none' }, lost: 0, lsn: 101 },
       scene: scene(
         {
           payments: payments(),
@@ -322,7 +322,7 @@ export default {
         '~ Dirty RAM pages 1 → 2',
         '~ WAL LSN 101 → 102',
       ],
-      metrics: { commitMs: 2, dirty: 2, lost: 0, lsn: 102 },
+      metrics: { commitMs: 2, dirty: { v: 2, tone: 'none' }, lost: 0, lsn: 102 },
       scene: scene(
         {
           payments: payments(),
@@ -362,7 +362,7 @@ export default {
       title: 'fsync pushes WAL buffers past the OS page cache',
       body: [
         'To call <span class="term">fsync</span> means instructing the operating system to flush buffered file writes out of volatile kernel RAM onto durable storage hardware. Normal writes land only in the OS page cache first.',
-        'On <code>COMMIT</code>, PostgreSQL (<code>wal_sync_method</code> defaults to <code>fdatasync</code>, <code>synchronous_commit</code> defaults to <code>on</code>) and InnoDB (<code>innodb_flush_log_at_trx_commit</code> defaults to <code>1</code>) sync WAL buffers before replying OK. Here LSN advances to 103.',
+        'On <code>COMMIT</code>, PostgreSQL (<code>wal_sync_method</code> defaults to <code>fdatasync</code>, <code>synchronous_commit</code> defaults to <code>on</code>) and InnoDB (<code>innodb_flush_log_at_trx_commit</code> defaults to <code>1</code>) sync WAL buffers before replying OK. Here A updates again (<code>page_lsn</code> 102) and LSN advances to 103.',
       ],
       callout: { kind: 'tip', text: 'PostgreSQL keeps <code>fsync</code> <code>on</code> by default. Disabling it skips kernel syncs and risks silent corruption after an OS crash.' },
       changes: [
@@ -370,6 +370,7 @@ export default {
         '+ WAL + OS Cache inside RAM',
         '+ Durable defaults panel',
         '~ DB Engine flushes WAL via OS Cache → fsync → pg_wal',
+        '~ Buffer pool frame A updated to page_lsn 102',
         '~ WAL LSN 102 → 103',
       ],
       metrics: { commitMs: 2, dirty: 2, lost: 0, lsn: 103 },
@@ -381,7 +382,7 @@ export default {
           ramZone: ramZone({ sub: 'volatile RAM + OS cache' }),
           frames: frames(2, 'AB', {
             cells: { 0: 'open', 1: 'open' },
-            marks: [mark(0, 'p_lsn 100', 'orange'), mark(1, 'p_lsn 101', 'blue', 'bottom')],
+            marks: [mark(0, 'p_lsn 102', 'orange'), mark(1, 'p_lsn 101', 'blue', 'bottom')],
           }),
           walBuf: walBuf(),
           diskZone: diskZone({ sub: 'durable after fsync' }),
@@ -479,7 +480,7 @@ export default {
         '~ Dirty RAM pages 0 → 3',
         '~ WAL LSN 103 → 108',
       ],
-      metrics: { commitMs: 2, dirty: 3, lost: 0, lsn: 108 },
+      metrics: { commitMs: 2, dirty: { v: 3, tone: 'none' }, lost: 0, lsn: 108 },
       scene: steadyScene,
     },
     {
@@ -564,7 +565,7 @@ export default {
         '~ Commit latency 0.3 → 2 ms',
         '~ Data lost 2 → 0',
       ],
-      metrics: { commitMs: 2, dirty: 3, lost: 0, lsn: 108 },
+      metrics: { commitMs: { v: 2, tone: 'none' }, dirty: 3, lost: 0, lsn: 108 },
       scene: steadyScene,
     },
   ],

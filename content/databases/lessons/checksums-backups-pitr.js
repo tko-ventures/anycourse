@@ -8,11 +8,11 @@ const admin = (o = {}) => box(70, 292, 'Admin CLI', { icon: 'users', tone: 'slat
 const primary = (o = {}) => box(240, 184, 'Primary DB', { icon: 'db', tone: 'violet', sub: 'PG 17.12', ...o });
 
 const storageZone = (o = {}) =>
-  zone(456, 198, 224, 356, 'Primary Storage', { tone: 'violet', sub: 'RAM + disk', ...o });
+  zone(444, 194, 220, 352, 'Primary Storage', { tone: 'violet', sub: 'RAM + disk', ...o });
 const buffers = (o = {}) =>
-  box(456, 82, 'shared_buffers', { icon: 'layers', tone: 'teal', sub: 'RAM · 8 KiB frames', ...o });
+  box(444, 74, 'shared_buffers', { icon: 'layers', tone: 'teal', sub: 'RAM · 8 KiB frames', ...o });
 const pages = (o = {}) =>
-  log(456, 208, 'Heap 8 KiB pages', {
+  log(444, 210, 'Heap 8 KiB pages', {
     labelAt: 'top',
     slots: 6,
     from: 0,
@@ -23,7 +23,7 @@ const pages = (o = {}) =>
     ...o,
   });
 const wal = (from, to, keys, o = {}) =>
-  log(456, 320, 'pg_wal (16 MiB)', {
+  log(444, 316, 'pg_wal (16 MiB)', {
     labelAt: 'top',
     slots: 5,
     from,
@@ -34,18 +34,18 @@ const wal = (from, to, keys, o = {}) =>
   });
 
 const dumpBox = (o = {}) =>
-  box(694, 208, '02:00 pg_dump', { icon: 'file', tone: 'orange', sub: 'SQL snapshot', ...o });
-const baseBackup = (y = 208, o = {}) =>
-  box(694, y, 'Base Backup', { icon: 'disk', tone: 'teal', sub: 'pg_basebackup', ...o });
+  box(696, 210, '02:00 pg_dump', { icon: 'file', tone: 'orange', sub: 'custom archive', ...o });
+const baseBackup = (y = 210, o = {}) =>
+  box(696, y, 'Base Backup', { icon: 'disk', tone: 'teal', sub: 'pg_basebackup', ...o });
 const standby = (o = {}) =>
-  box(694, 320, 'Standby Replica', { icon: 'db', tone: 'violet', sub: 'streaming WAL', ...o });
+  box(696, 316, 'Standby Replica', { icon: 'db', tone: 'violet', sub: 'streaming WAL', ...o });
 const restoredDump = (o = {}) =>
-  box(694, 74, 'Restored DB', { icon: 'db', tone: 'violet', sub: 'from 02:00 dump', ...o });
+  box(696, 74, 'Restored DB', { icon: 'db', tone: 'violet', sub: 'from 02:00 dump', ...o });
 
 const archiveZone = (o = {}) =>
-  zone(692, 166, 212, 236, 'Object Storage', { tone: 'blue', sub: 'S3 archive', ...o });
+  zone(696, 166, 200, 236, 'Object Storage', { tone: 'blue', sub: 'S3 archive', ...o });
 const walArchive = (from, to, keys, o = {}) =>
-  log(692, 224, 'WAL archive', {
+  log(696, 224, 'WAL archive', {
     labelAt: 'top',
     slots: 4,
     from,
@@ -56,7 +56,7 @@ const walArchive = (from, to, keys, o = {}) =>
   });
 
 const recoveryDb = (o = {}) =>
-  box(456, 440, 'Recovery DB', { icon: 'db', tone: 'violet', sub: '14:11:55 · TLI 2', ...o });
+  box(444, 440, 'Recovery DB', { icon: 'db', tone: 'violet', sub: '14:11:55 · TLI 2', ...o });
 
 const info = (title, lines, o = {}) => panel(152, 434, title, lines, o);
 
@@ -67,19 +67,19 @@ const a2d = (o = {}) => link('admin', 'primary', { label: 'DELETE', fromSide: 'r
 
 const d2b = (o = {}) => link('primary', 'buffers', { label: 'RAM', fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.35, labelAt: 0.65, ...o });
 const d2w = (o = {}) => link('primary', 'wal', { label: 'WAL', fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.35, labelAt: 0.65, ...o });
-const b2p = (o = {}) => link('buffers', 'pages', { label: 'page I/O', fromSide: 'b', toSide: 't', fromShift: 48, toShift: 48, heads: 'both', ...o });
+const b2p = (o = {}) => link('buffers', 'pages', { label: 'page I/O', fromSide: 'b', toSide: 't', fromShift: 70, toShift: 70, heads: 'both', ...o });
 
 const p2dump = (o = {}) => link('pages', 'dumpBox', { label: '02:00', fromSide: 'r', toSide: 'l', ...o });
-const dump2res = (o = {}) => link('dumpBox', 'restoredDump', { label: 'pg_restore', fromSide: 't', toSide: 'b', labelAt: 0.4, ...o });
+const dump2res = (o = {}) => link('dumpBox', 'restoredDump', { label: 'pg_restore', fromSide: 't', toSide: 'b', labelAt: 0.56, ...o });
 const p2base = (o = {}) => link('pages', 'baseBackup', { label: '8 KiB', fromSide: 'r', toSide: 'l', ...o });
 const w2base = (o = {}) => link('wal', 'baseBackup', { label: 'LSN', fromSide: 'r', toSide: 'l', toShift: 14, mid: 0.52, labelAt: 0.72, ...o });
 const w2s = (o = {}) => link('wal', 'standby', { label: 'stream', fromSide: 'r', toSide: 'l', ...o });
-const w2arch = (o = {}) => link('wal', 'walArchive', { label: 'archive', fromSide: 'r', toSide: 'l', mid: 0.48, labelAt: 0.72, ...o });
+const w2arch = (o = {}) => link('wal', 'walArchive', { label: 'archive', fromSide: 'r', toSide: 'l', mid: 0.5, labelAt: 0.5, ...o });
 
 const base2rec = (o = {}) =>
-  link('baseBackup', 'recoveryDb', { label: 'base', fromSide: 'l', toSide: 'r', toShift: -10, mid: 0.18, labelAt: 0.88, ...o });
+  link('baseBackup', 'recoveryDb', { label: 'base', fromSide: 'l', toSide: 'r', toShift: -10, mid: 0.48, labelAt: 0.78, ...o });
 const arch2rec = (o = {}) =>
-  link('walArchive', 'recoveryDb', { label: 'WAL', fromSide: 'l', toSide: 'r', toShift: 10, mid: 0.62, labelAt: 0.35, ...o });
+  link('walArchive', 'recoveryDb', { label: 'WAL', fromSide: 'b', toSide: 'r', toShift: 10, labelAt: 0.36, ...o });
 
 const pitrScene = scene(
   {
@@ -96,6 +96,7 @@ const pitrScene = scene(
     archiveZone: archiveZone(),
     baseBackup: baseBackup(114, { sub: '02:00 raw 8 KiB', tags: [tag('checksum OK', 'green')] }),
     walArchive: walArchive(11, 15, 'BCEF', {
+      cells: { 14: 'dim' },
       marks: [mark(14, '14:11:55', 'green', 'top')],
     }),
     recoveryDb: recoveryDb({
@@ -118,7 +119,7 @@ const pitrScene = scene(
   },
   [
     { path: ['base2rec'], kind: 'batch', rate: 0.8 },
-    { path: ['arch2rec'], kind: 'wal', keys: ['B', 'C', 'E', 'F'], bounce: true, back: 'ack', rate: 1.2 },
+    { path: ['arch2rec'], kind: 'wal', keys: ['B', 'C', 'E'], bounce: true, back: 'ack', rate: 1.2 },
   ],
 );
 
@@ -178,12 +179,12 @@ export default {
       q: 'Meridian Pay’s nightly <code>pg_dump</code> runs at 02:00, and restoring the 500 GiB database takes hours while indexes rebuild. Switching to <code>pg_basebackup</code> plus continuous WAL archiving changes recovery in which way?',
       options: [
         'Both RPO and RTO worsen because streaming raw 8 KiB blocks bypasses table compression and constraints',
-        'RPO drops to seconds while RTO still waits for pg_restore to replay every SQL INSERT statement',
+        'RPO drops to seconds while RTO still waits for pg_restore to reload rows and rebuild indexes',
         'RTO shrinks by skipping WAL replay completely, while RPO remains fixed at 24 hours between dumps',
         'RTO drops because raw data files copy directly, and archived WAL shrinks RPO from hours to seconds',
       ],
       answer: 3,
-      why: '<code>pg_basebackup</code> copies raw heap and B+Tree files at block speed instead of re-executing SQL inserts and index builds (cutting RTO), while continuous WAL archiving captures changes between base backups (cutting RPO to seconds).',
+      why: '<code>pg_basebackup</code> copies raw heap and B+Tree files at block speed instead of reloading rows and rebuilding indexes (cutting RTO), while continuous WAL archiving captures changes between base backups (cutting RPO to seconds).',
     },
     {
       q: 'During a point-in-time recovery drill after a bad <code>DELETE</code> at 14:12:00, Meridian Pay restores the 02:00 base backup and sets <code>recovery_target_time = \'14:11:55\'</code>. What happens if <code>recovery_target_time</code> is accidentally omitted?',
@@ -216,7 +217,7 @@ export default {
       body: [
         'Meridian Pay runs its primary PostgreSQL 17.12 database alongside a streaming standby replica and a nightly <code>pg_dump</code> export at 02:00.',
         'Every table row lands on 8 KiB pages (<code>block_size</code> defaults to 8192 bytes) and appends sequentially to 16 MiB <code>pg_wal</code> segments (<code>wal_segment_size</code>).',
-        'With two copies on disk and a replica in sync, the team assumes customer balances are safe.',
+        'With backups on disk and a replica in sync, the team assumes customer balances are safe.',
       ],
       metrics: { rpo: null, rto: null, caught: 0, target: '02:00 dump' },
       scene: scene(
@@ -232,7 +233,7 @@ export default {
           standby: standby({ tags: [tag('in sync', 'green')] }),
           infoPanel: info('02:00 protection plan', [
             '+ Standby: streaming WAL',
-            '+ pg_dump: nightly 02:00 SQL',
+            '+ pg_dump: nightly 02:00 (-Fc)',
             '# data_checksums = off (default)',
           ]),
         },
@@ -268,6 +269,7 @@ export default {
       changes: [
         '~ Heap page D suffers silent bitrot on disk',
         '~ shared_buffers reads damaged bytes without error',
+        '~ 02:00 pg_dump copies corrupted page D',
         '~ Restore point 02:00 dump → corrupt risk',
       ],
       metrics: { rpo: null, rto: null, caught: { v: 0, tone: 'bad' }, target: 'corrupt risk' },
@@ -291,7 +293,7 @@ export default {
           standby: standby({ tags: [tag('disk independent', 'slate')] }),
           infoPanel: info('Silent bitrot path', [
             '! disk controller flips bits in D',
-            '! data_checksums = off (bootVal)',
+            '! data_checksums = off (default)',
             '! pg_dump archives corrupt rows',
           ]),
         },
@@ -305,8 +307,8 @@ export default {
           w2s: w2s(),
         },
         [
-          { path: ['b2p', 'p2dump'], kind: 'fail', rate: 1.0 },
-          { path: ['d2b', '-d2b'], kind: 'fail', rate: 0.7 },
+          { path: ['p2dump'], kind: 'fail', rate: 1.0 },
+          { path: ['-b2p', '-d2b'], kind: 'fail', rate: 0.75 },
           { path: ['s2d', 'd2w', 'w2s'], kind: 'wal', keys: ['E', 'F'], rate: 0.7 },
         ],
       ),
@@ -317,12 +319,12 @@ export default {
       title: 'Verify every 8 KiB page on read with page checksums',
       body: [
         'A <span class="term">page checksum</span> is a compact hash stored in each page’s header and verified whenever that page is read back from disk.',
-        'Enable cluster checksums at initialization with <code>initdb --data-checksums</code>, or offline using <code>pg_checksums</code> while the server is stopped.',
-        'On the next read into <code>shared_buffers</code>, PostgreSQL flags the mismatch, aborts the query, and increments counters in <code>pg_stat_database</code> before backups copy bad bytes.',
+        'Enable cluster checksums at initialization with <code>initdb --data-checksums</code>, or offline using <code>pg_checksums</code> while the server is stopped cleanly.',
+        'On read into <code>shared_buffers</code>, PostgreSQL catches the mismatch and aborts the query. It records the failure in <code>pg_stat_database</code> before backups copy bad bytes.',
       ],
       callout: {
         kind: 'tip',
-        text: 'Run <code>pg_checksums --check</code> offline or <code>pg_basebackup</code> online to scan all data files for silent corruption before relying on a backup.',
+        text: 'Run <code>pg_checksums --check</code> offline, or let <code>pg_basebackup</code> verify page checksums online during each base backup.',
       },
       changes: [
         '+ Page checksum verification enabled',
@@ -364,7 +366,7 @@ export default {
           w2s: w2s(),
         },
         [
-          { path: ['b2p'], kind: 'fail', rate: 0.9 },
+          { path: ['-b2p'], kind: 'fail', rate: 0.9 },
           { path: ['p2d', 'd2b'], kind: 'page', bounce: true, back: 'ack', rate: 0.9 },
           { path: ['s2d', 'd2w', 'w2s'], kind: 'wal', keys: ['E', 'F'], rate: 0.8 },
         ],
@@ -436,17 +438,17 @@ export default {
       body: [
         'A <span class="term">logical backup</span> exports schema definitions and table rows as SQL or structured records rather than copying raw disk files.',
         '<span class="term">RPO</span> (Recovery Point Objective) is the maximum duration of recent data a system can afford to lose after an incident. <span class="term">RTO</span> (Recovery Time Objective) is the maximum elapsed time allowed to restore a database and resume normal service.',
-        'Restoring the 02:00 <code>pg_dump</code> via <code>pg_restore</code> loses 12 hours of payouts (RPO = 43,200 s) and takes 180 min (illustrative) rebuilding indexes.',
+        'Restoring the 02:00 <code>pg_dump</code> archive via <code>pg_restore</code> loses 12 h 12 m of payouts (RPO = 43,920 s). Rebuilding every table and index takes 180 min (illustrative).',
       ],
       changes: [
         '− Admin CLI',
         '+ Restored DB from 02:00 pg_dump',
-        '~ RPO 43,200 s (12 h payouts lost)',
-        '~ RTO 180 min (SQL + index rebuild)',
+        '~ RPO 43,920 s (12 h 12 m payouts lost)',
+        '~ RTO 180 min (rows + index rebuild)',
         '~ Restore point standby wiped → 02:00 dump',
       ],
       metrics: {
-        rpo: { v: 43200, tone: 'bad' },
+        rpo: { v: 43920, tone: 'bad' },
         rto: { v: 180, tone: 'bad' },
         caught: 1,
         target: '02:00 dump',
@@ -460,16 +462,16 @@ export default {
           buffers: buffers({ state: 'dim' }),
           pages: pages({
             cells: { '0-1': 'hot', '2-5': 'gone' },
-            marks: [mark(4, '12 h lost', 'red', 'bottom')],
+            marks: [mark(4, '12 h 12 m lost', 'red', 'bottom')],
           }),
           wal: wal(11, 16, 'BCEFD', { state: 'dim' }),
           restoredDump: restoredDump({ tags: [tag('180 min index rebuild', 'red')] }),
-          dumpBox: dumpBox({ sub: '02:00 snapshot only' }),
+          dumpBox: dumpBox({ sub: '02:00 archive only' }),
           standby: standby({ state: 'dim', tags: [tag('also wiped', 'red')] }),
           infoPanel: info('Logical dump limits', [
-            '! RPO: 43,200 s (02:00 → 14:12)',
-            '! RTO: 180 min (SQL + indexes)',
-            '# pg_restore replays logical SQL',
+            '! RPO: 43,920 s (02:00 → 14:12)',
+            '! RTO: 180 min (rows + indexes)',
+            '# pg_restore reloads dump + DDL',
           ]),
         },
         {
@@ -490,19 +492,20 @@ export default {
       chapter: 'solution',
       title: 'Copy raw 8 KiB files with a physical backup',
       body: [
-        'A <span class="term">physical backup</span> copies raw database data directories, 8 KiB pages, and WAL positions directly at the file level.',
-        'Running <code>pg_basebackup</code> streams consistent data files plus the starting WAL checkpoint LSN, skipping slow SQL inserts and index rebuilds.',
-        'Because disk pages and B+Tree structures copy as raw blocks, RTO drops from 180 min to 25 min in this example. Without archived WAL, RPO stays at 43,200 s.',
+        'A <span class="term">physical backup</span> copies a cluster’s raw data directories and 8 KiB page files directly at the file level.',
+        'Running <code>pg_basebackup</code> streams raw data files plus the starting checkpoint LSN, skipping SQL reloads and index rebuilds.',
+        'Because disk pages and B+Tree structures copy as raw blocks, RTO drops from 180 min to 25 min in this example. Without archived WAL, RPO stays at 43,920 s.',
       ],
       changes: [
         '− 02:00 pg_dump',
         '− Restored DB',
         '+ Base Backup (pg_basebackup raw 8 KiB files)',
+        '~ Primary DB & Standby Replica back at 02:00 baseline',
         '~ RTO 180 → 25 min',
         '~ Restore point 02:00 dump → 02:00 base',
       ],
       metrics: {
-        rpo: { v: 43200, tone: 'bad' },
+        rpo: { v: 43920, tone: 'bad' },
         rto: { v: 25, tone: 'good' },
         caught: 1,
         target: '02:00 base',
@@ -518,7 +521,7 @@ export default {
           wal: wal(11, 16, 'BCEFD', {
             marks: [mark(11, 'backup LSN', 'teal', 'bottom')],
           }),
-          baseBackup: baseBackup(208, { tags: [tag('25 min block copy', 'green')] }),
+          baseBackup: baseBackup(210, { tags: [tag('25 min block copy', 'green')] }),
           standby: standby({ tags: [tag('in sync', 'green')] }),
           infoPanel: info('Physical base backup', [
             '+ pg_basebackup copies 8 KiB pages',
@@ -549,14 +552,15 @@ export default {
       title: 'Continuous WAL archiving shrinks RPO to seconds',
       body: [
         'With <code>wal_level</code> set to <code>replica</code>, turn <code>archive_mode</code> on and use <code>archive_command</code> to copy completed 16 MiB <code>pg_wal</code> segments to object storage.',
-        'Monitor archive successes and errors in <code>pg_stat_archiver</code>, and set <code>archive_timeout</code> (e.g., 30 s, illustrative) so quiet databases still ship partial segments promptly.',
-        'Continuous archiving shrinks RPO from 43,200 s down to 30 s while keeping RTO at 25 min.',
+        'Monitor archive successes and errors in <code>pg_stat_archiver</code>, and set <code>archive_timeout</code> (e.g., 30 s, illustrative) so low-write databases still ship active segments promptly.',
+        'Continuous archiving shrinks RPO from 43,920 s down to 30 s while keeping RTO at 25 min.',
       ],
       changes: [
         '− Standby Replica',
-        '+ Object Storage zone with Base Backup and WAL archive',
+        '+ Object Storage zone with WAL archive',
+        '~ Base Backup moved into Object Storage',
         '~ pg_wal continuously ships 16 MiB segments',
-        '~ RPO 43,200 → 30 s',
+        '~ RPO 43,920 → 30 s',
         '~ Restore point 02:00 base → continuous WAL',
       ],
       metrics: {
@@ -574,12 +578,12 @@ export default {
           buffers: buffers(),
           pages: pages(),
           wal: wal(11, 16, 'BCEFD', {
-            marks: [mark(14, 'archived', 'green', 'bottom')],
+            marks: [mark(15, 'archived', 'green', 'bottom')],
           }),
           archiveZone: archiveZone(),
           baseBackup: baseBackup(114, { sub: '02:00 raw 8 KiB', tags: [tag('checksum OK', 'green')] }),
           walArchive: walArchive(11, 15, 'BCEF', {
-            marks: [mark(14, '30 s RPO', 'green', 'bottom')],
+            marks: [mark(15, '30 s RPO', 'green', 'bottom')],
           }),
           infoPanel: info('PG 17.12 WAL archiving', [
             '> wal_level = replica (default)',
@@ -609,11 +613,12 @@ export default {
       body: [
         'With <span class="term">point-in-time recovery</span> (PITR), the engine restores a base backup and replays archived WAL records up to a chosen timestamp, LSN, or transaction.',
         'On a new instance, set <code>restore_command</code> to fetch archived segments, <code>recovery_target_time</code> to <code>14:11:55</code>, and <code>recovery_target_timeline</code> to <code>latest</code>.',
-        'PostgreSQL replays WAL up to five seconds before the delete, then stops via <code>recovery_target_action</code> (defaults to <code>pause</code>) and promotes on a fresh timeline.',
+        'PostgreSQL replays WAL up to five seconds before the delete, then pauses via <code>recovery_target_action</code> (defaults to <code>pause</code>) for inspection.',
+        'Once balances look clean, resuming replay promotes the instance onto a fresh timeline.',
       ],
       callout: {
         kind: 'tip',
-        text: 'Replaying 12 hours of archived WAL adds a few minutes (RTO 28 min here, illustrative) and gives exact recovery to 14:11:55.',
+        text: 'Replaying over 12 hours of archived WAL adds a few minutes (RTO 28 min here, illustrative) and gives exact recovery to 14:11:55.',
       },
       changes: [
         '+ Recovery DB restoring Base Backup + WAL archive',
@@ -635,7 +640,7 @@ export default {
       title: 'Untested backups and broken archives fail during drills',
       body: [
         'Backups that are never restored in drills fail silently when you need them most.',
-        'A misconfigured <code>archive_command</code> can drop a WAL segment and halt PITR. Falling back to an old dump pushes RPO to 43,200 s and RTO to 180 min (illustrative).',
+        'A misconfigured <code>archive_command</code> can drop a WAL segment and halt PITR. Falling back to an old dump pushes RPO to 43,920 s and RTO to 180 min (illustrative).',
         'Verify checksums with <code>pg_checksums</code>, alert on <code>pg_stat_archiver</code> failures, and run automated restore drills that rebuild and query real tables.',
       ],
       callout: {
@@ -645,12 +650,12 @@ export default {
       changes: [
         '~ WAL archive loses segment 12 (archive_command failure)',
         '~ Recovery DB halted at WAL gap',
-        '~ RPO 30 → 43,200 s',
+        '~ RPO 30 → 43,920 s',
         '~ RTO 28 → 180 min',
         '~ Restore point 14:11:55 → WAL gap',
       ],
       metrics: {
-        rpo: { v: 43200, tone: 'bad' },
+        rpo: { v: 43920, tone: 'bad' },
         rto: { v: 180, tone: 'bad' },
         caught: 1,
         target: 'WAL gap',
@@ -690,7 +695,7 @@ export default {
           d2b: d2b({ style: 'off' }),
           d2w: d2w({ style: 'off' }),
           base2rec: base2rec({ tone: 'teal' }),
-          arch2rec: arch2rec({ style: 'fail', label: 'gap!', labelAt: 0.72 }),
+          arch2rec: arch2rec({ style: 'fail', label: 'gap!' }),
         },
         [
           { path: ['base2rec'], kind: 'batch', rate: 0.5 },
@@ -718,7 +723,7 @@ export default {
       changes: [
         '~ Automated restore drill verifies complete WAL archive',
         '~ Recovery DB promotes cleanly at 14:11:55',
-        '~ RPO 43,200 → 30 s',
+        '~ RPO 43,920 → 30 s',
         '~ RTO 180 → 28 min',
         '~ Restore point WAL gap → 14:11:55',
       ],
