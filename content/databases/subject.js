@@ -75,8 +75,8 @@ export const modules = [
     tone: 'teal',
     blurb: 'Normalization, keys, constraints, semi-structured data, immutable ledgers, and zero-downtime schema changes.',
     lessons: [
-      { id: 'normalization-keys', title: 'Normalization, Keys & Referential Integrity', planned: true },
-      { id: 'json-timeseries-patterns', title: 'Semi-Structured Data, Enums & Append-Only Ledgers', planned: true },
+      { id: 'normalization-keys', title: 'Normalization, Keys & Referential Integrity' },
+      { id: 'json-timeseries-patterns', title: 'Semi-Structured Data, Enums & Append-Only Ledgers' },
       { id: 'zero-downtime-migrations', title: 'Zero-Downtime Schema Migrations', planned: true },
     ],
   },
