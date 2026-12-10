@@ -100,8 +100,8 @@ export const modules = [
     lessons: [
       { id: 'cap-pacelc-consistency', title: 'CAP, PACELC & Consistency Models' },
       { id: 'consensus-raft', title: 'Leader Election & Consensus with Raft' },
-      { id: 'leaderless-quorums', title: 'Leaderless Replication, Quorums & Conflict Resolution', planned: true },
-      { id: 'distributed-transactions', title: '2PC, Distributed SQL & Sagas', planned: true },
+      { id: 'leaderless-quorums', title: 'Leaderless Replication, Quorums & Conflict Resolution' },
+      { id: 'distributed-transactions', title: '2PC, Distributed SQL & Sagas' },
     ],
   },
   {
