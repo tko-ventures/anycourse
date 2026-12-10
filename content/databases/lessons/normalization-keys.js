@@ -94,7 +94,7 @@ export default {
     { text: 'Why flat tables cause update, deletion, and insertion anomalies', step: 2 },
     { text: 'How normalization organizes tables through 1NF, 2NF, and 3NF', step: 3 },
     { text: 'Why compact surrogate keys beat mutable fields as primary keys', step: 4 },
-    { text: 'Why random UUIDv4 triggers leaf splits and cache thrash while UUIDv7 avoids them', step: 5 },
+    { text: 'Why random UUIDv4 triggers B+Tree leaf splits and cache thrash', step: 5 },
     { text: 'How foreign keys enforce referential integrity and why missing child indexes hurt', step: 7 },
     { text: 'When controlled denormalization preserves historical facts cleanly', step: 9 },
   ],
@@ -113,7 +113,7 @@ export default {
     {
       q: 'Meridian Pay switches the <code>transactions</code> primary key from <code>BIGINT</code> to random <code>UUIDv4</code> during an insert surge. Why do leaf splits spike and <code>shared_buffers</code> hit rates drop?',
       options: [
-        'Random 128-bit keys scatter writes across all B+Tree leaves, splitting pages and evicting hot cache frames',
+        'Random 128-bit keys scatter writes across B+Tree leaves, splitting pages and thrashing RAM',
         'PostgreSQL forces tables with UUIDv4 primary keys to run full sequential scans on every insert',
         'UUIDv4 automatically doubles block_size from 8192 bytes to 16 KiB inside shared_buffers',
         'Random suffix bits pack every new UUIDv4 record into the leftmost leaf page until it overflows',
@@ -130,7 +130,7 @@ export default {
         'InnoDB auto-indexes child foreign key columns, whereas PostgreSQL runs a full child scan',
       ],
       answer: 3,
-      why: 'Before deleting a parent merchant, the database checks whether any child <code>transactions</code> rows still reference it. InnoDB creates a child index automatically, while PostgreSQL does not—scanning all 5M child rows unless you index the child foreign-key column.',
+      why: 'Before deleting a parent merchant, the database checks whether any child <code>transactions</code> rows still reference it. InnoDB creates a child index automatically, while PostgreSQL does not. Without a manual index on <code>transactions (merchant_id)</code>, PostgreSQL scans all 5M child rows.',
     },
     {
       q: 'An engineer tests Meridian Pay’s normalized schema in SQLite 3.51.0 and inserts a transaction with non-existent <code>merchant_id = 999</code> with zero errors. Why did SQLite allow the orphan row?',
@@ -162,7 +162,7 @@ export default {
       title: 'Early Meridian Pay puts every field in one flat table',
       body: [
         'Early Meridian Pay puts payments in one wide <code>transactions</code> table. Every row duplicates <code>merchant_code</code>, <code>merchant_name</code>, and <code>tier</code> beside <code>amount_cents</code>.',
-        'At small scale inserts skip joins, but repeated strings bloat each row to an illustrative <code>240 B</code> and leave <code>3</code> integrity gaps.',
+        'At small scale inserts skip joins, yet repeated strings bloat each row to an illustrative <code>240 B</code>. Missing an immutable row ID, parent link check, and positive-amount rule leaves <code>3</code> integrity gaps.',
       ],
       callout: {
         kind: 'tip',
@@ -259,7 +259,7 @@ export default {
       title: 'Normalization splits repeating fields into 1NF–3NF tables',
       body: [
         'Splitting duplicated attributes across focused tables so each fact lives in one place is called <span class="term">normalization</span>.',
-        '1NF keeps values atomic; 2NF and 3NF tie non-key fields to the whole key alone. Splitting <code>merchants</code> from <code>transactions</code> drops anomalies to <code>0</code> and row width to <code>96 B</code>.',
+        '1NF keeps values atomic, 2NF removes partial-key dependencies, and 3NF ties non-key columns solely to the key. Splitting <code>merchants</code> from <code>transactions</code> drops anomalies to <code>0</code> and row width to <code>96 B</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -309,7 +309,7 @@ export default {
       title: 'Stable surrogate keys beat mutable fields as primary keys',
       body: [
         'A <span class="term">primary key</span> uniquely identifies every row in a table and cannot be null or duplicated. Mutable business keys like <code>email</code> or <code>merchant_code</code> force cascading updates when renamed.',
-        'A <span class="term">surrogate key</span> is a compact, database-generated identifier with no business meaning, so it never changes when codes do. Using 8-byte <code>BIGINT</code> shrinks rows to <code>80 B</code> (<code>2</code> gaps).',
+        'A <span class="term">surrogate key</span> is a compact, database-generated identifier with no business meaning, so it never changes when codes do. Using an 8-byte <code>BIGINT</code> shrinks rows to <code>80 B</code> and closes the row-ID gap (<code>2</code> gaps left).',
       ],
       callout: {
         kind: 'tip',
@@ -366,8 +366,8 @@ export default {
         text: 'Random <code>UUIDv4</code> keys destroy insert locality: once the B+Tree outgrows <code>shared_buffers</code>, writes trigger cold reads and splits.',
       },
       changes: [
-        '− Removed merchants and transactions tables (surrogate key and child reference panels)',
-        '+ shared_buffers and B+Tree Leaves · UUIDv4 zone',
+        '− Table: merchants & Table: transactions (surrogate key and child reference panels)',
+        '+ shared_buffers & B+Tree Leaves · UUIDv4',
         '~ Leaf splits 2 → 48',
         '~ Row width 80 → 88 B',
       ],
@@ -450,15 +450,15 @@ export default {
       chapter: 'solution',
       title: 'Foreign keys and constraints enforce referential integrity in the engine',
       body: [
-        'A <span class="term">foreign key</span> constrains a child column to values that already exist in a parent table’s primary or unique key.',
-        'Adding <code>merchant_id REFERENCES merchants</code>, <code>UNIQUE (merchant_code)</code>, and <code>CHECK (amount_cents &gt; 0)</code> closes gaps (<code>0</code>). Enforcing <span class="term">referential integrity</span> ensures child rows never point to missing parents.',
+        'A <span class="term">foreign key</span> constrains non-null values in a child column to exist in a parent table’s primary or unique key.',
+        'Adding <code>merchant_id REFERENCES merchants</code>, <code>UNIQUE (merchant_code)</code>, and <code>CHECK (amount_cents &gt; 0)</code> closes gaps (<code>0</code>). Enforcing <span class="term">referential integrity</span> guarantees every non-null child reference points to an existing parent row.',
       ],
       callout: {
         kind: 'insight',
         text: 'Application code has bugs and backfill scripts; database constraints protect every caller identically.',
       },
       changes: [
-        '− Removed shared_buffers and B+Tree Leaf 0–2 pages (UUIDv7 panel)',
+        '− shared_buffers, Leaf 0–2 & B+Tree Leaves · UUIDv7',
         '+ Import job blocked by constraints',
         '+ Table: merchants & Table: transactions with FK + CHECK',
         '~ Integrity gaps 2 → 0',
@@ -501,7 +501,7 @@ export default {
       chapter: 'problem',
       title: 'Missing child foreign key indexes and SQLite’s default off switch',
       body: [
-        'Deleting one test merchant triggers a lock and sequential scan across <code>5M</code> child rows. Unlike MySQL InnoDB, PostgreSQL does not auto-index child foreign keys, so index <code>transactions (merchant_id)</code> yourself.',
+        'Deleting test merchant <code>D</code> holds its parent row lock while running a sequential scan across <code>5M</code> child rows. Unlike MySQL InnoDB, PostgreSQL does not auto-index child foreign keys, so index <code>transactions (merchant_id)</code> yourself.',
         'In SQLite 3.51.0, <code>PRAGMA foreign_keys</code> defaults to <code>0</code> (<code>OFF</code>), leaving <code>1</code> integrity gap per connection unless enabled.',
       ],
       callout: {
@@ -509,7 +509,7 @@ export default {
         text: 'Index child foreign keys in PostgreSQL to stop multi-million-row delete scans, and run <code>PRAGMA foreign_keys = 1;</code> per SQLite connection.',
       },
       changes: [
-        '− Removed Import job, Table: merchants, and parent/child constraints',
+        '− Import job, Table: merchants & parent/child constraint panels',
         '+ Why parent DELETE stalls PG and SQLite 3.51.0 FK caveat',
         '~ Integrity gaps 0 → 1',
       ],
@@ -558,13 +558,13 @@ export default {
         text: 'Denormalize deliberately for immutable point-in-time facts (invoiced fees, shipping addresses), never out of laziness.',
       },
       changes: [
-        '− Removed SQLite 3.51.0 and parent DELETE stall panels',
+        '− SQLite 3.51.0, SQLite FK caveat & parent DELETE stall panels',
         '+ Table: merchants & Intentional historical copy',
         '~ Child FK indexed & PRAGMA foreign_keys = 1 enabled',
         '~ Row width 88 → 92 B',
         '~ Integrity gaps 1 → 0',
       ],
-      metrics: { anomalies: 0, splits: 2, rowBytes: 92, gaps: 0 },
+      metrics: { anomalies: 0, splits: 2, rowBytes: { v: 92, tone: 'none' }, gaps: 0 },
       scene: finalScene,
     },
     {
@@ -584,7 +584,7 @@ export default {
         kind: 'next',
         text: 'Next up: <b>Semi-Structured Data, Enums &amp; Append-Only Ledgers</b>. Mixing relational columns with JSONB, TOAST storage, double-entry ledgers, and soft-delete traps.',
       },
-      metrics: { anomalies: 0, splits: 2, rowBytes: 92, gaps: 0 },
+      metrics: { anomalies: 0, splits: 2, rowBytes: { v: 92, tone: 'none' }, gaps: 0 },
       scene: finalScene,
     },
   ],

@@ -167,7 +167,7 @@ export default {
       why: 'Because PostgreSQL grants conflicting locks in FIFO order, a queued <code>ACCESS EXCLUSIVE</code> request blocks every incoming <code>SELECT</code> (<code>ACCESS SHARE</code>) and <code>INSERT</code> (<code>ROW EXCLUSIVE</code>) behind it. With <code>lock_timeout</code> defaulting to <code>0 ms</code>, DDL waits forever; setting <code>SET lock_timeout = \'2s\'</code> aborts the DDL early so live traffic resumes.',
     },
     {
-      q: 'An engineer builds a unique index on <code>transactions(merchant_ref)</code> using <code>CREATE INDEX CONCURRENTLY</code>, and the build aborts halfway due to a duplicate row. What state is the database in?',
+      q: 'An engineer runs <code>CREATE UNIQUE INDEX CONCURRENTLY</code> on <code>transactions(merchant_ref)</code>, and the build fails on pass 2 due to a concurrent duplicate insert. What state is the database in?',
       options: [
         'PostgreSQL rolls back the catalog cleanly, leaving zero index metadata or write overhead',
         'The partial index serves reads immediately for unique rows until REINDEX finishes it',
@@ -175,7 +175,7 @@ export default {
         'An invalid index remains in pg_index, ignored by reads yet still slowing every write',
       ],
       answer: 3,
-      why: '<code>CREATE INDEX CONCURRENTLY</code> acquires <code>SHARE UPDATE EXCLUSIVE</code> so live writes continue during the two-pass build. If it aborts mid-run, it leaves an invalid entry (<code>pg_index.indisvalid = false</code>) that the query planner ignores yet writes still maintain, so drop and rebuild it.',
+      why: '<code>CREATE UNIQUE INDEX CONCURRENTLY</code> acquires <code>SHARE UPDATE EXCLUSIVE</code> so live writes continue during the two-pass build. When pass 2 fails, it leaves an invalid entry (<code>pg_index.indisvalid = false</code>) that the query planner ignores yet writes still maintain, so drop or rebuild it.',
     },
     {
       q: 'Meridian Pay needs <code>CHECK (amount_cents &gt; 0)</code> on 50M rows without stalling live checkouts. How do <code>NOT VALID</code> and <code>VALIDATE CONSTRAINT</code> avoid downtime?',
@@ -290,16 +290,16 @@ export default {
           dbZone: dbZone({ sub: 'FIFO lock queue stall' }),
           db: db({ state: 'hot', sub: 'requests backed up', tags: [tag('48 queued', 'red')] }),
           locks: locks({ tone: 'red', state: 'hot', sub: 'FIFO wait line' }),
-          txTable: txTable({ cells: { '0-5': 'open' }, marks: [mark(0, 'blocked by AE', 'red', 'bottom')] }),
+          txTable: txTable({ cells: { '0-5': 'open' }, marks: [mark(2, 'blocked by AE', 'red', 'bottom')] }),
           lockQueue: lockQueue(
-            { 0: 'hot', 1: 'abort', '2-4': 'open' },
+            { 0: 'hot', '1-4': 'open' },
             [mark(0, 'Report', 'green', 'bottom'), mark(2, '48 stalled', 'red', 'bottom')],
           ),
           infoPanel: infoPanel('Diagnostics (pg_locks)', [
             '+ 1. Report holds ACCESS SHARE',
             '! 2. ALTER waits ACCESS EXCL',
             '! 3. New AS/RW queue behind AE',
-            '# pg_blocking_pids() shows Report',
+            '# pg_blocking_pids(ddl) → Report',
           ]),
         },
         {
@@ -308,7 +308,7 @@ export default {
           m2l: m2l({ label: 'ALTER (AE)', tone: 'red' }),
           r2l: r2l({ label: 'holds AS' }),
           l2q: l2m('lockQueue', { label: 'FIFO', style: 'fail' }),
-          q2tx: m2tx('lockQueue', { fromCell: 4, toCell: 5, label: 'AS active', tone: 'amber' }),
+          q2tx: m2tx('lockQueue', { fromCell: 0, toCell: 0, label: 'AS active', tone: 'green', labelAt: 0.48 }),
         },
         [
           { path: ['p2d', 'd2l'], kind: 'abort', rate: 1.5 },
@@ -323,7 +323,7 @@ export default {
       title: 'Type changes trigger a full table rewrite',
       body: [
         'Since PostgreSQL 11+, <code>ADD COLUMN</code> with a non-volatile <code>DEFAULT</code> updates catalog metadata instantly without copying rows.',
-        'Changing <code>INT</code> to <code>BIGINT</code> triggers a <span class="term">table rewrite</span>, copying every existing row into a new heap file under <code>ACCESS EXCLUSIVE</code>.',
+        'A <span class="term">table rewrite</span> copies every existing row into a new heap file under <code>ACCESS EXCLUSIVE</code>, which widening <code>INT</code> to <code>BIGINT</code> triggers.',
         'Volatile defaults like <code>random()</code> force the same slow rewrite, blocking 120 requests and timing out 35 writes (180,000 ms, illustrative).',
       ],
       callout: {
@@ -351,7 +351,7 @@ export default {
           reporting: reporting({ sub: 'reads blocked too', tags: [tag('waiting on AE', 'red')] }),
           dbZone: dbZone({ sub: 'rewriting 50M rows (AE)' }),
           db: db({ state: 'hot', load: 0.95, sub: 'copying all pages', tags: [tag('120 blocked', 'red')] }),
-          locks: locks({ tone: 'red', state: 'hot', sub: 'AE held for min' }),
+          locks: locks({ tone: 'red', state: 'hot', sub: 'AE held for minutes' }),
           txTable: txTable({ sub: 'old heap · locked (AE)', cells: { '0-5': 'dim' } }),
           newHeap: newHeap(),
           infoPanel: infoPanel('Metadata-Only vs Rewrite', [
@@ -369,9 +369,10 @@ export default {
           tx2new: link('txTable', 'newHeap', {
             fromSide: 'b',
             toSide: 't',
-            fromCell: 5,
-            toCell: 5,
+            fromCell: 3,
+            toCell: 3,
             label: 'copy pages',
+            labelAt: 0.32,
             tone: 'amber',
           }),
         },
@@ -414,7 +415,7 @@ export default {
           txTable: txTable({ cells: { '0-5': 'hot' } }),
           lockQueue: lockQueue(
             { 0: 'hot', 1: 'abort', '2-4': 'hot' },
-            [mark(1, '2s timeout', 'amber', 'bottom'), mark(2, 'traffic ok', 'green', 'bottom')],
+            [mark(1, '2s timeout', 'amber', 'bottom'), mark(3, 'traffic ok', 'green', 'bottom')],
             { tone: 'teal', sub: 'AE aborted @ 2s' },
           ),
           infoPanel: infoPanel('Session Guardrails (PG 17)', [
@@ -445,8 +446,9 @@ export default {
       title: 'Concurrent index builds avoid write locks',
       body: [
         'Plain <code>CREATE INDEX</code> takes a <code>SHARE</code> lock, blocking every <code>INSERT</code>, <code>UPDATE</code>, and <code>DELETE</code> until the B+Tree finishes.',
-        'Instead, run a <span class="term">concurrent index build</span> via <code>CREATE INDEX CONCURRENTLY</code>, which scans twice under <code>SHARE UPDATE EXCLUSIVE</code> so live writes continue.',
-        'If it aborts mid-build, it leaves an invalid index (<code>pg_index.indisvalid = false</code>) that writes still update, so drop and rebuild it.',
+        'A <span class="term">concurrent index build</span> (<code>CREATE INDEX CONCURRENTLY</code>) scans the table twice under <code>SHARE UPDATE EXCLUSIVE</code> so live writes continue.',
+        'If pass 2 aborts, an invalid index (<code>pg_index.indisvalid = false</code>) remains, ignored by reads yet still maintained by writes.',
+        'Drop or rebuild that invalid index with <code>CONCURRENTLY</code>.',
       ],
       callout: {
         kind: 'warn',
@@ -503,8 +505,8 @@ export default {
       title: 'Validate a not-valid constraint in two steps',
       body: [
         'Adding <code>CHECK (amount_cents &gt; 0)</code> directly scans all 50M rows under <code>ACCESS EXCLUSIVE</code> (or <code>SHARE ROW EXCLUSIVE</code> for foreign keys).',
-        'Instead, add a <span class="term">not-valid constraint</span> using <code>NOT VALID</code>, taking a tiny metadata lock (4 ms, illustrative) to guard new writes without scanning old rows.',
-        'Then run <code>VALIDATE CONSTRAINT</code> under <code>SHARE UPDATE EXCLUSIVE</code> so historical verification runs without blocking traffic.',
+        'A <span class="term">not-valid constraint</span> (<code>NOT VALID</code>) skips scanning existing rows and enforces the rule on new writes after a brief metadata lock.',
+        'Adding <code>chk_amt</code> guards new writes immediately in 4 ms (illustrative), then <code>VALIDATE CONSTRAINT</code> scans old rows under <code>SHARE UPDATE EXCLUSIVE</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -564,8 +566,8 @@ export default {
       title: 'Backfill millions of rows in bounded keyset batches',
       body: [
         'One giant <code>UPDATE</code> across 50M rows holds locks for minutes, floods WAL, and traps 50M dead tuples until commit.',
-        'Instead, Backfill Worker updates bounded keyset chunks (<code>WHERE id &gt; $last LIMIT 2000</code>), committing quickly with short pauses.',
-        'Tiny transactions keep lock waits minimal (2 ms, illustrative) and let <code>autovacuum</code> reclaim dead tuples after every batch.',
+        'Instead, Backfill Worker updates bounded 2,000-row keyset chunks (<code>WHERE id IN (SELECT id ... LIMIT 2000)</code>), committing quickly with short pauses.',
+        'Tiny transactions keep lock waits minimal (2 ms, illustrative) and avoid pinning the vacuum horizon across 50M dead tuples.',
       ],
       callout: {
         kind: 'tip',
@@ -589,19 +591,19 @@ export default {
           locks: locks({ sub: '2 ms row lock holds' }),
           txTable: txTable({
             cells: { '0-2': 'hot', '3-5': 'dim' },
-            marks: [mark(2, 'cursor id', 'blue', 'bottom')],
+            marks: [mark(3, 'cursor id', 'blue', 'bottom')],
           }),
           vacuum: box(652, 248, 'Autovacuum', {
             icon: 'gear',
             tone: 'teal',
-            sub: 'cleans batch dead tuples',
+            sub: 'horizon stays unpinned',
             tags: [tag('no bloat cliff', 'green')],
           }),
           infoPanel: infoPanel('Keyset Backfill Loop', [
             '! Avoid 1 UPDATE on 50M rows',
-            '+ WHERE id > $last LIMIT 2000',
+            '+ WHERE id IN (SELECT ... 2000)',
             '+ Commit fast; sleep 50 ms',
-            '+ Autovacuum reclaims per batch',
+            '+ Vacuum horizon stays unpinned',
           ]),
         },
         {
@@ -626,8 +628,8 @@ export default {
       title: 'Expand and dual-write safely before switching reads',
       body: [
         'Renaming <code>code</code> to <code>merchant_ref</code> directly breaks lingering <code>App v1</code> containers during a rolling deploy with missing-column SQL errors.',
-        'Use <span class="term">expand and contract</span> instead: add nullable <code>merchant_ref</code> alongside <code>code</code> so old and new application containers run safely together.',
-        'Deploy <code>App v2</code> to dual-write both columns and read <code>COALESCE(merchant_ref, code)</code> while <code>App v1</code> drains.',
+        'The <span class="term">expand and contract</span> pattern splits a breaking schema change into additive expansion, dual-writing across deploys, and final cleanup once old callers drain.',
+        'Add nullable <code>merchant_ref</code> alongside <code>code</code> (2 ms lock, illustrative), then deploy <code>App v2</code> to dual-write both and read <code>COALESCE(merchant_ref, code)</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -685,7 +687,7 @@ export default {
       title: 'Backfill history, validate NOT NULL, and switch reads',
       body: [
         'Once <code>App v1</code> containers are drained, backfill remaining <code>NULL</code> values in <code>merchant_ref</code> using bounded keyset batches.',
-        'Add <code>CHECK (merchant_ref IS NOT NULL) NOT VALID</code>, validate it online, and apply <code>SET NOT NULL</code> instantaneously.',
+        'Add <code>CHECK (merchant_ref IS NOT NULL) NOT VALID</code>, validate it online, and apply <code>SET NOT NULL</code> without a full scan (2 ms, illustrative).',
         'Deploy <code>App v3</code> to read and write strictly <code>merchant_ref</code> while keeping <code>code</code> ready for a safe rollback window.',
       ],
       callout: {
@@ -705,11 +707,11 @@ export default {
           migrator: migrator({ y: 390, sub: 'backfill + VALID', tags: [tag('NOT NULL safe', 'green')] }),
           dbZone: dbZone({ sub: 'Phase 2–3 · Backfill & Switch' }),
           db: db({ sub: 'App v3 uses ref', load: 0.4 }),
-          locks: locks({ sub: 'VALIDATE → SET skip' }),
+          locks: locks({ sub: 'SUE · scan skipped' }),
           txTable: txTable({ sub: '100% merchant_ref filled', cells: { '0-5': 'hot' } }),
           phasePanel: stagePanel('Phase 2–3 · Backfill & Switch', [
             '+ 1. Batch backfill old NULLs',
-            '+ 2. ADD CHECK (ref IS NOT NULL)',
+            '+ 2. CHECK NOT NULL (NOT VALID)',
             '+ 3. VALIDATE + SET NOT NULL',
             '+ 4. App v3 uses merchant_ref',
           ]),
@@ -738,7 +740,7 @@ export default {
       title: 'Verify zero usage before dropping the old column',
       body: [
         'Before contracting, inspect <code>pg_stat_statements</code> to verify zero live queries or background jobs still read or write <code>code</code>.',
-        'Then run <code>SET lock_timeout = \'2s\'</code> and <code>DROP COLUMN code</code>, which hides the column in metadata without rewriting the table.',
+        'Then run <code>SET lock_timeout = \'2s\'</code> and <code>DROP COLUMN code</code>, marking it dropped in catalog metadata (2 ms, illustrative) without rewriting the table.',
         'The tradeoff is extra deploy hops and temporary duplicate columns in exchange for zero downtime and safe rollbacks.',
       ],
       callout: {
@@ -759,7 +761,7 @@ export default {
       title: 'Recap',
       body: [
         `<ul class="takeaways">
-          <li>Waiting <code>ACCESS EXCLUSIVE</code> DDL blocks newer reads and writes in a lock queue; guard DDL with <code>lock_timeout</code> (default <code>0 ms</code>) and check <code>pg_locks</code> / <code>pg_blocking_pids()</code>.</li>
+          <li>Waiting DDL blocks new traffic in a lock queue; set <code>lock_timeout</code> (default <code>0 ms</code>) and inspect <code>pg_locks</code> and <code>pg_blocking_pids()</code>.</li>
           <li>Non-volatile <code>ADD COLUMN ... DEFAULT</code> is metadata-only in PostgreSQL 11+, while widening <code>INT</code> to <code>BIGINT</code> or volatile defaults force a full <b>table rewrite</b>.</li>
           <li>Use a <b>concurrent index build</b> (<code>CREATE INDEX CONCURRENTLY</code>) to avoid write locks, and drop/rebuild any <code>pg_index.indisvalid = false</code> leftover.</li>
           <li>Add a <b>not-valid constraint</b> (<code>NOT VALID</code>) to guard new writes immediately, then run <code>VALIDATE CONSTRAINT</code> under <code>SHARE UPDATE EXCLUSIVE</code>.</li>

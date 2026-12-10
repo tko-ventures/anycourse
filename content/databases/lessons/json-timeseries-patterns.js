@@ -41,7 +41,7 @@ const ledgerLog = (o = {}) =>
     labelAt: 'top',
     slots: 6,
     to: 4,
-    keys: ['A', 'B', 'C', 'B'],
+    keys: ['A', 'B', 'C', 'D'],
     offsets: false,
     tone: 'green',
     ...o,
@@ -232,7 +232,7 @@ export default {
       chapter: 'solution',
       title: 'A JSONB hybrid column indexes variable attributes',
       body: [
-        'Keep hot columns typed, and pack sparse fields into <span class="term">JSONB</span>: PostgreSQL’s binary decomposed JSON format that avoids reparsing text on read and supports GIN indexing.',
+        '<span class="term">JSONB</span> is PostgreSQL’s binary decomposed JSON format, storing pre-parsed keys without reparsing text and supporting GIN indexing. Keeping core columns typed and packing sparse attributes into one <code>JSONB</code> column avoids wide nulls.',
         'Unlike plain <code>JSON</code>, which stores raw strings verbatim, <code>JSONB</code> strips whitespace and deduplicates keys. A GIN index matches <code>payload @&gt; \'{"tax_region":"EU"}\'</code> in 3 ms across 96 MiB (illustrative) without EAV joins.',
       ],
       callout: {
@@ -288,7 +288,7 @@ export default {
       title: 'Oversized JSONB triggers out-of-line TOAST storage',
       body: [
         'Merchants soon stuff 24 KiB raw webhook payloads into <code>payload</code>. PostgreSQL’s <code>block_size</code> defaults to 8192 bytes (8 KiB), and rows cannot cross page boundaries directly.',
-        'Past roughly 2 KiB, PostgreSQL triggers <span class="term">TOAST</span> (The Oversized-Attribute Storage Technique), compressing and moving oversized values out-of-line into a hidden <code>pg_toast</code> table.',
+        'Past roughly 2 KiB per row, PostgreSQL triggers <span class="term">TOAST</span> (The Oversized-Attribute Storage Technique), compressing and moving oversized values into a hidden <code>pg_toast</code> table.',
         'Running <code>SELECT *</code> or updating one JSON flag now triggers 4,200 TOAST reads (68 ms, 310 MiB illustrative), thrashing <code>shared_buffers</code> (128 MiB default).',
       ],
       callout: {
@@ -345,7 +345,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'Compare <code>pg_relation_size</code> against <code>pg_total_relation_size</code> to spot tables whose hidden <code>pg_toast</code> storage outweighs the main heap.',
+        text: 'Compare <code>pg_relation_size</code> against <code>pg_total_relation_size</code> to see when hidden <code>pg_toast</code> and index storage outweighs the main heap.',
       },
       changes: [
         '~ Reporting BI drops SELECT *',
@@ -502,8 +502,8 @@ export default {
       chapter: 'solution',
       title: 'Append-only double-entry ledgers preserve every cent',
       body: [
-        'Meridian Pay switches to an immutable <span class="term">double-entry ledger</span> (<code>ledger_entries</code>): an append-only accounting journal where every movement writes balanced debit and credit rows summing to zero.',
-        'Transferring $100 appends two rows under one <code>tx_ref</code>: <code>-10000</code> from <code>A</code> and <code>+10000</code> to <code>B</code>. Nothing is ever overwritten, eliminating audit gaps (Audit gaps: 0) and reducing row-lock hotspots.',
+        'A <span class="term">double-entry ledger</span> is an append-only accounting journal where every transfer writes balanced debit and credit rows summing to zero.',
+        'Switching Meridian Pay to <code>ledger_entries</code> appends <code>-10000</code> for <code>A</code> and <code>+10000</code> for <code>B</code> under one <code>tx_ref</code>. Nothing is ever overwritten, eliminating audit gaps (Audit gaps: 0) and avoiding hot-row lock contention.',
       ],
       callout: {
         kind: 'insight',
@@ -518,7 +518,7 @@ export default {
         '~ Query time 9 → 5 ms',
         '~ Storage 286 → 298 MiB',
       ],
-      metrics: { queryMs: 5, toastReads: 0, gaps: 0, sizeMb: 298 },
+      metrics: { queryMs: 5, toastReads: 0, gaps: 0, sizeMb: { v: 298, tone: 'none' } },
       scene: scene(
         {
           payments: payments({ sub: 'send $100 A→B' }),
@@ -528,7 +528,7 @@ export default {
           tableZone: tableZone('ledger_entries', { tone: 'green', sub: 'append-only journal' }),
           ledgerLog: ledgerLog({
             cells: { '0-1': 'hot' },
-            marks: [mark(0, '-$100 A', 'orange', 'bottom'), mark(2, '+$100 B', 'green', 'bottom')],
+            marks: [mark(0, '-$100 A', 'orange', 'bottom'), mark(1, '+$100 B', 'green', 'bottom')],
             sub: 'tx_ref T1: A -10000, B +10000',
           }),
           detailPanel: detailPanel('Double-Entry Journal', [
@@ -563,7 +563,7 @@ export default {
       title: 'Idempotency keys stop network retries from double-posting',
       body: [
         'Append-only ledgers record history, yet a network timeout can still trick a client into retrying the same $100 transfer.',
-        'Payment API attaches a unique <span class="term">idempotency key</span>: a client-generated token identifying one logical request so duplicate submissions can be recognized and deduplicated.',
+        'An <span class="term">idempotency key</span> is a client-generated unique token identifying one logical request so duplicate retries are detected and skipped. Payment API attaches key <code>K1</code> to the request.',
         'Inside the same ACID transaction, Settlement inserts into <code>idempotency_keys</code> guarded by a <code>UNIQUE</code> index; retries hit a unique violation and return the saved receipt safely.',
       ],
       callout: {
@@ -576,7 +576,7 @@ export default {
         '~ Retry K1 blocked in same txn',
         '~ Storage 298 → 302 MiB',
       ],
-      metrics: { queryMs: 5, toastReads: 0, gaps: 0, sizeMb: 302 },
+      metrics: { queryMs: 5, toastReads: 0, gaps: 0, sizeMb: { v: 302, tone: 'none' } },
       scene: scene(
         {
           payments: payments({ sub: 'retry key = K1', tags: [tag('network retry', 'amber')] }),
@@ -605,7 +605,7 @@ export default {
           p2db: p2db({ label: 'retry K1', tone: 'orange' }),
           s2db: s2db({ label: 'BEGIN', tone: 'green' }),
           r2db: r2db({ style: 'off' }),
-          db2tbl: db2tbl({ label: 'skip dup', style: 'dashed' }),
+          db2tbl: db2tbl({ label: 'append once', tone: 'green' }),
           db2bot: db2bot('idemBox', { label: 'UNIQUE check', tone: 'amber' }),
         },
         [
@@ -651,8 +651,8 @@ export default {
           detailPanel: detailPanel('Why Plain UNIQUE Fails', [
             '! row A: deleted_at = 2026-10-01',
             '! new A blocked by UNIQUE (code)',
-            '+ fix: UNIQUE (code)',
-            '       WHERE deleted_at IS NULL',
+            '+ CREATE UNIQUE INDEX ON merchants',
+            '  (code) WHERE deleted_at IS NULL',
           ]),
           partialBox: bottomBox('Partial UNIQUE Index', {
             icon: 'shield',
@@ -697,9 +697,9 @@ export default {
         '+ ledger_entries',
         '+ idempotency_keys',
         '~ Query time 14 → 4 ms',
-        '~ Storage 306 → 298 MiB',
+        '~ Storage 306 → 302 MiB',
       ],
-      metrics: { queryMs: 4, toastReads: 0, gaps: 0, sizeMb: 298 },
+      metrics: { queryMs: 4, toastReads: 0, gaps: 0, sizeMb: 302 },
       scene: scene(
         {
           payments: payments({ sub: 'JSONB + idemp' }),
@@ -709,7 +709,7 @@ export default {
           tableZone: tableZone('Meridian Pay · Production', { tone: 'teal', sub: 'typed + ledger' }),
           ledgerLog: ledgerLog({
             cells: { '0-3': 'hot' },
-            marks: [mark(0, 'A -100', 'orange', 'bottom'), mark(2, 'B +100', 'green', 'bottom')],
+            marks: [mark(0, 'A -100', 'orange', 'bottom'), mark(1, 'B +100', 'green', 'bottom')],
             sub: 'immutable double-entry ledger',
           }),
           detailPanel: detailPanel('Schema Patterns Summary', [
