@@ -183,8 +183,8 @@ export default {
       title: 'Clients write directly to all N replicas with no leader',
       body: [
         'Meridian Pay stores fast merchant fraud-risk counters across three replicas (<code>N = 3</code>).',
-        'Using Dynamo-style <span class="term">leaderless replication</span>, clients send writes directly to every replica instead of through a single leader.',
-        'Configured with <code>W = 2</code> and <code>R = 2</code>, counter <code>A1</code> writes concurrently without a leader bottleneck or election stall.',
+        'Using Dynamo-style <span class="term">leaderless replication</span>, clients send writes directly to a key’s replicas instead of through a single leader.',
+        'Configured with <code>W = 2</code> and <code>R = 2</code>, writes like <code>A1</code> fan out to all three nodes without a leader bottleneck or election stall.',
       ],
       callout: {
         kind: 'tip',
@@ -232,7 +232,7 @@ export default {
       title: 'Strict quorum overlap W + R > N guarantees fresh reads',
       body: [
         'Payment API writes <code>A2</code> to <code>W = 2</code> replicas (<code>Node 1</code> and <code>Node 2</code>) while slower <code>Node 3</code> still holds <code>A1</code>.',
-        'Fraud Reader queries <code>R = 2</code> replicas (<code>Node 2</code> and <code>Node 3</code>) and checks versions.',
+        'Fraud Reader queries <code>R = 2</code> replicas (<code>Node 2</code> and <code>Node 3</code>) and compares their versions.',
         'Because <code>W + R = 4 &gt; 3</code>, the write and read sets overlap at <code>Node 2</code>, returning newest <code>A2</code>.',
       ],
       callout: {
@@ -324,7 +324,7 @@ export default {
           stalePanel: rightPanel('Zero quorum overlap', [
             '! W = 1 -> {N1}',
             '! R = 1 -> {N3}',
-            '! {N1} n {N3} = empty',
+            '! {N1} & {N3}: empty',
             '! Reader misses A2 & A3',
           ]),
         },
@@ -345,8 +345,8 @@ export default {
       body: [
         'Meridian Pay restores <code>W = 2</code> and <code>R = 2</code> and uses two convergence paths.',
         'During <span class="term">read repair</span>, a coordinator querying multiple replicas detects stale copies and pushes the newest value back to lagging nodes.',
-        'Here the coordinator reads <code>Node 1</code> and <code>Node 3</code>, returns <code>A3</code>, and updates <code>Node 3</code>.',
-        'Because unread cold keys never trigger reads, background <span class="term">anti-entropy</span> exchanges Merkle hash trees to sync stale ranges on <code>Node 2</code>.',
+        'Here the coordinator reads <code>Node 1</code> and <code>Node 3</code>, returns <code>A3</code>, and pushes missing <code>A2</code> and <code>A3</code> to <code>Node 3</code>.',
+        'For unread cold keys, background <span class="term">anti-entropy</span> exchanges Merkle hash trees between replicas to locate and sync stale key ranges. That catches <code>Node 2</code> up to <code>A3</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -363,7 +363,7 @@ export default {
       metrics: { wPlusR: 4, lost: 0, repairs: 2, avail: 100 },
       scene: scene(
         {
-          api: api({ state: 'dim', sub: 'writes A3 (W=2)' }),
+          api: api({ state: 'dim', sub: 'next write: W=2' }),
           reader: reader({ sub: 'coord R=2 -> repair', tags: [tag('repairs N3', 'teal')] }),
           info: info('Two convergence paths', [
             '+ Read repair: hot keys',
@@ -445,8 +445,8 @@ export default {
         },
         {
           w1: wToN1({ label: '1 ack only', tone: 'amber' }),
-          w2: wToN2({ label: 'blocked', style: 'fail', labelAt: 0.72 }),
-          w3: wToN3({ style: 'fail' }),
+          w2: wToN2({ label: 'blocked', style: 'fail', mid: 0.44, labelAt: 0.66 }),
+          w3: wToN3({ style: 'fail', mid: 0.80 }),
         },
         [
           { path: ['w1'], kind: 'sql', keys: ['A'], bounce: true, back: 'abort', rate: 0.8 },
@@ -460,8 +460,8 @@ export default {
       chapter: 'tradeoff',
       title: 'Sloppy quorum and hinted handoff preserve write availability',
       body: [
-        'To keep writes flowing, Dynamo-style clusters allow a <span class="term">sloppy quorum</span>: accepting <code>W = 2</code> acknowledgments on any reachable nodes outside the key’s home ring.',
-        'Stand-in <code>Node 4</code> stores <code>A4</code> using <span class="term">hinted handoff</span>, attaching a hint to replay the record when <code>Node 2</code> returns.',
+        'To keep writes flowing during outages, Dynamo-style clusters allow a <span class="term">sloppy quorum</span>: accepting <code>W</code> write acknowledgments on reachable stand-in nodes outside the key’s home ring.',
+        'With <span class="term">hinted handoff</span>, a stand-in node stores the write with a replay hint and forwards it once the home replica returns. Here <code>Node 4</code> holds <code>A4</code> with a hint targeting <code>Node 2</code>.',
         'Write availability rebounds to <code>100%</code>, though strict <code>W + R &gt; N</code> read freshness is lost while partitioned.',
       ],
       callout: {
@@ -492,9 +492,9 @@ export default {
           n2Log: n2Log(3, ['A1', 'A2', 'A3'], { state: 'down' }),
           n3: n3({ state: 'down', tone: 'red', sub: 'AZ-c · split', tags: [tag('unreachable', 'red')] }),
           n3Log: n3Log(3, ['A1', 'A2', 'A3'], { state: 'down' }),
-          z4: zone(696, 220, 196, 216, 'Stand-in', { tone: 'amber', sub: 'sloppy W=2' }),
-          n4: box(696, 176, 'Node 4', { icon: 'db', tone: 'violet', w: 152, sub: 'stand-in · hint' }),
-          n4Log: log(696, 272, 'hints', {
+          z4: zone(708, 212, 176, 212, 'Stand-in', { tone: 'amber', sub: 'sloppy W=2' }),
+          n4: box(708, 166, 'Node 4', { icon: 'db', tone: 'violet', w: 148, sub: 'stand-in · hint' }),
+          n4Log: log(708, 254, 'hints', {
             slots: 3,
             to: 1,
             keys: ['A4'],
@@ -506,7 +506,7 @@ export default {
         },
         {
           w1: wToN1({ label: 'write A4', tone: 'green' }),
-          w4: link('api', 'n4', { label: 'sloppy W=2', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.22, labelAt: 0.56, tone: 'amber' }),
+          w4: link('api', 'n4', { label: 'sloppy W=2', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.14, labelAt: 0.56, tone: 'amber' }),
           handoff: link('n4Log', 'n2Log', { label: 'handoff', fromSide: 'l', toSide: 'r', style: 'dashed', tone: 'amber' }),
         },
         [
@@ -520,7 +520,7 @@ export default {
       chapter: 'problem',
       title: 'Clock-skew Last-Write-Wins silently drops newer writes',
       body: [
-        'Two app servers update Merchant <code>A</code>’s risk flags concurrently while Cassandra or Dynamo resolves conflicts via Last-Write-Wins (<code>LWW</code>) timestamps.',
+        'Two app servers update Merchant <code>A</code>’s risk flags concurrently while Cassandra resolves conflicts via Last-Write-Wins (<code>LWW</code>) timestamps.',
         'Server 1 writes flag <code>F1</code> stamped <code>12:00:01.200</code>.',
         'Server 2 writes <code>F2</code> later in real time, yet its NTP clock lags <code>200 ms</code> (illustrative) at <code>12:00:01.050</code>, so replicas discard <code>F2</code> silently.',
       ],
@@ -578,9 +578,9 @@ export default {
       chapter: 'solution',
       title: 'Version vectors keep concurrent updates as mergeable siblings',
       body: [
-        'Replace wall clocks with a <span class="term">version vector</span>: a map of per-replica logical counters such as <code>[N1:1, N2:1]</code> tracking causal history.',
+        'A <span class="term">version vector</span> replaces wall clocks with per-replica logical counters (such as <code>[N1:1, N2:1]</code>) to track causal history and detect concurrent writes.',
         'Because neither <code>F1</code> (<code>[N1:1]</code>) nor <code>F2</code> (<code>[N2:1]</code>) precedes the other, replicas keep both edits as concurrent siblings.',
-        'The application merges both flags cleanly (or uses convergent <b>CRDTs</b> like OR-Sets and G-Counters) with zero lost updates.',
+        'The application merges both flags on read, or uses conflict-free replicated data types (<b>CRDTs</b>) to merge automatically with zero lost updates.',
       ],
       callout: {
         kind: 'insight',
@@ -636,11 +636,11 @@ export default {
       body: [
         'Suppose Payment API starts writing <code>v2</code>: it lands on <code>Node 1</code> while <code>Node 2</code> and <code>Node 3</code> still hold <code>v1</code>.',
         'Reader 1 queries <code>{N1, N2}</code>, sees <code>v2</code>, and returns immediately without synchronous read repair.',
-        'Reader 2 starts right afterward, queries <code>{N2, N3}</code>, and gets older <code>v1</code>, breaking real-time order and lacking multi-key transactions.',
+        'Reader 2 starts right afterward, queries <code>{N2, N3}</code>, and gets older <code>v1</code>, breaking real-time linearizability.',
       ],
       callout: {
         kind: 'warn',
-        text: 'For linearizable reads, readers must run synchronous read repair before replying; multi-key transactions still require consensus.',
+        text: 'For linearizable reads, readers must complete synchronous read repair across a quorum before replying; multi-key transactions still require consensus.',
       },
       changes: [
         '+ Reader 1 and Reader 2 query overlapping quorums mid-write',
@@ -675,8 +675,8 @@ export default {
           ]),
         },
         {
-          w1: link('api', 'n1', { label: 'landed v2', fromSide: 'r', toSide: 'l', toShift: -8, mid: 0.56, tone: 'green' }),
-          r1a: link('reader', 'n1', { label: 't1: {N1,N2}', fromSide: 'r', fromShift: -10, toSide: 'l', toShift: 12, mid: 0.42, labelAt: 0.52, tone: 'green' }),
+          w1: link('api', 'n1', { label: 'landed v2', fromSide: 'r', toSide: 'l', toShift: -8, mid: 0.56, labelAt: 0.36, tone: 'green' }),
+          r1a: link('reader', 'n1', { label: 't1: {N1,N2}', fromSide: 'r', fromShift: -10, toSide: 'l', toShift: 12, mid: 0.42, labelAt: 0.48, tone: 'green' }),
           r1b: link('reader', 'n2', { fromSide: 'r', fromShift: 10, toSide: 'l', toShift: -10, mid: 0.50, tone: 'green' }),
           r2a: link('reader2', 'n2', { fromSide: 'r', fromShift: -10, toSide: 'l', toShift: 12, mid: 0.66, tone: 'red' }),
           r2b: link('reader2', 'n3', { label: 't2: {N2,N3}', fromSide: 'r', fromShift: 10, toSide: 'l', toShift: 0, mid: 0.66, labelAt: 0.50, tone: 'red' }),
@@ -695,7 +695,7 @@ export default {
       title: 'Use leaderless quorums for high-uptime state, never money ledgers',
       body: [
         'At Meridian Pay, leaderless quorums power high-availability fraud signals, rate limits, and session caches where CRDT merges work cleanly.',
-        'Multi-row double-entry money transfers and strict account balances stay on consensus-backed SQL engines like Raft or PostgreSQL.',
+        'Multi-row double-entry money transfers and strict account balances stay on Raft-backed distributed SQL or single-primary PostgreSQL.',
         'Matching each table to its guarantees keeps checkouts resilient during outages without risking silent overdrafts.',
       ],
       callout: {

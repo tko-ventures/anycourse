@@ -70,7 +70,7 @@ export default {
     { key: 'net', label: 'Network state' },
     { key: 'avail', label: 'Write availability', unit: '%', better: 'higher' },
     { key: 'staleMs', label: 'Read staleness', unit: 'ms', better: 'lower' },
-    { key: 'rtt', label: 'Cross-region RTT', unit: 'ms', better: 'lower' },
+    { key: 'rtt', label: 'Write latency', unit: 'ms', better: 'lower' },
   ],
   legend: [
     ['sql', 'write request'],
@@ -113,7 +113,7 @@ export default {
       why: 'In CP mode, the fenced side rejects writes (reducing availability) so A’s balance stays single-copy safe. In AP mode, both regions commit locally and A can spend the same $500 twice on divergent copies.',
     },
     {
-      q: 'The subsea cable is healthy again, yet EU Checkout writes take 72 ms with cross-region sync enabled versus 2 ms locally. Which branch of PACELC explains this cost?',
+      q: 'The subsea cable is healthy again, yet EU Checkout writes take 70 ms with cross-region sync enabled versus 2 ms locally. Which branch of PACELC explains this cost?',
       options: [
         'The E-L/C branch: even without partitions, normal writes trade low latency against cross-region consistency',
         'The P-A/C branch: healthy links still require fencing half the cluster before committing local queries',
@@ -200,8 +200,9 @@ export default {
       },
       changes: [
         '+ EU Checkout sends local traffic to EU Node',
+        '~ Cross-region link cut between US Node and EU Node',
         '~ Network state healthy → split',
-        '~ Write availability, Read staleness, and Cross-region RTT blocked (—)',
+        '~ Write availability, Read staleness, and Write latency undecided on split',
       ],
       metrics: { net: { v: 'split', tone: 'bad' }, avail: null, staleMs: null, rtt: null },
       scene: scene(
@@ -257,7 +258,7 @@ export default {
           usApi: usApi({ sub: 'debit $100' }),
           usDb: usDb({ sub: 'CP · A = $400' }),
           euZone: euZone({ state: 'dim', sub: 'fenced' }),
-          euDb: euDb({ state: 'down', sub: 'fenced · 503', tags: [tag('refuses writes', 'red')] }),
+          euDb: euDb({ state: 'down', sub: 'fenced · 503', tags: [tag('fenced · no r/w', 'red')] }),
           euApi: euApi({ sub: '503 rejected' }),
           euReader: euReader({ state: 'dim', sub: 'blocked' }),
           info: infoPanel('CAP under partition: CP', [
@@ -285,7 +286,7 @@ export default {
       chapter: 'tradeoff',
       title: 'CAP (AP): keep both regions writable and let copies drift',
       body: [
-        'Flip to <b>AP</b> mode: both regions ignore the missing peer and commit local requests (<code>Write availability 100%</code>).',
+        'Flip to <b>AP</b> mode: both regions ignore the missing peer and commit local requests in <code>2 ms</code> (illustrative, <code>Write availability 100%</code>).',
         'US Checkout debits <code>$300</code> (<code>A = $200</code>), while EU Checkout also debits <code>$300</code> (<code>A = $200</code>). Merchant <code>A</code> just spent <code>$600</code> against one <code>$500</code> balance, and stale reads drift past <code>5,000 ms</code> (illustrative).',
       ],
       callout: {
@@ -296,8 +297,9 @@ export default {
         '~ EU Node accepts local writes despite split',
         '~ Write availability 50 → 100%',
         '~ Read staleness 0 → 5,000 ms (diverged copies)',
+        '~ Write latency → 2 ms (local AP writes)',
       ],
-      metrics: { net: { v: 'split', tone: 'bad' }, avail: { v: 100, tone: 'good' }, staleMs: { v: 5000, tone: 'bad' }, rtt: null },
+      metrics: { net: { v: 'split', tone: 'bad' }, avail: { v: 100, tone: 'good' }, staleMs: { v: 5000, tone: 'bad' }, rtt: 2 },
       scene: scene(
         {
           usZone: usZone({ sub: 'AP · writes on' }),
@@ -343,7 +345,7 @@ export default {
       changes: [
         '~ Subsea link repaired (Network state → healthy)',
         '~ Read staleness 5,000 → 0 ms',
-        '~ Cross-region RTT restored (70 ms sync vs 2 ms local)',
+        '~ Write latency 2 → 70 ms (EC cross-region sync)',
       ],
       metrics: { net: { v: 'healthy', tone: 'good' }, avail: 100, staleMs: 0, rtt: 70 },
       scene: scene(
@@ -353,7 +355,7 @@ export default {
           usDb: usDb({ sub: 'A = $400 · 70 ms' }),
           euZone: euZone({ sub: 'synced peer' }),
           euDb: euDb({ sub: 'A = $400', tags: [tag('70 ms sync', 'green')] }),
-          euApi: euApi({ state: 'dim', sub: 'standby gw' }),
+          euApi: euApi({ state: 'dim', sub: 'local writes off' }),
           euReader: euReader({ sub: 'reads A=$400' }),
           info: infoPanel('PACELC decision matrix', [
             '> P (split):  choose A vs C',
@@ -365,7 +367,7 @@ export default {
         {
           usW: lUsWrite({ label: 'write $400' }),
           cross: lCross({ label: '70 ms quorum' }),
-          euW: lEuWrite({ label: 'standby', style: 'off' }),
+          euW: lEuWrite({ label: 'writes off', style: 'off' }),
           euR: lEuRead({ label: 'reads $400' }),
         },
         [
@@ -380,7 +382,7 @@ export default {
       title: 'Linearizability: one global copy in real time',
       body: [
         'Under <span class="term">linearizability</span>, once a write completes, every subsequent read anywhere returns that value or a newer one, preserving a single-copy real-time illusion.',
-        'Raft quorum reads enforce this recency by paying the <code>70 ms</code> round trip. In PostgreSQL, <code>synchronous_commit = remote_apply</code> (default <code>on</code>) with leader fencing does the same.',
+        'Raft quorum reads enforce this recency by paying the <code>70 ms</code> round trip. In PostgreSQL, setting <code>synchronous_commit</code> (default is <code>on</code>) to <code>remote_apply</code> with <code>synchronous_standby_names</code> and leader fencing does the same.',
       ],
       callout: {
         kind: 'tip',
@@ -389,6 +391,7 @@ export default {
       changes: [
         '~ US and EU nodes enforce remote_apply / quorum recency',
         '~ EU Reader guaranteed to see $400 after t1 commit',
+        '− Local EU write link removed (EU Checkout routes to US)',
       ],
       metrics: { net: { v: 'healthy', tone: 'good' }, avail: 100, staleMs: 0, rtt: 70 },
       scene: scene(
@@ -410,7 +413,6 @@ export default {
         {
           usW: lUsWrite({ label: 't1 write $400', tone: 'green' }),
           cross: lCross({ label: 'remote_apply', tone: 'green' }),
-          euW: lEuWrite({ label: 'standby', style: 'off' }),
           euR: lEuRead({ label: 't2: $400', tone: 'green' }),
         },
         [
@@ -428,7 +430,7 @@ export default {
         'Version metadata ensures EU reads see Merchant <code>A</code>’s charge (<code>v1</code>) before its refund (<code>v2</code>). Meanwhile, unrelated writes for Merchant <code>B</code> commit locally in <code>2 ms</code> (illustrative).',
       ],
       changes: [
-        '~ Cross-region write wait 70 → 2 ms (local causal commit)',
+        '~ Write latency 70 → 2 ms (local causal commit)',
         '~ Read staleness 0 → 70 ms (async causal stream)',
         '~ EU Checkout writes unrelated Merchant B locally',
       ],
@@ -524,7 +526,7 @@ export default {
       },
       changes: [
         '+ ledger_entries, merchant_settings, and page_metrics tiers',
-        '~ Read staleness and Cross-region RTT vary per table (—)',
+        '~ Read staleness and Write latency vary per table',
         '− US/EU Checkout, Reader, and Node boxes replaced by per-table tiers',
       ],
       metrics: { net: { v: 'healthy', tone: 'good' }, avail: 100, staleMs: null, rtt: null },

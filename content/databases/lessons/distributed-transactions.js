@@ -121,6 +121,7 @@ export default {
     ['commit', 'commit / finalize'],
     ['ack', 'vote YES / ack'],
     ['repl', 'Raft / CDC relay'],
+    ['wal', 'WAL / outbox flush'],
     ['query', 'MVCC read'],
     ['abort', 'compensate / abort'],
     ['fail', 'crash / stall'],
@@ -292,7 +293,7 @@ export default {
       title: 'Phase 2 commits both shards together after all YES votes',
       body: [
         'Once every participant votes <code>YES</code>, the Coordinator writes <code>COMMIT</code> to its own WAL. That local flush is the irreversible point of decision.',
-        'The Coordinator then sends Phase 2 <code>COMMIT PREPARED</code> to both shards. Each shard writes a commit record, releases its row locks, and updates balances.',
+        'The Coordinator then sends Phase 2 <code>COMMIT PREPARED</code> to both shards. Each shard logs the commit, makes updated balances visible, and releases its row locks.',
         'Atomicity holds cleanly, at the cost of extra WAL flushes. Two sequential round trips also double commit latency from 20 ms to 40 ms (illustrative).',
       ],
       callout: {
@@ -356,7 +357,7 @@ export default {
       changes: [
         '~ Coordinator crashes before Phase 2 COMMIT',
         '~ Shards prepare next tx (B → E) and lock rows in doubt',
-        '~ Commit RTT stalled (—)',
+        '~ Commit RTT stalled waiting for Phase 2',
         '~ Uncertain txns 0 → 1',
         '~ Ledger balanced Yes → Blocked',
       ],
@@ -397,8 +398,8 @@ export default {
       chapter: 'solution',
       title: 'Distributed SQL puts shards and transaction records inside Raft groups',
       body: [
-        'A <span class="term">distributed SQL</span> database stores shards and transaction records inside Raft consensus groups so surviving nodes finish commits automatically if a coordinator crashes.',
-        'Systems like Google Spanner, CockroachDB, TiDB, and YugabyteDB replicate the transaction record itself across three nodes.',
+        'A <span class="term">distributed SQL</span> database replicates shards and transaction records inside consensus groups so surviving nodes finish commits if a coordinator crashes.',
+        'CockroachDB, TiDB, and YugabyteDB use Raft groups across nodes, while Google Spanner uses Paxos.',
         'When one coordinator node fails, its Raft group elects a replacement leader that reads the durable decision and completes Phase 2 (<code>uncertain: 0</code>).',
       ],
       callout: {
@@ -427,7 +428,7 @@ export default {
           s2: s2({ label: 'Shard 2 Leader', sub: 'E committed', tags: [tag('Raft 2/3 ok', 'green')] }),
           wal2: wal2(4, 'FCEC', { label: 'raft log', cells: { 1: 'marker', 3: 'marker' }, marks: [mark(4, 'committed', 'green')] }),
           info: info('How NewSQL fixes 2PC blocking', [
-            '+ Spanner, CockroachDB, TiDB, YB',
+            '+ CRDB, TiDB, YB (Raft), Spanner',
             '+ Txn record lives in Raft group',
             '+ Node crash -> Raft failover',
             '+ Phase 2 finishes automatically!',
@@ -455,7 +456,7 @@ export default {
       title: 'TrueTime and hybrid logical clocks order distributed MVCC snapshots',
       body: [
         'Distributed MVCC needs globally ordered timestamps across shards without funneling every query through one central clock server.',
-        'Google Spanner uses <b>TrueTime</b> (GPS receivers plus atomic clocks) and waits out its bounded clock uncertainty before releasing commit responses.',
+        'Google Spanner uses <b>TrueTime</b> (GPS receivers plus atomic clocks) and pays a brief commit-wait to bound clock uncertainty before replying.',
         'CockroachDB and YugabyteDB order snapshots using a <span class="term">hybrid logical clock</span> (HLC), pairing NTP wall time with a logical counter to track causality.',
       ],
       callout: {
@@ -463,9 +464,10 @@ export default {
         text: 'On commodity servers without GPS clocks, an HLC triggers a quick read restart whenever a key’s timestamp sits inside the NTP skew window.',
       },
       changes: [
-        '~ Raft nodes attach HLC timestamps (1042.1 / 1042.2) to MVCC writes',
+        '~ Shard 1 and Shard 2 tag MVCC versions with HLC timestamps (1042.1 / 1042.2)',
+        '~ Payment API reads consistent snapshot @ 1042.2 across both shards',
         '~ Info panel compares Spanner TrueTime vs HLC',
-        '~ Commit RTT 48 → 54 ms (illus.)',
+        '~ Commit RTT 48 → 54 ms (TrueTime commit-wait, illus.)',
       ],
       metrics: { rtt: 54, uncertain: 0, shards: 2, balanced: 'Yes' },
       scene: scene(
@@ -483,14 +485,14 @@ export default {
           info: info('TrueTime vs HLC clocks (illus.)', [
             '> TrueTime: GPS/atomic + commit-wait',
             '> HLC: NTP wall time + counter',
-            '+ Send ts -> bump max + 1',
+            '+ Read @ 1042.2 sees 1042.1 & .2',
             '! NTP skew window -> read restart',
           ]),
         },
         {
           p2c: p2c({ label: 'read', tone: 'violet' }),
-          c2s1: c2s1({ fromShift: 20, label: 'ts 1042.1', tone: 'blue' }),
-          c2s2: c2s2({ fromShift: 24, label: 'ts 1042.2', tone: 'teal' }),
+          c2s1: c2s1({ fromShift: 20, label: 'read @ 1042.2', tone: 'blue' }),
+          c2s2: c2s2({ fromShift: 24, label: 'read @ 1042.2', tone: 'teal' }),
           s1w: s1w({ label: 'Raft', tone: 'teal' }),
           s2w: s2w({ label: 'Raft', tone: 'teal' }),
         },
@@ -559,7 +561,7 @@ export default {
       chapter: 'solution',
       title: 'Microservice sagas trade distributed locks for compensating actions',
       body: [
-        'What when Meridian Pay coordinates its PostgreSQL Ledger with an external Fraud or Card API that does not share Raft or 2PC?',
+        'External partners like Fraud or Card APIs cannot join Meridian Pay’s internal Raft or 2PC protocols.',
         'Across separate services without shared locks, teams use a <span class="term">saga</span>: sequential local transactions paired with compensating actions that undo earlier work on failure.',
         'Here Step <code>T1</code> commits a $100 hold locally. When Step <code>T2</code> declines at Fraud API, compensating step <code>C1</code> posts <code>refund_hold</code> in reverse.',
       ],
@@ -610,7 +612,7 @@ export default {
       body: [
         'Unlike 2PC or distributed SQL, a saga gives up cross-service isolation while steps run. Step <code>T1</code> commits immediately so locks never span external HTTP calls.',
         'If Merchant <code>A</code> checks their balance before Fraud rejects and <code>C1</code> posts <code>refund_hold</code>, they briefly see a pending $100 debit.',
-        'Production sagas therefore need explicit pending states, idempotency keys on retries, and forward-recovery state machines.',
+        'Production sagas therefore need explicit pending states, idempotency keys on retries, and durable recovery state machines.',
       ],
       callout: {
         kind: 'warn',

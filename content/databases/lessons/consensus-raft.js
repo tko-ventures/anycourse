@@ -27,7 +27,7 @@ const info = (title, lines, o = {}) => panel(122, 424, title, lines, { w: 222, .
 const p2n1 = (o = {}) =>
   link('payments', 'n1', { fromSide: 'r', toSide: 'l', toShift: -12, mid: 0.36, labelAt: 0.74, ...o });
 const p2n2 = (o = {}) =>
-  link('payments', 'n2', { fromSide: 'r', toSide: 'l', toShift: -12, mid: 0.48, labelAt: 0.52, ...o });
+  link('payments', 'n2', { fromSide: 'r', toSide: 'l', toShift: -12, mid: 0.48, labelAt: 0.20, ...o });
 const r2n1 = (o = {}) =>
   link('reader', 'n1', { fromSide: 'r', toSide: 'l', toShift: -12, labelAt: 0.42, ...o });
 
@@ -204,7 +204,7 @@ export default {
         'The fourth node runs as a passive read-only learner that never votes in elections',
       ],
       answer: 1,
-      why: 'Majority quorum for 4 nodes is <code>floor(4 / 2) + 1 = 3</code>. That means a 4-node cluster only tolerates <code>4 - 3 = 1</code> failure—the same as 3 nodes—while forcing every write to wait for 3 nodes instead of 2.',
+      why: 'Majority quorum for 4 nodes is <code>floor(4 / 2) + 1 = 3</code>. That means a 4-node cluster only tolerates <code>4 - 3 = 1</code> failure, the same as 3 nodes, while forcing every write to wait for 3 nodes instead of 2.',
     },
   ],
   steps: [
@@ -258,9 +258,9 @@ export default {
       chapter: 'technique',
       title: 'Leaders commit once a majority quorum acknowledges',
       body: [
-        'Payment API sends write <code>D</code> only to Leader <code>Node 1</code>, which appends <code>D</code> at index 3 and sends <code>AppendEntries</code> RPCs to both followers.',
+        'Payment API sends write <code>D</code> only to Leader <code>Node 1</code>. <code>Node 1</code> appends <code>D</code> at index 3 and sends <code>AppendEntries</code> RPCs to both followers.',
         'Rather than waiting for every machine, <code>Node 1</code> waits for a <span class="term">quorum</span>: a strict majority of nodes (<code>2 of 3</code> here).',
-        'Once <code>Node 2</code> persists <code>D</code> and acknowledges, <code>Node 1</code> advances its commit index to 3 and replies OK, even while slower <code>Node 3</code> catches up.',
+        'Once <code>Node 2</code> persists <code>D</code> and acknowledges, <code>Node 1</code> advances its commit index to 3 and replies OK. Slower <code>Node 3</code> catches up asynchronously.',
       ],
       callout: {
         kind: 'insight',
@@ -361,7 +361,7 @@ export default {
       title: 'Terms and log checks protect committed entries',
       body: [
         'Raft splits logical time into monotonically increasing epochs; each numbered election cycle is a <span class="term">term</span> (here advancing from 1 to 2).',
-        '<code>Node 2</code> increments the term to 2, becomes Candidate, votes for itself, and sends <code>RequestVote</code> with its last index (3) and entry epoch (1).',
+        '<code>Node 2</code> raises the term to 2, becomes Candidate, and votes for itself. It sends <code>RequestVote</code> carrying last index (3) and last entry term (1).',
         'Voters grant a vote only once per election and reject any candidate whose log is less up-to-date than their own.',
       ],
       callout: {
@@ -387,8 +387,8 @@ export default {
           n3: n3({ sub: 'Follower · idx 2', load: 0.25, tags: [tag('N2 >= N3 ok', 'green')] }),
           n3Log: n3Log(3, 'ABC', { marks: [mark(3, 'commit', 'green')] }),
           info: info('RequestVote log check', [
-            '> N2: term 2, lastIdx 3, e1',
-            '  N3: lastIdx 2, e1 (behind)',
+            '> N2: T2, idx 3 (term 1)',
+            '  N3: idx 2 (term 1 · behind)',
             '+ N2 log >= N3 -> vote ok',
             '# Stale node cannot win!',
           ]),
@@ -413,10 +413,10 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'In Raft, a new leader commits entries from earlier epochs indirectly by replicating them alongside a new entry (or no-op) from its own term.',
+        text: 'In Raft, a new leader commits earlier-term entries indirectly by replicating them with a new entry (or no-op) from its own term.',
       },
       changes: [
-        '+ Payment API routes writes to Node 2',
+        '~ Payment API routes writes to Node 2',
         '~ Node 3 grants vote; Node 2 promoted to Leader',
         '~ Node 3 replicates entry D (index 3)',
         '~ Active leaders 0 → 1',
@@ -467,11 +467,11 @@ export default {
       changes: [
         '~ Node 2 and Node 3 both run as Candidates',
         '~ Mutual RequestVote fails (1 vs 1 split)',
-        '~ Quorum 2 of 3 → 1 of 3',
+        '~ Votes split 1/3 each (need 2 of 3 quorum)',
         '~ Active leaders 1 → 0',
         '− Payment API write link paused',
       ],
-      metrics: { term: 2, quorum: { v: '1 of 3', tone: 'bad' }, leaders: { v: 0, tone: 'bad' }, commitIdx: 3 },
+      metrics: { term: 2, quorum: { v: '1/3 (need 2)', tone: 'bad' }, leaders: { v: 0, tone: 'bad' }, commitIdx: 3 },
       scene: scene(
         {
           payments: payments({ sub: 'stalled by tie', tags: [tag('no leader', 'amber')] }),
@@ -505,8 +505,8 @@ export default {
       title: 'Majority partition keeps committing while minority stalls',
       body: [
         'Now suppose <code>Node 1</code> is alive yet cut off by a network partition, isolating it from <code>Node 2</code> and <code>Node 3</code>.',
-        '<code>Node 2</code> and <code>Node 3</code> hold a <code>2 of 3</code> majority, elect <code>Node 2</code> in Term 4, and commit new entry <code>E</code> at index 4.',
-        'A stale caller still reaches partitioned <code>Node 1</code>, which appends <code>F</code> at index 4 locally, yet lacks quorum so its commit index stays frozen.',
+        '<code>Node 2</code> and <code>Node 3</code> hold a <code>2 of 3</code> majority. They elect <code>Node 2</code> in Term 4 and commit entry <code>E</code> at index 4.',
+        'A stale caller still reaches partitioned <code>Node 1</code>, which appends <code>F</code> at index 4 locally. Without quorum, its commit index stays frozen.',
       ],
       callout: {
         kind: 'warn',
@@ -518,7 +518,7 @@ export default {
         '~ Node 1 online yet cut off from Node 2 and Node 3',
         '~ Node 2 leads Term 4 and commits E (index 4)',
         '~ Term 2 → 4',
-        '~ Quorum 1 of 3 → 2 of 3',
+        '~ Majority holds 2 of 3 quorum',
         '~ Active leaders 0 → 1',
         '~ Committed index 3 → 4',
       ],
@@ -528,7 +528,7 @@ export default {
           reader: reader({ label: 'Stale Client', sub: 'writes F to N1', tags: [tag('minority side', 'amber')] }),
           payments: payments({ sub: 'writes E -> N2' }),
           z1: z1({ tone: 'amber', sub: 'minority · 1 of 3' }),
-          n1: n1({ tone: 'amber', sub: 'isolated · T1', load: 0.2, tags: [tag('no quorum!', 'red')] }),
+          n1: n1({ tone: 'amber', sub: 'old Leader · T1', load: 0.2, tags: [tag('no quorum!', 'red')] }),
           n1Log: n1Log(5, 'ABCDF', { cells: { 4: 'open' }, marks: [mark(4, 'commit', 'green')] }),
           majZone: majZone(),
           z2: z2({ tone: 'blue', sub: 'Leader · T4' }),
@@ -621,12 +621,12 @@ export default {
       title: 'When healed, old leaders step down and overwrite uncommitted entries',
       body: [
         'The network cut heals, and <code>Node 2</code> sends <code>AppendEntries</code> carrying Term 4 to <code>Node 1</code>.',
-        '<code>Node 1</code> sees Term 4 is higher than its local epoch, immediately steps down to Follower, and rejects uncommitted <code>F</code>.',
+        '<code>Node 1</code> sees Term 4 is higher than its local term, immediately steps down to Follower, and rejects uncommitted <code>F</code>.',
         '<code>Node 1</code> truncates its conflicting index 4 entry and overwrites it with <code>Node 2</code>’s committed <code>E</code>, bringing all three logs into match.',
       ],
       callout: {
         kind: 'insight',
-        text: 'Because <code>F</code> never reached a quorum, no client ever got a commit ack for <code>F</code>, so rolling it back never loses committed data.',
+        text: 'Because <code>F</code> never reached a quorum, no client received a commit ack for it. Rolling <code>F</code> back never loses committed data.',
       },
       changes: [
         '− Majority Partition · 2 of 3 zone',
