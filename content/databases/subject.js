@@ -88,8 +88,8 @@ export const modules = [
     lessons: [
       { id: 'replication-internals', title: 'Physical & Logical Replication' },
       { id: 'replication-lag-failover', title: 'Replication Lag, Consistency & Failover' },
-      { id: 'partitioning', title: 'Table Partitioning & Data Lifecycle', planned: true },
-      { id: 'sharding', title: 'Horizontal Sharding & Cross-Shard Queries', planned: true },
+      { id: 'partitioning', title: 'Table Partitioning & Data Lifecycle' },
+      { id: 'sharding', title: 'Horizontal Sharding & Cross-Shard Queries' },
     ],
   },
   {
