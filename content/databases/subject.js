@@ -77,7 +77,7 @@ export const modules = [
     lessons: [
       { id: 'normalization-keys', title: 'Normalization, Keys & Referential Integrity' },
       { id: 'json-timeseries-patterns', title: 'Semi-Structured Data, Enums & Append-Only Ledgers' },
-      { id: 'zero-downtime-migrations', title: 'Zero-Downtime Schema Migrations', planned: true },
+      { id: 'zero-downtime-migrations', title: 'Zero-Downtime Schema Migrations' },
     ],
   },
   {
