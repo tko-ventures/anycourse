@@ -1,0 +1,66 @@
+services:
+  pg-primary:
+    image: postgres:17-alpine
+    container_name: anycourse-db-lab-primary
+    ports:
+      - "127.0.0.1:15432:5432"
+    environment:
+      POSTGRES_USER: meridian
+      POSTGRES_PASSWORD: labpassword
+      POSTGRES_DB: meridian_pay
+      POSTGRES_INITDB_ARGS: "--data-checksums"
+    command:
+      - postgres
+      - -c
+      - wal_level=logical
+      - -c
+      - max_wal_senders=5
+      - -c
+      - max_replication_slots=5
+      - -c
+      - shared_preload_libraries=pg_stat_statements
+      - -c
+      - track_io_timing=on
+    volumes:
+      - ./00-replication-hba.sh:/docker-entrypoint-initdb.d/00-replication-hba.sh:ro
+      - ./init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    networks:
+      - anycourse-db-lab
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meridian -d meridian_pay"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+  pg-standby:
+    image: postgres:17-alpine
+    container_name: anycourse-db-lab-standby
+    depends_on:
+      pg-primary:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:15433:5432"
+    environment:
+      PGPASSWORD: labpassword
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        if [ ! -s /var/lib/postgresql/data/PG_VERSION ]; then
+          rm -rf /var/lib/postgresql/data/*
+          until pg_isready -h pg-primary -p 5432 -U meridian; do sleep 1; done
+          pg_basebackup -h pg-primary -p 5432 -U meridian -D /var/lib/postgresql/data -Fp -Xs -P -R
+          chown -R postgres:postgres /var/lib/postgresql/data
+          chmod 700 /var/lib/postgresql/data
+        fi
+        exec gosu postgres postgres -c hot_standby=on -c shared_preload_libraries=pg_stat_statements
+    networks:
+      - anycourse-db-lab
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U meridian -d meridian_pay"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
+
+networks:
+  anycourse-db-lab:
+    name: anycourse-db-lab
