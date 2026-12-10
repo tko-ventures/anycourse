@@ -125,7 +125,7 @@ export const modules = [
     lessons: [
       { id: 'design-payments-ledger', title: 'Design a Global Double-Entry Payments Ledger' },
       { id: 'design-analytics-platform', title: 'Design a High-Scale Operational & Analytics Platform' },
-      { id: 'when-not-complex-db', title: 'When One Boring Database (or SQLite) Wins', planned: true },
+      { id: 'when-not-complex-db', title: 'When One Boring Database (or SQLite) Wins' },
     ],
   },
 ];
