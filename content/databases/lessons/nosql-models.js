@@ -116,7 +116,7 @@ export default {
       why: 'A wide-column store groups and sorts data strictly by <code>(partition_key, clustering_key)</code>. Without the partition key (<code>device_id</code>), queries cannot prune partitions and degrade into cross-partition scans unless you maintain another denormalized table.',
     },
     {
-      q: 'Fraud traces 5-hop rings across 50 million edges (merchant → card → device → IP → merchant). Why does a graph database answer in 12 ms while a relational join spikes to 850 ms?',
+      q: 'Fraud traces 5-hop rings across 50 million edges (merchant → card → device → IP → shell → merchant). Why does a graph database answer in 12 ms while a relational join spikes to 850 ms?',
       options: [
         'Graph vertices store index-free adjacency pointers, walking neighbors without global index lookups',
         'Graph engines skip crash recovery logs completely so traversal reads stay purely in RAM',
@@ -381,9 +381,9 @@ export default {
     {
       short: 'Graph rings',
       chapter: 'solution',
-      title: 'Graph databases walk multi-hop rings in constant time',
+      title: 'Graph databases walk multi-hop rings without global scans',
       body: [
-        'Fraud traces 5-hop shared-card rings (<code>merchant → card → device → IP → merchant</code>) across millions of edges.',
+        'Fraud traces 5-hop shared-card rings (<code>merchant → card → device → IP → shell → merchant</code>) across millions of edges.',
         'Multi-hop recursive SQL joins explode intermediate candidate sets and spike to 850 ms (illustrative).',
         'A <span class="term">graph database</span> uses index-free adjacency pointers between vertices, walking all 5 hops in 12 ms (illustrative) without global index scans.',
       ],
@@ -410,7 +410,7 @@ export default {
           vCard: box(594, 112, 'Card C1', { icon: 'card', tone: 'orange', w: 106, h: 44 }),
           vDevice: box(732, 112, 'Device D', { icon: 'phone', tone: 'amber', w: 110, h: 44 }),
           vIp: box(728, 224, 'IP 198.51', { icon: 'globe', tone: 'amber', w: 118, h: 44 }),
-          vMerch2: box(456, 224, 'Merch F', { icon: 'bank', tone: 'red', state: 'hot', w: 106, h: 44 }),
+          vMerch2: box(456, 224, 'Shell F', { icon: 'bank', tone: 'red', state: 'hot', w: 106, h: 44 }),
           graphPanel: panel(
             594,
             404,
@@ -430,9 +430,10 @@ export default {
           m1c: link('vMerch1', 'vCard', { fromSide: 'r', toSide: 'l', label: '1', tone: 'blue' }),
           c2d: link('vCard', 'vDevice', { fromSide: 'r', toSide: 'l', label: '2', tone: 'blue' }),
           d2ip: link('vDevice', 'vIp', { fromSide: 'b', toSide: 't', label: '3', tone: 'amber' }),
-          ip2m2: link('vIp', 'vMerch2', { fromSide: 'l', toSide: 'r', label: '4→5 ring', tone: 'red' }),
+          ip2m2: link('vIp', 'vMerch2', { fromSide: 'l', toSide: 'r', label: '4', tone: 'red' }),
+          m2m1: link('vMerch2', 'vMerch1', { fromSide: 't', toSide: 'b', label: '5 (ring)', tone: 'red' }),
         },
-        [{ path: ['f2g', 'g2m1', 'm1c', 'c2d', 'd2ip', 'ip2m2'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.3 }],
+        [{ path: ['f2g', 'g2m1', 'm1c', 'c2d', 'd2ip', 'ip2m2', 'm2m1'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.3 }],
       ),
     },
     {
@@ -442,14 +443,14 @@ export default {
       body: [
         'Fraud embeds payment behavior into 768-dimensional vectors to find the 10 nearest suspicious patterns by cosine distance.',
         'A B+Tree sorts one dimension at a time and cannot prune 768 dimensions together.',
-        'Comparing against 10 million stored vectors forces a full sequential scan across ~30 GiB of embeddings, hitting 1,400 ms (illustrative) at 100% exact recall.',
+        'Comparing against 10 million stored vectors forces a full sequential scan across ~29 GiB of embeddings, hitting 1,400 ms (illustrative) at 100% exact recall.',
       ],
       callout: {
         kind: 'warn',
         text: 'Exact nearest-neighbor search guarantees 100% recall, yet linear scan cost breaks real-time fraud scoring above a few thousand rows.',
       },
       changes: [
-        '− Graph DB, Index-Free Adjacency (Merch A, Card C1, Device D, IP 198.51, Merch F) & traversal panel',
+        '− Graph DB, Index-Free Adjacency (Merch A, Card C1, Device D, IP 198.51, Shell F) & traversal panel',
         '+ Heap · 10M × 768-d Vectors (embeddings, exact search panel & B+Tree skipped)',
         '~ PostgreSQL active & CPU saturated on seq scan',
         '~ Lookup hops 5 → none (full scan)',
@@ -481,7 +482,7 @@ export default {
             cells: { '0-5': 'hot' },
             offsets: false,
             tone: 'orange',
-            sub: '10M × 3 KiB ≈ 30 GiB',
+            sub: '10M × 3 KiB ≈ 29 GiB',
             marks: [mark(0, 'scan start', 'red', 'bottom'), mark(6, '10M', 'red', 'bottom')],
           }),
           vecPanel: panel(
@@ -509,9 +510,9 @@ export default {
       chapter: 'solution',
       title: 'HNSW and IVFFlat indexes trade exactness for speed',
       body: [
-        'To skip full scans, Fraud builds an approximate nearest-neighbor <span class="term">vector index</span> that narrows search to nearby neighborhoods.',
+        'A <span class="term">vector index</span> organizes embeddings into clusters or graphs so similarity queries inspect nearby neighborhoods instead of scanning every vector.',
         '<b>IVFFlat</b> groups vectors into Voronoi cluster lists using less RAM, but risks lower recall unless probing many lists.',
-        '<span class="term">HNSW</span> (Hierarchical Navigable Small World) builds a multi-layer proximity graph for 8 ms search (illustrative) at 97% recall. That graph trades higher index RAM for speed, slowing down during builds if it exceeds <code>maintenance_work_mem</code> (defaults to <code>64 MiB</code> in PostgreSQL 17.12).',
+        '<span class="term">HNSW</span> (Hierarchical Navigable Small World) builds a multi-layer proximity graph for fast similarity search at high recall, trading extra index RAM for speed. Fraud searches 4 graph layers in 8 ms at 97% recall (illustrative).',
       ],
       callout: {
         kind: 'tip',
@@ -545,7 +546,7 @@ export default {
             [
               '  IVFFlat: Voronoi lists, less RAM',
               '> HNSW: multi-layer graph, 97% recall',
-              '! HNSW build needs maintenance_work_mem',
+              '! HNSW builds need extra graph RAM',
             ],
             { w: 356 },
           ),
@@ -570,7 +571,7 @@ export default {
       body: [
         'Spinning up a standalone vector database creates dual-write bugs where payment status updates before the external embedding reflects them.',
         'PostgreSQL’s <code>pgvector</code> extension adds a native <code>vector</code> type with <code>HNSW</code> and <code>IVFFlat</code> indexes right inside the primary database.',
-        'Fraud queries combine vector distance with <code>WHERE merchant_id = $1</code> under one MVCC snapshot in 9 ms (illustrative), keeping engine count at 1.',
+        'Fraud combines vector distance with <code>WHERE merchant_id = $1</code> under one MVCC snapshot in 9 ms (illustrative), keeping 1 engine. Raise <code>maintenance_work_mem</code> (defaults to <code>64 MiB</code> in PostgreSQL 17.12) when building HNSW indexes so the graph stays in RAM.',
       ],
       callout: {
         kind: 'insight',

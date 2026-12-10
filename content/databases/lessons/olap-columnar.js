@@ -80,7 +80,7 @@ const colMerchant = (o = {}) =>
   });
 
 const colPayload = (o = {}) =>
-  log(634, 252, 'payload (22+)', {
+  log(634, 252, 'extra (22)', {
     slots: 4,
     to: 4,
     offsets: false,
@@ -196,23 +196,23 @@ export default {
       q: 'Reporting runs an annual <code>SUM(amount_cents) GROUP BY currency</code> scan on Meridian Pay’s 25-column PostgreSQL table. Why does live Checkout latency spike at the same time?',
       options: [
         'PostgreSQL converts 8 KiB heap pages into column blocks during GROUP BY',
-        'Row storage reads all 25 columns per tuple and evicts hot OLTP buffer frames',
+        'Row storage reads all 25 columns per tuple, saturating I/O and evicting hot OLTP cache',
         'Aggregate queries lock every row in shared_buffers with exclusive write locks',
         'PostgreSQL disables dictionary encoding whenever two columns are summed together',
       ],
       answer: 1,
-      why: 'In a row store, all 25 columns of a row live side by side inside each 8 KiB heap page. Reading 2 columns pulls every column off disk and pushes hot merchant pages out of <code>shared_buffers</code>.',
+      why: 'In a row store, all 25 columns of a row live side by side inside each 8 KiB heap page. Reading 2 columns pulls every column off disk, saturating I/O and sweeping hot merchant pages from cache and <code>shared_buffers</code>.',
     },
     {
       q: 'Why do Parquet and DuckDB commonly achieve 5× to 10× higher compression on <code>currency</code> and <code>created_at</code> columns than row-oriented heap pages?',
       options: [
-        'Column blocks omit transaction IDs and store all values as uncompressed text',
+        'Columnar engines pack 64 MiB blocks instead of 8 KiB pages so gzip finds more matches',
         'Row stores refuse to compress pages unless wal_level is set to logical',
         'Contiguous values share one data type, unlocking dictionary, RLE, and delta codes',
         'Columnar files drop duplicate merchant records automatically during ingestion',
       ],
       answer: 2,
-      why: 'Mixed-type row tuples break compression patterns across every field boundary. Grouping identical column types lets encoders apply dictionary codes, run-length encoding on repeats, and small deltas on timestamps.',
+      why: 'Bigger blocks alone cannot overcome mixed field boundaries inside row tuples. Grouping identical column types lets encoders apply dictionary codes, run-length encoding on repeats, and small deltas on timestamps.',
     },
     {
       q: 'A Parquet file holds 5 row groups of 1 million transactions sorted by <code>amount_cents</code>. How does a <code>WHERE amount_cents &gt; 500000</code> query avoid reading 4 of those row groups?',
@@ -230,10 +230,10 @@ export default {
       options: [
         'Columnar storage cannot evaluate equality filters on single-character keys',
         'Zone maps force point updates to lock every active analytical dashboard query',
-        'A single-row write touches every column block and rewrites compressed row groups',
         'Vectorized execution only supports SELECT queries and rejects integer arithmetic',
+        'A single-row write touches every column block and rewrites compressed row groups',
       ],
-      answer: 2,
+      answer: 3,
       why: 'Updating one row in columnar storage scatters I/O across dozens of separate column blocks and forces immutable compressed row groups to be rewritten, destroying point-write throughput.',
     },
     {
@@ -254,7 +254,7 @@ export default {
       chapter: 'setup',
       title: 'Row-store baseline serves live checkouts from RAM',
       body: [
-        'Meridian Pay runs live checkouts and balance reads on PostgreSQL 17.12. Those short, concurrent point queries are <span class="term">OLTP</span> (online transaction processing), touching a few rows per request.',
+        'Meridian Pay runs live checkouts and balance reads on PostgreSQL 17.12. <span class="term">OLTP</span> (online transaction processing) handles short, concurrent point reads and writes like live checkouts and balance checks.',
         'PostgreSQL packs all 25 columns of each transaction tuple inside fixed 8 KiB heap pages (<code>block_size</code> defaults to <code>8192</code> bytes).',
         'Hot merchant pages stay pinned in <code>shared_buffers</code> (default <code>128 MiB</code>, scaled up on production hosts), keeping OLTP cache hit at 99%.',
       ],
@@ -299,9 +299,9 @@ export default {
       chapter: 'problem',
       title: 'Annual OLAP scan thrashes OLTP buffer pool',
       body: [
-        'Reporting runs an annual <span class="term">OLAP</span> (online analytical processing) aggregation summarizing wide history: <code>SELECT currency, SUM(amount_cents) FROM transactions GROUP BY currency</code>.',
+        '<span class="term">OLAP</span> (online analytical processing) runs wide scans and aggregations across deep history, like Reporting’s annual <code>SELECT currency, SUM(amount_cents) FROM transactions GROUP BY currency</code>.',
         'Because row storage packs all 25 columns together in every 8 KiB page, PostgreSQL reads 4,000 MiB (illustrative) off disk just for two columns.',
-        'Streaming gigabytes of cold history evicts hot merchant pages from <code>shared_buffers</code>. OLTP cache hit drops to 48% while the scan takes 8,400 ms (illustrative).',
+        'Heavy scans and wide joins sweep hot merchant pages from the OS page cache and <code>shared_buffers</code>, saturating disk I/O. OLTP cache hit drops to 48% while the query takes 8,400 ms (illustrative).',
       ],
       callout: {
         kind: 'warn',
@@ -341,7 +341,7 @@ export default {
               '! Query needs currency & amount_cents',
               '! 8 KiB pages carry 23 unused cols',
               '! Reads 4,000 MiB (8,400 ms scan)',
-              '! Cold pages evict shared_buffers',
+              '! Cold I/O sweeps hot OLTP cache',
             ],
             { w: 296 },
           ),
@@ -363,9 +363,9 @@ export default {
       chapter: 'solution',
       title: 'Columnar storage skips unused columns on disk',
       body: [
-        'Analysts move historical copies to <span class="term">columnar storage</span> (Parquet, DuckDB, or ClickHouse), storing each column in contiguous blocks across row groups.',
-        'Instead of packing 25 unrelated fields together, <code>amount_cents</code>, <code>currency</code>, <code>merchant_id</code>, and <code>payload</code> each live separately.',
-        'Reading only <code>currency</code> and <code>amount_cents</code> skips all 23 unused columns. Bytes scanned drop from 4,000 to 320 MiB and query time drops to 920 ms (illustrative).',
+        'Analysts export historical snapshots to <span class="term">columnar storage</span> (Parquet, DuckDB, or ClickHouse), storing each column in contiguous blocks across row groups.',
+        'Instead of packing 25 fields per row, <code>amount_cents</code>, <code>currency</code>, <code>merchant_id</code>, and 22 other fields live separately.',
+        'Reading two columns cuts scan I/O from 4,000 to 320 MiB in 920 ms (illustrative). Because snapshots go stale, live BI still hits PostgreSQL until CDC syncs.',
       ],
       callout: {
         kind: 'tip',
@@ -377,7 +377,8 @@ export default {
         '− Packed row tuples',
         '− Why row store hurts OLAP (illustrative)',
         '+ Column Engine (Parquet / DuckDB)',
-        '+ Parquet / Columnar with amount_cents, currency, merchant_id, payload (22+)',
+        '+ Parquet / Columnar with amount_cents, currency, merchant_id, extra (22)',
+        '~ Reporting BI offloads annual scans (live BI still hits PostgreSQL)',
         '~ Bytes scanned 4,000 → 320 MiB',
         '~ Query time 8,400 → 920 ms',
       ],
@@ -408,6 +409,7 @@ export default {
         },
         {
           c2db: c2db({ label: '48% hit', style: 'dashed', tone: 'amber' }),
+          a2db: a2db({ label: 'live BI', fromShift: -12, mid: 0.36, labelAt: 0.48, style: 'dashed', tone: 'amber' }),
           a2olap: a2olap({ label: 'SUM()' }),
           olap2col: olap2col({ label: '320 MiB' }),
         },
@@ -424,7 +426,7 @@ export default {
       body: [
         'Adjacent values inside one column share the exact same type and narrow domain, unlocking far higher compression than mixed-type row tuples.',
         'Dictionary encoding maps repeating strings like <code>\'USD\'</code> and <code>\'EUR\'</code> to tiny integer codes, while run-length encoding (RLE) collapses sorted repeats.',
-        'Delta encoding stores small increments for monotonic timestamps. Combined, compression hits 8×, cutting bytes scanned from 320 to 40 MiB and query time to 310 ms (illustrative).',
+        'Bit-packing shrinks numeric values and delta encoding stores tiny increments for timestamps. Together they hit 8× compression, cutting bytes scanned to 40 MiB in 310 ms (illustrative).',
       ],
       callout: {
         kind: 'insight',
@@ -432,7 +434,7 @@ export default {
       },
       changes: [
         '+ Column codecs achieving 8× compression',
-        '~ Column blocks encoded via dict, RLE, and delta',
+        '~ Column blocks encoded via dict, RLE, bit-pack, and delta',
         '~ Compression 1 → 8×',
         '~ Bytes scanned 320 → 40 MiB',
         '~ Query time 920 → 310 ms',
@@ -445,7 +447,7 @@ export default {
           analytics: analytics(),
           olap: olap({ sub: 'decodes 8× blocks', load: 0.34 }),
           colZone: colZone('Columnar · 8× Zip'),
-          colAmount: colAmount({ badge: { text: 'delta+bit', tone: 'teal' } }),
+          colAmount: colAmount({ badge: { text: 'bit-pack', tone: 'teal' } }),
           colCurrency: colCurrency({ badge: { text: 'RLE+dict', tone: 'blue' } }),
           colMerchant: colMerchant(),
           colPayload: colPayload(),
@@ -464,6 +466,7 @@ export default {
         },
         {
           c2db: c2db({ label: '48% hit', style: 'dashed', tone: 'amber' }),
+          a2db: a2db({ label: 'live BI', fromShift: -12, mid: 0.36, labelAt: 0.48, style: 'dashed', tone: 'amber' }),
           a2olap: a2olap({ label: 'SUM()' }),
           olap2col: olap2col({ label: '40 MiB' }),
         },
@@ -478,18 +481,18 @@ export default {
       chapter: 'technique',
       title: 'Zone maps prune whole row groups before reading',
       body: [
-        'Each column block records min and max metadata called a <span class="term">zone map</span> inside the row-group header.',
+        'A <span class="term">zone map</span> stores minimum and maximum values per column block inside the row-group header so filters skip non-matching blocks.',
         'When Reporting filters <code>WHERE amount_cents &gt; 500000</code>, the engine inspects those tiny headers first.',
-        'Whole row groups whose maximum falls below 500,000 are skipped without decompressing a single byte. Bytes scanned drop from 40 to 8 MiB in 120 ms (illustrative).',
+        'Four of five row groups (32 MiB) fall below 500,000 and skip completely, cutting bytes scanned from 40 to 8 MiB in 120 ms (illustrative).',
       ],
       callout: {
         kind: 'tip',
         text: 'Zone maps work best when data arrives clustered or sorted on the filter key; random values widen every min/max range.',
       },
       changes: [
-        '− amount_cents, currency, merchant_id, payload (22+)',
+        '− amount_cents, currency, merchant_id, extra (22)',
         '− Column codecs (8× illustrative)',
-        '+ Group 0, Group 1, and Group 2 with min/max zone maps',
+        '+ Group 0, Groups 1–3, and Group 4 with min/max zone maps',
         '+ Zone map pruning panel',
         '~ Bytes scanned 40 → 8 MiB',
         '~ Query time 310 → 120 ms',
@@ -501,7 +504,7 @@ export default {
           oltp: oltp({ sub: 'still hit by BI', tags: [tag('needs CDC sync', 'amber')] }),
           analytics: analytics({ sub: 'SUM(> 500k)' }),
           olap: olap({ sub: 'checks zone maps', load: 0.24 }),
-          colZone: colZone('Row Groups · Zone Maps', { sub: 'min/max' }),
+          colZone: colZone('Row Groups · Zone Maps', { sub: '5 × 8 MiB' }),
           rg0: box(626, 96, 'Group 0 · min 10 / max 95k', {
             icon: 'layers',
             tone: 'slate',
@@ -509,18 +512,18 @@ export default {
             w: 296,
             sub: 'max < 500k → pruned (0 B read)',
           }),
-          rg1: box(626, 188, 'Group 1 · min 96k / max 420k', {
+          rg1: box(626, 188, 'Groups 1–3 · max 420k', {
             icon: 'layers',
             tone: 'slate',
             state: 'dim',
             w: 296,
             sub: 'max < 500k → pruned (0 B read)',
           }),
-          rg2: box(626, 280, 'Group 2 · min 421k / max 980k', {
+          rg2: box(626, 280, 'Group 4 · min 421k / max 980k', {
             icon: 'layers',
             tone: 'teal',
             w: 296,
-            sub: 'overlaps > 500k → read 8 MiB',
+            sub: '1 of 5 groups → read 8 MiB',
           }),
           zmPanel: panel(
             626,
@@ -528,7 +531,7 @@ export default {
             'Zone map pruning (illustrative)',
             [
               '> Filter: amount_cents > 500000',
-              '+ Skips Group 0 & 1 without decoding',
+              '+ Skips Groups 0–3 (32 MiB pruned)',
               '~ Bytes scanned: 40 → 8 MiB',
             ],
             { w: 296 },
@@ -536,6 +539,7 @@ export default {
         },
         {
           c2db: c2db({ label: '48% hit', style: 'dashed', tone: 'amber' }),
+          a2db: a2db({ label: 'live BI', fromShift: -12, mid: 0.36, labelAt: 0.48, style: 'dashed', tone: 'amber' }),
           a2olap: a2olap({ label: '> 500k' }),
           olap2rg2: link('olap', 'rg2', { label: '8 MiB', fromSide: 'r', toSide: 'l', mid: 0.42, tone: 'teal' }),
         },
@@ -551,7 +555,7 @@ export default {
       title: 'Vectorized execution loops over arrays in CPU cache',
       body: [
         'Traditional row engines process one tuple at a time through virtual function calls, causing heavy CPU branch mispredictions.',
-        'Instead, <span class="term">vectorized execution</span> runs tight SIMD-friendly loops over batches of 1,024 to 4,096 contiguous column values directly inside CPU L1/L2 cache.',
+        'Columnar engines use <span class="term">vectorized execution</span> to run tight SIMD-friendly loops over batches of 1,024 to 4,096 contiguous values inside CPU L1/L2 cache.',
         'Engines often group directly on integer dictionary IDs without decompressing strings until final output, cutting query time from 120 to 45 ms (illustrative).',
       ],
       callout: {
@@ -559,7 +563,7 @@ export default {
         text: 'Operating directly on compact integer dictionary codes avoids millions of heap string allocations during <code>GROUP BY</code>.',
       },
       changes: [
-        '− Group 0, Group 1, Group 2, and zone map pruning panel',
+        '− Group 0, Groups 1–3, Group 4, and zone map pruning panel',
         '+ CPU vector batch (2,048 dictionary IDs)',
         '+ Row iterator vs Vectorized CPU panel',
         '~ Query time 120 → 45 ms',
@@ -600,6 +604,7 @@ export default {
         },
         {
           c2db: c2db({ label: '48% hit', style: 'dashed', tone: 'amber' }),
+          a2db: a2db({ label: 'live BI', fromShift: -12, mid: 0.36, labelAt: 0.48, style: 'dashed', tone: 'amber' }),
           a2olap: a2olap({ label: 'SUM()' }),
           olap2col: olap2col({ label: '45 ms', tone: 'teal' }),
         },
@@ -616,7 +621,7 @@ export default {
       body: [
         'Columnar layout flips the cost for OLTP. Suppose Checkout tries to update one single Merchant A row directly in columnar storage.',
         'That single-row write must touch all 25 separate column blocks and rewrite immutable compressed row groups on disk.',
-        'Rewriting a 64 MiB compressed group for one row slows the point update to 420 ms (illustrative), proving why OLTP stays on row pages.',
+        'Rewriting one full 25-column compressed row group (64 MiB, illustrative) takes 420 ms, proving why OLTP stays on row pages.',
       ],
       callout: {
         kind: 'warn',
@@ -624,7 +629,8 @@ export default {
       },
       changes: [
         '− CPU vector (2,048 vals) and Row iterator vs Vectorized CPU',
-        '+ Rewritten blocks: amount_cents, currency, merchant_id, payload (22+)',
+        '− live BI link (Reporting BI paused)',
+        '+ Rewritten blocks: amount_cents, currency, merchant_id, extra (22)',
         '+ Why columnar hurts point writes panel',
         '~ Checkout routed to Column Engine for point write',
         '~ Bytes scanned 8 → 64 MiB',
@@ -653,7 +659,7 @@ export default {
             'Why columnar hurts point writes',
             [
               '! 1 row UPDATE hits all 25 col blocks',
-              '! Rewrites compressed 64 MiB group',
+              '! Rewrites full 25-col 64 MiB group',
               '! Query time spikes: 45 → 420 ms',
               '+ Keep point writes on row OLTP',
             ],
@@ -688,10 +694,11 @@ export default {
         text: 'Delaying column reads and tuple assembly until filters finish saves huge CPU work on selective queries.',
       },
       changes: [
-        '− amount_cents, currency, merchant_id, payload (22+)',
+        '− amount_cents, currency, merchant_id, extra (22)',
         '− Why columnar hurts point writes',
         '+ status bitmask and late amount_cents read',
         '+ Late materialization steps panel',
+        '+ live BI link restored to PostgreSQL 17',
         '~ Checkout restored to PostgreSQL 17',
         '~ Bytes scanned 64 → 12 MiB',
         '~ Query time 420 → 52 ms',
@@ -747,6 +754,7 @@ export default {
         },
         {
           c2db: c2db({ label: '48% hit', style: 'dashed', tone: 'amber' }),
+          a2db: a2db({ label: 'live BI', fromShift: -12, mid: 0.36, labelAt: 0.48, style: 'dashed', tone: 'amber' }),
           a2olap: a2olap({ label: 'settled' }),
           olap2col: olap2col({ label: '12 MiB', tone: 'teal' }),
         },
@@ -771,8 +779,9 @@ export default {
       },
       changes: [
         '− status bitmask, late amount_cents, and Late materialization steps',
+        '− live BI link (moved off PostgreSQL 17)',
         '+ Logical CDC connector (wal_level = logical)',
-        '+ Columnar blocks: amount_cents, currency, merchant_id, payload (22+)',
+        '+ Columnar blocks: amount_cents, currency, merchant_id, extra (22)',
         '+ Isolated OLTP + OLAP pipeline panel',
         '~ Bytes scanned 12 → 8 MiB',
         '~ Query time 52 → 45 ms',

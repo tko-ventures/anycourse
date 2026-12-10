@@ -2,35 +2,35 @@ import { box, zone, panel, link, tag, scene } from '../../../engine/kit.js';
 
 // Shared Meridian Pay cast (icons & tones fixed per notes/databases/plan.md).
 const api = (o = {}) =>
-  box(84, 118, 'Payment API', { icon: 'card', tone: 'orange', sub: '50k calls/min', ...o });
+  box(90, 100, 'Payment API', { icon: 'card', tone: 'orange', sub: '50k calls/min', ...o });
 
 const admin = (o = {}) =>
-  box(84, 266, 'Admin Report', { icon: 'chart', tone: 'violet', sub: 'rare 3 s query', ...o });
+  box(90, 266, 'Admin Report', { icon: 'chart', tone: 'violet', sub: 'rare 3 s query', ...o });
 
 const pgZone = (o = {}) =>
-  zone(334, 250, 236, 444, 'PostgreSQL 17', {
+  zone(356, 250, 208, 444, 'PostgreSQL 17', {
     tone: 'violet',
     sub: '32 GiB host',
     ...o,
   });
 
 const backends = (o = {}) =>
-  box(334, 108, 'Backend Procs', { icon: 'db', tone: 'violet', sub: 'active sessions', ...o });
+  box(356, 108, 'Backend Procs', { icon: 'db', tone: 'violet', sub: 'active sessions', ...o });
 
 const buffers = (o = {}) =>
-  box(334, 246, 'shared_buffers', { icon: 'layers', tone: 'teal', sub: '128 MiB default', ...o });
+  box(356, 246, 'shared_buffers', { icon: 'layers', tone: 'teal', sub: '128 MiB default', ...o });
 
 const checkpointer = (o = {}) =>
-  box(334, 392, 'Checkpointer', { icon: 'disk', tone: 'teal', sub: 'pg_wal + flush', ...o });
+  box(356, 392, 'Checkpointer', { icon: 'disk', tone: 'teal', sub: 'pg_wal + flush', ...o });
 
 const telemetry = (o = {}) =>
-  box(650, 76, 'Observability', { icon: 'bell', tone: 'pink', sub: 'DB stats views', ...o });
+  box(656, 76, 'Observability', { icon: 'bell', tone: 'pink', sub: 'DB stats views', ...o });
 
 const diagPanel = (title, lines, o = {}) =>
-  panel(650, 236, title, lines, { w: 280, ...o });
+  panel(656, 236, title, lines, { w: 276, ...o });
 
 const disk = (o = {}) =>
-  box(650, 408, 'NVMe SSD', { icon: 'disk', tone: 'teal', sub: 'heap + pg_wal', ...o });
+  box(656, 412, 'NVMe SSD', { icon: 'disk', tone: 'teal', sub: 'heap + pg_wal', ...o });
 
 // Common links routed around node borders and tags.
 const api2db = (o = {}) =>
@@ -48,7 +48,8 @@ const adm2db = (o = {}) =>
     fromSide: 'r',
     toSide: 'l',
     toShift: 12,
-    mid: 0.4,
+    mid: 0.62,
+    labelAt: 0.16,
     ...o,
   });
 
@@ -89,9 +90,9 @@ const buf2disk = (o = {}) =>
     label: 'page I/O',
     fromSide: 'r',
     toSide: 'l',
-    toShift: -12,
-    mid: 0.36,
-    labelAt: 0.44,
+    toShift: -14,
+    mid: 0.24,
+    labelAt: 0.8,
     tone: 'teal',
     ...o,
   });
@@ -102,8 +103,8 @@ const ckpt2disk = (o = {}) =>
     fromSide: 'r',
     toSide: 'l',
     toShift: 14,
-    mid: 0.56,
-    labelAt: 0.62,
+    mid: 0.36,
+    labelAt: 0.72,
     tone: 'teal',
     ...o,
   });
@@ -115,7 +116,7 @@ const goldenSignalsScene = (panelTitle, panelLines, overrides = {}) =>
       admin: admin({ ...(overrides.admin ?? {}) }),
       pgZone: pgZone(),
       backends: backends({
-        sub: '0 lock waits · healthy',
+        sub: '0 blocked · healthy',
         load: 0.35,
         tags: [tag('CPU steady', 'green')],
         ...(overrides.backends ?? {}),
@@ -174,7 +175,7 @@ export default {
     { key: 'dbTimeMs', label: 'Top query time', unit: 'ms', better: 'lower' },
     { key: 'hit', label: 'Buffer hit', unit: '%', better: 'higher' },
     { key: 'ckptPct', label: 'Checkpoint I/O', unit: '%', better: 'lower' },
-    { key: 'waits', label: 'Lock waits', better: 'lower' },
+    { key: 'waits', label: 'Blocked waits', better: 'lower' },
   ],
   legend: [
     ['sql', 'SQL query'],
@@ -320,7 +321,7 @@ export default {
         '~ Observability now queries pg_stat_activity',
         '+ Exposed 14 wait events (Lock, LWLock, IO)',
         '~ Panel shows live pg_stat_activity snapshot',
-        '~ Lock waits: 14',
+        '~ Blocked waits: 14',
       ],
       metrics: { dbTimeMs: null, hit: null, ckptPct: null, waits: { v: 14, tone: 'bad' } },
       scene: scene(
@@ -371,7 +372,7 @@ export default {
       title: 'Sort pg_stat_statements by total_exec_time',
       body: [
         'Enable <code>pg_stat_statements</code> via <code>shared_preload_libraries</code> and set <code>track_io_timing = on</code> (off by default) to separate disk wait from CPU.',
-        'Sort by <code>total_exec_time</code>, not <code>max_exec_time</code>: a 14 ms API query called 50,000 times/min burns 700 s/min of DB time, beating a rare 3,000 ms report.',
+        'Sort by <code>total_exec_time</code>, not <code>max_exec_time</code>: a 14 ms query at 50,000 calls/min burns 700 s/min (illustrative), beating a rare 3,000 ms report.',
       ],
       callout: {
         kind: 'insight',
@@ -490,7 +491,7 @@ export default {
       chapter: 'problem',
       title: 'Tiny shared_buffers drops cache hits to 78%',
       body: [
-        'Inspect <code>pg_stat_database</code>, <code>pg_stat_io</code>, and <code>pg_buffercache</code> to trace <code>IO: DataFileRead</code> waits. The <span class="term">buffer cache hit ratio</span> measures the share of 8 KiB page reads served from RAM rather than disk, using <code>blks_hit / (blks_hit + blks_read)</code>.',
+        'Inspect <code>pg_stat_database</code>, <code>pg_stat_io</code>, and <code>pg_buffercache</code> to trace <code>IO: DataFileRead</code> waits. The <span class="term">buffer cache hit ratio</span> measures the share of 8 KiB reads served from <code>shared_buffers</code> rather than disk (<code>blks_hit / (blks_hit + blks_read)</code>).',
         'With <code>shared_buffers</code> still at its <code>128 MiB</code> default on a 32 GiB host, hits sink from 99% to 78% (illustrative).',
       ],
       callout: {
@@ -573,7 +574,7 @@ export default {
         '~ NVMe SSD DataFileRead misses drop to 1%',
         '~ Buffer hit 78 → 99%',
         '~ Top query time 14 → 2 ms',
-        '~ Lock waits 14 → 6',
+        '~ Blocked waits 14 → 6',
       ],
       metrics: { dbTimeMs: { v: 2, tone: 'good' }, hit: { v: 99, tone: 'good' }, ckptPct: null, waits: { v: 6, tone: 'warn' } },
       scene: scene(
@@ -633,18 +634,18 @@ export default {
       title: 'Small max_wal_size triggers checkpoint storms',
       body: [
         'Query PostgreSQL 17’s <code>pg_stat_checkpointer</code> view: <code>max_wal_size</code> stayed at <code>1024 MiB</code> (<code>checkpoint_timeout = 300 s</code>), so writes fill WAL every 45 s and trigger <code>num_requested</code> checkpoints.',
-        'This <span class="term">checkpoint storm</span> occurs when rapid writes exhaust <code>max_wal_size</code>, forcing back-to-back checkpoints and <code>full_page_writes</code> bursts that flood disk I/O.',
+        'A <span class="term">checkpoint storm</span> occurs when rapid writes exhaust <code>max_wal_size</code>, forcing back-to-back checkpoints and <code>full_page_writes</code> bursts that flood disk I/O.',
       ],
       callout: {
         kind: 'warn',
-        text: 'Early checkpoints reset <code>full_page_writes = on</code>, logging full 8 KiB images into WAL and spiking disk I/O to 72%.',
+        text: 'With <code>full_page_writes = on</code>, frequent checkpoints force full 8 KiB page images into WAL repeatedly, spiking disk I/O to 72%.',
       },
       changes: [
         '~ Checkpointer overloaded by requested checkpoints',
         '~ NVMe SSD hit by 72% checkpoint I/O burst',
         '+ Checkpoint I/O: 72%',
         '~ Top query time 2 → 18 ms',
-        '~ Lock waits 6 → 11 (WALWrite)',
+        '~ Blocked waits 6 → 11 (WALWrite)',
       ],
       metrics: { dbTimeMs: { v: 18, tone: 'bad' }, hit: { v: 99, tone: 'good' }, ckptPct: { v: 72, tone: 'bad' }, waits: { v: 11, tone: 'bad' } },
       scene: scene(
@@ -710,7 +711,7 @@ export default {
       title: 'Stretch max_wal_size to smooth checkpoint I/O',
       body: [
         'Raise <code>max_wal_size</code> (1024 → 8192 MiB) and <code>checkpoint_timeout</code> (300 → 900 s), keeping <code>checkpoint_completion_target = 0.9</code> (default).',
-        'Checkpointer and background writer (<code>pg_stat_bgwriter</code>) now trickle dirty pages across 810 s. Checkpoint I/O drops from 72% to 12%, clearing WAL waits.',
+        'Checkpointer now trickles dirty pages across 810 s while the background writer (<code>pg_stat_bgwriter</code>) handles ongoing LRU cleaning. Checkpoint I/O drops from 72% to 12%, clearing WAL waits.',
       ],
       callout: {
         kind: 'tip',
@@ -721,7 +722,7 @@ export default {
         '~ NVMe SSD cooled from 72% burst to 12% steady I/O',
         '~ Checkpoint I/O 72 → 12%',
         '~ Top query time 18 → 2 ms',
-        '~ Lock waits 11 → 0',
+        '~ Blocked waits 11 → 0',
       ],
       metrics: { dbTimeMs: { v: 2, tone: 'good' }, hit: { v: 99, tone: 'good' }, ckptPct: { v: 12, tone: 'good' }, waits: { v: 0, tone: 'good' } },
       scene: scene(
@@ -730,7 +731,7 @@ export default {
           admin: admin(),
           pgZone: pgZone(),
           backends: backends({
-            sub: '0 lock waits · calm',
+            sub: '0 blocked · calm',
             load: 0.35,
             tags: [tag('WALWrite clear', 'green')],
           }),
@@ -784,8 +785,8 @@ export default {
       chapter: 'technique',
       title: 'Monitor the four golden database signals',
       body: [
-        'Track four golden PostgreSQL 17 signals:',
-        '<ul><li><b>Waits:</b> <code>pg_stat_activity</code> states.</li><li><b>I/O:</b> <code>pg_stat_io</code>, <code>pg_stat_database</code>.</li><li><b>WAL/Lag:</b> <code>pg_stat_checkpointer</code>, <code>pg_stat_replication</code>, <code>pg_replication_slots</code>.</li><li><b>Locks:</b> <code>pg_locks</code>, <code>pg_stat_user_tables</code>.</li></ul>',
+        'Once waits and storms settle, alert on four golden PostgreSQL 17 signals instead of host CPU alone.',
+        '<ul><li><b>Waits:</b> count active versus blocked or <code>idle in transaction</code> sessions in <code>pg_stat_activity</code>.</li><li><b>I/O:</b> watch hit ratio and read timing in <code>pg_stat_database</code> and <code>pg_stat_io</code>.</li><li><b>WAL/Lag:</b> track <code>num_requested</code> checkpoints in <code>pg_stat_checkpointer</code> plus lag in <code>pg_stat_replication</code> and <code>pg_replication_slots</code>.</li><li><b>Locks &amp; bloat:</b> monitor lock chains in <code>pg_locks</code> and dead tuples in <code>pg_stat_user_tables</code>.</li></ul>',
       ],
       callout: {
         kind: 'insight',

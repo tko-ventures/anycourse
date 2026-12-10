@@ -31,7 +31,7 @@ const buffers = (o = {}) =>
     icon: 'layers',
     tone: 'teal',
     w: 224,
-    sub: 'decrypted 8 KiB pages',
+    sub: '8 KiB RAM pages',
     ...o,
   });
 
@@ -82,7 +82,7 @@ const txns = (o = {}) =>
   });
 
 const silo = (o = {}) =>
-  box(656, 404, 'Whale Silo DB', {
+  box(656, 412, 'Whale Silo DB', {
     icon: 'db',
     tone: 'violet',
     w: 224,
@@ -112,7 +112,7 @@ const guardrailsScene = scene(
       tags: [tag('whale isolated', 'green')],
     }),
     pooler: pooler({
-      sub: 'SET LOCAL + 2 s cap',
+      sub: 'SET LOCAL + rate cap',
       tags: [tag('rate capped', 'green')],
     }),
     guardPanel: panel(
@@ -129,8 +129,8 @@ const guardrailsScene = scene(
       { w: 238 },
     ),
     pgZone: pgZone({
-      y: 184,
-      h: 300,
+      y: 180,
+      h: 292,
       sub: '12 shared tables',
     }),
     pg: pg({
@@ -149,7 +149,7 @@ const guardrailsScene = scene(
     api2pool: link('api', 'pooler', { label: '8 ms', fromSide: 'r', toSide: 'l', toShift: -8, tone: 'green', mid: 0.48 }),
     pool2pg: link('pooler', 'pg', { label: 'B..E safe', fromSide: 'r', toSide: 'l', tone: 'green', mid: 0.5 }),
     pg2txns: link('pg', 'txns', { fromSide: 'b', toSide: 't', heads: 'both', label: 'RLS scan', tone: 'teal' }),
-    txns2silo: link('txns', 'silo', { fromSide: 'b', toSide: 't', label: 'logical CDC', labelAt: 0.72, tone: 'violet' }),
+    txns2silo: link('txns', 'silo', { fromSide: 'b', toSide: 't', label: 'logical CDC', labelAt: 0.78, tone: 'violet' }),
     rep2silo: link('reporting', 'silo', { label: 'export A', fromSide: 'b', toSide: 'l', toShift: 10, labelAt: 0.58, tone: 'violet' }),
   },
   [
@@ -199,18 +199,18 @@ export default {
       why: 'Wire-level bindings (<code>$1</code>) separate SQL grammar from input values so <code>\' OR 1=1--</code> stays harmless data. PostgreSQL 17 defaults <code>ssl</code> to <code>off</code> and <code>password_encryption</code> to <code>scram-sha-256</code>, so enable <code>ssl = on</code> with <code>hostssl</code>.',
     },
     {
-      q: 'Volume encryption is enabled on Meridian Pay’s NVMe disks via Cloud KMS. Why can an attacker who steals a logical <code>pg_dump</code> or reads <code>pg_stat_statements</code> still see tax IDs?',
+      q: 'Volume encryption is enabled on Meridian Pay’s NVMe disks via Cloud KMS. Why can an attacker who steals a logical <code>pg_dump</code> or reads a slow-query log still see tax IDs?',
       options: [
-        'Disk encryption protects raw storage blocks, not decrypted RAM or SQL outputs; use envelope encryption',
+        'Disk encryption protects SSD blocks, not RAM pages or SQL output; use envelope encryption',
         'PostgreSQL skips disk encryption for pg_dump exports unless shared_buffers is disabled',
-        'Cloud KMS rotates volume keys nightly, leaving older pg_stat_statements entries unhashed',
+        'Cloud KMS rotates volume keys nightly, leaving older slow-query log entries unhashed',
         'Disk encryption only covers WAL segments while heap pages stay unencrypted on SSD',
       ],
       answer: 0,
-      why: 'Storage-level encryption decrypts pages as PostgreSQL reads them into <code>shared_buffers</code>, so SQL queries and <code>pg_dump</code> still read plaintext. With <b>envelope encryption</b>, only the app holds KEKs to unwrap per-merchant DEKs.',
+      why: 'Storage-level encryption decrypts pages as PostgreSQL reads them into <code>shared_buffers</code>, so SQL sessions, slow-query parameter logs, and <code>pg_dump</code> still see plaintext. With <b>envelope encryption</b>, only the app holds KEKs to unwrap per-merchant DEKs.',
     },
     {
-      q: 'Why does Meridian Pay abandon schema-per-tenant for 10,000 merchants (20 tables each) in favor of shared tables keyed by <code>merchant_id</code>?',
+      q: 'Why does Meridian Pay abandon schema-per-tenant for 10,000 merchants (20 objects each) in favor of shared tables keyed by <code>merchant_id</code>?',
       options: [
         'PostgreSQL limits a single cluster to 256 schemas regardless of shared_buffers size',
         'Schema-per-tenant forces every query to perform cross-database two-phase commit',
@@ -218,7 +218,7 @@ export default {
         '200,000 pg_class catalog entries bloat lookups and multiply every DDL migration 10,000×',
       ],
       answer: 3,
-      why: 'Creating 20 tables across 10,000 schemas registers 200,000+ rows in <code>pg_class</code> (plus indexes and sequences), bloating catalog caches and forcing 10,000× migration runs. Shared tables keep schema objects fixed near 12.',
+      why: 'Creating 20 tables and indexes across 10,000 schemas registers 200,000+ rows in <code>pg_class</code> (plus sequences), bloating catalog caches and forcing 10,000× migration runs. Shared tables keep schema objects fixed near 12.',
     },
     {
       q: 'An engineer enables row-level security on <code>transactions</code> behind PgBouncer in <code>transaction</code> pooling mode, yet Merchant A still sees Merchant B’s rows. Which pair of mistakes explains this?',
@@ -229,7 +229,7 @@ export default {
         'PostgreSQL disables row_security by default until shared_buffers exceeds 25% of RAM',
       ],
       answer: 1,
-      why: 'Table owners and <code>SUPERUSER</code> roles silently bypass RLS unless <code>FORCE ROW LEVEL SECURITY</code> is set. Under PgBouncer transaction pooling, session-wide <code>SET</code> persists across reused backends, so use transaction-local <code>SET LOCAL</code> inside each transaction.',
+      why: 'Table owners silently bypass RLS unless <code>FORCE ROW LEVEL SECURITY</code> is set, while <code>SUPERUSER</code> and <code>BYPASSRLS</code> roles always bypass it. Under PgBouncer transaction pooling, session-wide <code>SET</code> persists across reused backends, so use <code>SET LOCAL</code> inside each transaction.',
     },
     {
       q: 'On a shared cluster with RLS enabled, Merchant A triggers a massive unindexed export that spikes Merchant E’s checkout latency from 6 ms to 180 ms. Which response protects small merchants cleanly?',
@@ -250,7 +250,7 @@ export default {
       title: 'Early Payment API connects as superuser over plain TCP',
       body: [
         'Meridian Pay hosts thousands of merchants on one PostgreSQL 17.12 cluster with 12 core tables. In the early prototype, Payment API connects as the table owner and <code>SUPERUSER</code>.',
-        'PostgreSQL defaults <code>ssl</code> to <code>off</code>, so queries and credentials cross plain TCP unencrypted. While traffic is trusted, checkouts finish in 6 ms (illustrative).',
+        'PostgreSQL defaults <code>ssl</code> to <code>off</code>, so queries and result rows cross plain TCP unencrypted. While traffic is trusted, checkouts finish in 6 ms (illustrative).',
       ],
       callout: {
         kind: 'tip',
@@ -304,7 +304,7 @@ export default {
       chapter: 'problem',
       title: 'String concatenation invites SQL injection and wire sniffing',
       body: [
-        'A search endpoint concatenates user text directly into SQL (<code>\'... WHERE code = \' + input</code>), and an attacker sends <code>\' OR 1=1--</code>. In <span class="term">SQL injection</span>, untrusted user input escapes a data literal and rewrites the SQL command’s grammar.',
+        'A search endpoint concatenates user text directly into SQL (<code>"SELECT ... WHERE code = \'" + input + "\'"</code>), and an attacker sends <code>\' OR 1=1--</code>. In <span class="term">SQL injection</span>, untrusted user input escapes a data literal and rewrites the SQL command’s grammar.',
         'The hijacked query dumps every merchant’s secrets over plain TCP. Fix this using wire-level <code>$1</code> parameter bindings, <code>ssl = on</code>, and <code>hostssl</code> with <code>scram-sha-256</code> (default <code>password_encryption</code>) in <code>pg_hba.conf</code>.',
       ],
       callout: {
@@ -328,7 +328,7 @@ export default {
       scene: scene(
         {
           api: api({
-            sub: "SQL: 'code=' + input",
+            sub: '"WHERE code=\'" + input',
             state: 'hot',
           }),
           attacker: box(100, 286, 'Attacker Input', {
@@ -378,7 +378,7 @@ export default {
       chapter: 'solution',
       title: 'Separate DDL table owners from a narrow DML runtime role',
       body: [
-        'With <code>$1</code> parameterized bindings, <code>ssl = on</code>, and <code>pg_hba.conf</code> enforcing <code>hostssl</code> plus <code>scram-sha-256</code>, transport and query parsing are locked down.',
+        'Lock down transport and parsing using <code>$1</code> parameter bindings, <code>ssl = on</code> (<code>TLSv1.2</code> minimum default), and <code>hostssl</code> plus <code>scram-sha-256</code> in <code>pg_hba.conf</code>.',
         'Next, split roles for least privilege. An offline migrator owns tables and runs DDL. Payment API uses a narrow runtime role granted only <code>SELECT</code>, <code>INSERT</code>, and <code>UPDATE</code> (no <code>DROP</code> or <code>SUPERUSER</code>).',
       ],
       callout: {
@@ -452,7 +452,7 @@ export default {
       chapter: 'technique',
       title: 'Layer TLS, disk encryption, and envelope encryption',
       body: [
-        'TLS encrypts packets on the wire, while cloud KMS disk encryption protects stolen physical drives. Neither protects compromised SQL sessions, <code>pg_stat_statements</code> logs, or <code>pg_dump</code> exports, because PostgreSQL decrypts pages into <code>shared_buffers</code> as plaintext.',
+        'TLS encrypts wire packets, while cloud KMS disk encryption protects stolen SSDs. Neither protects compromised SQL sessions, slow-query logs (<code>log_min_duration_statement</code>), or <code>pg_dump</code> exports, because PostgreSQL decrypts pages into <code>shared_buffers</code> as plaintext.',
         'With <span class="term">envelope encryption</span>, the app encrypts sensitive fields using a per-merchant data key (DEK), then wraps each DEK under a KMS key (KEK). Keeping KEKs outside the database keeps tax IDs unreadable in dumps.',
       ],
       callout: {
@@ -464,7 +464,7 @@ export default {
         '+ Cloud KMS (KEK)',
         '− Least-privilege roles',
         '+ Three encryption layers',
-        '~ Storage / pg_dump holds ciphertext DEKs + KMS',
+        '~ Storage / pg_dump holds ciphertext + wrapped DEKs',
       ],
       metrics: {
         leaks: { v: 0, tone: 'good' },
@@ -496,21 +496,21 @@ export default {
               '2. Disk KMS: raw SSD blocks',
               '! pg_dump sees disk plaintext',
               '3. Envelope: DEK wrapped by KEK',
-              '+ pg_stat_statements stays safe',
+              '+ slow logs & pg_dump stay safe',
             ],
             { w: 234 },
           ),
           pgZone: pgZone(),
           pg: pg({ sub: 'sees ciphertext cols', load: 0.24 }),
-          buffers: buffers({ sub: 'DEK fields stay opaque' }),
+          buffers: buffers({ sub: 'cipher cols stay opaque' }),
           disk: disk({
-            sub: 'layer 2: disk KMS + DEKs',
+            sub: 'disk KMS + wrapped DEKs',
             tags: [tag('pg_dump unreadable', 'green')],
           }),
         },
         {
-          kms2api: link('kms', 'api', { label: 'wrap DEK', fromSide: 't', toSide: 'b', heads: 'both', tone: 'amber' }),
-          api2tls: link('api', 'tlsGate', { label: 'TLS + DEK', fromSide: 'r', toSide: 'l', mid: 0.48, tone: 'green' }),
+          kms2api: link('kms', 'api', { label: 'wrap DEK', fromSide: 't', toSide: 'b', heads: 'both', labelAt: 0.34, tone: 'amber' }),
+          api2tls: link('api', 'tlsGate', { label: 'TLS + enc', fromSide: 'r', toSide: 'l', mid: 0.48, tone: 'green' }),
           tls2pg: link('tlsGate', 'pg', { label: 'SQL', fromSide: 'r', toSide: 'l', mid: 0.5, tone: 'amber' }),
           pg2buf: link('pg', 'buffers', { label: '8 KiB', fromSide: 'b', toSide: 't', heads: 'both', tone: 'teal' }),
           buf2disk: link('buffers', 'disk', { label: 'KMS blocks', fromSide: 'b', toSide: 't', heads: 'both', tone: 'teal' }),
@@ -527,7 +527,7 @@ export default {
       title: 'Compare database, schema, and shared-table tenancy models',
       body: [
         'Database <span class="term">multi-tenancy</span> shares infrastructure across independent customers while isolating data and performance.',
-        'At 10,000 merchants, three patterns trade isolation for scale:<ul><li><b>DB-per-tenant:</b> strong isolation, yet separate pools and buffers fail past ~100 tenants.</li><li><b>Schema-per-tenant:</b> 10,000 schemas × 20 tables = 200,000 <code>pg_class</code> rows, bloating catalogs and migrations.</li><li><b>Shared tables:</b> 12 core tables keyed by <code>merchant_id</code> scale smoothly if queries filter tenants.</li></ul>',
+        'At 10,000 merchants, three patterns trade isolation for scale.<ul><li><b>DB-per-tenant:</b> strong isolation, yet separate connection pools and per-DB overhead fail to scale across thousands of tenants.</li><li><b>Schema-per-tenant:</b> 10,000 schemas × 20 objects (tables + indexes) = 200,000 <code>pg_class</code> rows, bloating catalogs and migrations.</li><li><b>Shared tables:</b> 12 core tables keyed by <code>merchant_id</code> scale smoothly if queries filter tenants.</li></ul>',
       ],
       callout: {
         kind: 'insight',
@@ -539,9 +539,9 @@ export default {
         '− Three encryption layers',
         '− shared_buffers',
         '− Storage / pg_dump',
-        '+ 1. DB-per-tenant',
-        '+ 2. Schema-per-tenant',
-        '+ 3. Shared tables',
+        '+ Shared tables',
+        '+ Schema-per-tenant',
+        '+ DB-per-tenant',
         '+ 10,000-tenant comparison',
         '~ Schema objects 12 → 200000 (schema-per risk)',
       ],
@@ -558,25 +558,25 @@ export default {
             y: 232,
             w: 174,
             sub: '10k merchants',
-            tags: [tag('picks shared model', 'green')],
+            tags: [tag('weighs 3 models', 'amber')],
           }),
-          sharedModel: box(374, 108, '3. Shared tables', {
+          sharedModel: box(374, 108, 'Shared tables', {
             icon: 'layers',
             tone: 'green',
             w: 204,
             sub: '12 objs + merchant_id',
           }),
-          schemaModel: box(374, 232, '2. Schema-per-tenant', {
+          schemaModel: box(374, 232, 'Schema-per-tenant', {
             icon: 'table',
             tone: 'amber',
             w: 204,
             sub: '200k pg_class rows',
           }),
-          dbModel: box(374, 356, '1. DB-per-tenant', {
+          dbModel: box(374, 356, 'DB-per-tenant', {
             icon: 'db',
             tone: 'slate',
             w: 204,
-            sub: '10k pools → OOM',
+            sub: '10k pools & caches → OOM',
           }),
           pgZone: pgZone({ sub: '10,000-tenant math' }),
           pg: pg({
@@ -588,7 +588,7 @@ export default {
             290,
             '10,000-tenant comparison',
             [
-              '! DB-per: ~100 max (RAM/pool)',
+              '! DB-per: pools & RAM limit scale',
               '! Schema-per: 200k pg_class rows',
               '! 10,000× DDL migration fanout',
               '+ Shared: 12 objs, 1 pool, fast',
@@ -598,10 +598,10 @@ export default {
           ),
         },
         {
-          toShared: link('api', 'sharedModel', { label: 'chosen', fromSide: 'r', toSide: 'l', fromShift: -14, mid: 0.45, tone: 'green' }),
+          toShared: link('api', 'sharedModel', { label: '12 objs', fromSide: 'r', toSide: 'l', fromShift: -14, mid: 0.45, tone: 'green' }),
           toSchema: link('api', 'schemaModel', { label: '200k objs', fromSide: 'r', toSide: 'l', mid: 0.45, style: 'dashed', tone: 'amber' }),
           toDb: link('api', 'dbModel', { label: '10k DBs', fromSide: 'r', toSide: 'l', fromShift: 14, mid: 0.45, style: 'dashed', tone: 'slate' }),
-          shared2pg: link('sharedModel', 'pg', { label: '12 objs', fromSide: 'r', toSide: 'l', mid: 0.5, tone: 'green' }),
+          shared2pg: link('sharedModel', 'pg', { label: '1 pool', fromSide: 'r', toSide: 'l', mid: 0.5, tone: 'green' }),
         },
         [
           { path: ['toShared', 'shared2pg'], kind: 'sql', keys: ['A', 'B', 'E'], bounce: true, back: 'ack', rate: 1.8 },
@@ -621,9 +621,9 @@ export default {
         text: 'Application-only filtering fails silently: one missing <code>WHERE</code> clause leaks neighboring tenants with zero database errors.',
       },
       changes: [
-        '− 1. DB-per-tenant',
-        '− 2. Schema-per-tenant',
-        '− 3. Shared tables',
+        '− DB-per-tenant',
+        '− Schema-per-tenant',
+        '− Shared tables',
         '− 10,000-tenant comparison',
         '+ Reporting API',
         '+ PgBouncer',
@@ -698,8 +698,8 @@ export default {
       chapter: 'solution',
       title: 'Row-Level Security enforces tenant isolation inside PostgreSQL',
       body: [
-        'PostgreSQL <span class="term">row-level security</span> (RLS) attaches a predicate inside the engine so queries only touch rows matching a tenant policy. Run <code>ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;</code> comparing <code>merchant_id</code> against <code>current_setting(\'app.merchant_id\')</code> cast to integer.',
-        'Table owners and <code>SUPERUSER</code> roles bypass RLS unless <code>FORCE ROW LEVEL SECURITY</code> is set. Keep runtime roles unprivileged and lead composite indexes with <code>(merchant_id, created_at)</code>.',
+        'PostgreSQL <span class="term">row-level security</span> (RLS) attaches a predicate inside the engine so queries only touch rows matching a tenant policy. Run <code>ALTER TABLE transactions ENABLE ROW LEVEL SECURITY;</code> comparing <code>merchant_id</code> to <code>current_setting(\'app.merchant_id\', true)</code> via <code>nullif(..., \'\')::int</code>.',
+        'Table owners bypass RLS unless <code>FORCE ROW LEVEL SECURITY</code> is set, while <code>SUPERUSER</code> and <code>BYPASSRLS</code> roles always bypass it. Keep runtime roles unprivileged and lead composite indexes with <code>(merchant_id, created_at)</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -733,7 +733,7 @@ export default {
             tags: [tag('RLS stops leak', 'green')],
           }),
           pooler: pooler({
-            sub: 'SET LOCAL tenant_id',
+            sub: 'SET LOCAL per txn',
             tags: [tag('safe under txn pool', 'green')],
           }),
           rlsPanel: panel(
@@ -742,7 +742,7 @@ export default {
             'RLS + PgBouncer checklist',
             [
               '+ ENABLE + FORCE RLS policy',
-              '+ app role never owns tables',
+              '+ no owner, SUPERUSER, BYPASSRLS',
               '+ idx (merchant_id, created_at)',
               '+ SET LOCAL in BEGIN..COMMIT',
               '! session SET leaks across txns',
@@ -761,11 +761,12 @@ export default {
             'RLS policy & index',
             [
               '> POLICY tenant_iso ON txns',
-              ">  USING (merchant_id = current_",
-              ">  setting('app.merchant_id'))",
+              '> USING (merchant_id = nullif(',
+              ">  current_setting('app.merchant_id'",
+              ">  , true), '')::int)",
               '+ B & E rows hidden by engine',
             ],
-            { w: 244 },
+            { w: 260 },
           ),
         },
         {
@@ -888,7 +889,7 @@ export default {
         '+ Noisy-neighbor guardrails',
         '− Shared resource contention',
         '+ Whale Silo DB',
-        '~ PgBouncer enforces statement_timeout 2 s',
+        '~ OLTP role enforces statement_timeout 2 s',
         '~ Merchant A Job routed to silo via logical CDC',
         '~ Noisy impact 180 → 8 ms',
       ],
@@ -909,7 +910,7 @@ export default {
           '<li>Stop <b>SQL injection</b> with <code>$1</code> parameter bindings. Enable <code>ssl = on</code> (off by default) and <code>hostssl</code> with <code>scram-sha-256</code> in <code>pg_hba.conf</code>.</li>' +
           '<li>Separate DDL table owners from narrow DML roles. Layer TLS and disk KMS with <b>envelope encryption</b> (DEK wrapped by KMS KEK).</li>' +
           '<li>Choose shared <b>multi-tenancy</b> tables keyed by <code>merchant_id</code> over DB-per-tenant pool limits or 10,000-schema <code>pg_class</code> bloat.</li>' +
-          '<li>Enforce <b>row-level security</b> with <code>FORCE ROW LEVEL SECURITY</code>, leading <code>(merchant_id, ...)</code> indexes, and <code>SET LOCAL</code> in PgBouncer transaction mode.</li>' +
+          '<li>Enforce <b>row-level security</b> on unprivileged roles with <code>FORCE ROW LEVEL SECURITY</code>, leading <code>(merchant_id, ...)</code> indexes, and <code>SET LOCAL</code> in PgBouncer transaction mode.</li>' +
           '<li>Contain <b>noisy neighbor</b> spikes with <code>statement_timeout</code> (0 ms default), rate caps, read replicas, and logical-CDC whale silos.</li>' +
           '</ul>',
       ],

@@ -2,7 +2,7 @@ import { box, log, zone, panel, link, tag, mark, scene } from '../../../engine/k
 
 // Shared Meridian Pay cast (icons & tones fixed per notes/databases/plan.md).
 const workers = (o = {}) =>
-  box(94, 150, 'Checkout Workers', {
+  box(94, 114, 'Checkout Workers', {
     icon: 'service',
     tone: 'blue',
     w: 172,
@@ -20,7 +20,7 @@ const api = (o = {}) =>
   });
 
 const waiting = (o = {}) =>
-  box(92, 246, o.label ?? 'Client #21+', {
+  box(92, 250, o.label ?? 'Client #21+', {
     icon: 'users',
     tone: 'slate',
     w: 172,
@@ -187,7 +187,7 @@ export default {
         'It merges all 2,000 client statements into one shared global write transaction',
         'It caches SQL result rows inside PgBouncer so SELECT queries skip PostgreSQL',
         'It converts each PostgreSQL backend process into a shared multithreaded worker',
-        'It loans a backend only between BEGIN and COMMIT, freeing it once the txn finishes',
+        'It loans a backend only during a transaction, freeing it on COMMIT or ROLLBACK',
       ],
       answer: 3,
       why: 'Transaction pooling assigns a server backend only while a transaction executes. As soon as <code>COMMIT</code> or <code>ROLLBACK</code> completes, the backend returns to the pool for another waiting client.',
@@ -249,7 +249,7 @@ export default {
           ),
         },
         {
-          c2pg: link('workers', 'pg', { label: '20 direct conns', fromSide: 'r', toSide: 'l', mid: 0.55, labelAt: 0.32 }),
+          c2pg: link('workers', 'pg', { label: '20 direct conns', fromSide: 'r', toSide: 'l' }),
           pg2ram: link('pg', 'ram', { label: 'forks 20', fromSide: 'b', toSide: 't', heads: 'none', tone: 'teal' }),
         },
         [
@@ -263,7 +263,7 @@ export default {
       title: 'A serverless spike hits max_connections',
       body: [
         'During a flash sale, Meridian Pay replaces its steady workers with 500 serverless Payment API containers, each keeping a 4-connection local pool.',
-        'That opens 500 × 4 = 2,000 client connections at once. PostgreSQL defaults <code>max_connections</code> to <code>100</code> (with 3 reserved by <code>superuser_reserved_connections</code>), so checkouts hit <code>FATAL: sorry, too many clients already</code>.',
+        'That opens 500 × 4 = 2,000 client connections at once. PostgreSQL defaults <code>max_connections</code> to <code>100</code> and reserves 3 slots via <code>superuser_reserved_connections</code>. Past 97 app slots, non-superusers hit <code>FATAL: remaining connection slots are reserved...</code> (or <code>too many clients already</code> at 100).',
       ],
       callout: {
         kind: 'warn',
@@ -287,7 +287,7 @@ export default {
         {
           api: api({
             x: 94,
-            y: 150,
+            y: 114,
             w: 172,
             sub: '500 pods × 4 = 2,000',
             tags: [tag('FATAL rejected!', 'red')],
@@ -315,15 +315,15 @@ export default {
             'max_connections = 100 hit',
             [
               '! 500 × 4 = 2,000 client conns',
-              '! superuser_reserved = 3',
-              '! FATAL: too many clients',
+              '! superuser_reserved_connections=3',
+              '! FATAL: reserved / too many',
               '# retries push P99 to 180 ms',
             ],
             { w: 288 },
           ),
         },
         {
-          c2pg: link('api', 'pg', { label: '2,000 > 100 cap', fromSide: 'r', toSide: 'l', style: 'fail', tone: 'red', mid: 0.55, labelAt: 0.32 }),
+          c2pg: link('api', 'pg', { label: '2,000 > 100 cap', fromSide: 'r', toSide: 'l', style: 'fail', tone: 'red', labelAt: 0.28 }),
           pg2ram: link('pg', 'ram', { label: 'capped at 100', fromSide: 'b', toSide: 't', heads: 'none', tone: 'red' }),
         },
         [
@@ -337,7 +337,7 @@ export default {
       title: 'Raising max_connections to 2,500 thrashes RAM and CPU',
       body: [
         'To stop rejections, someone bumps <code>max_connections</code> to <code>2,500</code>. Each PostgreSQL connection forks an OS <span class="term">backend process</span> with private RAM, unlike MySQL InnoDB’s thread-per-connection model (though both pay memory and context-switch costs).',
-        'Now 2,000 procs × 10 MiB = 20,000 MiB of base RAM (illustrative), plus <code>work_mem</code> (4 MiB default) per active sort. Fighting over 8 CPU cores drives P99 latency to 420 ms.',
+        'Now 2,000 procs × 10 MiB = 20,000 MiB of base RAM (illustrative), plus <code>work_mem</code> (4 MiB default) per active sort. Fighting over 8 CPU cores drives P99 latency to 420 ms (illustrative).',
       ],
       callout: {
         kind: 'warn',
@@ -359,7 +359,7 @@ export default {
         {
           api: api({
             x: 94,
-            y: 150,
+            y: 114,
             w: 172,
             sub: '500 pods × 4 = 2,000',
             tags: [tag('all 2,000 open', 'amber')],
@@ -396,7 +396,7 @@ export default {
           ),
         },
         {
-          c2pg: link('api', 'pg', { label: '2,000 active conns', fromSide: 'r', toSide: 'l', tone: 'red', mid: 0.55, labelAt: 0.32 }),
+          c2pg: link('api', 'pg', { label: '2,000 active conns', fromSide: 'r', toSide: 'l', tone: 'red' }),
           pg2ram: link('pg', 'ram', { label: 'forks 2,000', fromSide: 'b', toSide: 't', heads: 'none', tone: 'red' }),
         },
         [
@@ -430,7 +430,7 @@ export default {
         {
           api: api({
             x: 94,
-            y: 136,
+            y: 114,
             w: 172,
             sub: '500 pods × 4 = 2,000',
             tags: [tag('needs admission gate', 'amber')],
@@ -480,7 +480,7 @@ export default {
           ),
         },
         {
-          c2pg: link('api', 'pg', { label: '2,000 unqueued', fromSide: 'r', toSide: 'l', tone: 'red', mid: 0.55, labelAt: 0.32 }),
+          c2pg: link('api', 'pg', { label: '2,000 unqueued', fromSide: 'r', toSide: 'l', tone: 'red' }),
           pg2ram: link('pg', 'ram', { label: 'thrashing', fromSide: 'b', toSide: 't', heads: 'none', tone: 'red' }),
         },
         [
@@ -630,7 +630,7 @@ export default {
         },
         {
           api2pool: link('api', 'pooler', { label: 'idle pins', fromSide: 'r', toSide: 'l', tone: 'amber', mid: 0.48 }),
-          wait2q: link('waiting', 'waitQueue', { label: 'blocked', fromSide: 'r', toSide: 'l', style: 'fail', tone: 'red', mid: 0.48 }),
+          wait2q: link('waiting', 'waitQueue', { label: 'blocked', fromSide: 'r', toSide: 'l', style: 'fail', tone: 'red', labelAt: 0.28 }),
           pool2pg: link('pooler', 'pg', { label: '20 pinned', fromSide: 'r', toSide: 'l', tone: 'amber', mid: 0.5 }),
         },
         [
@@ -720,11 +720,11 @@ export default {
       title: 'Session-scoped features break under transaction pooling',
       body: [
         'Because transactions from different clients share backends, session-scoped features break or leak. Running <code>SET</code> GUCs, <code>CREATE TEMP TABLE</code>, <code>LISTEN</code>/<code>NOTIFY</code>, or session advisory locks vanishes or affects the next client.',
-        'Legacy unnamed or session <code>PREPARE</code> statements also fail across backends. PgBouncer 1.21+ supports protocol-level named prepared statements via <code>max_prepared_statements</code>, though <code>SET</code> and temp tables still fail.',
+        'SQL-level <code>PREPARE</code> statements also fail across backends. PgBouncer 1.21+ handles protocol-level prepared statements via <code>max_prepared_statements</code>, while session <code>SET</code> and temp tables still break.',
       ],
       callout: {
         kind: 'warn',
-        text: 'Never run session-level <code>SET</code>, temp tables, or <code>LISTEN</code> through a transaction pooler without resetting or routing to a dedicated session pool.',
+        text: 'Never run session-level <code>SET</code>, temp tables, or <code>LISTEN</code> through a transaction pooler; use <code>SET LOCAL</code> inside transactions or route session jobs to a session pool.',
       },
       changes: [
         '+ Client B (reuses slot 0)',
