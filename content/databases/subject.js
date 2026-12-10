@@ -123,8 +123,8 @@ export const modules = [
     tone: 'red',
     blurb: 'Everything together: two production database architectures end to end, and when one boring database wins.',
     lessons: [
-      { id: 'design-payments-ledger', title: 'Design a Global Double-Entry Payments Ledger', planned: true },
-      { id: 'design-analytics-platform', title: 'Design a High-Scale Operational & Analytics Platform', planned: true },
+      { id: 'design-payments-ledger', title: 'Design a Global Double-Entry Payments Ledger' },
+      { id: 'design-analytics-platform', title: 'Design a High-Scale Operational & Analytics Platform' },
       { id: 'when-not-complex-db', title: 'When One Boring Database (or SQLite) Wins', planned: true },
     ],
   },
