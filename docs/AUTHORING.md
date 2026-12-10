@@ -14,7 +14,7 @@ Two reference lessons show the bar to meet. Read both before writing one:
 - `content/kafka/lessons/the-log.js`: a lesson of the Kafka subject, the 35-lesson
   subject this engine was extracted from (marks on a log, replay, retention). Read it
   for voice and pacing. See it rendered at
-  https://tko-ventures.github.io/anycourse/#/kafka/the-log/1.
+  https://anycourse.tko.ventures/#/kafka/the-log/1.
 
 ```sh
 npm run new-lesson -- <subject>/<id>        # a skeleton that passes the format checks, full of TODOs
