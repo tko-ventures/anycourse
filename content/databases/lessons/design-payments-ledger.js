@@ -20,7 +20,7 @@ const primaryZone = (o = {}) =>
   zone(498, 194, 236, 324, 'PG 17 Primary', { tone: 'violet', ...o });
 
 const primary = (o = {}) =>
-  box(498, o.y ?? 102, 'Primary DB', { icon: 'db', tone: 'violet', w: 184, ...o });
+  box(492, o.y ?? 102, 'Primary DB', { icon: 'db', tone: 'violet', w: 184, ...o });
 
 const accountsLog = (o = {}) =>
   log(498, 250, 'accounts (mutable)', {
@@ -77,7 +77,7 @@ const stripeLog = (o = {}) =>
   });
 
 const standby = (o = {}) =>
-  box(718, 94, o.label ?? 'Sync Standby', { icon: 'db', tone: 'violet', w: 148, ...o });
+  box(o.x ?? 718, 94, o.label ?? 'Sync Standby', { icon: 'db', tone: 'violet', w: 148, ...o });
 
 const kafka = (o = {}) =>
   box(718, o.y ?? 360, 'Kafka Events', { icon: 'stream', tone: 'blue', w: 148, ...o });
@@ -92,7 +92,7 @@ const bank = (o = {}) =>
   box(718, 360, 'Bank Clearing', { icon: 'bank', tone: 'green', w: 148, ...o });
 
 const shardBox = (o = {}) =>
-  box(718, 224, 'EU Home Shard', { icon: 'db', tone: 'teal', w: 148, ...o });
+  box(718, 224, 'EU Home Shard', { icon: 'db', tone: 'teal', w: 156, ...o });
 
 const info = (title, lines, o = {}) =>
   panel(476, 434, title, lines, { w: 300, ...o });
@@ -152,15 +152,15 @@ const step10Scene = scene(
     p2pool: p2mid('pooler', { label: 'key K1', tone: 'green' }),
     pool2db: mid2db('pooler', { label: '1 tx', tone: 'green' }),
     db2led: db2log('ledgerLog', { tone: 'green' }),
-    db2out: db2out(),
-    db2sby: db2sby({ label: 'sync', heads: 'both', tone: 'green' }),
-    sby2rec: link('standby', 'recon', { fromSide: 'b', toSide: 't', label: 'audit sum', tone: 'green' }),
-    out2k: link('outboxLog', 'kafka', { fromSide: 'r', toSide: 'l', mid: 0.48, labelAt: 0.65, label: 'CDC', tone: 'blue' }),
+    db2out: db2out({ toShift: -6 }),
+    db2sby: db2sby({ label: 'sync', labelAt: 0.68, heads: 'both', tone: 'green' }),
+    sby2rec: link('standby', 'recon', { fromSide: 'b', toSide: 't', label: 'audit sum', labelAt: 0.26, tone: 'green' }),
+    out2k: link('outboxLog', 'kafka', { fromSide: 'r', fromShift: 6, toSide: 'l', mid: 0.48, labelAt: 0.65, label: 'CDC', tone: 'blue' }),
   },
   [
     { path: ['c2p', 'p2pool', 'pool2db', 'db2led'], kind: 'commit', keys: ['C'], rate: 1.0 },
     { path: ['db2out', 'out2k'], kind: 'record', keys: ['C'], rate: 1.0 },
-    { path: ['db2sby'], kind: 'wal', keys: ['C'], bounce: true, back: 'ack', rate: 1.0 },
+    { path: ['db2sby'], kind: 'wal', keys: ['C'], bounce: true, back: 'ack', rate: 0.85, speed: 95 },
     { path: ['sby2rec'], kind: 'sql', bounce: true, back: 'ack', rate: 0.7 },
   ],
 );
@@ -199,7 +199,7 @@ export default {
       q: 'Payment API wraps a transfer inside a single PostgreSQL transaction: insert into <code>idempotency_keys</code>, append balanced <code>ledger_entries</code> rows, and insert into <code>outbox</code>. Why put all three in one commit instead of checking Redis first and calling Kafka afterward?',
       options: [
         'Checking Redis first adds one round trip, whereas PostgreSQL caches keys in shared_buffers',
-        'Kafka brokers reject JSON messages unless PostgreSQL sends them directly inside BEGIN',
+        'Publishing to Kafka after COMMIT only fails if the database disables wal_level = logical',
         'One atomic commit stops check-then-insert races and crash splits between DB and Kafka',
         'Inserting into three tables automatically turns read committed into serializable mode',
       ],
@@ -220,7 +220,7 @@ export default {
     {
       q: 'Meridian Pay configures <code>synchronous_commit = on</code> to a fenced standby and raises <code>wal_level</code> from <code>replica</code> to <code>logical</code> for its outbox slot. If the Kafka relay dies for 6 hours while checkouts continue, what happens?',
       options: [
-        'PostgreSQL drops committed outbox events after deadlock_timeout so primary disk stays free',
+        'PostgreSQL recycles unconsumed logical slot WAL at the next checkpoint to free disk',
         'The synchronous standby promotes itself because the logical slot paused replication',
         'Checkouts stall immediately until the Kafka relay reconnects and drains the slot',
         'Primary retains unconsumed WAL for the logical slot until the relay resumes or disk fills',
@@ -234,7 +234,7 @@ export default {
         'Send both queries to any async replica and update accounts.balance during nightly vacuum',
         'Route fresh balance checks by commit LSN, run reports on partitioned replicas, and reconcile',
         'Run 6-month scans on the primary under SERIALIZABLE so reports see the latest commit',
-        'Disable range partitions so partition pruning scans every monthly file on each balance check',
+        'Route both queries to an async replica and confirm external settlement via SUM(delta_cents) = 0',
       ],
       answer: 1,
       why: 'Comparing the write’s <code>pg_current_wal_lsn()</code> token ensures read-your-own-writes freshness, while monthly range partitions and read replicas offload heavy history queries from the primary. Daily reconciliation against bank settlement files proves zero external drift.',
@@ -245,7 +245,7 @@ export default {
         'Put all US and EU primaries behind one global coordinator using two-phase commit',
         'Switch synchronous_commit off globally so cross-ocean commits return before disk flush',
         'Shard merchants by home region for local finality and stripe hot accounts into N buckets',
-        'Keep every merchant on one US primary and raise max_replication_slots above 10',
+        'Keep one US primary with async standbys and rely on PgBouncer to parallelize row A locks',
       ],
       answer: 2,
       why: 'Co-locating each merchant on a home regional shard keeps synchronous replication local for low settlement finality RTT. Striping hot flagship clearing accounts across <code>N</code> sub-buckets spreads row locks across <code>N</code> concurrent writers.',
@@ -277,12 +277,12 @@ export default {
             marks: [mark(0, 'overwritten', 'red', 'bottom')],
             sub: 'in-place updates',
           }),
-          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12s · -$800', tags: [tag('lost on crash', 'red')] }),
+          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12 s · -$800', tags: [tag('lost on crash', 'red')] }),
           info: info('Why Naive v1 Leaks $4,200 (illus.)', [
-            '! Client retries:         -$900',
-            '! Mutable balance race: -$1,100',
-            '! Async crash RPO 12s:    -$800',
-            '! Dual-write HTTP split:-$1,400',
+            '! Client retries:          -$900',
+            '! Mutable balance race:  -$1,100',
+            '! Async crash RPO 12 s:    -$800',
+            '! Dual-write HTTP split: -$1,400',
           ]),
         },
         {
@@ -305,7 +305,7 @@ export default {
       title: 'Enforce UNIQUE idempotency keys at the database boundary',
       body: [
         'Mobile timeouts cause Merchant App to retry the same $900 payout. Meridian Pay inserts client keys into <code>idempotency_keys</code> guarded by <code>UNIQUE (merchant_id, idempotency_key)</code>.',
-        'Sharing the transfer transaction means duplicate retries hit error <code>23505</code> and replay the stored receipt. Ledger drift drops from $4,200 to $3,300 (illustrative).',
+        'Sharing the transfer transaction means duplicate retries hit unique error <code>23505</code> (or <code>ON CONFLICT</code>), abort cleanly, and replay the stored receipt. Ledger drift drops from $4,200 to $3,300 (illustrative).',
       ],
       callout: {
         kind: 'tip',
@@ -332,7 +332,7 @@ export default {
             marks: [mark(0, 'overwritten', 'red', 'bottom')],
             sub: 'still mutable',
           }),
-          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12s · -$800', tags: [tag('lost on crash', 'red')] }),
+          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12 s · -$800', tags: [tag('lost on crash', 'red')] }),
           info: info('Same-Txn Idempotency Guard', [
             '+ UNIQUE (merchant_id, key)',
             '+ Retry hits 23505 unique error',
@@ -360,8 +360,8 @@ export default {
       chapter: 'solution',
       title: 'Append immutable double-entry rows instead of mutating balances',
       body: [
-        'Meridian Pay replaces mutable <code>balance</code> overwrites with append-only <code>transfers</code> and <code>ledger_entries</code> tables. One ACID commit writes paired rows enforcing <code>CHECK (amount_cents &gt; 0)</code>.',
-        'Debits plus credits sum to zero per transfer, ending the $1,100 lost-update bug and lowering drift to $2,200.',
+        'Meridian Pay replaces mutable <code>balance</code> overwrites with append-only <code>transfers</code> (<code>CHECK (amount_cents &gt; 0)</code>) and <code>ledger_entries</code> tables. One ACID commit writes paired debit and credit rows.',
+        'Signed entries sum to zero per transfer (<code>SUM(delta_cents) = 0</code>), ending the $1,100 lost-update bug and lowering drift to $2,200 (illustrative).',
       ],
       callout: {
         kind: 'insight',
@@ -387,13 +387,13 @@ export default {
           ledgerLog: ledgerLog({
             cells: { '0-1': 'hot', '2-3': 'hot' },
             marks: [mark(0, 'A -100', 'orange', 'bottom'), mark(2, 'B +100', 'green', 'bottom')],
-            sub: 'SUM(cents) = 0',
+            sub: 'SUM(delta_cents) = 0',
           }),
-          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12s · -$800', tags: [tag('lost on crash', 'red')] }),
+          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12 s · -$800', tags: [tag('lost on crash', 'red')] }),
           info: info('Double-Entry Schema Invariant', [
-            '+ transfers + ledger_entries',
-            '+ CHECK (amount_cents > 0)',
-            '+ Debit + Credit = 0 per tx',
+            '+ transfers (amount_cents > 0)',
+            '+ ledger_entries (debit + credit)',
+            '+ SUM(delta_cents) = 0 per tx',
             '! Async + dual-write: $2,200 left',
           ]),
         },
@@ -416,7 +416,7 @@ export default {
       chapter: 'technique',
       title: 'Canonical lock ordering and PgBouncer pooling protect hot accounts',
       body: [
-        'PostgreSQL 17.12 defaults <code>default_transaction_isolation</code> to <code>read committed</code> and <code>deadlock_timeout</code> to <code>1 s</code>. Locking accounts via <code>ORDER BY account_id FOR UPDATE</code> stops deadlocks, or <code>SERIALIZABLE</code> retries stop write skew.',
+        'PostgreSQL 17.12 defaults <code>default_transaction_isolation</code> to <code>read committed</code> and <code>deadlock_timeout</code> to <code>1 s</code>. To prevent overdrafts, lock both accounts via <code>ORDER BY account_id FOR UPDATE</code>, or retry <code>SERIALIZABLE</code> write skew.',
         'PgBouncer changes <code>pool_mode</code> from <code>session</code> default to <code>transaction</code> (<code>default_pool_size = 20</code>), lifting throughput to 1,450 tps (illustrative).',
       ],
       callout: {
@@ -424,7 +424,7 @@ export default {
         text: 'Transaction pooling returns a backend right after <code>COMMIT</code>, so avoid session-scoped temporary tables or untracked prepared statements.',
       },
       changes: [
-        '− Idempotency',
+        '− Idempotency (kept inside DB tx)',
         '+ PgBouncer',
         '~ ledger_entries enforces canonical lock order',
         '~ Settlement RTT 11 → 10 ms',
@@ -446,7 +446,7 @@ export default {
             marks: [mark(3, 'A then B', 'amber', 'bottom')],
             sub: 'or SERIALIZABLE',
           }),
-          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12s · -$800', tags: [tag('lost on crash', 'red')] }),
+          standby: standby({ label: 'Async Standby', state: 'down', tone: 'red', sub: 'lag 12 s · -$800', tags: [tag('lost on crash', 'red')] }),
           info: info('Hot-Account Lock & Pool Rules', [
             '+ ORDER BY account_id FOR UPDATE',
             '+ Or SERIALIZABLE + retry loop',
@@ -459,7 +459,7 @@ export default {
           p2pool: p2mid('pooler', { label: 'pool', tone: 'blue' }),
           pool2db: mid2db('pooler', { label: '20 slots', tone: 'blue' }),
           p2w: link('payments', 'webhook', { fromSide: 'b', toSide: 't', label: '2. HTTP', style: 'fail' }),
-          db2led: db2log('ledgerLog', { label: 'ordered', tone: 'amber' }),
+          db2led: db2log('ledgerLog', { label: 'ordered', labelAt: 0.76, tone: 'amber' }),
           db2sby: db2sby({ label: 'async', style: 'fail' }),
         },
         [
@@ -474,7 +474,7 @@ export default {
       chapter: 'solution',
       title: 'Synchronous replication and fenced failover achieve zero RPO',
       body: [
-        'Setting <code>synchronous_commit = on</code> (default once <code>synchronous_standby_names</code> lists a standby) waits for WAL flush before committing. RPO drops to 0 s and drift falls to $1,400 at 14 ms RTT.',
+        'With <code>synchronous_standby_names</code> listing a standby, <code>synchronous_commit = on</code> (default) waits for standby WAL flush before committing. RPO drops to 0 s and drift falls to $1,400 at 14 ms RTT (illustrative).',
         'Use <code>remote_apply</code> when standbys must serve immediate reads. Raft or lease fencing isolates crashed primaries against split-brain.',
       ],
       callout: {
@@ -581,14 +581,14 @@ export default {
           p2pool: p2mid('pooler', { label: 'key K1', tone: 'green' }),
           pool2db: mid2db('pooler', { label: '1 tx', tone: 'green' }),
           db2led: db2log('ledgerLog', { tone: 'green' }),
-          db2out: db2out(),
-          db2sby: db2sby({ label: 'sync', heads: 'both', tone: 'green' }),
-          out2k: link('outboxLog', 'kafka', { fromSide: 'r', toSide: 'l', mid: 0.48, labelAt: 0.65, label: 'CDC', tone: 'blue' }),
+          db2out: db2out({ toShift: -6 }),
+          db2sby: db2sby({ label: 'sync', labelAt: 0.68, heads: 'both', tone: 'green' }),
+          out2k: link('outboxLog', 'kafka', { fromSide: 'r', fromShift: 6, toSide: 'l', mid: 0.48, labelAt: 0.65, label: 'CDC', tone: 'blue' }),
         },
         [
           { path: ['c2p', 'p2pool', 'pool2db', 'db2led'], kind: 'commit', keys: ['C'], rate: 1.0 },
           { path: ['db2out', 'out2k'], kind: 'record', keys: ['C'], rate: 1.0 },
-          { path: ['db2sby'], kind: 'wal', keys: ['C'], bounce: true, back: 'ack', rate: 1.0 },
+          { path: ['db2sby'], kind: 'wal', keys: ['C'], bounce: true, back: 'ack', rate: 0.85, speed: 95 },
         ],
       ),
     },
@@ -597,7 +597,7 @@ export default {
       chapter: 'technique',
       title: 'LSN read tokens, replicas, and monthly partitions scale history',
       body: [
-        'Writes return the commit LSN from <code>pg_current_wal_lsn()</code> so immediate balance checks read-your-own-writes safely, while replicas serve heavy multi-month statements.',
+        'Writes return <code>pg_current_wal_lsn()</code> so balance checks wait for standby replay (or hit primary) for read-your-own-writes. Read replicas offload heavy multi-month statements.',
         'Monthly range partitions on <code>ledger_entries</code> keep hot indexes in RAM via partition pruning. Detaching old months archives history cleanly, lifting throughput to 2,400 tps (12 ms RTT).',
       ],
       callout: {
@@ -605,9 +605,9 @@ export default {
         text: 'PostgreSQL 17.12 defaults <code>block_size</code> to 8192 bytes; keeping only the active month’s B+Tree leaves in <code>shared_buffers</code> avoids cold disk reads.',
       },
       changes: [
-        '− outbox',
-        '− Kafka Events',
-        '− ledger_entries',
+        '− outbox (off-canvas)',
+        '− Kafka Events (off-canvas)',
+        '− ledger_entries (now partitioned)',
         '+ monthly partitions',
         '+ History Reads',
         '~ Sync Standby serves LSN-checked & historical reads',
@@ -640,14 +640,14 @@ export default {
           c2p: c2p({ label: 'LSN read' }),
           p2pool: p2mid('pooler', { label: 'key K1', tone: 'green' }),
           pool2db: mid2db('pooler', { label: '1 tx', tone: 'green' }),
-          db2part: db2log('partLog', { label: 'current', tone: 'teal' }),
-          db2sby: db2sby({ label: 'sync', heads: 'both', tone: 'green' }),
-          sby2rep: link('standby', 'reporting', { fromSide: 'b', toSide: 't', label: 'statements', heads: 'both', tone: 'violet' }),
+          db2part: db2log('partLog', { label: 'current', labelAt: 0.28, tone: 'teal' }),
+          db2sby: db2sby({ label: 'sync', labelAt: 0.68, heads: 'both', tone: 'green' }),
+          sby2rep: link('standby', 'reporting', { fromSide: 'b', toSide: 't', label: 'statements', labelAt: 0.76, heads: 'both', tone: 'violet' }),
         },
         [
           { path: ['c2p', 'p2pool', 'pool2db'], kind: 'sql', bounce: true, back: 'ack', rate: 1.0 },
           { path: ['db2part'], kind: 'commit', rate: 0.9 },
-          { path: ['db2sby'], kind: 'wal', bounce: true, back: 'ack', rate: 0.9 },
+          { path: ['db2sby'], kind: 'wal', bounce: true, back: 'ack', rate: 0.85, speed: 95 },
           { path: ['sby2rep'], kind: 'sql', bounce: true, back: 'ack', rate: 1.1 },
         ],
       ),
@@ -662,7 +662,7 @@ export default {
       ],
       callout: {
         kind: 'insight',
-        text: 'Checking <code>SUM(amount) = 0</code> inside PostgreSQL proves internal math, whereas daily bank reconciliation proves external money moved identically.',
+        text: 'Checking <code>SUM(delta_cents) = 0</code> inside PostgreSQL proves internal math, whereas daily bank reconciliation proves external money moved identically.',
       },
       changes: [
         '− History Reads',
@@ -700,7 +700,7 @@ export default {
           db2part: db2log('partLog', { label: 'backfill', tone: 'blue' }),
           db2sby: db2sby({ label: 'sync', heads: 'both', tone: 'green' }),
           sby2rec: link('standby', 'recon', { fromSide: 'b', toSide: 't', label: 'sum', tone: 'amber' }),
-          rec2bank: link('recon', 'bank', { fromSide: 'b', toSide: 't', label: 'diff = $0', heads: 'both', tone: 'green' }),
+          rec2bank: link('recon', 'bank', { fromSide: 'b', toSide: 't', label: 'diff = $0', labelAt: 0.76, heads: 'both', tone: 'green' }),
         },
         [
           { path: ['c2p', 'p2pool', 'pool2db', 'db2part'], kind: 'commit', rate: 1.0 },
@@ -715,7 +715,7 @@ export default {
       title: 'Cross-region finality latency vs regional sharding and sub-account striping',
       body: [
         '<span class="term">Settlement finality</span> is the point when a recorded transfer becomes irrevocable and guaranteed to survive failures. Cross-ocean synchronous replication lifts illustrative RTT from 12 ms to 78 ms.',
-        'One hot merchant row also caps throughput at 650 tps. Regional sharding restores local finality while sub-account striping spreads hot rows across N buckets.',
+        'One hot merchant row also caps throughput at 650 tps (illustrative). Regional sharding restores local finality while sub-account striping spreads hot rows across N buckets.',
       ],
       callout: {
         kind: 'warn',
@@ -727,7 +727,7 @@ export default {
         '− Bank Clearing',
         '+ stripe buckets',
         '+ EU Home Shard',
-        '~ Sync Standby moves to EU-West (+64 ms WAN)',
+        '~ WAN Standby in EU-West (+66 ms WAN)',
         '~ Settlement RTT 12 → 78 ms',
         '~ Throughput 2400 → 650 tps',
       ],
@@ -744,8 +744,8 @@ export default {
             marks: [mark(0, 'hot A', 'red', 'bottom'), mark(4, 'stripe A_0..4', 'green', 'bottom')],
             sub: 'A_0..A_N buckets',
           }),
-          standby: standby({ tone: 'amber', sub: 'EU-West (+64 ms)', tags: [tag('78 ms finality', 'amber')] }),
-          shardBox: shardBox({ sub: 'regional shard', tags: [tag('12 ms local', 'green')] }),
+          standby: standby({ label: 'WAN Standby', x: 722, tone: 'amber', sub: 'EU-West (+66 ms)', tags: [tag('78 ms finality', 'amber')] }),
+          shardBox: shardBox({ sub: 'EU primary + sync', tags: [tag('12 ms local', 'green')] }),
           info: info('WAN Finality vs Hot-Row Limit', [
             '! Cross-ocean sync: 78 ms RTT',
             '! 1 hot row lock caps at 650 tps',
@@ -757,12 +757,12 @@ export default {
           c2p: c2p({ label: 'burst A', tone: 'amber' }),
           p2pool: p2mid('pooler', { label: 'queue', tone: 'amber' }),
           pool2db: mid2db('pooler', { label: 'wait', tone: 'amber' }),
-          db2str: db2log('stripeLog', { label: 'stripe N', tone: 'teal' }),
-          db2sby: db2sby({ label: '78 ms', heads: 'both', style: 'dashed', tone: 'amber' }),
+          db2str: db2log('stripeLog', { label: 'stripe N', labelAt: 0.76, tone: 'teal' }),
+          db2sby: db2sby({ label: '78 ms', labelAt: 0.68, heads: 'both', style: 'dashed', tone: 'amber' }),
         },
         [
           { path: ['c2p', 'p2pool', 'pool2db'], kind: 'lock', keys: ['A'], rate: 1.5 },
-          { path: ['db2sby'], kind: 'wal', keys: ['A'], bounce: true, back: 'ack', rate: 0.5 },
+          { path: ['db2sby'], kind: 'wal', keys: ['A'], bounce: true, back: 'ack', rate: 0.75, speed: 95 },
           { path: ['db2str'], kind: 'commit', keys: ['A'], rate: 0.8 },
         ],
       ),
@@ -786,7 +786,7 @@ export default {
         '+ outbox',
         '+ Bank & Recon',
         '+ Kafka Events',
-        '~ Sync Standby returns to home region (12 ms)',
+        '~ WAN Standby returns to local Sync Standby (12 ms)',
         '~ Settlement RTT 78 → 12 ms',
         '~ Throughput 650 → 6400 tps',
       ],

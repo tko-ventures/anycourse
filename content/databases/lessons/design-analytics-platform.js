@@ -74,7 +74,7 @@ const parts = (o = {}) =>
   });
 
 const vecReplica = (o = {}) =>
-  box(464, 224, 'Vector Replica', {
+  box(o.x ?? 464, 224, 'Vector Replica', {
     icon: 'db',
     tone: 'violet',
     w: 172,
@@ -94,10 +94,10 @@ const cdcLog = (o = {}) =>
   });
 
 const secOps = (o = {}) =>
-  box(696, 46, 'Security & Alerts', {
+  box(702, 46, 'Security & Alerts', {
     icon: 'bell',
     tone: 'pink',
-    w: 196,
+    w: 184,
     sub: 'RLS + KMS + signals',
     ...o,
   });
@@ -211,17 +211,17 @@ const fullPlatformScene = scene(
     workers: workers({ y: 138, sub: 'via PgBouncer' }),
     fraud: fraud({ y: 224, sub: 'HNSW isolated' }),
     bi: bi({ y: 416, sub: '5 s dashboards' }),
-    pgbouncer: pgbouncer({ x: 266, y: 90, w: 140, sub: 'txn · SET LOCAL' }),
+    pgbouncer: pgbouncer({ x: 262, y: 90, w: 140, sub: 'txn · SET LOCAL' }),
     pg: pg({
-      x: 464,
+      x: 468,
       y: 82,
       w: 172,
       load: 0.26,
-      sub: 'partitioned · 5 ms',
-      tags: [tag('slot capped', 'green')],
+      sub: '5 ms · slot capped',
     }),
     vecReplica: vecReplica({
-      sub: 'HNSW · maint_mem ↑',
+      x: 468,
+      sub: 'HNSW · build RAM ↑',
       tags: [tag('OLTP RAM safe', 'green')],
     }),
     secOps: secOps({
@@ -241,22 +241,13 @@ const fullPlatformScene = scene(
   platformLinks({
     extra: {
       pg2sec: link('pg', 'secOps', {
-        label: 'SLA',
+        label: 'SLAs',
         fromSide: 'r',
         toSide: 'l',
-        fromShift: -14,
-        toShift: -12,
+        fromShift: -12,
+        toShift: 0,
         mid: 0.18,
         labelAt: 0.68,
-        tone: 'pink',
-      }),
-      vec2sec: link('vecReplica', 'secOps', {
-        label: 'lag',
-        fromSide: 'r',
-        toSide: 'l',
-        toShift: 12,
-        mid: 0.38,
-        labelAt: 0.42,
         tone: 'pink',
       }),
     },
@@ -267,7 +258,7 @@ const fullPlatformScene = scene(
     { path: ['f2vec'], kind: 'query', bounce: true, back: 'ack', rate: 1.3 },
     { path: ['pg2cdc', 'cdc2pq'], kind: 'record', keys: ['A', 'B', 'C'], rate: 1.2 },
     { path: ['bi2olap'], kind: 'query', bounce: true, back: 'ack', rate: 1.1 },
-    { path: ['pg2sec'], kind: 'meta', rate: 0.6 },
+    { path: ['pg2sec'], kind: 'meta', rate: 0.6, speed: 95 },
   ],
 );
 
@@ -306,8 +297,8 @@ export default {
       options: [
         'Raise max_connections to 2,500 and keep PgBouncer in default session pooling mode',
         'Put PgBouncer in transaction mode, set statement_timeout, and partition the table monthly',
-        'Disable shared_buffers caching so serverless workers share one OS pipe directly',
-        'Set maintenance_work_mem to 2 GiB so all 2,000 backend processes merge locks faster',
+        'Switch to nightly pg_dump snapshots alone while leaving 2,000 direct connections open',
+        'Raise work_mem to 2 GiB per worker and run monthly VACUUM FULL instead of partitioning',
       ],
       answer: 1,
       why: 'PgBouncer <code>pool_mode = transaction</code> multiplexes 2,000 bursty workers onto <code>default_pool_size = 20</code> server backends. Pair that with <code>statement_timeout</code> to kill runaways and monthly range partitioning so only the active month’s indexes stay hot in RAM.',
@@ -316,7 +307,7 @@ export default {
       q: 'Meridian Pay sets <code>wal_level = logical</code> to stream committed changes in 5 s, but leaves <code>max_slot_wal_keep_size = -1</code>. What fails if the analytics consumer stalls for hours?',
       options: [
         'PostgreSQL drops Checkout commits once ten WAL files queue in pg_wal',
-        'The logical slot switches to running nightly pg_dump snapshots automatically',
+        'Checkpoint cleans unconsumed WAL from pg_wal every 300 s, dropping CDC rows',
         'The inactive replication slot retains pg_wal segments until primary disk fills',
         'PgBouncer pauses transaction pooling until the lagging slot catches up',
       ],
@@ -327,9 +318,9 @@ export default {
       q: 'Reporting sums two columns of a 25-column, 40,000 MiB payment history for last week. Why does sorted Parquet cut scanned bytes to ~320 MiB without touching OLTP?',
       options: [
         'Column pruning skips 23 fields, codecs shrink blocks, and zone maps prune cold groups',
-        'Parquet splits every row into 8 KiB B+Tree heap pages inside OLTP shared_buffers',
-        'Vectorized execution rewrites SQL into point lookups over primary OLTP indexes',
-        'Logical replication streams compressed column blocks straight from pg_stat_statements',
+        'Parquet builds a covering B+Tree index on every column inside the object store',
+        'Vectorized execution caches all 40,000 MiB uncompressed in CPU L1 before reading',
+        'CDC logical replication pre-aggregates daily revenue inside pg_wal before export',
       ],
       answer: 0,
       why: 'Columnar storage reads only the two requested column blocks, compresses homogeneous values with dictionary and RLE encoding, and checks min/max zone maps to skip older row groups entirely inside an isolated analytical engine.',
@@ -340,7 +331,7 @@ export default {
         'Keep HNSW on primary and set tenant context with session-level SET at login',
         'Isolate HNSW onto a read replica and apply tenant RLS with SET LOCAL per transaction',
         'Disable row-level security on shared tables whenever transaction pooling is enabled',
-        'Store vector indexes in Parquet files and run HNSW builds inside statement_timeout',
+        'Place HNSW on the primary with higher shared_buffers and rotate KMS keys per query',
       ],
       answer: 1,
       why: 'Isolating <code>pgvector</code> onto a dedicated replica (with higher <code>maintenance_work_mem</code>) keeps large <code>HNSW</code> graph RAM from evicting Checkout ledger pages. Using <code>SET LOCAL</code> scopes tenant IDs to one transaction so pooled connections never leak across merchants.',
@@ -348,7 +339,7 @@ export default {
     {
       q: 'Streaming 5 s micro-batches into Parquet keeps dashboards fresh, yet analytics queries slow down after weeks and storage bills stay high. What fixes both?',
       options: [
-        'Lower statement_timeout to 10 ms on OLAP and disable min/max zone maps',
+        'Switch from 5 s micro-batches to 100 ms streaming writes into uncompacted NVMe blocks',
         'Replace micro-batches with hourly pg_dump exports straight onto primary NVMe',
         'Increase default_pool_size to 500 so analysts read small streaming files in parallel',
         'Compact tiny Parquet files in the background and tier cold months to object storage',
@@ -380,11 +371,11 @@ export default {
       scene: scene(
         {
           checkout: checkout({ x: 86, y: 56, w: 160, sub: '380 ms p99!' }),
-          workers: workers({ x: 86, y: 174, w: 160, sub: 'max_conns = 100' }),
-          fraud: fraud({ x: 86, y: 294, w: 160, sub: 'buffer hits ↓' }),
+          workers: workers({ x: 86, y: 170, w: 160, sub: 'max_conns = 100', tags: [tag('conn storm!', 'red')] }),
+          fraud: fraud({ x: 86, y: 298, w: 160, sub: 'buffer hits ↓' }),
           bi: bi({ x: 86, y: 418, w: 160, sub: '40,000 MiB scan' }),
           pgZone: zone(378, 240, 290, 424, 'OLTP Primary Zone', {
-            tone: 'violet',
+            tone: 'red',
             sub: 'max_connections = 100',
           }),
           pg: pg({
@@ -394,7 +385,6 @@ export default {
             state: 'hot',
             load: 0.96,
             sub: '3 reserved superuser',
-            tags: [tag('conn storm!', 'red')],
           }),
           buffers: buffers({
             x: 378,
@@ -524,7 +514,7 @@ export default {
           f2pg: link('fraud', 'pg', { label: 'lookup', fromSide: 'r', toSide: 'l', toShift: 12, mid: 0.75, labelAt: 0.28 }),
           pg2buf: link('pg', 'buffers', { label: '96% hit', fromSide: 'b', toSide: 't', heads: 'both', tone: 'teal' }),
           buf2heap: link('buffers', 'heap', { label: 'OLTP I/O', fromSide: 'r', toSide: 'l', mid: 0.62, labelAt: 0.72, tone: 'teal' }),
-          heap2wh: link('heap', 'warehouse', { label: '00:00 pg_dump', fromSide: 'b', toSide: 't', style: 'dashed', tone: 'amber' }),
+          heap2wh: link('heap', 'warehouse', { label: '00:00 pg_dump', labelAt: 0.24, fromSide: 'b', toSide: 't', style: 'dashed', tone: 'amber' }),
           bi2wh: link('bi', 'warehouse', { label: 'stale BI', fromSide: 'r', toSide: 'l', toShift: 10, mid: 0.9, labelAt: 0.35, tone: 'violet' }),
         },
         [
@@ -542,7 +532,7 @@ export default {
       body: [
         'First stabilize the OLTP front door. Put PgBouncer in front with <code>pool_mode = transaction</code> (overriding the <code>session</code> default) and <code>default_pool_size = 20</code> so 2,000 workers share 20 backend processes cleanly.',
         'Set <code>statement_timeout</code> (overriding the <code>0</code> ms disabled default) to cancel runaway queries, and add composite and covering indexes for hot lookups.',
-        'Migrate the 4 TB table to monthly range table partitioning. Partition pruning keeps only the hot month’s indexes in RAM, and instant partition detach drops old months. OLTP p99 falls to 6 ms at $17k/month (illustrative).',
+        'Migrate the 4 TB table to monthly range table partitioning. Partition pruning keeps only the hot month’s indexes in RAM, and instant detach drops old months. Downsizing primary RAM cuts cost to $17k/month at 6 ms OLTP p99 (illustrative).',
       ],
       callout: {
         kind: 'tip',
@@ -585,8 +575,7 @@ export default {
             y: 108,
             w: 186,
             load: 0.28,
-            sub: 'composite + covering',
-            tags: [tag('6 ms p99', 'green')],
+            sub: '6 ms · covered idx',
           }),
           parts: parts({
             x: 468,
@@ -620,7 +609,7 @@ export default {
           f2pool: link('fraud', 'pgbouncer', { label: 'SQL', fromSide: 'r', toSide: 'l', toShift: 14, mid: 0.74, labelAt: 0.26 }),
           pool2pg: link('pgbouncer', 'pg', { label: 'pool', fromSide: 'r', toSide: 'l', mid: 0.5, tone: 'green' }),
           pg2parts: link('pg', 'parts', { label: 'prunes', fromSide: 'b', toSide: 't', heads: 'both', tone: 'teal' }),
-          parts2wh: link('parts', 'warehouse', { label: '00:00 dump', fromSide: 'r', toSide: 'l', mid: 0.45, labelAt: 0.56, style: 'dashed', tone: 'amber' }),
+          parts2wh: link('parts', 'warehouse', { label: '00:00 dump', labelAt: 0.34, fromSide: 'r', toSide: 'l', mid: 0.45, style: 'dashed', tone: 'amber' }),
           bi2wh: link('bi', 'warehouse', { label: 'stale BI', fromSide: 'r', toSide: 'l', toShift: 12, mid: 0.5, labelAt: 0.44, tone: 'violet' }),
         },
         [
@@ -636,7 +625,7 @@ export default {
       chapter: 'solution',
       title: 'Logical CDC streams WAL commits in 5 s without OLTP scans',
       body: [
-        'Nightly dumps must go. With <span class="term">change data capture</span> (CDC), a slot streams committed row changes continuously from the write-ahead log without querying OLTP.',
+        'Nightly dumps must go. Continuous <span class="term">change data capture</span> (CDC) streams committed row changes from the write-ahead log without querying OLTP.',
         'Set <code>wal_level = logical</code> (overriding PostgreSQL 17.12’s <code>replica</code> default) and open a logical replication slot within <code>max_replication_slots = 10</code>.',
         'Events flow into an ingestion topic as commits happen, cutting freshness from 86,400 s to 5 s at $19k/month (illustrative). Zero analytical <code>SELECT</code> queries touch OLTP.',
       ],
@@ -684,9 +673,9 @@ export default {
           }),
           cdcLog: cdcLog({
             x: 458,
-            y: 342,
+            y: 356,
             label: 'CDC topic',
-            marks: [mark(5, '5 s lag', 'green', 'top')],
+            marks: [mark(5, '5 s lag', 'green', 'bottom')],
           }),
           cdcPanel: panel(
             689,
@@ -714,7 +703,7 @@ export default {
           f2pool: link('fraud', 'pgbouncer', { label: 'SQL', fromSide: 'r', toSide: 'l', toShift: 12, mid: 0.74, labelAt: 0.26 }),
           pool2pg: link('pgbouncer', 'pg', { label: 'pool', fromSide: 'r', toSide: 'l', mid: 0.5, tone: 'green' }),
           pg2parts: link('pg', 'parts', { label: 'writes', fromSide: 'b', toSide: 't', tone: 'teal' }),
-          parts2cdc: link('parts', 'cdcLog', { label: 'pg_wal', toCell: 3, mid: 0.45, labelAt: 0.4, tone: 'orange' }),
+          parts2cdc: link('parts', 'cdcLog', { label: 'pg_wal', toCell: 3, mid: 0.55, labelAt: 0.62, tone: 'orange' }),
           cdc2wh: link('cdcLog', 'warehouse', { label: '5 s', fromSide: 'r', toSide: 'l', toShift: -10, mid: 0.5, labelAt: 0.5, tone: 'orange' }),
           bi2wh: link('bi', 'warehouse', { label: 'BI SQL', fromSide: 'r', toSide: 'l', toShift: 12, mid: 0.5, labelAt: 0.42, tone: 'violet' }),
         },
@@ -732,7 +721,7 @@ export default {
       body: [
         'Three weeks later, the CDC consumer crashes overnight. Because <code>max_slot_wal_keep_size</code> defaults to <code>-1</code> (unbounded), the inactive slot retains every new WAL file inside <code>pg_wal</code>.',
         'Without a ceiling, <code>pg_wal</code> fills primary NVMe and halts Checkout writes.',
-        'Monitor <code>pg_replication_slots</code> lag and set a finite <code>max_slot_wal_keep_size</code> (such as <code>20480 MiB</code>, illustrative). If freshness slips to 900 s (illustrative), the cap drops the stalled slot before OLTP disk hits 100%.',
+        'Monitor <code>pg_replication_slots</code> lag and set a finite <code>max_slot_wal_keep_size</code> (such as <code>20480MB</code>, 20 GiB, illustrative). If freshness slips to 900 s (illustrative), the cap invalidates the stalled slot and recycles WAL before OLTP disk hits 100%.',
       ],
       callout: {
         kind: 'warn',
@@ -778,7 +767,7 @@ export default {
           }),
           cdcLog: cdcLog({
             x: 458,
-            y: 342,
+            y: 356,
             label: 'CDC stall',
             cells: { '3-4': 'open' },
             marks: [mark(2, 'stalled', 'red', 'bottom')],
@@ -828,7 +817,7 @@ export default {
       body: [
         'With the CDC consumer recovered and <code>max_slot_wal_keep_size</code> capped, streams now land in partitioned, sorted columnar Parquet row groups instead of a row-oriented warehouse.',
         'Column pruning reads only queried fields, dictionary and RLE encoding compress homogeneous blocks, and min/max zone maps skip cold row groups completely.',
-        'Vectorized execution scans batches in CPU cache, cutting analytical scan volume from 40,000 MiB to 320 MiB at 5 s freshness and $17k/month (illustrative).',
+        'Vectorized execution scans batches in CPU cache, cutting scan volume from 40,000 MiB to 320 MiB. Replacing the row warehouse trims cost to $17k/month at 5 s freshness (illustrative).',
       ],
       callout: {
         kind: 'tip',
@@ -857,9 +846,9 @@ export default {
           workers: workers({ y: 138, sub: 'via PgBouncer' }),
           fraud: fraud({ y: 224, sub: 'ready for vectors' }),
           bi: bi({ y: 416, sub: '5 s vector SQL' }),
-          pgbouncer: pgbouncer({ x: 266, y: 90, w: 136 }),
+          pgbouncer: pgbouncer({ x: 262, y: 90, w: 136 }),
           pg: pg({
-            x: 464,
+            x: 468,
             y: 82,
             w: 172,
             load: 0.28,
@@ -908,7 +897,7 @@ export default {
       body: [
         'Fraud still runs real-time <code>pgvector</code> <code>HNSW</code> similarity lookups over embeddings. Leaving large vector graphs inside primary <code>shared_buffers</code> evicts hot Checkout ledger pages.',
         'Meridian Pay streams physical WAL to a dedicated read replica for Fraud. On that host, raising <code>maintenance_work_mem</code> (from PostgreSQL 17.12’s <code>64 MiB</code> default) speeds <code>HNSW</code> graph builds.',
-        'Checkout p99 improves to 5 ms (illustrative) with hot ledger pages pinned in primary RAM, while adding the replica brings monthly spend to $20k (illustrative).',
+        'Checkout p99 improves to 5 ms (illustrative) with hot ledger pages kept warm in primary RAM. Adding the dedicated replica brings monthly spend to $20k (illustrative).',
       ],
       callout: {
         kind: 'insight',
@@ -934,28 +923,28 @@ export default {
           workers: workers({ y: 138, sub: 'via PgBouncer' }),
           fraud: fraud({ y: 224, sub: 'HNSW isolated' }),
           bi: bi({ y: 416, sub: '5 s vector SQL' }),
-          pgbouncer: pgbouncer({ x: 266, y: 90, w: 136 }),
+          pgbouncer: pgbouncer({ x: 262, y: 90, w: 136 }),
           pg: pg({
-            x: 464,
+            x: 468,
             y: 82,
             w: 172,
             load: 0.25,
-            sub: 'ledger buffers safe',
-            tags: [tag('5 ms p99', 'green')],
+            sub: '5 ms · RAM safe',
           }),
           vecReplica: vecReplica({
+            x: 468,
             tags: [tag('isolated RAM', 'green')],
           }),
           vecPanel: panel(
-            464,
+            468,
             336,
             'Isolate HNSW vector RAM',
             [
-              '# maint_work_mem 64 MiB def',
+              '# maintenance_work_mem: 64 MiB',
               '+ raise on vector replica',
               '+ primary keeps ledger RAM',
             ],
-            { w: 204 },
+            { w: 224 },
           ),
           cdcLog: cdcLog({ x: 696, y: 148, sub: 'wal_level=logical' }),
           lakeZone: lakeZone(),
@@ -978,7 +967,7 @@ export default {
       chapter: 'technique',
       title: 'Enforce SET LOCAL row security, encryption, and golden signals',
       body: [
-        'Under PgBouncer <code>pool_mode = transaction</code>, session variables persist across clients. Always apply <code>row-level security</code> tenant IDs with <code>SET LOCAL</code> inside each transaction so context resets automatically on commit.',
+        'Under PgBouncer <code>pool_mode = transaction</code>, session variables persist across clients. Always apply row-level security tenant IDs with <code>SET LOCAL</code> inside each transaction so context resets automatically on commit.',
         'Wrap merchant PII with envelope encryption using KMS keys outside both PostgreSQL and Parquet dumps so analytical exports stay masked.',
         'Alert end to end on golden signals: <code>pg_stat_statements</code> total time, PostgreSQL 17’s <code>pg_stat_checkpointer</code>, <code>pg_replication_slots</code> lag, and OLTP/OLAP SLAs.',
       ],
@@ -1003,23 +992,23 @@ export default {
           workers: workers({ y: 138, sub: 'via PgBouncer' }),
           fraud: fraud({ y: 224, sub: 'HNSW isolated' }),
           bi: bi({ y: 416, sub: 'masked PII' }),
-          pgbouncer: pgbouncer({ x: 266, y: 90, w: 140, sub: 'txn · SET LOCAL' }),
+          pgbouncer: pgbouncer({ x: 262, y: 90, w: 140, sub: 'txn · SET LOCAL' }),
           pg: pg({
-            x: 464,
+            x: 468,
             y: 82,
             w: 172,
             load: 0.25,
-            sub: 'RLS + envelope PII',
-            tags: [tag('5 ms p99', 'green')],
+            sub: '5 ms · RLS + KMS',
           }),
           vecReplica: vecReplica({
+            x: 468,
             tags: [tag('isolated RAM', 'green')],
           }),
           secOps: secOps({
             tags: [tag('SLAs green', 'green')],
           }),
           secPanel: panel(
-            464,
+            468,
             340,
             'RLS, KMS & golden signals',
             [
@@ -1028,7 +1017,7 @@ export default {
               '+ pg_stat_statements + ckpt',
               '+ alert pg_replication_slots',
             ],
-            { w: 206 },
+            { w: 214 },
           ),
           cdcLog: cdcLog({ x: 696, y: 152, sub: 'wal_level=logical' }),
           lakeZone: lakeZone(),
@@ -1040,22 +1029,13 @@ export default {
         platformLinks({
           extra: {
             pg2sec: link('pg', 'secOps', {
-              label: 'SLA',
+              label: 'SLAs',
               fromSide: 'r',
               toSide: 'l',
-              fromShift: -14,
-              toShift: -12,
+              fromShift: -12,
+              toShift: 0,
               mid: 0.18,
               labelAt: 0.68,
-              tone: 'pink',
-            }),
-            vec2sec: link('vecReplica', 'secOps', {
-              label: 'lag',
-              fromSide: 'r',
-              toSide: 'l',
-              toShift: 12,
-              mid: 0.38,
-              labelAt: 0.42,
               tone: 'pink',
             }),
           },
@@ -1065,7 +1045,7 @@ export default {
           { path: ['f2vec'], kind: 'query', bounce: true, back: 'ack', rate: 1.3 },
           { path: ['pg2cdc', 'cdc2pq'], kind: 'record', keys: ['A', 'B', 'C'], rate: 1.2 },
           { path: ['bi2olap'], kind: 'query', bounce: true, back: 'ack', rate: 1.1 },
-          { path: ['pg2sec'], kind: 'meta', rate: 0.8 },
+          { path: ['pg2sec'], kind: 'meta', rate: 0.8, speed: 95 },
         ],
       ),
     },
@@ -1100,23 +1080,23 @@ export default {
           workers: workers({ y: 138, sub: 'via PgBouncer' }),
           fraud: fraud({ y: 224, sub: 'HNSW isolated' }),
           bi: bi({ y: 416, sub: '5 s dashboards' }),
-          pgbouncer: pgbouncer({ x: 266, y: 90, w: 140, sub: 'txn · SET LOCAL' }),
+          pgbouncer: pgbouncer({ x: 262, y: 90, w: 140, sub: 'txn · SET LOCAL' }),
           pg: pg({
-            x: 464,
+            x: 468,
             y: 82,
             w: 172,
             load: 0.25,
-            sub: 'partitioned · 5 ms',
-            tags: [tag('slot capped', 'green')],
+            sub: '5 ms · slot capped',
           }),
           vecReplica: vecReplica({
+            x: 468,
             tags: [tag('isolated RAM', 'green')],
           }),
           secOps: secOps({
             tags: [tag('SLAs green', 'green')],
           }),
           htapPanel: panel(
-            464,
+            468,
             338,
             'HTAP & tiering tradeoffs',
             [
@@ -1125,7 +1105,7 @@ export default {
               '+ 90d+ cold → object tier',
               '~ cost: $20k → $12k / mo',
             ],
-            { w: 204 },
+            { w: 214 },
           ),
           cdcLog: cdcLog({ x: 696, y: 152, sub: 'wal_level=logical' }),
           lakeZone: lakeZone({ sub: 'Parquet · tiered' }),
@@ -1142,22 +1122,13 @@ export default {
           cdc2pq: { kind: 'batch', label: 'compact' },
           extra: {
             pg2sec: link('pg', 'secOps', {
-              label: 'SLA',
+              label: 'SLAs',
               fromSide: 'r',
               toSide: 'l',
-              fromShift: -14,
-              toShift: -12,
+              fromShift: -12,
+              toShift: 0,
               mid: 0.18,
               labelAt: 0.68,
-              tone: 'pink',
-            }),
-            vec2sec: link('vecReplica', 'secOps', {
-              label: 'lag',
-              fromSide: 'r',
-              toSide: 'l',
-              toShift: 12,
-              mid: 0.38,
-              labelAt: 0.42,
               tone: 'pink',
             }),
           },
@@ -1167,7 +1138,7 @@ export default {
           { path: ['f2vec'], kind: 'query', bounce: true, back: 'ack', rate: 1.2 },
           { path: ['pg2cdc', 'cdc2pq'], kind: 'batch', rate: 1.1 },
           { path: ['bi2olap'], kind: 'query', bounce: true, back: 'ack', rate: 1.1 },
-          { path: ['pg2sec'], kind: 'meta', rate: 0.6 },
+          { path: ['pg2sec'], kind: 'meta', rate: 0.6, speed: 95 },
         ],
       ),
     },

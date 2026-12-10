@@ -171,7 +171,7 @@ const comparisonScene = scene(
       y: 178,
       w: 196,
       sub: '4 ms p99 · 3 modes',
-      tags: [tag('90%+ SaaS fit', 'green')],
+      tags: [tag('most SaaS fit', 'green')],
     }),
     cmpPgPanel: panel(
       400,
@@ -211,7 +211,7 @@ const comparisonScene = scene(
   },
   {
     app2sql: link('cmpApp', 'cmpZone1', { fromSide: 'l', toSide: 't', label: '1 node', tone: 'teal' }),
-    app2pg: link('cmpApp', 'cmpZone2', { fromSide: 'b', toSide: 't', label: '90%+ SaaS', labelAt: 0.45, tone: 'violet' }),
+    app2pg: link('cmpApp', 'cmpZone2', { fromSide: 'b', toSide: 't', label: 'most SaaS', labelAt: 0.45, tone: 'violet' }),
     app2poly: link('cmpApp', 'cmpZone3', { fromSide: 'r', toSide: 't', label: 'last resort', tone: 'amber' }),
   },
   [
@@ -262,7 +262,7 @@ export default {
       why: 'A 15 GiB dataset fits in one server’s RAM and 60 writes/s barely touches modern NVMe bandwidth. PostgreSQL handles relational tables, <code>JSONB</code> with <code>GIN</code>, and full-text search in one ACID transaction without dual-write drift.',
     },
     {
-      q: 'An engineer ships a single-node SQLite 3.51.0 service without changing default PRAGMAs. Under light concurrency, readers stall during writes, concurrent writes throw <code>SQLITE_BUSY</code> immediately, and deleted parent rows leave orphans. Which three defaults explain all three bugs?',
+      q: 'An engineer ships a single-node SQLite 3.51.0 service without changing default PRAGMAs. Under light concurrency, readers stall during write commits, concurrent writes throw <code>SQLITE_BUSY</code> immediately, and deleted parent rows leave orphans. Which three defaults explain all three bugs?',
       options: [
         'PRAGMA page_size = 4096, PRAGMA cache_size = 2000, and PRAGMA auto_vacuum = 0',
         'PRAGMA journal_mode = WAL, PRAGMA synchronous = 1, and PRAGMA wal_autocheckpoint = 1000',
@@ -270,7 +270,7 @@ export default {
         'PRAGMA journal_mode = delete, PRAGMA busy_timeout = 0, and PRAGMA foreign_keys = 0',
       ],
       answer: 3,
-      why: 'Out of the box, SQLite uses rollback journal <code>delete</code> mode (blocking readers during writes), waits <code>0 ms</code> on lock contention before raising <code>SQLITE_BUSY</code>, and leaves foreign key checks disabled (<code>0</code>) on every new connection.',
+      why: 'Out of the box, SQLite uses rollback journal <code>delete</code> mode (blocking readers during write commits), waits <code>0 ms</code> on lock contention before raising <code>SQLITE_BUSY</code>, and leaves foreign key checks disabled (<code>0</code>) on every new connection.',
     },
     {
       q: 'After switching a single-node SQLite 3.51.0 service to <code>PRAGMA journal_mode = WAL</code> and setting <code>PRAGMA busy_timeout = 5000</code>, why do production setups commonly pair that with <code>PRAGMA synchronous = 1</code> (<code>NORMAL</code>)?',
@@ -289,7 +289,7 @@ export default {
         'SQLite refuses to execute SELECT statements whenever more than one TCP connection opens',
         'PRAGMA wal_autocheckpoint deletes committed rows if three containers read the same table',
         'Shared network filesystems break WAL file locking and risk corruption under multi-host writes',
-        'PostgreSQL forbids running JSONB queries unless data lives on an NFS network filesystem',
+        'NFS slows SQLite only by adding network latency while locking and WAL remain corruption-free',
       ],
       answer: 2,
       why: 'SQLite WAL relies on local shared memory (<code>-shm</code>) and POSIX file locks that fail across network filesystems like NFS. Multi-container web tiers need a networked database server like PostgreSQL.',
@@ -298,7 +298,7 @@ export default {
       q: 'An app running on one PostgreSQL 17.12 primary + PgBouncer sees OLTP P99 climb from 4 ms to 90 ms whenever analysts run wide full-year aggregations that evict <code>shared_buffers</code>. What is the next rung on the architectural ladder?',
       options: [
         'Replace the primary immediately with a 12-shard distributed SQL cluster across three continents',
-        'Stream committed WAL via logical CDC to a read replica or columnar OLAP store for BI scans',
+        'Offload BI scans to a streaming read replica or stream logical CDC into a columnar OLAP store',
         'Raise max_connections to 5,000 and drop PgBouncer so analytics and checkout never share a pool',
         'Move the live multi-container SaaS database onto an embedded SQLite file shared over NFS',
       ],
@@ -370,9 +370,9 @@ export default {
       },
       changes: [
         '− 6-Engine Polyglot Stack (Sharded SQL, Document DB, Wide-Column, Graph DB, Redis, Full-Text DB) & Hardware reality check',
-        '+ PgBouncer, PostgreSQL 17.12 (PG 17 Primary, Built-in capabilities), Standby Replica, PITR Backups & One boring stack panel',
+        '+ PgBouncer, PostgreSQL 17.12 zone (PostgreSQL 17.12, Built-in capabilities), Standby Replica, PITR Backups & One boring stack panel',
         '~ DB engines 6 → 1 · P99 latency 45 → 4 ms',
-        '~ Failure modes 14 → 3 · Monthly cost 12,000 → $350',
+        '~ Failure modes 14 → 3 · Monthly cost $12,000 → $350',
       ],
       metrics: {
         dbs: { v: 1, tone: 'good' },
@@ -410,7 +410,7 @@ export default {
               '+ Relational tables + FKs',
               '+ JSONB + GIN (no Doc DB)',
               '+ Full-text + pg_trgm search',
-              '+ 1 backup & ACID snapshot',
+              '+ 1 backup & ACID txns',
             ],
             { w: 206 },
           ),
@@ -518,7 +518,7 @@ export default {
         {
           u2api: link('users', 'api', { fromSide: 'r', toSide: 'l', label: 'HTTPS' }),
           api2sql: link('api', 'sqlite', { fromSide: 'r', toSide: 'l', label: 'fn call', tone: 'green' }),
-          sql2disk: link('sqlite', 'sqliteFile', { fromSide: 'b', toSide: 't', label: '4 KiB', tone: 'teal' }),
+          sql2disk: link('sqlite', 'sqliteFile', { fromSide: 'b', fromShift: 64, toSide: 't', toShift: 64, label: '4 KiB', tone: 'teal' }),
         },
         [
           { path: ['u2api', 'api2sql'], kind: 'sql', keys: ['A', 'B', 'C'], bounce: true, back: 'ack', rate: 2.0 },
@@ -531,7 +531,7 @@ export default {
       title: 'Three SQLite defaults trigger locks and orphan rows',
       body: [
         'Out of the box, SQLite 3.51.0 ships with three defaults built for single-threaded legacy compatibility, not concurrent web services.',
-        'First, <code>PRAGMA journal_mode</code> defaults to <code>delete</code>, whose rollback journal blocks readers during every write. Second, <code>PRAGMA busy_timeout</code> defaults to <code>0</code> ms, failing concurrent writes with immediate <code>SQLITE_BUSY</code> errors.',
+        'First, <code>PRAGMA journal_mode</code> defaults to <code>delete</code>, whose rollback journal blocks readers during write commits. Second, <code>PRAGMA busy_timeout</code> defaults to <code>0</code> ms, failing concurrent writes with immediate <code>SQLITE_BUSY</code> errors.',
         'Third, <code>PRAGMA foreign_keys</code> defaults to <code>0</code> (<code>OFF</code>) per connection, silently allowing orphan rows. Contention errors push tail P99 to 85 ms and raise failure modes to 4 (illustrative).',
       ],
       callout: {
@@ -561,7 +561,7 @@ export default {
             icon: 'service',
             tone: 'amber',
             w: 150,
-            sub: 'BEGIN WRITE',
+            sub: 'COMMIT / flush',
             tags: [tag('blocks readers!', 'red')],
           }),
           reader: box(312, 274, 'Reader Conn', {
@@ -693,7 +693,7 @@ export default {
           u2r: link('users', 'reader', { fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.45, label: 'GET' }),
           w2db: link('writer', 'sqlite', { fromSide: 'r', toSide: 'l', label: 'WAL append', tone: 'orange' }),
           r2wal: link('reader', 'walLog', { fromSide: 'r', toSide: 'l', label: 'snapshot', tone: 'green' }),
-          db2wal: link('sqlite', 'walLog', { fromSide: 'b', toSide: 't', label: 'frames', tone: 'orange' }),
+          db2wal: link('sqlite', 'walLog', { fromSide: 'b', fromShift: 60, toSide: 't', toCell: 4, label: 'frames', tone: 'orange' }),
         },
         [
           { path: ['u2w', 'w2db', 'db2wal'], kind: 'wal', keys: ['A', 'B'], rate: 1.0 },
@@ -874,7 +874,7 @@ export default {
       title: 'Compare SQLite, boring PostgreSQL, and polyglot clusters',
       body: [
         'Side by side, the numbers tell the story. SQLite 3.51.0 gives 1 ms P99, 2 failure modes, and a $20/mo footprint for single-host apps.',
-        'One boring PostgreSQL 17.12 primary covers 90%+ of multi-container SaaS workloads at 4 ms P99, 3 failure modes, and $350/mo. PgBouncer, a streaming standby, and PITR stay built in.',
+        'One boring PostgreSQL 17.12 primary fits most multi-container SaaS workloads at 4 ms P99, 3 failure modes, and $350/mo (illustrative). Pair it with PgBouncer, a streaming standby, and PITR backups.',
         'Polyglot or distributed stacks multiply to 6 engines, 45 ms cross-service P99, 14 failure modes, and $12,000/mo (all illustrative). Pay that tax only when proven scale demands it.',
       ],
       callout: {
