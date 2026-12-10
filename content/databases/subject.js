@@ -41,7 +41,7 @@ export const modules = [
     lessons: [
       { id: 'wal-crash-recovery', title: 'Write-Ahead Logging & Crash Recovery' },
       { id: 'checkpoints-aries', title: 'Checkpoints, Undo/Redo & ARIES Recovery' },
-      { id: 'checksums-backups-pitr', title: 'Checksums, Backups & Point-in-Time Recovery', planned: true },
+      { id: 'checksums-backups-pitr', title: 'Checksums, Backups & Point-in-Time Recovery' },
     ],
   },
   {
