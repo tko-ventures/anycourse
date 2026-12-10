@@ -6,17 +6,16 @@ const t2 = (o = {}) => box(104, 252, 'Settlement T2', { icon: 'bank', tone: 'gre
 const audit = (o = {}) => box(104, 392, 'Fraud Audit', { icon: 'shield', tone: 'amber', ...o });
 
 const dbZone = (o = {}) => zone(528, 250, 532, 480, 'PostgreSQL 17.12 Primary', { tone: 'violet', ...o });
-const gate = (o = {}) => box(382, 116, 'Isolation Gate', { icon: 'lock', tone: 'amber', ...o });
-const db = (o = {}) => box(382, 252, 'DB Engine', { icon: 'db', tone: 'violet', ...o });
-const snap = (title, lines, o = {}) => panel(382, 412, title, lines, { w: 222, ...o });
+const gate = (o = {}) => box(374, 116, 'Isolation Gate', { icon: 'lock', tone: 'amber', ...o });
+const db = (o = {}) => box(374, 252, 'DB Engine', { icon: 'db', tone: 'violet', ...o });
+const snap = (title, lines, o = {}) => panel(374, 412, title, lines, { w: 214, ...o });
 
 const accounts = (keys, o = {}) =>
-  log(648, 132, 'accounts', {
+  log(714, 132, 'accounts', {
     slots: 4,
     to: keys.length,
     keys,
     offsets: false,
-    labelAt: 'top',
     tone: 'teal',
     ...o,
   });
@@ -41,7 +40,7 @@ const matchedScene = scene(
     db: db({ sub: 'per-txn isolation', load: 0.32 }),
     accounts: accounts(['A', 'B', 'C', 'D'], {
       cells: { '0-3': 'hot' },
-      sub: 'all invariants protected',
+      sub: 'protected',
       marks: [mark(0, 'locked / SSI', 'green')],
     }),
     info: info('Isolation Decision Guide', [
@@ -111,15 +110,15 @@ export default {
         'Read Committed disables row locks during updates, so both transactions overwrite the same heap slot',
         'Both computed 400 from valid snapshots, so T2 waits for T1’s lock and blindly sets balance to 400',
         'PostgreSQL’s query planner caches the first SELECT result and replays 400 for Settlement T2',
-        'T2 should have set READ UNCOMMITTED so it could subtract $100 from T1’s uncommitted write',
+        'MVCC appends T2’s new tuple without checking row locks, leaving $400 visible while hiding T1',
       ],
       answer: 1,
       why: 'Read Committed takes a fresh snapshot per statement and locks rows on <code>UPDATE</code>, not on plain <code>SELECT</code>. T2 waits for T1 to commit, then executes <code>SET balance = 400</code> literally; atomic <code>balance = balance - 100</code> or <code>SELECT ... FOR UPDATE</code> prevents the overwrite.',
     },
     {
-      q: 'Fraud Audit upgrades to <code>REPEATABLE READ</code> in PostgreSQL 17.12 while Checkout T1 updates Account <code>A</code> and Settlement T2 also tries to update <code>A</code>. What does PostgreSQL guarantee?',
+      q: 'In PostgreSQL 17.12, Checkout T1, Settlement T2, and Fraud Audit run at <code>REPEATABLE READ</code>. While Audit runs two queries, a new row commits and T1 commits an update to <code>A</code> before T2 updates <code>A</code>. What happens?',
       options: [
-        'Fraud Audit ignores concurrent inserts without gap locks, and PostgreSQL aborts T2 with SQLSTATE 40001',
+        'Fraud Audit ignores the new row without gap locks, and PostgreSQL aborts T2 with SQLSTATE 40001',
         'Fraud Audit sees newly committed rows on its second query, while T2 waits and updates A to a new total',
         'PostgreSQL takes MySQL-style next-key gap locks across index ranges so neither T1 nor Audit can proceed',
         'PostgreSQL switches Fraud Audit silently back to Read Committed whenever T1 modifies Account A',
@@ -229,7 +228,7 @@ export default {
           db: db({ sub: 'exposes open write*', load: 0.45 }),
           accounts: accounts(['A', 'B'], {
             cells: { 0: 'abort' },
-            sub: 'T2 rolled back to $500',
+            sub: 'rolled back',
             marks: [mark(0, 'T2: $300 ABORT', 'red')],
           }),
           info: info('Dirty Read vs PostgreSQL', [
@@ -288,7 +287,7 @@ export default {
           ]),
           accounts: accounts(['A', 'B', 'C'], {
             cells: { 0: 'hot', 2: 'hot' },
-            sub: 'A=$300 · C inserted',
+            sub: 'A=$300 · +C',
             marks: [mark(0, 'A: $500→$300', 'amber'), mark(2, 'phantom C', 'amber', 'bottom')],
           }),
           info: info('Statement Snapshots', [
@@ -340,7 +339,7 @@ export default {
           db: db({ sub: 'blind SET = 400', load: 0.55 }),
           accounts: accounts(['A', 'B', 'C'], {
             cells: { 0: 'abort' },
-            sub: 'A=$400 (expected $300)',
+            sub: 'expected $300',
             marks: [mark(0, '$400 · -$100 lost', 'red')],
           }),
           info: info('Lost Update Timeline', [
@@ -392,7 +391,7 @@ export default {
           db: db({ sub: 're-evaluates A', load: 0.42 }),
           accounts: accounts(['A', 'B', 'C'], {
             cells: { 0: 'hot' },
-            sub: 'A=$300 · exact balance',
+            sub: 'exact $300',
             marks: [mark(0, 'locked → $300', 'green')],
           }),
           info: info('Atomic SQL & FOR UPDATE', [
@@ -420,7 +419,7 @@ export default {
       chapter: 'solution',
       title: 'Repeatable Read freezes one snapshot per transaction',
       body: [
-        '<span class="term">Repeatable read</span> freezes a transaction’s snapshot at its first query, so every statement inside it sees the exact same committed state.',
+        'At <span class="term">repeatable read</span>, PostgreSQL freezes a transaction’s snapshot at its first query, so every statement sees the same committed state.',
         'Fraud Audit sees $500 on every query and ignores newly committed <code>D</code>, blocking both nonrepeatable and phantom reads in PostgreSQL 17.12. If T1 and T2 both update <code>A</code>, PostgreSQL aborts T2 with SQLSTATE <code>40001</code>.',
         'By contrast, MySQL / InnoDB 8.4 defaults to <code>REPEATABLE READ</code> and prevents phantoms in locking reads using next-key gap locks.',
       ],
@@ -446,7 +445,7 @@ export default {
           db: db({ sub: '1 snap per txn', load: 0.4 }),
           accounts: accounts(['A', 'B', 'C', 'D'], {
             cells: { 0: 'hot', 3: 'dim' },
-            sub: 'D hidden from Audit',
+            sub: 'D hidden',
             marks: [mark(0, 'T1 ok · T2 40001', 'amber'), mark(3, 'hidden D', 'violet', 'bottom')],
           }),
           info: info('Postgres vs InnoDB 8.4', [
@@ -478,7 +477,8 @@ export default {
       body: [
         'Repeatable Read still breaks cross-row invariants. Meridian Pay requires linked accounts <code>A</code> and <code>B</code> to maintain a combined reserve of at least $100.',
         'Starting from <code>A = $100</code> and <code>B = $100</code>, T1 and T2 read the same frozen snapshot (<code>$200</code> total). T1 withdraws $100 from <code>A</code> while T2 withdraws $100 from <code>B</code>.',
-        'Because T1 and T2 update disjoint rows, neither write conflicts and both commit, leaving $0 total. <span class="term">Write skew</span> is an anomaly where concurrent transactions read overlapping data under snapshot isolation and update disjoint rows to break an invariant.',
+        'Because T1 and T2 modify different rows, neither write conflicts and both commit, leaving $0 total.',
+        'Disjoint updates allow <span class="term">write skew</span>, an anomaly where concurrent transactions read overlapping snapshots and modify separate rows to break an invariant.',
       ],
       callout: {
         kind: 'warn',
@@ -507,7 +507,7 @@ export default {
           ]),
           accounts: accounts(['A', 'B', 'C', 'D'], {
             cells: { 0: 'abort', 1: 'abort' },
-            sub: 'A + B = $0 (min $100!)',
+            sub: 'A+B=$0!',
             marks: [mark(0, 'T1: A→$0', 'red'), mark(1, 'T2: B→$0', 'red', 'bottom')],
           }),
           info: info('Write Skew on A + B >= $100', [
@@ -536,7 +536,7 @@ export default {
       chapter: 'solution',
       title: 'Serializable SSI detects cycles and aborts conflicts',
       body: [
-        '<span class="term">Serializable</span> is the strictest SQL isolation level, guaranteeing concurrent transactions commit only if their result matches some serial one-by-one execution order.',
+        'SQL’s strictest isolation level is <span class="term">serializable</span>, committing concurrent transactions only when their result matches some serial one-by-one execution order.',
         'PostgreSQL uses Serializable Snapshot Isolation (SSI) without blocking readers. Predicate locks (<code>SIReadLock</code> in <code>pg_locks</code>) track what each transaction read across <code>A</code> and <code>B</code>.',
         'SSI spots the mutual read-write cycle, commits T1 (<code>A = $0</code>), and aborts T2 with SQLSTATE <code>40001</code>. Reserve stays at $100 with $0 drift.',
       ],
@@ -566,7 +566,7 @@ export default {
           ]),
           accounts: accounts(['A', 'B', 'C', 'D'], {
             cells: { 0: 'hot', 1: 'hot' },
-            sub: 'A=$0, B=$100 (total $100)',
+            sub: 'total $100',
             marks: [mark(0, 'SIREAD · $0', 'green'), mark(1, 'SIREAD · $100', 'amber', 'bottom')],
           }),
           info: info('SSI Stops Write Skew', [
@@ -624,7 +624,7 @@ export default {
           ]),
           accounts: accounts(['A', 'B', 'C', 'D'], {
             cells: { 0: 'dim', 1: 'hot' },
-            sub: 'reserve A+B = $100 held',
+            sub: 'A+B = $100',
             marks: [mark(0, 'A=$0', 'slate'), mark(1, 'B=$100 kept', 'green', 'bottom')],
           }),
           info: info('Client Retry Trade-off', [
@@ -644,7 +644,6 @@ export default {
         },
         [
           { path: ['t2ToDb', 'dbToGate', 'gateToAcc'], kind: 'query', bounce: true, back: 'ack', rate: 1.0 },
-          { path: ['-t2ToDb'], kind: 'abort', rate: 0.4 },
         ],
       ),
     },

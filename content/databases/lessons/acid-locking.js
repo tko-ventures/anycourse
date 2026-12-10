@@ -1,31 +1,30 @@
 import { box, log, zone, panel, link, tag, mark, scene } from '../../../engine/kit.js';
 
 // Shared Meridian Pay cast (icons & tones fixed per notes/databases/plan.md).
-const payments = (o = {}) => box(88, 112, 'Payment API', { icon: 'card', tone: 'orange', ...o });
-const settlement = (o = {}) => box(88, 256, 'Settlement', { icon: 'bank', tone: 'green', ...o });
-const migrator = (o = {}) => box(88, 248, 'Migration Job', { icon: 'service', tone: 'blue', ...o });
-const reporting = (o = {}) => box(88, 390, 'Reporting BI', { icon: 'chart', tone: 'violet', ...o });
+const payments = (o = {}) => box(84, 112, 'Payment API', { icon: 'card', tone: 'orange', ...o });
+const settlement = (o = {}) => box(84, 256, 'Settlement', { icon: 'bank', tone: 'green', ...o });
+const migrator = (o = {}) => box(84, 256, 'Migration Job', { icon: 'service', tone: 'blue', ...o });
+const reporting = (o = {}) => box(84, 390, 'Reporting BI', { icon: 'chart', tone: 'violet', ...o });
 
 const dbZone = (o = {}) =>
-  zone(522, 250, 544, 480, 'PostgreSQL 17.12 Primary', { tone: 'violet', ...o });
+  zone(515, 250, 558, 480, 'PostgreSQL 17.12 Primary', { tone: 'violet', ...o });
 
-const db = (o = {}) => box(342, 112, 'DB Engine', { icon: 'db', tone: 'violet', ...o });
-const locks = (o = {}) => box(342, 256, 'Lock Manager', { icon: 'lock', tone: 'amber', ...o });
+const db = (o = {}) => box(330, 112, 'DB Engine', { icon: 'db', tone: 'violet', ...o });
+const locks = (o = {}) => box(330, 256, 'Lock Manager', { icon: 'lock', tone: 'amber', ...o });
 
 const accounts = (o = {}) =>
-  log(680, 112, 'accounts', {
+  log(696, 112, 'accounts', {
     slots: 6,
     to: 6,
     keys: ['A', 'B', 'C', 'D', 'E', 'F'],
     offsets: false,
-    labelAt: 'top',
     tone: 'teal',
     sub: 'balance_cents >= 0',
     ...o,
   });
 
 const pgWal = (to, keys, o = {}) =>
-  log(680, 256, 'pg_wal', {
+  log(681, 256, 'pg_wal', {
     from: 100,
     to,
     slots: 5,
@@ -36,7 +35,7 @@ const pgWal = (to, keys, o = {}) =>
   });
 
 const lockQueue = (to, keys, o = {}) =>
-  log(680, 256, 'Lock queue', {
+  log(681, 256, 'Lock queue', {
     slots: 5,
     to,
     keys,
@@ -93,7 +92,7 @@ const resolvedScene = scene(
       ],
     }),
     infoPanel: infoPanel('Safe DDL Guardrails', [
-      '+ SET lock_timeout = 2s (def 0)',
+      '+ SET lock_timeout = \'2s\' (def 0)',
       '+ ALTER aborts, queue drains',
       '+ Query pg_locks for waits',
       '+ Call pg_blocking_pids(pid)',
@@ -105,7 +104,7 @@ const resolvedScene = scene(
     m2l: m2l({ label: '2s timeout', style: 'dashed', tone: 'amber' }),
     r2l: r2l({ label: 'holds AS' }),
     l2q: l2q({ label: 'cleared', tone: 'green' }),
-    q2a: q2a({ label: 'AS active', tone: 'green' }),
+    q2a: q2a({ label: 'AS active', tone: 'green', fromCell: 4, toCell: 4 }),
   },
   [
     { path: ['p2d', 'd2a'], kind: 'sql', keys: ['A', 'C', 'D'], bounce: true, back: 'ack', rate: 1.5 },
@@ -147,7 +146,7 @@ export default {
       q: 'Meridian Pay debits Account <code>A</code> ($100) and credits <code>B</code> ($100) in one transaction. Power drops right after <code>A</code> updates in RAM, before <code>COMMIT</code>. What happens on recovery?',
       options: [
         'Account A stays debited by $100 while B remains unchanged until an operator fixes it',
-        'Atomicity undoes A back to its prior balance because no COMMIT record was synced',
+        'Atomicity rolls back A to its prior balance because no COMMIT record was synced',
         'The CHECK (balance_cents >= 0) constraint blocks A from dropping until B catches up',
         'Recovery completes the credit to B automatically using the uncommitted UPDATE statement',
       ],
@@ -163,7 +162,7 @@ export default {
         'It upgrades A’s row lock into a table-wide exclusive lock so D blocks behind A too',
       ],
       answer: 2,
-      why: 'PostgreSQL takes an exclusive <b>row lock</b> on the specific tuple being updated. Settlement waits on <code>A</code> until Tx 1 commits or rolls back, preventing a lost update, while unrelated account <code>D</code> runs without waiting.',
+      why: 'PostgreSQL takes an exclusive <b>row lock</b> on the specific row being updated. Settlement waits on <code>A</code> until Tx 1 commits or rolls back, preventing a lost update, while unrelated account <code>D</code> runs without waiting.',
     },
     {
       q: 'Tx 1 holds a row lock on <code>A</code> and requests <code>B</code>; Tx 2 holds <code>B</code> and requests <code>A</code>. Why does PostgreSQL wait <code>1 s</code> before resolving the deadlock?',
@@ -180,12 +179,12 @@ export default {
       q: 'Two Meridian Pay services both transfer money between pairs of accounts and keep hitting <code>40P01</code> deadlocks under peak load. Which change prevents those deadlocks at the source?',
       options: [
         'Increase deadlock_timeout from 1 s to 10 s so slow transactions finish before aborting',
-        'Lock accounts in a consistent ascending key order such as ORDER BY account_id ASC',
+        'Lock accounts in ascending key order using SELECT ... ORDER BY account_id FOR UPDATE',
         'Split each transfer into two separate single-statement auto-commit transactions',
         'Set lock_timeout = 0 so PostgreSQL lets both waiting transactions hold locks longer',
       ],
       answer: 1,
-      why: 'Sorting lock targets into one canonical order (<code>A</code> before <code>B</code> across all code paths) breaks the circular-wait condition so deadlocks cannot form. Raising <code>deadlock_timeout</code> only delays detection, and splitting a transfer breaks atomicity.',
+      why: 'Sorting lock targets into one canonical order (<code>SELECT ... ORDER BY account_id FOR UPDATE</code> locks <code>A</code> before <code>B</code> across all code paths) breaks the circular-wait condition so deadlocks cannot form. Raising <code>deadlock_timeout</code> only delays detection, and splitting a transfer breaks atomicity.',
     },
     {
       q: 'A 12-second report holds <code>ACCESS SHARE</code> on <code>accounts</code> while an <code>ALTER TABLE</code> waits for <code>ACCESS EXCLUSIVE</code>. Why do brand-new checkout <code>SELECT</code> queries freeze, and what prevents the outage?',
@@ -207,7 +206,7 @@ export default {
       body: [
         'Meridian Pay transfers $100 from Account <code>A</code> ($500) to Account <code>B</code> ($200).',
         'The Payment API wraps both <code>UPDATE</code> statements inside one transaction using <code>BEGIN</code> and <code>COMMIT</code>.',
-        'First <code>A</code> drops to $400 and <code>B</code> rises to $300 in the buffer pool, and the database appends both changes to <code>pg_wal</code> before replying.',
+        'Both updates change <code>A</code> ($400) and <code>B</code> ($300) in the buffer pool and write <code>pg_wal</code> records, awaiting <code>COMMIT</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -238,7 +237,7 @@ export default {
         },
         [
           { path: ['p2d', 'd2a'], kind: 'sql', keys: ['A', 'B'], rate: 1 },
-          { path: ['p2d', 'd2w'], kind: 'wal', keys: ['A', 'B'], rate: 0.9 },
+          { path: ['d2w'], kind: 'wal', keys: ['A', 'B'], rate: 0.9 },
         ],
       ),
     },
@@ -253,7 +252,7 @@ export default {
       ],
       callout: {
         kind: 'insight',
-        text: 'Only the durability commit marker in <code>pg_wal</code> seals the transfer. Until that <code>fsync</code> finishes, recovery undoes uncommitted legs.',
+        text: 'Only the durability commit record (<code>C</code>) in <code>pg_wal</code> seals the transfer. Until that <code>fsync</code> finishes, recovery undoes uncommitted legs.',
       },
       changes: [
         '~ Accounts A and B committed',
@@ -286,7 +285,7 @@ export default {
         },
         [
           { path: ['p2d', 'd2a'], kind: 'commit', bounce: true, back: 'ack', rate: 0.9 },
-          { path: ['p2d', 'd2w'], kind: 'wal', keys: ['A', 'B'], rate: 0.8 },
+          { path: ['d2w'], kind: 'wal', keys: ['A', 'B', 'C'], rate: 0.8 },
         ],
       ),
     },
@@ -296,7 +295,7 @@ export default {
       title: 'Row locks serialize one account at a time',
       body: [
         'Now Settlement updates Account <code>A</code> at the same time as Payment API.',
-        'To stop lost updates, the engine grants Tx 1 an exclusive <span class="term">row lock</span> that guards one row until commit or rollback.',
+        'To stop lost updates, the database grants an exclusive <span class="term">row lock</span> that guards one row until commit or rollback.',
         'Tx 2 pauses cleanly for 45 ms (illustrative) while accounts <code>C</code> through <code>F</code> keep running with zero waiting.',
       ],
       callout: {
@@ -351,7 +350,7 @@ export default {
       body: [
         'Two transfers touch the same pair in reverse order: Tx 1 locks <code>A</code> first, while Tx 2 locks <code>B</code> first.',
         'Next, Tx 1 requests <code>B</code> while Tx 2 requests <code>A</code>, creating a <span class="term">deadlock</span> where two transactions wait on each other’s locks forever.',
-        'Both queries stall indefinitely until the database breaks the cycle.',
+        'Both queries stall (500 ms elapsed, illustrative) until the database breaks the cycle.',
       ],
       callout: {
         kind: 'warn',
@@ -470,7 +469,7 @@ export default {
       title: 'Canonical lock ordering prevents deadlocks',
       body: [
         'Detecting deadlocks recovers after a 1 s stall, but canonical lock ordering prevents them completely.',
-        'Every service acquires locks in ascending key order (<code>ORDER BY account_id ASC</code>), so both Tx 1 and Tx 2 always request <code>A</code> before <code>B</code>.',
+        'Every service locks rows in ascending key order (<code>SELECT ... ORDER BY account_id FOR UPDATE</code>), so both transactions always request <code>A</code> before <code>B</code>.',
         'Tx 2 briefly waits on <code>A</code> (12 ms, illustrative), never holds <code>B</code> out of order, and both transfers finish cleanly with zero deadlocks.',
       ],
       callout: {
@@ -496,7 +495,7 @@ export default {
             marks: [mark(0, '1st: A', 'green'), mark(1, '2nd: B', 'blue')],
           }),
           infoPanel: infoPanel('Canonical Lock Order', [
-            '+ SELECT ... ORDER BY id ASC',
+            '+ SELECT ... ORDER BY id FOR UPDATE',
             '+ Tx 1 locks A → B → commits',
             '+ Tx 2 locks A → B → commits',
             '+ Cycle impossible: 0 deadlocks',
@@ -520,9 +519,9 @@ export default {
       chapter: 'problem',
       title: 'DDL requests an exclusive table lock',
       body: [
-        'Row locks only protect individual tuples, whereas schema changes acquire a <span class="term">table lock</span> across the entire relation.',
+        'Row locks only protect individual rows, whereas schema changes acquire a <span class="term">table lock</span> across the entire table.',
         'Reporting BI holds a weak <code>ACCESS SHARE</code> lock on <code>accounts</code> during a 12-second scan, while live Payment API reads share it cleanly.',
-        'Then Migration Job runs <code>ALTER TABLE accounts</code>, requesting <code>ACCESS EXCLUSIVE</code>, which conflicts with every other lock and blocks behind Reporting BI.',
+        'Then Migration Job runs <code>ALTER TABLE accounts</code>, requesting <code>ACCESS EXCLUSIVE</code>, which blocks behind Reporting BI (already waiting 3,500 ms, illustrative).',
       ],
       callout: {
         kind: 'warn',
@@ -550,7 +549,7 @@ export default {
           lockQueue: lockQueue(2, ['AS', 'AE'], {
             sub: 'AS=SHARE · AE=EXCL',
             cells: { 0: 'hot', 1: 'open' },
-            marks: [mark(0, 'Report', 'green'), mark(1, 'ALTER waits', 'amber', 'bottom')],
+            marks: [mark(0, 'Report', 'green', 'bottom'), mark(1, 'ALTER waits', 'amber', 'bottom')],
           }),
           infoPanel: infoPanel('Table Lock Modes (pg_locks)', [
             '+ SELECT        → ACCESS SHARE',
@@ -565,7 +564,7 @@ export default {
           m2l: m2l({ label: 'ALTER (AE)', tone: 'amber' }),
           r2l: r2l({ label: 'long SELECT' }),
           l2q: l2q({ label: 'waits R', tone: 'amber' }),
-          q2a: q2a({ label: 'holds AS', tone: 'amber' }),
+          q2a: q2a({ label: 'holds AS', tone: 'amber', fromCell: 0, toCell: 0 }),
         },
         [
           { path: ['p2d', 'd2a'], kind: 'sql', keys: ['A', 'C'], bounce: true, back: 'ack', rate: 1.2 },
@@ -581,7 +580,7 @@ export default {
       body: [
         'Because PostgreSQL grants locks in FIFO order, the waiting <code>ALTER TABLE</code> forms a <span class="term">lock queue</span> where incoming incompatible requests wait in line.',
         'Every brand-new Payment API <code>SELECT</code> asks for <code>ACCESS SHARE</code>, conflicts with the queued <code>ACCESS EXCLUSIVE</code> request, and blocks behind it.',
-        'Even though <code>ALTER TABLE</code> has not started yet, checkout reads freeze within seconds.',
+        'Even though <code>ALTER TABLE</code> has not started yet, checkout reads freeze behind the 12-second report (12,000 ms wait).',
       ],
       callout: {
         kind: 'warn',
@@ -590,12 +589,12 @@ export default {
       changes: [
         '+ Checkout SELECTs pile up behind ALTER',
         '~ Payment API frozen',
-        '~ Active txns 3 → 6',
+        '~ Active txns 3 → 5',
         '~ Blocked queries 1 → 4',
         '~ Wait time 3500 → 12000 ms',
       ],
       metrics: {
-        txns: 6,
+        txns: 5,
         blocked: { v: 4, tone: 'bad' },
         deadlocks: 0,
         waitMs: { v: 12000, tone: 'bad' },
@@ -630,7 +629,7 @@ export default {
           m2l: m2l({ label: 'ALTER waits', tone: 'red' }),
           r2l: r2l({ label: 'holds AS' }),
           l2q: l2q({ label: 'FIFO', style: 'fail' }),
-          q2a: q2a({ label: 'table stalled', style: 'fail' }),
+          q2a: q2a({ label: 'table stalled', style: 'fail', fromCell: 4, toCell: 4 }),
         },
         [
           { path: ['p2d', 'd2l'], kind: 'abort', rate: 1.5 },
@@ -654,7 +653,7 @@ export default {
       changes: [
         '~ ALTER aborted by lock_timeout (2s)',
         '~ Checkout SELECTs unblocked',
-        '~ Active txns 6 → 4',
+        '~ Active txns 5 → 4',
         '~ Blocked queries 4 → 0',
         '~ Wait time 12000 → 0 ms',
       ],
@@ -666,7 +665,7 @@ export default {
       chapter: 'recap',
       title: 'What to remember',
       body: [
-        '<ul class="takeaways"><li><b>ACID</b> pairs all-or-nothing atomicity, <code>CHECK</code> invariants, concurrent isolation, and WAL durability.</li><li>Exclusive <b>row locks</b> serialize concurrent writers on one tuple until commit while leaving unrelated rows free.</li><li>Opposite lock orders cause a <b>deadlock</b>; PostgreSQL checks cycles after <code>deadlock_timeout</code> (<code>1 s</code>) and aborts one victim (<code>40P01</code>).</li><li>Acquiring locks in canonical order (such as <code>ORDER BY account_id ASC</code>) prevents deadlocks before they form.</li><li>Set <code>lock_timeout</code> before DDL and inspect <code>pg_locks</code> / <code>pg_blocking_pids()</code> so waiting <code>ACCESS EXCLUSIVE</code> locks never freeze reads in a <b>lock queue</b>.</li></ul>',
+        '<ul class="takeaways"><li><b>ACID</b> pairs all-or-nothing atomicity, <code>CHECK</code> invariants, concurrent isolation, and WAL durability.</li><li>Exclusive <b>row locks</b> serialize concurrent writers on one row until commit while leaving unrelated rows free.</li><li>Opposite lock orders cause a <b>deadlock</b>; PostgreSQL checks cycles after <code>deadlock_timeout</code> (<code>1 s</code>) and aborts one victim (<code>40P01</code>).</li><li>Acquiring locks in canonical order (such as <code>SELECT ... ORDER BY account_id FOR UPDATE</code>) prevents deadlocks before they form.</li><li>Set <code>lock_timeout</code> before DDL and inspect <code>pg_locks</code> / <code>pg_blocking_pids()</code> so waiting <code>ACCESS EXCLUSIVE</code> locks never freeze reads in a <b>lock queue</b>.</li></ul>',
       ],
       callout: {
         kind: 'next',

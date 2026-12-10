@@ -57,7 +57,7 @@ const recapScene = scene(
     info: pagePanel('MVCC summary', [
       '+ Readers: snapshot (no locks)',
       '+ Writers: append new tuple',
-      '+ Aborts: 1-bit pg_xact flip',
+      '+ Aborts: 2-bit pg_xact mark',
       '+ HOT: skip index on same page',
     ]),
   },
@@ -114,18 +114,18 @@ export default {
       why: 'MVCC separates concurrent readers and writers onto different physical row versions. Checkout appends a new tuple with <code>xmin = 105</code> while Reporting’s older snapshot keeps reading the committed <code>$500</code> tuple without lock waits.',
     },
     {
-      q: 'Reporting takes a snapshot with <code>xmin = 104</code>, <code>xmax = 105</code>, and no active in-flight XIDs. On <code>Heap Page 0</code>, tuple <code>A1</code> has <code>xmin = 101, xmax = 105</code> and tuple <code>A2</code> has <code>xmin = 105, xmax = 0</code> (with XID 105 committed in <code>pg_xact</code>). What does Reporting see?',
+      q: 'Reporting takes a snapshot with <code>xmin = 105</code>, <code>xmax = 105</code>, and no active in-flight XIDs. On <code>Heap Page 0</code>, tuple <code>A1</code> has <code>xmin = 101, xmax = 105</code> and tuple <code>A2</code> has <code>xmin = 105, xmax = 0</code> (with XID 105 committed in <code>pg_xact</code>). What does Reporting see?',
       options: [
-        'Tuple A1 ($500), because 101 committed before snapshot 104 while XID 105 is >= xmax (105)',
+        'Tuple A1 ($500), because 101 committed before snapshot 105 while XID 105 is >= xmax (105)',
         'Tuple A2 ($400), because pg_xact shows XID 105 already committed before Reporting finished',
         'Neither tuple, because A1 has a non-zero xmax and A2 started after Reporting’s snapshot',
         'Both A1 and A2, summing $900 because PostgreSQL scans every tuple currently on the page',
       ],
       answer: 0,
-      why: 'Snapshot visibility freezes at query start. Since <code>101 &lt; xmax</code> committed earlier and <code>105 &gt;= xmax (105)</code> happened after the snapshot began, Reporting ignores both the deletion (<code>A1.xmax = 105</code>) and the new tuple <code>A2</code>.',
+      why: 'Snapshot visibility freezes at query start. Since <code>101 &lt; xmin (105)</code> committed earlier and <code>105 &gt;= xmax (105)</code> happened at or after the snapshot boundary, Reporting ignores both the deletion (<code>A1.xmax = 105</code>) and the new tuple <code>A2</code>.',
     },
     {
-      q: 'Settlement updates Account <code>B</code> (<code>XID 106</code>) and rolls back, while Checkout’s earlier update (<code>XID 105</code>) committed once all older queries finished. Why do dead tuples stay on <code>Heap Page 0</code>?',
+      q: 'Settlement updates Account <code>B</code> (<code>XID 106</code>) and rolls back, and all queries older than Checkout’s committed update (<code>XID 105</code>) have now finished. Why do dead tuples stay on <code>Heap Page 0</code>?',
       options: [
         'PostgreSQL moves all historical tuples into pg_xact automatically when transactions commit',
         'Shared read locks prevent PostgreSQL from reclaiming pages until the server restarts cleanly',
@@ -151,7 +151,7 @@ export default {
       options: [
         'PostgreSQL buffers all row edits outside heap pages until commit, so nothing touches disk',
         'InnoDB blocks rollbacks until every active reporting query closes its undo log snapshot',
-        'PostgreSQL flips the XID’s status bit in pg_xact, whereas InnoDB replays undo records',
+        'PostgreSQL flips the XID’s status bits in pg_xact, whereas InnoDB replays undo records',
         'PostgreSQL deletes aborted rows with an instant page split before returning to the client',
       ],
       answer: 2,
@@ -196,7 +196,7 @@ export default {
           c2db: c2db({ label: 'waits', style: 'dashed', tone: 'amber' }),
           r2db: r2db({ label: 'S-lock', tone: 'violet' }),
           db2l: link('db', 'locks', { label: 'check lock', fromSide: 'r', toSide: 'l' }),
-          l2h: link('locks', 'heapLog', { label: 'read A0', fromSide: 'b', toSide: 't', toCell: 0 }),
+          l2h: link('locks', 'heapLog', { label: 'read A0', fromSide: 'b', toSide: 't', toCell: 0, heads: 'both' }),
         },
         [
           { path: ['r2db', 'db2l', 'l2h'], kind: 'query', bounce: true, back: 'ack', rate: 0.9 },
@@ -300,7 +300,7 @@ export default {
           c2db: c2db({ label: 'write A1', tone: 'orange' }),
           r2db: r2db({ label: 'read A0', tone: 'violet' }),
           db2new: link('db', 'heapLog', { label: 'append A1', fromSide: 'r', fromShift: -10, toSide: 'l', tone: 'orange', mid: 0.38 }),
-          db2old: link('db', 'heapLog', { label: 'read A0', fromSide: 'r', fromShift: 10, toSide: 'b', toCell: 0, tone: 'violet', mid: 0.25, labelAt: 0.7 }),
+          db2old: link('db', 'heapLog', { label: 'read A0', fromSide: 'r', fromShift: 10, toSide: 'b', toCell: 0, tone: 'violet', mid: 0.25, labelAt: 0.7, heads: 'both' }),
         },
         [
           { path: ['c2db', 'db2new'], kind: 'record', keys: ['A'], bounce: true, back: 'ack', rate: 1.4 },
@@ -314,8 +314,8 @@ export default {
       title: 'PostgreSQL stamps every tuple with xmin and xmax',
       body: [
         'In PostgreSQL, each stored row version inside an 8 KiB heap page is a physical <span class="term">tuple</span> carrying hidden header columns.',
-        'Every tuple records <code>xmin</code>: the creating <span class="term">transaction ID</span> (<code>XID</code>) that inserted it. Its <code>xmax</code> stores the deleting or updating XID, or <code>0</code> while still live.',
-        'PostgreSQL’s <code>block_size</code> defaults to 8192 bytes (8 KiB) inside <code>shared_buffers</code> (128 MiB default), holding these versioned tuples side by side.',
+        'Every writing transaction receives a unique <span class="term">transaction ID</span> (<code>XID</code>) used to stamp tuple headers. Each tuple stores its creating XID in <code>xmin</code> and any deleting or updating XID in <code>xmax</code> (<code>0</code> while live).',
+        'PostgreSQL’s <code>block_size</code> defaults to 8192 bytes (8 KiB), and <code>shared_buffers</code> (128 MiB default) caches pages holding these tuples.',
       ],
       callout: {
         kind: 'tip',
@@ -360,36 +360,36 @@ export default {
       chapter: 'technique',
       title: 'Each query takes a snapshot at its start',
       body: [
-        'When Reporting starts a query, it takes a <span class="term">snapshot</span> listing the <code>xmin</code> boundary, <code>xmax</code> (next unassigned XID), and active in-flight XIDs from <code>pg_stat_activity</code>.',
+        'When a query starts, PostgreSQL takes a <span class="term">snapshot</span> recording <code>xmin</code> (oldest active XID), <code>xmax</code> (first unassigned XID), and active in-flight XIDs.',
         'To test visibility, PostgreSQL compares tuple headers against the snapshot and checks <code>pg_xact</code>, the commit status bitmap tracking committed versus aborted XIDs.',
-        'Reporting’s snapshot at 104 sees <code>A1</code> (<code>xmin = 101</code>) and <code>B1</code> (<code>xmin = 102</code>) while skipping <code>A0</code> (<code>xmax = 101</code>).',
+        'Reporting’s snapshot (<code>105:105:</code>, no active writes) sees committed <code>A1</code> (<code>xmin = 101</code>) and <code>B1</code> (<code>xmin = 102</code>) while skipping <code>A0</code> (<code>xmax = 101</code>).',
       ],
       callout: {
         kind: 'insight',
         text: 'A snapshot is just a small set of transaction numbers, not a full copy of the database.',
       },
       changes: [
-        '+ pg_xact commit bitmap and Snapshot 104 bounds',
-        '~ Snapshot XID null → 104',
+        '+ pg_xact commit bitmap and Snapshot 105 bounds',
+        '~ Snapshot XID null → 105',
       ],
-      metrics: { versions: 3, waits: 0, tps: 2400, xid: 104 },
+      metrics: { versions: 3, waits: 0, tps: 2400, xid: 105 },
       scene: scene(
         {
           checkout: checkout({ sub: 'idle before 105' }),
-          reporting: reporting({ sub: 'snapshot 104', tags: [tag('snap 104', 'violet')] }),
+          reporting: reporting({ sub: 'snapshot 105', tags: [tag('snap 105', 'violet')] }),
           db: db({ sub: 'checks visibility', load: 0.3 }),
-          xact: xact({ sub: '100,101,102 = OK' }),
-          snap: snapPanel('Snapshot 104', [
-            '> xmin: 104  xmax: 105',
-            '  active: [104]',
-            '# sees committed < 104',
+          xact: xact({ sub: '100–104 = OK' }),
+          snap: snapPanel('Snapshot 105', [
+            '> xmin: 105  xmax: 105',
+            '  active: []',
+            '# sees committed < 105',
           ]),
           heapZone: heapZone({ sub: 'visibility check' }),
           heapLog: heapLog(['A0', 'B1', 'A1'], {
             cells: { 0: 'dim', 1: 'hot', 2: 'hot' },
             marks: [mark(0, 'hidden', 'slate', 'top'), mark(1, 'visible', 'green', 'bottom')],
           }),
-          info: pagePanel('Snapshot 104 visibility', [
+          info: pagePanel('Snapshot 105 visibility', [
             '  slot  xmin  xmax  see?',
             '! A0    100   101   no (old)',
             '+ B1    102   0     yes ($200)',
@@ -399,10 +399,10 @@ export default {
         },
         {
           c2db: c2db({ label: 'idle', style: 'off' }),
-          r2db: r2db({ label: 'snap 104', tone: 'violet' }),
+          r2db: r2db({ label: 'snap 105', tone: 'violet' }),
           db2x: link('db', 'xact', { label: 'pg_xact', fromSide: 't', toSide: 'b', tone: 'orange' }),
           db2s: link('db', 'snap', { label: 'bounds', fromSide: 'b', toSide: 't', tone: 'violet' }),
-          db2h: link('db', 'heapLog', { label: 'read A1,B1', fromSide: 'r', toSide: 'l', tone: 'violet' }),
+          db2h: link('db', 'heapLog', { label: 'read A1,B1', fromSide: 'r', toSide: 'l', tone: 'violet', heads: 'both' }),
         },
         [
           { path: ['r2db', 'db2h'], kind: 'query', bounce: true, back: 'ack', rate: 1.2 },
@@ -417,36 +417,36 @@ export default {
       body: [
         'Checkout runs as <code>XID 105</code> and updates Account <code>A</code> from <code>$500</code> to <code>$400</code>, then commits in <code>pg_xact</code>.',
         'PostgreSQL marks <code>A1</code> with <code>xmax = 105</code> and appends a brand-new tuple <code>A2</code> (<code>xmin = 105</code>, <code>$400</code>) onto <code>Heap Page 0</code>.',
-        'Reporting still holds snapshot 104 (<code>xmax = 105</code>), so it ignores both changes at XID 105 and reads <code>$500</code> with 0 waits. Newer snapshots see <code>$400</code>.',
+        'Reporting still holds snapshot 105 (<code>xmax = 105</code>), so it ignores XID 105 and reads <code>$500</code> with 0 waits. Newer snapshots see <code>$400</code>.',
       ],
       callout: {
         kind: 'tip',
-        text: 'Because updates append instead of overwriting, old snapshots read consistent balances without locks while writes hit 2,600 tps.',
+        text: 'Because updates append instead of overwriting, old snapshots read consistent balances without locks while writes hit 2,600 tps (illustrative).',
       },
       changes: [
         '+ A2 appended (xmin=105, $400); A1.xmax set to 105',
         '~ Tuple versions 3 → 4',
         '~ Write speed 2,400 → 2,600 tps',
       ],
-      metrics: { versions: 4, waits: 0, tps: 2600, xid: 104 },
+      metrics: { versions: 4, waits: 0, tps: 2600, xid: 105 },
       scene: scene(
         {
           checkout: checkout({ sub: 'XID 105 commit', tags: [tag('A → $400', 'orange')] }),
-          reporting: reporting({ sub: 'on snap 104', tags: [tag('sees $500', 'violet')] }),
+          reporting: reporting({ sub: 'on snap 105', tags: [tag('sees $500', 'violet')] }),
           db: db({ sub: 'append-on-update', load: 0.34 }),
           xact: xact({ sub: '105 = COMMIT' }),
-          snap: snapPanel('Snapshot 104', [
-            '> xmin: 104  xmax: 105',
-            '  active: [104]',
+          snap: snapPanel('Snapshot 105', [
+            '> xmin: 105  xmax: 105',
+            '  active: []',
             '# XID 105 >= xmax: skip',
           ]),
-          heapZone: heapZone({ sub: 'A1 kept for snap 104' }),
+          heapZone: heapZone({ sub: 'A1 kept for snap 105' }),
           heapLog: heapLog(['A0', 'B1', 'A1', 'A2'], {
             cells: { 0: 'dim', 2: 'hot', 3: 'hot' },
             marks: [mark(2, 'xmax=105', 'violet', 'top'), mark(3, 'xmin=105', 'orange', 'bottom')],
           }),
           info: pagePanel('Two snapshots compare', [
-            '  slot  xmin  xmax  104   106',
+            '  slot  xmin  xmax  105   106',
             '  A1    101   105   $500  no',
             '+ A2    105   0     no    $400',
             '  B1    102   0     $200  $200',
@@ -454,7 +454,7 @@ export default {
         },
         {
           c2db: c2db({ label: 'XID 105', tone: 'orange' }),
-          r2db: r2db({ label: 'snap 104', tone: 'violet' }),
+          r2db: r2db({ label: 'snap 105', tone: 'violet' }),
           db2x: link('db', 'xact', { label: 'commit 105', fromSide: 't', toSide: 'b', tone: 'orange' }),
           db2s: link('db', 'snap', { label: 'bounds', fromSide: 'b', toSide: 't', tone: 'violet' }),
           db2h: link('db', 'heapLog', { label: 'append A2', fromSide: 'r', toSide: 'l', tone: 'orange' }),
@@ -472,7 +472,7 @@ export default {
       body: [
         'Settlement starts <code>XID 106</code> to debit Account <code>B</code> from <code>$200</code> to <code>$150</code>. It marks <code>B1.xmax = 106</code> and appends <code>B2</code>, then rolls back (<code>ABORT</code>).',
         'PostgreSQL does not erase <code>B2</code> or restore <code>B1</code> on the heap page immediately. Instead, it flips two status bits for <code>106</code> in <code>pg_xact</code> to aborted.',
-        'Every reader, including new snapshot 107, checks <code>pg_xact</code>, ignores <code>B1.xmax = 106</code>, skips <code>B2</code>, and still sees <code>B1 = $200</code>.',
+        'Snapshot 107 checks <code>pg_xact</code>, ignores <code>B1.xmax = 106</code>, skips <code>B2</code>, and reads <code>B1 = $200</code> while throughput sits at 2,500 tps (illustrative).',
       ],
       callout: {
         kind: 'insight',
@@ -483,7 +483,7 @@ export default {
         '~ pg_xact records XID 106 as ABORTED',
         '~ Tuple versions 4 → 5',
         '~ Write speed 2,600 → 2,500 tps',
-        '~ Snapshot XID 104 → 107',
+        '~ Snapshot XID 105 → 107',
       ],
       metrics: { versions: 5, waits: 0, tps: 2500, xid: 107 },
       scene: scene(
@@ -516,7 +516,7 @@ export default {
           r2db: r2db({ label: 'snap 107', tone: 'violet' }),
           db2x: link('db', 'xact', { label: '106 ABORT', fromSide: 't', toSide: 'b', tone: 'red' }),
           db2s: link('db', 'snap', { label: 'bounds', fromSide: 'b', toSide: 't', tone: 'violet' }),
-          db2h: link('db', 'heapLog', { label: 'read B1', fromSide: 'r', toSide: 'l', tone: 'green' }),
+          db2h: link('db', 'heapLog', { label: 'read B1', fromSide: 'r', toSide: 'l', tone: 'green', heads: 'both' }),
         },
         [
           { path: ['s2db'], kind: 'abort', rate: 0.9 },
@@ -532,7 +532,7 @@ export default {
       body: [
         'Reporting closes its old query, so the oldest active snapshot moves forward to XID <code>108</code>.',
         'A <span class="term">dead tuple</span> is a superseded or aborted row version that no active snapshot can ever see again.',
-        'Here <code>A0</code>, <code>A1</code>, and aborted <code>B2</code> remain on <code>Heap Page 0</code>, forcing scans to read around dead bytes until <code>autovacuum</code> cleans them.',
+        'Here <code>A0</code>, <code>A1</code>, and aborted <code>B2</code> remain on <code>Heap Page 0</code>, slowing scans to 2,200 tps (illustrative) until <code>autovacuum</code> cleans them.',
       ],
       callout: {
         kind: 'warn',
@@ -588,7 +588,7 @@ export default {
       body: [
         'Appending a new tuple at a new slot normally forces updating every B+Tree index entry too, multiplying write work across indexes.',
         'A <span class="term">HOT update</span> (Heap-Only Tuple) skips B+Tree updates when no indexed column changes and the new tuple fits on the same 8 KiB page.',
-        'Checkout updates <code>balance</code> (unindexed) from <code>A2</code> to <code>A3</code> (<code>$350</code>). The B+Tree keeps pointing to <code>A2</code>, which chains directly to <code>A3</code> inside the page.',
+        'Checkout updates <code>balance</code> (unindexed) from <code>A2</code> to <code>A3</code> (<code>$350</code>), lifting writes to 3,100 tps (illustrative). The B+Tree keeps pointing to <code>A2</code>, chaining inside the page to <code>A3</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -641,7 +641,7 @@ export default {
       body: [
         'PostgreSQL (8 KiB <code>block_size</code>) appends every updated version onto the heap, keeping rollbacks instant while relying on cleanup for dead tuples.',
         'MySQL / InnoDB 8.4 (where <code>innodb_page_size</code> defaults to 16 KiB) updates the clustered B+Tree leaf in place. It copies old values into a separate undo log.',
-        'InnoDB avoids dead tuples and index bloat on updates, but long snapshots walk undo chains and rollbacks must replay undo records.',
+        'InnoDB keeps 2 live rows in its clustered leaf at 2,800 tps (illustrative), avoiding heap dead tuples. However, long snapshots walk undo chains and rollbacks must replay undo records.',
       ],
       callout: {
         kind: 'insight',
@@ -714,7 +714,7 @@ export default {
         `<ul class="takeaways">
           <li><b>MVCC</b> keeps multiple physical row versions so readers never block writers and writers never block readers.</li>
           <li>PostgreSQL stamps every <b>tuple</b> with <code>xmin</code> and <code>xmax</code> transaction IDs, verified against each query’s <b>snapshot</b> and <code>pg_xact</code>.</li>
-          <li>Updates append new tuples and aborts flip one status bit in <code>pg_xact</code>, leaving <b>dead tuples</b> on heap pages for cleanup.</li>
+          <li>Updates append new tuples and aborts flip two status bits in <code>pg_xact</code>, leaving <b>dead tuples</b> on heap pages for cleanup.</li>
           <li><b>HOT updates</b> avoid touching B+Tree indexes when no indexed column changes and the new tuple fits on the same 8 KiB page.</li>
           <li>Unlike PostgreSQL’s append-in-heap design, <b>InnoDB</b> updates clustered leaves in place and moves older versions to an undo log.</li>
         </ul>`,

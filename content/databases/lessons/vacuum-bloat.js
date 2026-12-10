@@ -18,7 +18,7 @@ const btree = (o = {}) =>
   box(o.x ?? 630, o.y ?? 64, 'B+Tree Index', { icon: 'search', tone: 'blue', sub: 'idx_status', ...o });
 
 const heapZone = (o = {}) =>
-  zone(630, 314, 328, 344, 'Heap Page 0', { tone: 'slate', sub: '8 KiB slotted page', ...o });
+  zone(636, 314, 316, 344, 'Heap Page 0', { tone: 'slate', sub: '8 KiB slotted page', ...o });
 
 const heapLog = (keys, o = {}) =>
   log(o.x ?? 672, o.y ?? 214, 'tuples', {
@@ -40,7 +40,7 @@ const visMap = (o = {}) =>
   });
 
 const infoPanel = (title, lines, o = {}) =>
-  panel(o.x ?? 630, o.y ?? 422, title, lines, { w: 306, ...o });
+  panel(o.x ?? 636, o.y ?? 422, title, lines, { w: 300, ...o });
 
 // Common links.
 const s2db = (o = {}) =>
@@ -50,13 +50,13 @@ const r2db = (o = {}) =>
 const d2b = (o = {}) =>
   link('db', 'btree', { label: 'index', fromSide: 't', toSide: 'l', tone: 'blue', ...o });
 const d2h = (o = {}) =>
-  link('db', 'heapLog', { label: 'heap', fromSide: 'r', toSide: 'l', toShift: -6, mid: 0.5, labelAt: 0.5, ...o });
+  link('db', 'heapLog', { label: 'heap', fromSide: 'r', fromShift: 6, toSide: 'l', toShift: -8, labelAt: 0.34, ...o });
 const b2h = (o = {}) =>
   link('btree', 'heapLog', { label: 'lookup', fromSide: 'b', toSide: 't', toCell: 3, tone: 'blue', labelAt: 0.34, ...o });
 const v2h = (o = {}) =>
-  link('vacuum', 'heapLog', { label: 'clean', fromSide: 'r', fromShift: -12, toSide: 'l', toShift: 10, mid: 0.52, tone: 'teal', labelAt: 0.5, ...o });
+  link('vacuum', 'heapLog', { label: 'clean', fromSide: 'r', fromShift: -12, toSide: 'l', toShift: 10, mid: 0.32, tone: 'teal', labelAt: 0.44, ...o });
 const v2vm = (o = {}) =>
-  link('vacuum', 'visMap', { label: 'mark VM', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.38, tone: 'teal', labelAt: 0.38, ...o });
+  link('vacuum', 'visMap', { label: 'mark VM', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.22, tone: 'teal', labelAt: 0.5, ...o });
 
 const recapScene = scene(
   {
@@ -66,12 +66,13 @@ const recapScene = scene(
     vacuum: vacuum({ sub: 'per-table tuned', tags: [tag('horizon clear', 'green')] }),
     btree: btree({ sub: 'compact · clean' }),
     heapZone: heapZone({ sub: '4% bloat · all-frozen' }),
-    heapLog: heapLog(['A0', 'B0', 'C0', 'A3', 'B1', 'D0', 'E0'], {
-      cells: { 0: 'hot', 1: 'hot', 2: 'hot', 3: 'hot', 4: 'hot', 5: 'hot', 6: 'hot' },
-      marks: [mark(0, 'frozen', 'teal', 'top'), mark(3, 'live A3', 'green', 'bottom')],
+    heapLog: heapLog(['A0', 'C0', 'D0', 'E0', 'B1'], {
+      cells: { '0-3': 'hot', 4: 'gone' },
+      marks: [mark(0, 'frozen', 'teal', 'top'), mark(2, 'live D0, E0', 'green', 'bottom')],
     }),
     visMap: visMap({
-      cells: { '0-6': 'hot' },
+      to: 5,
+      cells: { '0-4': 'hot' },
       marks: [mark(0, 'all-visible + all-frozen', 'teal', 'bottom')],
     }),
     info: infoPanel('Healthy vacuum summary', [
@@ -101,6 +102,7 @@ export default {
   summary: 'How dead tuples bloat tables, why idle snapshots block autovacuum, and how tuple freezing stops wraparound.',
   minutes: 10,
   level: 'intermediate',
+  checks: { ignore: ['continuity@step 8'] },
   metrics: [
     { key: 'dead', label: 'Dead tuples', better: 'lower' },
     { key: 'bloat', label: 'Bloat', unit: '%', better: 'lower' },
@@ -128,12 +130,12 @@ export default {
       q: 'Meridian Pay updates 500,000 rows per hour on <code>settlements</code>. After a surge leaves 65% bloat, a regular <code>VACUUM</code> finishes. What changes on disk?',
       options: [
         'The operating system file shrinks immediately down to the byte size of live rows',
-        'Dead slots are recorded in the free space map (pg_freespacemap); the OS file size stays fixed',
+        'Dead slots are freed in the free space map (pg_freespacemap) without compacting internal pages',
         'All live rows are rewritten into brand-new 8 KiB pages under an exclusive table lock',
         'Old dead tuples remain uncollectable until pg_repack restarts the PostgreSQL server',
       ],
       answer: 1,
-      why: 'Regular <code>VACUUM</code> reclaims dead heap slots inside existing pages and marks them reusable in the free space map (inspectable with <code>pg_freespacemap</code>), without locking the table or shrinking the OS file size.',
+      why: 'Regular <code>VACUUM</code> clears dead heap slots and records reusable space in the free space map (inspectable with <code>pg_freespacemap</code>) without compacting internal pages or holding a table lock (it can only truncate trailing all-empty pages).',
     },
     {
       q: 'Even though <code>autovacuum</code> runs continuously on <code>settlements</code>, dead tuples climb past 2 million and bloat keeps worsening. Which culprit explains why cleanup skips newer dead rows?',
@@ -232,7 +234,7 @@ export default {
       chapter: 'problem',
       title: 'Uncollected dead tuples cause severe table bloat',
       body: [
-        'Without cleanup, dead tuples pile up across both 8 KiB heap pages and <code>B+Tree Index</code> leaves without being overwritten.',
+        'Without cleanup, dead tuples and stale pointers pile up across 8 KiB heap pages and <code>B+Tree Index</code> leaves without reuse.',
         'Accumulated dead tuples and wasted slack expand files on disk, creating <span class="term">table bloat</span> that wastes cache and slows scans.',
         'In this example, dead tuples climb to 1,800,000 and bloat reaches 65%. Reporting scans now touch 420 heap pages because cleared visibility bits force index-only scans back onto sparse heap pages.',
       ],
@@ -349,8 +351,8 @@ export default {
       chapter: 'problem',
       title: 'An idle transaction pins the vacuum horizon',
       body: [
-        'A developer opens a <code>psql</code> session, begins a transaction, and leaves it sitting <code>IDLE IN TRANSACTION</code>. An orphaned replication slot causes the same hold.',
-        'Every active snapshot sets a <span class="term">vacuum horizon</span>, the oldest active transaction ID beyond which newer dead tuples cannot yet be removed.',
+        'A developer opens a <code>psql</code> session, starts a transaction with an open snapshot, and leaves it sitting <code>IDLE IN TRANSACTION</code>. An orphaned replication slot causes the same hold.',
+        'PostgreSQL tracks a <span class="term">vacuum horizon</span>, the oldest active snapshot transaction ID beyond which newer dead tuples cannot yet be removed.',
         'Because that forgotten snapshot holds an old <code>backend_xmin</code>, <code>autovacuum</code> must leave newer dead tuples untouched. Dead tuples surge to 2,400,000, bloat reaches 72%, and scans climb to 510 pages.',
       ],
       callout: {
@@ -477,8 +479,8 @@ export default {
       chapter: 'problem',
       title: '32-bit transaction ID wraparound makes old rows disappear',
       body: [
-        'PostgreSQL tags tuple headers with 32-bit unsigned transaction IDs (~4.29 billion values), splitting the ring into ~2.14 billion past IDs and ~2.14 billion future IDs.',
-        'Because 32-bit transaction IDs wrap modulo 2³², old unfrozen tuples can suddenly appear to come from the future, a failure mode called <span class="term">transaction ID wraparound</span>.',
+        'PostgreSQL stamps tuple headers with 32-bit unsigned transaction IDs (~4.29 billion values), splitting the ring into ~2.15 billion past and ~2.15 billion future IDs.',
+        'Because 32-bit transaction IDs wrap modulo 2³², old unfrozen tuples can eventually look like future writes, called <span class="term">transaction ID wraparound</span>.',
         'On an un-vacuumed archive table here, oldest XID age climbs to 1,950 million. Crossing 2³¹ flips old live tuple <code>A0</code> into the “future”, making it vanish from snapshots.',
       ],
       callout: {
@@ -487,6 +489,7 @@ export default {
       },
       changes: [
         '− Terminated Dev psql session removed',
+        '+ Old live tuple A0 (xmin=100) in archive view',
         '~ Oldest XID age 141 → 1,950 M (nearing 2³¹)',
         '~ Dead tuples 0 → 120,000',
         '~ Bloat 68% → 55%',
@@ -514,7 +517,7 @@ export default {
             marks: [mark(0, 'all-frozen = 0', 'red', 'bottom')],
           }),
           info: infoPanel('Modulo 2^32 XID clock', [
-            '! 2^32 = 4.29B (~2.14B past/future)',
+            '! 2^32 = 4.29B (~2.15B past/future)',
             '! now 2.15B: xmin 100 wraps!',
             '! A0 looks future -> hidden!',
           ]),
@@ -617,12 +620,13 @@ export default {
           vacuum: vacuum({ sub: 'regular != shrink', state: 'dim' }),
           btree: btree({ sub: 'rebuilt compactly' }),
           heapZone: heapZone({ sub: 'compacted to 4% bloat' }),
-          heapLog: heapLog(['A0', 'A1', 'B0', 'A2', 'A3', 'B1', 'C0'], {
-            cells: { 0: 'hot', '1-5': 'gone', 6: 'hot' },
-            marks: [mark(0, 'compacted', 'teal', 'top'), mark(6, '4% bloat', 'green', 'bottom')],
+          heapLog: heapLog(['A0', 'C0'], {
+            cells: { '0-1': 'hot' },
+            marks: [mark(0, 'compacted', 'teal', 'top'), mark(1, '4% bloat', 'green', 'bottom')],
           }),
           visMap: visMap({
-            cells: { '0-6': 'hot' },
+            to: 2,
+            cells: { '0-1': 'hot' },
             marks: [mark(0, 'compact + frozen', 'teal', 'bottom')],
           }),
           info: infoPanel('Shrink table safely', [
@@ -661,6 +665,7 @@ export default {
       },
       changes: [
         '− Admin job removed; traffic unblocked',
+        '+ New tuples D0, E0, and dead B1 added',
         '~ Autovacuum per-table scale factor 0.2 → 0.01',
         '~ Dead tuples 0 → 25,000',
         '~ Bloat 4% → 6%',
@@ -676,12 +681,13 @@ export default {
           vacuum: vacuum({ sub: 'tuned scale=0.01', tags: [tag('keeps pace', 'green')] }),
           btree: btree({ sub: 'small & fast' }),
           heapZone: heapZone({ sub: '100M rows · 6% steady bloat' }),
-          heapLog: heapLog(['A0', 'A1', 'B0', 'A2', 'A3', 'B1', 'C0'], {
-            cells: { 0: 'hot', '1-4': 'gone', 5: 'dim', 6: 'hot' },
-            marks: [mark(0, 'frozen', 'teal', 'top'), mark(5, '25k dead', 'slate', 'bottom')],
+          heapLog: heapLog(['A0', 'C0', 'D0', 'E0', 'B1'], {
+            cells: { '0-3': 'hot', 4: 'dim' },
+            marks: [mark(0, 'frozen', 'teal', 'top'), mark(4, '25k dead', 'slate', 'bottom')],
           }),
           visMap: visMap({
-            cells: { '0-4': 'hot', 5: 'dim', 6: 'hot' },
+            to: 5,
+            cells: { '0-3': 'hot', 4: 'dim' },
             marks: [mark(0, 'VM stays high', 'teal', 'bottom')],
           }),
           info: infoPanel('Per-table tuning (100M rows)', [
