@@ -63,8 +63,8 @@ export const modules = [
     tone: 'green',
     blurb: 'Locks, deadlocks, multi-version snapshots, isolation anomalies, and paying the MVCC vacuum bill.',
     lessons: [
-      { id: 'acid-locking', title: 'ACID, Locks & Deadlocks', planned: true },
-      { id: 'mvcc-snapshots', title: 'MVCC: Readers Never Block Writers', planned: true },
+      { id: 'acid-locking', title: 'ACID, Locks & Deadlocks' },
+      { id: 'mvcc-snapshots', title: 'MVCC: Readers Never Block Writers' },
       { id: 'isolation-levels', title: 'Isolation Levels & Concurrency Anomalies', planned: true },
       { id: 'vacuum-bloat', title: 'Vacuum, Bloat & Transaction ID Wraparound', planned: true },
     ],
