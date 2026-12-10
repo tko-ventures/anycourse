@@ -112,8 +112,8 @@ export const modules = [
     lessons: [
       { id: 'olap-columnar', title: 'OLTP vs OLAP & Columnar Storage' },
       { id: 'nosql-models', title: 'Key-Value, Document, Wide-Column, Graph & Vector Stores' },
-      { id: 'connection-pooling', title: 'Connections, Memory & Poolers (PgBouncer)', planned: true },
-      { id: 'observability-tuning', title: 'Monitoring, Slow Queries & Core Tuning', planned: true },
+      { id: 'connection-pooling', title: 'Connections, Memory & Poolers (PgBouncer)' },
+      { id: 'observability-tuning', title: 'Monitoring, Slow Queries & Core Tuning' },
       { id: 'security-multitenancy', title: 'Database Security, Encryption & Multi-Tenancy', planned: true },
     ],
   },
