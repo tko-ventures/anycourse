@@ -98,8 +98,8 @@ export const modules = [
     tone: 'amber',
     blurb: 'CAP and PACELC, Raft consensus, leaderless quorums and conflict resolution, and distributed transactions.',
     lessons: [
-      { id: 'cap-pacelc-consistency', title: 'CAP, PACELC & Consistency Models', planned: true },
-      { id: 'consensus-raft', title: 'Leader Election & Consensus with Raft', planned: true },
+      { id: 'cap-pacelc-consistency', title: 'CAP, PACELC & Consistency Models' },
+      { id: 'consensus-raft', title: 'Leader Election & Consensus with Raft' },
       { id: 'leaderless-quorums', title: 'Leaderless Replication, Quorums & Conflict Resolution', planned: true },
       { id: 'distributed-transactions', title: '2PC, Distributed SQL & Sagas', planned: true },
     ],
