@@ -1,5 +1,5 @@
 // Databases, from disk pages, B+Trees and WAL crash recovery to MVCC, query planning,
-// replication, distributed consensus, and whole systems: 9 modules, 35 lessons (planned).
+// replication, distributed consensus, and whole systems: 9 modules, 35 lessons (all written) + Cheatsheet + Ground Truth + Lab (PostgreSQL 17.12 & SQLite 3.51.0).
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -16,6 +16,7 @@ export const meta = {
   <circle cx="22.5" cy="13" r="1.6" fill="var(--accent)"/>
   <circle cx="22.5" cy="21" r="1.6" fill="var(--green-s)"/>
 </svg>`,
+  banner: { lesson: 'btrees', step: 5 },
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are
