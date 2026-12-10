@@ -65,8 +65,8 @@ export const modules = [
     lessons: [
       { id: 'acid-locking', title: 'ACID, Locks & Deadlocks' },
       { id: 'mvcc-snapshots', title: 'MVCC: Readers Never Block Writers' },
-      { id: 'isolation-levels', title: 'Isolation Levels & Concurrency Anomalies', planned: true },
-      { id: 'vacuum-bloat', title: 'Vacuum, Bloat & Transaction ID Wraparound', planned: true },
+      { id: 'isolation-levels', title: 'Isolation Levels & Concurrency Anomalies' },
+      { id: 'vacuum-bloat', title: 'Vacuum, Bloat & Transaction ID Wraparound' },
     ],
   },
   {
