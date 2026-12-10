@@ -10,7 +10,7 @@ and the requests, records and numbers respond. Every lesson ends with a short qu
 Postgres…) with your progress; each subject is split into modules, each module into
 lessons, and has its own glossary and pages. Search covers them all.
 
-- The site: **https://tko-ventures.github.io/anycourse/**, with four subjects:
+- The site: **https://anycourse.tko.ventures/**, with four subjects:
   **Apache Kafka** (9 modules, 35 lessons, checked against Kafka 4.3.1 and a Docker
   lab), **Google Cloud Platform** (9 modules, 35 lessons), **Kubernetes** (9 modules,
   35 lessons, checked against a k3s v1.35 lab) and **Caching** (a small course: 2
@@ -97,9 +97,13 @@ docs/         COURSE-DESIGN · AUTHORING · GROUND-TRUTH · REVIEW · ENGINE · 
 (every subject's outline included), one file per lesson, one stylesheet,
 `digest/<subject>.json` for search and each subject's glossary, and
 `sw.js`, a service worker that makes the site work offline and repeat visits instant
-(new deploys are picked up on the next route change; docs/ENGINE.md). The `pages`
-workflow publishes it to GitHub Pages on every push to `main`. Any static host works,
-at `/` or under a sub-path: upload `dist/`. `npm run dev` never runs the worker.
+(new deploys are picked up on the next route change; docs/ENGINE.md). Vercel builds and
+deploys it (`vercel.json`): production from every push to `main`, a preview for every
+other branch. Any static host works, at `/` or under a sub-path: upload `dist/`.
+
+The site used to live on GitHub Pages; the `pages` workflow now publishes only
+redirects there (`scripts/pages-redirect.mjs`): every old link, `#/route` included,
+lands on the same page at `meta.url`, and the old service worker retires itself. `npm run dev` never runs the worker.
 
 ### Sharing
 

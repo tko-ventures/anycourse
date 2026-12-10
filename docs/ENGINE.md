@@ -72,6 +72,16 @@ bar's page links are the current subject's pages. "Next lesson" stays within the
 the subject's last lesson finishes back on its map. Search indexes every subject and
 shows each result's subject.
 
+## Moving the site
+
+`scripts/pages-redirect.mjs` turns a build into redirects for a site's old home (the
+`pages` workflow publishes them to GitHub Pages, where anycourse used to live): for every
+`index.html` in `dist/`, a page at the same path with `rel=canonical` and a refresh to
+`meta.url` plus that path, and a script that keeps the query and `#/route`; `404.html`
+does the same for any other path, and `sw.js` deletes the old worker's caches,
+unregisters it and reloads the tabs it controlled. It reads the old sub-path from the
+address it is served at, so it works for any repo name.
+
 ## Sharing on social media
 
 Social sites read a link's page without running it and without what follows `#`, so a

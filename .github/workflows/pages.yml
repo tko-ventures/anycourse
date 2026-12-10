@@ -1,5 +1,7 @@
 name: pages
-# Builds the site (npm run build) and publishes dist/ to GitHub Pages on every push to main.
+# The site lives at meta.url in content/site.js (deployed by Vercel). GitHub Pages, its old
+# home, now serves only redirects there: one per page of the build, keeping the #/route
+# (scripts/pages-redirect.mjs). Runs on every push to main, so new lessons get one too.
 on:
   push:
     branches: [main]
@@ -21,10 +23,10 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - run: node scripts/validate.mjs && node scripts/build.mjs
+      - run: node scripts/build.mjs && node scripts/pages-redirect.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: pages
   deploy:
     needs: build
     runs-on: ubuntu-latest
