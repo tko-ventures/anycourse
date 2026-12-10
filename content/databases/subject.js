@@ -114,7 +114,7 @@ export const modules = [
       { id: 'nosql-models', title: 'Key-Value, Document, Wide-Column, Graph & Vector Stores' },
       { id: 'connection-pooling', title: 'Connections, Memory & Poolers (PgBouncer)' },
       { id: 'observability-tuning', title: 'Monitoring, Slow Queries & Core Tuning' },
-      { id: 'security-multitenancy', title: 'Database Security, Encryption & Multi-Tenancy', planned: true },
+      { id: 'security-multitenancy', title: 'Database Security, Encryption & Multi-Tenancy' },
     ],
   },
   {
