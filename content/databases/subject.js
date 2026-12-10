@@ -50,8 +50,8 @@ export const modules = [
     tone: 'blue',
     blurb: 'Designing composite, covering and specialized indexes, reading EXPLAIN plans, understanding joins, and avoiding query antipatterns.',
     lessons: [
-      { id: 'index-design', title: 'Composite, Covering & Partial Indexes', planned: true },
-      { id: 'specialized-indexes', title: 'Hash, GIN, GiST, BRIN & Full-Text Indexes', planned: true },
+      { id: 'index-design', title: 'Composite, Covering & Partial Indexes' },
+      { id: 'specialized-indexes', title: 'Hash, GIN, GiST, BRIN & Full-Text Indexes' },
       { id: 'query-planner', title: 'The Query Planner, Statistics & EXPLAIN', planned: true },
       { id: 'joins-aggregations', title: 'Join Algorithms, Sorting & Parallel Queries', planned: true },
       { id: 'sql-antipatterns', title: 'N+1 Queries, Pagination & Parameterized Plans', planned: true },
