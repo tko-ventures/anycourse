@@ -86,8 +86,8 @@ export const modules = [
     tone: 'violet',
     blurb: 'Physical and logical replication, lag and failover, declarative table partitioning, and horizontal sharding.',
     lessons: [
-      { id: 'replication-internals', title: 'Physical & Logical Replication', planned: true },
-      { id: 'replication-lag-failover', title: 'Replication Lag, Consistency & Failover', planned: true },
+      { id: 'replication-internals', title: 'Physical & Logical Replication' },
+      { id: 'replication-lag-failover', title: 'Replication Lag, Consistency & Failover' },
       { id: 'partitioning', title: 'Table Partitioning & Data Lifecycle', planned: true },
       { id: 'sharding', title: 'Horizontal Sharding & Cross-Shard Queries', planned: true },
     ],
