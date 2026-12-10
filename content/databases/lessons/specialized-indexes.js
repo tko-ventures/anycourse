@@ -96,8 +96,8 @@ const brinScene = scene(
 export default {
   id: 'specialized-indexes',
   title: 'Hash, GIN, GiST, BRIN & Full-Text Indexes',
-  summary: 'Match Hash, GIN, trigram, GiST, and BRIN indexes to JSONB, text search, ranges, and append-only tables.',
-  minutes: 10,
+  summary: 'Match Hash, GIN, trigram, full-text, GiST, and BRIN indexes to JSONB, search, ranges, and append logs.',
+  minutes: 11,
   level: 'intermediate',
   metrics: [
     { key: 'idxMb', label: 'Index size', unit: 'MiB', better: 'lower' },
@@ -115,10 +115,10 @@ export default {
   goals: [
     { text: 'Why nested JSONB containment forces sequential scans under a B+Tree', step: 2 },
     { text: 'How a hash index probes exact equality keys in constant time', step: 3 },
-    { text: 'How GIN posting lists index JSONB keys and arrays', step: 4 },
-    { text: 'Why GIN batches writes in a pending list up to gin_pending_list_limit', step: 5 },
-    { text: 'How pg_trgm trigram slices speed up wildcard ILIKE searches', step: 6 },
-    { text: 'How GiST balanced trees index overlapping ranges and BRIN compresses append logs', step: 7 },
+    { text: 'How GIN posting lists and gin_pending_list_limit batch JSONB writes', step: 4 },
+    { text: 'How pg_trgm trigrams speed up wildcard ILIKE substring searches', step: 6 },
+    { text: 'How full-text indexes stem words into tsvector lexemes', step: 7 },
+    { text: 'How GiST handles overlapping ranges and BRIN compresses append logs', step: 8 },
   ],
   quiz: [
     {
@@ -146,13 +146,13 @@ export default {
     {
       q: 'Fraud runs <code>WHERE merchant_name ILIKE \'%acme%\'</code> on 10 million merchants, and a B+Tree on <code>merchant_name</code> falls back to a full scan. Which index fixes this?',
       options: [
-        'A BRIN index on merchant_name with pages_per_range set to 128 pages on the heap',
+        'A GIN full-text index with to_tsvector, which matches arbitrary substrings inside words',
         'A hash index on lower(merchant_name) so substring lookups probe a single bucket',
         'A B+Tree with INCLUDE (merchant_id) so an index-only scan skips the heap table',
         'A GIN or GiST index using pg_trgm so 3-character trigram slices match inside strings',
       ],
       answer: 3,
-      why: 'B+Trees only accelerate left-anchored patterns like <code>\'acme%\'</code>. Installing <code>pg_trgm</code> breaks strings into 3-character <b>trigrams</b> so GIN or GiST indexes match arbitrary substrings.',
+      why: 'B+Trees only accelerate left-anchored patterns like <code>\'acme%\'</code>, and <code>to_tsvector</code> indexes whole stemmed words rather than substrings. Installing <code>pg_trgm</code> breaks strings into 3-character <b>trigrams</b> so GIN or GiST indexes match arbitrary substrings.',
     },
     {
       q: 'Settlement must guarantee no merchant gets two overlapping payout windows (<code>tsrange</code>) in time. Which index supports overlap predicates and an <code>EXCLUDE</code> constraint?',
@@ -163,7 +163,7 @@ export default {
         'A standard B+Tree sorting start times, which rejects overlapping ranges automatically',
       ],
       answer: 1,
-      why: '<b>GiST</b> stores enclosing bounding boxes or intervals in internal pages, letting searches follow overlapping subtrees for <code>&amp;&amp;</code> queries and enforcing <code>EXCLUDE USING gist</code> constraints.',
+      why: '<b>GiST</b> stores enclosing bounding boxes or intervals in internal pages, letting searches follow overlapping subtrees for <code>&amp;&amp;</code> queries and enforcing <code>EXCLUDE USING gist</code> rules (unlike B+Tree <code>UNIQUE</code> constraints, which only catch identical values).',
     },
     {
       q: 'Analytics creates a BRIN index on <code>created_at</code> for a 500 GiB table where rows are randomly updated and backfilled across old pages. Why does BRIN stop pruning blocks?',
@@ -184,7 +184,7 @@ export default {
       title: 'One B+Tree works cleanly until queries branch out',
       body: [
         'Meridian Pay relies on B+Tree indexes for primary lookups like <code>WHERE merchant_id = 1</code>. Each lookup descends a sorted tree in 1 ms and scans 1 row.',
-        'New product features add flexible JSONB webhooks, substring name filters, overlapping fraud windows, and billions of append-only audit rows.',
+        'New product features add flexible JSONB webhooks, substring name filters, full-text dispute notes, overlapping fraud windows, and billions of append-only audit rows.',
         'Assuming one B+Tree handles every data shape sets up slow scans and bloated memory.',
       ],
       callout: {
@@ -213,9 +213,9 @@ export default {
           }),
           workPanel: panel(620, 224, 'New Meridian Pay queries', [
             '+ WHERE merchant_id = 1 (fast)',
-            '? payload @> \'{"channel": "card"}\'',
-            '? name ILIKE \'%acme%\' · tsrange &&',
-            '? billions of audit_logs rows',
+            '? payload @> \'{"channel":"card"}\'',
+            '? name ILIKE \'%acme%\' · tsvector',
+            '? tsrange && · 1B+ audit_logs',
           ]),
           heapZone: heapZone(),
           heapRow: heapRow({ cells: { 2: 'hot' } }),
@@ -283,8 +283,8 @@ export default {
         },
         {
           c2db: link('checkout', 'db', { label: '@> card', fromSide: 'r', toSide: 'l', tone: 'red' }),
-          db2idx: link('db', 'idxZone', { label: 'skip', fromSide: 'r', toSide: 'l', style: 'off' }),
-          db2heap: link('db', 'heapZone', { label: 'seq scan', fromSide: 'b', toSide: 'l', tone: 'red' }),
+          db2idx: link('db', 'idxZone', { label: 'skip', fromSide: 'r', fromShift: -10, toSide: 'l', style: 'off' }),
+          db2heap: link('db', 'heapZone', { label: 'seq scan', fromSide: 'r', fromShift: 14, toSide: 'l', mid: 0.28, labelAt: 0.68, tone: 'red' }),
         },
         [{ path: ['c2db', 'db2heap'], kind: 'page', bounce: true, back: 'fail', rate: 2.0 }],
       ),
@@ -295,8 +295,8 @@ export default {
       title: 'Hash indexes probe exact keys in constant time',
       body: [
         'First, look at pure equality checks like <code>WHERE token = $1</code> on 64-byte API keys where sorting is never needed.',
-        'A <span class="term">hash index</span> maps each key through a hash function straight to fixed buckets for constant O(1) equality probes.',
-        'It shrinks wide-key indexes (here an illustrative 38 MiB vs 64 MiB) and is WAL-logged since PostgreSQL 10. Yet it supports only <code>=</code>, never <code>&lt;</code>, <code>&gt;</code>, or <code>ORDER BY</code>.',
+        'A <span class="term">hash index</span> maps each key through a hash function straight to buckets for constant O(1) equality probes.',
+        'It stores only a 32-bit hash instead of 64-byte tokens (an illustrative 38 MiB here) and is WAL-logged since PostgreSQL 10. Yet it supports only <code>=</code>, never <code>&lt;</code>, <code>&gt;</code>, or <code>ORDER BY</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -305,7 +305,7 @@ export default {
       changes: [
         '− Fraud & Analytics',
         '− B+Tree · payload, Leaf keys & Why B+Tree skips JSONB @>',
-        '+ Hash Index · O(1) Buckets, Hash buckets & rules',
+        '+ Hash Index · O(1), Hash buckets & rules',
         '~ Index size 64 → 38 MiB',
         '~ Rows scanned 1,000,000 → 1',
         '~ Query time 850 → 1 ms',
@@ -336,7 +336,7 @@ export default {
             '! no <, >, BETWEEN, or ORDER BY',
           ]),
           heapZone: heapZone({ sub: 'recheck collision on heap' }),
-          heapRow: heapRow({ cells: { 3: 'hot' }, sub: '1 row fetched via TID' }),
+          heapRow: heapRow({ cells: { 4: 'hot' }, sub: '1 row fetched via TID' }),
         },
         {
           c2db: link('checkout', 'db', { label: '= token', fromSide: 'r', toSide: 'l' }),
@@ -367,7 +367,12 @@ export default {
         '~ Query time 1 → 3 ms',
         '~ Write cost Low → Med',
       ],
-      metrics: { idxMb: 140, rows: 120, queryMs: 3, maint: 'Med' },
+      metrics: {
+        idxMb: { v: 140, tone: 'none' },
+        rows: { v: 120, tone: 'good' },
+        queryMs: { v: 3, tone: 'good' },
+        maint: 'Med',
+      },
       scene: scene(
         {
           checkout: checkout({ y: 245, sub: 'payload @> card' }),
@@ -396,7 +401,7 @@ export default {
             '+ 120 rows read vs 1M full scan',
           ]),
           heapZone: heapZone({ sub: 'fetch 120 matching TIDs' }),
-          heapRow: heapRow({ cells: { 0: 'hot', 2: 'hot', 3: 'hot', 5: 'hot' }, sub: '120 matching rows' }),
+          heapRow: heapRow({ cells: { 0: 'hot', 2: 'hot', 3: 'hot', 4: 'hot' }, sub: '120 matching rows' }),
         },
         {
           c2db: link('checkout', 'db', { label: '@> card', fromSide: 'r', toSide: 'l' }),
@@ -465,7 +470,7 @@ export default {
             '! full buffer triggers flush spike',
           ]),
           heapZone: heapZone({ sub: 'heap row + pending buffer' }),
-          heapRow: heapRow({ cells: { 0: 'hot', 2: 'hot', 3: 'hot', 5: 'hot' }, sub: '120 matching rows' }),
+          heapRow: heapRow({ cells: { 0: 'hot', 2: 'hot', 3: 'hot', 4: 'hot' }, sub: '120 matching rows' }),
         },
         {
           c2db: link('checkout', 'db', { label: 'read', fromSide: 'r', toSide: 'l', toShift: -10 }),
@@ -525,7 +530,7 @@ export default {
             sub: '35 candidates → recheck',
           }),
           heapZone: heapZone({ sub: 'recheck ILIKE on heap' }),
-          heapRow: heapRow({ cells: { 0: 'hot', 2: 'hot', 4: 'hot' }, sub: '35 candidate rows' }),
+          heapRow: heapRow({ cells: { 2: 'hot', 4: 'hot', 5: 'hot' }, sub: '35 candidate rows' }),
         },
         {
           f2db: link('fraud', 'db', { label: '%acme%', fromSide: 'r', toSide: 'l' }),
@@ -533,6 +538,60 @@ export default {
           trgm2heap: link('trgmZone', 'heapZone', { label: '35 TIDs', fromSide: 'b', toSide: 't', tone: 'teal' }),
         },
         [{ path: ['f2db', 'db2trgm', 'trgm2heap'], kind: 'query', keys: ['A', 'C', 'E'], bounce: true, back: 'ack', rate: 1.4 }],
+      ),
+    },
+    {
+      short: 'Full-text',
+      chapter: 'technique',
+      title: 'Full-text indexes stem words into tsvector lexemes',
+      body: [
+        'Analytics searches dispute notes with <code>note_tsv @@ to_tsquery(\'english\', \'refund\')</code>. Trigram matching checks raw characters and misses word variants like <code>"refunded"</code>.',
+        'A <span class="term">full-text index</span> builds a GIN index over a <code>tsvector</code> column, indexing normalized word stems called lexemes for <code>@@</code> searches.',
+        'Running <code>to_tsvector(\'english\', note)</code> drops stop words like <code>"the"</code> and stems <code>"refunded"</code> to <code>\'refund\'</code>, matching 42 notes in 3 ms.',
+      ],
+      callout: {
+        kind: 'tip',
+        text: '<code>default_text_search_config</code> defaults to <code>pg_catalog.simple</code> (no stemming), so pass <code>\'english\'</code> or configure your language explicitly.',
+      },
+      changes: [
+        '− Fraud, pg_trgm · GIN / GiST, Trigrams & Candidate TIDs',
+        '+ Analytics, Full-Text · GIN (tsvector), to_tsvector panel & Lexeme TIDs',
+        '~ Index size 95 → 110 MiB',
+        '~ Rows scanned 35 → 42',
+        '~ Query time 4 → 3 ms',
+      ],
+      metrics: { idxMb: { v: 110, tone: 'none' }, rows: { v: 42, tone: 'none' }, queryMs: 3, maint: 'Med' },
+      scene: scene(
+        {
+          analytics: analytics({ y: 245, sub: "@@ 'refund'" }),
+          db: db({ sub: 'tsvector GIN', load: 0.18 }),
+          ftsZone: zone(620, 160, 336, 280, 'Full-Text · GIN (tsvector)', {
+            tone: 'blue',
+            sub: 'lexemes via @@',
+          }),
+          ftsPanel: panel(620, 108, "to_tsvector('english', note)", [
+            "'Merchant refunded the chargeback'",
+            "+ 'merchant' 'refund' 'chargeback'",
+            "# stop word 'the' dropped",
+          ]),
+          ftsPost: log(620, 240, 'Lexeme TIDs', {
+            labelAt: 'top',
+            slots: 5,
+            to: 3,
+            keys: ['B', 'D', 'F'],
+            offsets: false,
+            tone: 'teal',
+            sub: '42 matching notes',
+          }),
+          heapZone: heapZone({ sub: 'fetch 42 matching notes' }),
+          heapRow: heapRow({ cells: { 0: 'hot', 1: 'hot', 3: 'hot' }, sub: '42 dispute rows' }),
+        },
+        {
+          a2db: link('analytics', 'db', { label: '@@ refund', fromSide: 'r', toSide: 'l' }),
+          db2fts: link('db', 'ftsZone', { label: 'tsvector', fromSide: 'r', toSide: 'l', tone: 'blue' }),
+          fts2heap: link('ftsZone', 'heapZone', { label: '42 TIDs', fromSide: 'b', toSide: 't', tone: 'teal' }),
+        },
+        [{ path: ['a2db', 'db2fts', 'fts2heap'], kind: 'query', keys: ['B', 'D', 'F'], bounce: true, back: 'ack', rate: 1.4 }],
       ),
     },
     {
@@ -549,12 +608,12 @@ export default {
         text: 'Because GiST subtrees can overlap, one query may descend several branches unlike a B+Tree.',
       },
       changes: [
-        '− pg_trgm · GIN / GiST, Trigrams & Candidate TIDs',
-        '+ GiST · Bounding Tree (Root, Left, Right)',
+        '− Analytics, Full-Text · GIN (tsvector), to_tsvector panel & Lexeme TIDs',
+        '+ Fraud, GiST · Bounding Tree (Root, Left, Right)',
         '~ Fraud queries window && tsrange',
-        '~ Index size 95 → 85 MiB',
-        '~ Rows scanned 35 → 18',
-        '~ Query time 4 → 2 ms',
+        '~ Index size 110 → 85 MiB',
+        '~ Rows scanned 42 → 18',
+        '~ Query time 3 → 2 ms',
       ],
       metrics: { idxMb: 85, rows: 18, queryMs: 2, maint: 'Med' },
       scene: scene(
@@ -664,7 +723,7 @@ export default {
       title: 'BRIN stores min and max per 128-page block range',
       body: [
         'A <span class="term">BRIN</span> (Block Range Index) stores only <code>(min, max)</code> summaries per contiguous range of heap pages rather than every individual row.',
-        'With <code>pages_per_range</code> defaulting to 128 pages (1 MiB at 8 KiB per page), index size shrinks from 18,000 MiB to 1 MiB.',
+        'With <code>pages_per_range</code> defaulting to 128 pages (1 MiB of heap per entry), index size shrinks from 18,000 MiB to 1 MiB.',
         'BRIN skips unrelated ranges in 5 ms, scanning ~1,024 rows in the matched block. Unsorted writes break pruning by widening every range.',
       ],
       callout: {
@@ -680,7 +739,7 @@ export default {
         '~ Query time 38 → 5 ms',
         '~ Write cost High → Tiny',
       ],
-      metrics: { idxMb: { v: 1, tone: 'good' }, rows: 1024, queryMs: { v: 5, tone: 'good' }, maint: 'Tiny' },
+      metrics: { idxMb: { v: 1, tone: 'good' }, rows: { v: 1024, tone: 'none' }, queryMs: { v: 5, tone: 'good' }, maint: 'Tiny' },
       scene: brinScene,
     },
     {
@@ -691,7 +750,7 @@ export default {
         `<ul class="takeaways">
           <li>A <b>hash index</b> speeds exact (<code>=</code>) lookups on wide keys, without ranges or <code>ORDER BY</code>.</li>
           <li><b>GIN</b> maps composite keys to <b>posting lists</b>, batching writes via <code>gin_pending_list_limit</code> (4 MiB).</li>
-          <li><code>pg_trgm</code> slices strings into 3-char <b>trigrams</b> in GIN or GiST for <code>ILIKE '%...%'</code>.</li>
+          <li><code>pg_trgm</code> matches 3-char <b>trigrams</b> for <code>ILIKE '%...%'</code>; <b>full-text indexes</b> stem <code>tsvector</code> lexemes for <code>@@</code> search.</li>
           <li><b>GiST</b> builds balanced bounding trees for range overlaps (<code>&amp;&amp;</code>) and <code>EXCLUDE</code> rules.</li>
           <li><b>BRIN</b> tracks <code>(min, max)</code> per 128-page range in tiny RAM when rows stay ordered.</li>
         </ul>`,
@@ -700,7 +759,7 @@ export default {
         kind: 'next',
         text: 'Next up: <b>The Query Planner, Statistics &amp; EXPLAIN</b>. How the cost-based optimizer picks scans and why stale stats fool it.',
       },
-      metrics: { idxMb: { v: 1, tone: 'good' }, rows: 1024, queryMs: { v: 5, tone: 'good' }, maint: 'Tiny' },
+      metrics: { idxMb: { v: 1, tone: 'good' }, rows: { v: 1024, tone: 'none' }, queryMs: { v: 5, tone: 'good' }, maint: 'Tiny' },
       scene: brinScene,
     },
   ],

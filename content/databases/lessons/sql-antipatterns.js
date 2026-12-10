@@ -56,6 +56,8 @@ const MIX_IDX_KEYS = ['A', 'A', 'B', 'C', 'D'];
 const MIX_HEAP_KEYS = ['B', 'A', 'C', 'E', 'D'];
 const A_HEAP_KEYS = ['A', 'C', 'A', 'E', 'A'];
 
+const RECAP_IDX_KEYS = ['A', 'B', 'C', 'D', 'E'];
+
 const recapScene = scene(
   {
     portal: portal({ sub: 'tenant E (50 rows)' }),
@@ -64,12 +66,12 @@ const recapScene = scene(
     db: db({ load: 0.09, tags: [tag('3 ms p95', 'green')] }),
     sqlPanel: sqlPanel('Fast SQL Checklist (PG 17.12)', [
       '+ JOIN / ANY($1) stops N+1 loops',
-      '+ keyset (ts, id) < ($1, $2)',
+      '+ keyset (ts, tx_id) < ($2, $3)',
       '+ bare column range & no SELECT *',
       '+ force_custom_plan on skewed $1',
     ]),
     idxZone: idxZone('Index · idx_tx_merchant_ts', { sub: '50 rows for E' }),
-    idxLog: idxLog(MIX_IDX_KEYS, { cells: { 4: 'hot' }, sub: 'custom seek' }),
+    idxLog: idxLog(RECAP_IDX_KEYS, { cells: { 4: 'hot' }, sub: 'custom seek' }),
     heapZone: heapZone('Heap · transactions', { sub: '50 rows' }),
     heapLog: heapLog(MIX_HEAP_KEYS, { cells: { 3: 'hot' }, sub: 'no seq scan' }),
   },
@@ -78,7 +80,7 @@ const recapScene = scene(
     a2d: a2d({ label: 'exec $1' }),
     d2c: d2c({ label: 'custom' }),
     d2i: d2i({ label: 'seek E' }),
-    i2h: i2h({ label: '50 rows' }),
+    i2h: i2h({ label: '50 rows', fromCell: 4, toCell: 3 }),
   },
   [
     { path: ['p2a', 'a2d', 'd2i', 'i2h'], kind: 'sql', keys: ['E'], bounce: true, back: 'ack', rate: 1.2 },
@@ -117,31 +119,31 @@ export default {
     {
       q: 'In <code>pg_stat_statements</code>, a payout endpoint shows 1 settlement query per page load and 50 calls to <code>SELECT * FROM merchants WHERE merchant_id = $1</code>. What fixes the bottleneck?',
       options: [
-        'Raise shared_buffers so all 50 individual merchant lookups return from RAM in parallel',
+        'Raise shared_buffers so all 50 individual merchant lookups stay cached in RAM cleanly',
         'Set plan_cache_mode = force_generic_plan so the 50 loop queries skip syntax parsing',
         'Replace the loop with one JOIN or WHERE merchant_id = ANY($1) to cut round trips to 1',
-        'Add OFFSET 50 LIMIT 1 to each merchant lookup so PostgreSQL discards earlier rows',
+        'Route the 50-query merchant loop to a read replica to keep primary CPU load near zero',
       ],
       answer: 2,
-      why: 'The bottleneck is 51 sequential network round trips (an <b>N+1 query</b>). Batching all 50 IDs into one <code>JOIN</code> or <code>ANY($1)</code> collapses 51 trips into 1.',
+      why: 'The bottleneck is 51 sequential network round trips (an <b>N+1 query</b>). Batching all 50 IDs into one <code>JOIN</code> or <code>ANY($1)</code> collapses 51 trips into 1; caching RAM pages or routing to replicas still pays 51 round trips.',
     },
     {
       q: 'Page 1 of Meridian Pay’s history runs in 4 ms, yet page 5,001 (<code>OFFSET 100000 LIMIT 20</code>) jumps to 340 ms despite a composite index. Why does keyset pagination stay fast?',
       options: [
-        'A comparison like (created_at, tx_id) &lt; ($2, $3) seeks directly in the B+Tree with 0 skipped rows',
-        'Keyset pagination caches every 20-row slice inside pg_toast so deep pages skip B+Tree traversal',
-        'OFFSET disables MVCC visibility checks while keyset queries bypass transaction snapshots entirely',
-        'Keyset queries automatically turn every secondary B+Tree into a hash index for constant-time jumps',
+        'A filter like (created_at, tx_id) &lt; ($2, $3) seeks straight to the anchor key with 0 skipped rows',
+        'Keyset queries jump by row count stored inside internal B+Tree nodes instead of walking leaf pages',
+        'A keyset filter disables MVCC tuple visibility checks so the index skips checking heap pages',
+        'Keyset queries cache each 20-row page in the plan cache so repeat page requests skip B+Tree scans',
       ],
       answer: 0,
       why: '<code>OFFSET 100000</code> must still walk and count 100,000 matching rows before returning row 100,001. <b>Keyset pagination</b> uses the last seen sort keys to seek straight to the anchor tuple.',
     },
     {
-      q: 'The table has an index on <code>(merchant_id, created_at DESC)</code>, yet <code>WHERE EXTRACT(YEAR FROM created_at) = 2026</code> triggers a full sequential scan. Why?',
+      q: 'The table has an index on <code>(created_at)</code>, yet <code>WHERE EXTRACT(YEAR FROM created_at) = 2026</code> triggers a full sequential scan. Why?',
       options: [
-        'PostgreSQL B+Tree indexes only store integer IDs and ignore timestamp columns during planning',
-        'EXTRACT() forces plan_cache_mode to switch to force_generic_plan on the first execution',
-        'Date filters always read pg_toast out-of-line blocks before checking the composite index',
+        'PostgreSQL B+Trees cannot evaluate range bounds on timestamp columns without an expression index',
+        'EXTRACT() returns a mutable value per row, so the planner avoids reusing the cached index plan',
+        'Date functions force PostgreSQL to check heap tuple visibility before walking B+Tree leaf pages',
         'Wrapping created_at in EXTRACT() makes the filter non-sargable, hiding raw B+Tree key bounds',
       ],
       answer: 3,
@@ -191,7 +193,7 @@ export default {
           api: api(),
           db: db({ load: 0.12, tags: [tag('4 ms p95', 'green')] }),
           sqlPanel: sqlPanel('Page 1 Query (LIMIT 20)', [
-            '> SELECT id, amount, created_at',
+            '> SELECT tx_id, amount_cents, created_at',
             '  FROM transactions',
             '  WHERE merchant_id = $1',
             '  ORDER BY created_at DESC LIMIT 20',
@@ -201,7 +203,7 @@ export default {
           heapZone: heapZone('Heap · transactions', { sub: '5M rows' }),
           heapLog: heapLog(A_HEAP_KEYS, { cells: { 0: 'hot', 2: 'hot', 4: 'hot' }, sub: '20 matching rows' }),
         },
-        { p2a: p2a(), a2d: a2d(), d2i: d2i(), i2h: i2h() },
+        { p2a: p2a(), a2d: a2d(), d2i: d2i(), i2h: i2h({ fromCell: 2, toCell: 2 }) },
         [{ path: ['p2a', 'a2d', 'd2i', 'i2h'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.0 }],
       ),
     },
@@ -351,7 +353,7 @@ export default {
           p2a: p2a(),
           a2d: a2d(),
           d2i: d2i({ label: 'walk 100k', tone: 'amber' }),
-          i2h: i2h({ label: 'discard', tone: 'amber' }),
+          i2h: i2h({ label: 'discard', fromCell: 0, toCell: 0, tone: 'amber' }),
         },
         [{ path: ['p2a', 'a2d', 'd2i', 'i2h'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.5 }],
       ),
@@ -361,7 +363,7 @@ export default {
       chapter: 'solution',
       title: 'Keyset pagination seeks directly to the next page',
       body: [
-        '<span class="term">Keyset pagination</span> uses the last seen sort keys in a <code>WHERE</code> filter so an index seeks straight to the next page without skipping rows.',
+        'Instead of counting offsets, <span class="term">keyset pagination</span> filters on the last seen sort keys so an index seeks directly to the next page.',
         'Pass the previous page’s anchor <code>(created_at, tx_id)</code> into <code>WHERE (created_at, tx_id) &lt; ($2, $3)</code> and include unique <code>tx_id</code> as a tie-breaker.',
         'The composite index <code>(merchant_id, created_at DESC, tx_id DESC)</code> jumps straight to row 100,001 with 0 skipped rows in 3 ms.',
       ],
@@ -401,7 +403,7 @@ export default {
           p2a: p2a(),
           a2d: a2d(),
           d2i: d2i({ label: 'seek ($2,$3)' }),
-          i2h: i2h({ label: '20 rows' }),
+          i2h: i2h({ label: '20 rows', fromCell: 4, toCell: 4 }),
         },
         [{ path: ['p2a', 'a2d', 'd2i', 'i2h'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.2 }],
       ),
@@ -412,7 +414,7 @@ export default {
       title: 'Non-sargable expressions force a full sequential scan',
       body: [
         'A predicate is <span class="term">sargable</span> when the planner can compare a bare indexed column against constants instead of evaluating an expression per row.',
-        'Here a filter writes <code>WHERE EXTRACT(YEAR FROM created_at) = 2026</code>. Wrapping <code>created_at</code>, using <code>LOWER(code)</code>, or mismatched parameter casts hide B+Tree key bounds.',
+        'A 2026 tax report runs <code>SELECT * FROM transactions WHERE EXTRACT(YEAR FROM created_at) = 2026</code>. Wrapping <code>created_at</code>, using <code>LOWER(code)</code>, or mismatched casts hide B+Tree key bounds.',
         'The planner falls back to a sequential scan of all 5 million rows, skipping 4,950,000 non-matching rows in 1,420 ms at 94% CPU.',
       ],
       callout: {
@@ -439,12 +441,12 @@ export default {
           api: api({ sub: 'EXTRACT(YEAR ...)' }),
           db: db({ sub: 'seq scan 5M rows', load: 0.94, state: 'hot', tags: [tag('1,420 ms stall', 'red')] }),
           sqlPanel: sqlPanel('Non-Sargable Predicate', [
-            '  WHERE merchant_id = $1',
-            '!   AND EXTRACT(YEAR FROM',
-            '!     created_at) = 2026',
+            '  SELECT * FROM transactions',
+            '! WHERE EXTRACT(YEAR FROM',
+            '!   created_at) = 2026',
             '# hides B+Tree key boundaries',
           ]),
-          idxZone: idxZone('Index · idx_tx_seek', { tone: 'slate', state: 'dim', sub: 'unusable by planner' }),
+          idxZone: idxZone('Index · idx_tx_created', { tone: 'slate', state: 'dim', sub: 'unusable by planner' }),
           idxLog: idxLog(MIX_IDX_KEYS, { state: 'dim', cells: { '0-4': 'dim' }, sub: 'skipped by planner' }),
           heapZone: heapZone('Heap · Full Sequential Scan', { tone: 'amber', sub: 'reads all 5M rows' }),
           heapLog: heapLog(MIX_HEAP_KEYS, { cells: { '0-4': 'hot' }, sub: '4.95M rows discarded' }),
@@ -453,7 +455,7 @@ export default {
           p2a: p2a(),
           a2d: a2d(),
           d2i: d2i({ style: 'off', label: 'bypassed' }),
-          d2h: d2h({ label: 'seq scan', tone: 'red' }),
+          d2h: d2h({ label: 'seq scan', labelAt: 0.78, tone: 'red' }),
         },
         [{ path: ['p2a', 'a2d', 'd2h'], kind: 'query', keys: ['A', 'B', 'C', 'D', 'E'], bounce: true, back: 'ack', rate: 1.8 }],
       ),
@@ -486,15 +488,15 @@ export default {
           api: api({ sub: 'range + 3 cols', tags: [tag('index-only scan', 'green')] }),
           db: db({ sub: '0 heap / TOAST I/O', load: 0.14, tags: [tag('4 ms p95', 'green')] }),
           sqlPanel: sqlPanel('Sargable Range + Narrow SELECT', [
-            '+ SELECT tx_id, amount, created_at',
+            '+ SELECT tx_id, amount_cents, created_at',
             '+ WHERE created_at >= \'2026-01-01\'',
             '+   AND created_at < \'2027-01-01\'',
             '# skips heap & pg_toast payloads',
           ]),
-          idxZone: idxZone('Covering Index (INCLUDE)', { sub: 'all-visible pages' }),
-          idxLog: idxLog(MIX_IDX_KEYS, { cells: { '0-1': 'hot' }, sub: 'returns 3 cols' }),
-          heapZone: heapZone('Heap & Out-of-Line', { sub: 'skipped' }),
-          heapLog: heapLog(MIX_HEAP_KEYS, { y: 326, state: 'dim', cells: { '0-4': 'dim' }, sub: '0 heap fetches' }),
+          idxZone: idxZone('Covering · idx_tx_created', { y: 116, h: 184, sub: 'INCLUDE + all-visible' }),
+          idxLog: idxLog(MIX_IDX_KEYS, { y: 130, cells: { '0-1': 'hot' }, sub: 'returns 3 cols' }),
+          heapZone: heapZone('Heap & Out-of-Line', { y: 376, h: 216, sub: 'skipped' }),
+          heapLog: heapLog(MIX_HEAP_KEYS, { y: 332, state: 'dim', cells: { '0-4': 'dim' }, sub: '0 heap fetches' }),
           toastBox: box(618, 418, 'pg_toast', {
             icon: 'file',
             tone: 'orange',
@@ -507,7 +509,7 @@ export default {
           p2a: p2a(),
           a2d: a2d(),
           d2i: d2i({ label: 'idx-only' }),
-          i2h: i2h({ style: 'off', label: '0 fetches' }),
+          i2h: i2h({ style: 'off', label: '0 fetches', labelAt: 0.48 }),
         },
         [{ path: ['p2a', 'a2d', 'd2i'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.2 }],
       ),
@@ -518,8 +520,8 @@ export default {
       title: 'Prepared statements reuse a plan cache to cut parse CPU',
       body: [
         'A <span class="term">prepared statement</span> parses SQL once using bind parameters like <code>$1</code>, preventing SQL injection and skipping repeated syntax parsing.',
-        'A <span class="term">plan cache</span> stores that compiled query plan in session memory so repeated executions skip parsing and optimizer work.',
-        'PostgreSQL 17.12 defaults <code>plan_cache_mode</code> to <code>auto</code>: it builds 5 custom plans, then switches to a generic plan if cheaper, cutting CPU to 8%.',
+        'A <span class="term">plan cache</span> stores a prepared statement’s compiled query plan in session memory so repeated executions skip parsing and optimizer work.',
+        'PostgreSQL 17.12 defaults <code>plan_cache_mode</code> to <code>auto</code>: it builds 5 custom plans, then switches to a generic plan when cheaper, cutting CPU to 8%.',
       ],
       callout: {
         kind: 'insight',
@@ -543,7 +545,7 @@ export default {
             '+ PREPARE dash_q (int) AS',
             '  SELECT ... WHERE merchant_id = $1',
             '> plan_cache_mode = auto (default)',
-            '# runs 1-5 custom, 6+ generic plan',
+            '# 1-5 custom, 6+ generic if cheaper',
           ]),
           idxZone: idxZone('Index · idx_tx_merchant', { sub: 'cached index seek' }),
           idxLog: idxLog(MIX_IDX_KEYS, { cells: { '0-1': 'hot' }, sub: 'cached B+Tree' }),
@@ -574,7 +576,7 @@ export default {
       ],
       callout: {
         kind: 'warn',
-        text: 'PgBouncer transaction pooling resets session-level prepared statements unless protocol-level statement caching is explicitly configured.',
+        text: 'PgBouncer transaction pooling drops session-level prepared statements across backend swaps unless protocol-level statement caching is explicitly configured.',
       },
       changes: [
         '~ Portal queries skewed tenant E (50 rows)',
@@ -605,14 +607,14 @@ export default {
           idxZone: idxZone('Index · idx_tx_merchant', { tone: 'slate', state: 'dim', sub: 'ignored by generic' }),
           idxLog: idxLog(MIX_IDX_KEYS, { state: 'dim', cells: { '0-4': 'dim' }, sub: 'ignored by plan' }),
           heapZone: heapZone('Heap · Full Seq Scan', { tone: 'amber', sub: 'reads 5M rows' }),
-          heapLog: heapLog(MIX_HEAP_KEYS, { cells: { '0-4': 'hot' }, sub: '4.99M skipped' }),
+          heapLog: heapLog(MIX_HEAP_KEYS, { cells: { '0-4': 'hot' }, sub: '~5M rows skipped' }),
         },
         {
           p2a: p2a(),
           a2d: a2d({ label: 'exec E', tone: 'amber' }),
           d2c: d2c({ label: 'stale', tone: 'amber' }),
           d2i: d2i({ style: 'off', label: 'skipped' }),
-          d2h: d2h({ label: 'seq scan', tone: 'red' }),
+          d2h: d2h({ label: 'seq scan', labelAt: 0.78, tone: 'red' }),
         },
         [
           { path: ['p2a', 'a2d', 'd2h'], kind: 'query', keys: ['E'], bounce: true, back: 'ack', rate: 1.5 },
@@ -633,6 +635,7 @@ export default {
       },
       changes: [
         '~ plan_cache_mode = force_custom_plan',
+        '~ Fast SQL Checklist summarizes fixes',
         '~ B+Tree index seeks Merchant E (50 rows)',
         '~ Rows skipped 4,999,950 → 0',
         '~ P95 latency 1,150 → 3 ms',

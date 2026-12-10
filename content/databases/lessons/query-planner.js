@@ -99,7 +99,7 @@ const ssdScene = scene(
     heapZone: heapZone({ tone: 'teal', sub: '1,800 bufs · 14 ms' }),
     heapLog: heapLog(MIX_KEYS, {
       tone: 'teal',
-      cells: { 5: 'hot' },
+      cells: { 2: 'hot' },
       sub: '6,000 pages total',
     }),
   },
@@ -111,7 +111,7 @@ const ssdScene = scene(
     z2h: link('planZone', 'heapZone', { label: '1,800 bufs', fromSide: 'b', toSide: 't', tone: 'teal' }),
   },
   [
-    { path: ['p2p', 'p2z', 'z2h'], kind: 'query', keys: ['F'], bounce: true, back: 'ack', rate: 1.4 },
+    { path: ['p2p', 'p2z', 'z2h'], kind: 'query', keys: ['C'], bounce: true, back: 'ack', rate: 1.4 },
     { path: ['s2p'], kind: 'meta', rate: 0.7 },
   ],
 );
@@ -193,7 +193,7 @@ export default {
       q: 'On an NVMe SSD host with warm RAM cache, PostgreSQL still picks sequential scans for 3% filters because <code>random_page_cost</code> defaults to <code>4</code>. What is the safest tuning step?',
       options: [
         'Set random_page_cost = 0 and enable_seqscan = off globally so every query uses indexes',
-        'Lower random_page_cost toward 1.1–1.5 and align effective_cache_size with OS cache RAM',
+        'Lower random_page_cost toward 1.1–1.5 and match effective_cache_size to OS plus PG cache',
         'Raise seq_page_cost to 10 so sequential table reads look slower than spinning disk seeks',
         'Disable autovacuum analyze so the planner keeps using earlier selective index plans',
       ],
@@ -207,7 +207,7 @@ export default {
       chapter: 'setup',
       title: 'The planner picks the cheapest path, not always an index',
       body: [
-        'Meridian Pay runs SQL queries against an illustrative 100,000-row (1,000-page) <code>transactions</code> table. Before touching disk, the <span class="term">query planner</span> parses the SQL, evaluates candidate access paths, and picks the lowest estimated I/O and CPU cost.',
+        'Meridian Pay runs SQL queries against an illustrative 100,000-row (1,000-page) <code>transactions</code> table. Before touching disk, the <span class="term">query planner</span> evaluates candidate access paths for a parsed query and picks the lowest estimated I/O and CPU cost.',
         'PostgreSQL 17.12 defaults <code>seq_page_cost</code> to <code>1</code>, <code>random_page_cost</code> to <code>4</code>, and <code>effective_cache_size</code> to <code>4 GiB</code>. Here Merchant <code>B</code> owns only 500 rows, so a B+Tree index scan wins in 12 buffers and 1 ms.',
       ],
       callout: {
@@ -376,7 +376,7 @@ export default {
       chapter: 'technique',
       title: 'ANALYZE builds histograms and MCVs to estimate cardinality',
       body: [
-        'How does the planner know <code>pending</code> is 10% before executing? <span class="term">Cardinality</span> is the planner’s estimated row count for a filter or operator before the database executes the query.',
+        'To pick the cheapest scan upfront, the planner estimates each step’s <span class="term">cardinality</span>: the expected row count returned by a filter or operator.',
         '<span class="term">ANALYZE</span> samples table pages into <code>pg_statistic</code> (exposed through <code>pg_stats</code>) to record Most Common Values, null fractions, and value histograms.',
         'By default, <code>default_statistics_target</code> is <code>100</code>, storing up to 100 MCVs and 100 equal-depth histogram buckets per column.',
       ],
@@ -437,7 +437,7 @@ export default {
       chapter: 'problem',
       title: 'Stale statistics send a 500k-row query down an index loop',
       body: [
-        'Settlement bulk-inserts 500,000 rows for new Merchant <code>F</code> into <code>transactions</code> (growing the illustrative table to 6,000 pages). Autovacuum analyze has not triggered yet under defaults (<code>autovacuum_analyze_threshold = 50</code>, <code>autovacuum_analyze_scale_factor = 0.1</code>).',
+        'Settlement bulk-inserts 500,000 rows for new Merchant <code>F</code> into <code>transactions</code>, growing the illustrative table to 6,000 pages. Background autovacuum (<code>autovacuum_analyze_threshold = 50</code>, <code>autovacuum_analyze_scale_factor = 0.1</code>, waking each <code>autovacuum_naptime = 60 s</code>) has not analyzed the batch yet.',
         'Merchant Portal queries <code>WHERE merchant_id = 6</code>. Because <code>pg_stats</code> still says Merchant <code>F</code> has 50 rows, the planner picks a random B+Tree index scan that thrashes 48,000 buffers in 620 ms.',
       ],
       callout: {
@@ -519,8 +519,8 @@ export default {
       chapter: 'solution',
       title: 'EXPLAIN ANALYZE exposes stale plan lies and buffer reads',
       body: [
-        '<span class="term">EXPLAIN ANALYZE</span> actually executes the query and prints estimated rows alongside measured runtime, actual row counts, and buffer counts.',
-        'Add <code>BUFFERS</code> to inspect <code>Buffers: shared hit=... read=...</code>, and spot <code>rows=50</code> estimates colliding with <code>actual ... rows=500000</code>. Turning on <code>track_io_timing</code> (which defaults to <code>off</code>) separates disk wait time from CPU.',
+        '<span class="term">EXPLAIN ANALYZE</span> actually executes the query and prints estimated rows alongside measured runtime and actual row counts.',
+        'Add <code>BUFFERS</code> to inspect <code>Buffers: shared hit=... read=...</code>, and spot <code>rows=50</code> colliding with <code>actual ... rows=500000</code>. Repeated random hops inflate buffer hits alongside disk reads. Turning on <code>track_io_timing</code> (which defaults to <code>off</code>) separates disk wait time from CPU.',
       ],
       callout: {
         kind: 'tip',
@@ -561,9 +561,9 @@ export default {
             '  Index Scan on transactions',
             '! (cost=... rows=50)',
             '! (actual time=... rows=500000)',
-            '! Buffers: hit=4200 read=43800',
+            '! Buffers: hit=43200 read=4800',
           ]),
-          heapZone: heapZone({ tone: 'red', sub: '48,000 buffer hits' }),
+          heapZone: heapZone({ tone: 'red', sub: '43.2k hit + 4.8k read' }),
           heapLog: heapLog(BULK_KEYS, {
             tone: 'red',
             cells: { '0-5': 'hot' },
@@ -728,7 +728,7 @@ export default {
       chapter: 'solution',
       title: 'Extended statistics fix correlated column estimates',
       body: [
-        '<span class="term">Extended statistics</span> record multi-column correlations, functional dependencies, and joint MCVs via <code>CREATE STATISTICS</code> so the planner stops assuming column independence.',
+        'PostgreSQL <span class="term">extended statistics</span> record multi-column correlations, functional dependencies, and joint MCVs via <code>CREATE STATISTICS</code> so the planner stops assuming column independence.',
         'Run <code>CREATE STATISTICS s_reg_cur (dependencies, mcv) ON region, currency FROM transactions;</code> followed by <code>ANALYZE transactions;</code>.',
         'The planner now estimates 120,000 rows (20%), switching to an ordered Bitmap Heap Scan in 3,200 buffers and 28 ms.',
       ],

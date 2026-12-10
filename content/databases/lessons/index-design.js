@@ -141,12 +141,12 @@ export default {
       q: 'On Meridian Pay’s write-heavy ledger, <code>pg_stat_user_indexes</code> shows <code>idx_tx_merchant</code> on <code>(merchant_id)</code> has scans alongside <code>(merchant_id, created_at DESC)</code>, while <code>idx_tx_old</code> has <code>idx_scan = 0</code>. What is safest?',
       options: [
         'Keep every index anyway, because unused B+Trees cost zero write overhead and stay out of RAM',
-        'Drop idx_tx_old after confirming zero scans, and replace idx_tx_merchant using the composite prefix',
+        'Drop idx_tx_old after checking all nodes, and drop idx_tx_merchant covered by the composite prefix',
         'Drop the composite index and force PostgreSQL to merge single-column bitmaps on every read',
-        'Lower shared_buffers to zero so unused indexes stop occupying memory during inserts and updates',
+        'Disable autovacuum so unused B+Trees stop consuming write overhead and buffer memory on disk',
       ],
       answer: 1,
-      why: 'Every extra index taxes inserts, updates, deletes, and RAM. Removing zero-scan indexes and single-column prefixes already covered by a composite index cuts write overhead cleanly.',
+      why: 'Every extra index taxes inserts, updates, deletes, and RAM. Removing cluster-wide zero-scan indexes and single-column prefixes already covered by a composite index cuts write overhead cleanly.',
     },
   ],
   steps: [
@@ -400,7 +400,7 @@ export default {
         },
         {
           p2d: p2d({ tone: 'amber' }),
-          d2i: link('db', 'idx1', { label: 'scan all', fromSide: 'r', toSide: 'l', tone: 'red' }),
+          d2i: link('db', 'idx1', { label: 'walk time', fromSide: 'r', toSide: 'l', tone: 'red' }),
           i2h: link('idx1', 'heapRow', { label: 'skip & fetch', fromSide: 'b', fromCell: 2, toSide: 't', toCell: 2, tone: 'amber' }),
         },
         [{ path: ['p2d', 'd2i', 'i2h'], kind: 'page', keys: ['F', 'B', 'A'], bounce: true, back: 'ack', rate: 1.8 }],
@@ -478,7 +478,7 @@ export default {
       body: [
         'A <span class="term">covering index</span> holds every column a query reads, answering requests directly from index leaves without touching heap rows.',
         'Rebuilding with <code>INCLUDE (amount_cents, tx_id)</code> stores those columns inside leaf pages as payload without sorting internal tree nodes on them (152 MiB).',
-        'An <span class="term">index-only scan</span> reads all needed columns straight from index leaf pages and skips fetching heap tuples. Uncleaned pages still trigger some checks (12 buffers, 0.6 ms).',
+        'An <span class="term">index-only scan</span> reads all needed columns straight from index leaf pages and skips fetching heap tuples. Pages not yet marked all-visible still trigger heap checks (12 buffers, 0.6 ms).',
       ],
       callout: {
         kind: 'insight',
@@ -499,7 +499,7 @@ export default {
           queryPanel: panel(192, 360, 'Covering INCLUDE index', [
             '+ INCLUDE (amount_cents, tx_id)',
             '+ payload stored on leaves only',
-            '! uncleaned pages still check heap',
+            '! unvacuumed pages check heap',
           ]),
           idxZone: idxZone('Covering · INCLUDE', { sub: '152 MiB · leaf payload' }),
           idx1: log(678, 126, 'Leaf + data', {
@@ -550,7 +550,7 @@ export default {
       title: 'VACUUM and the visibility map eliminate heap fetches',
       body: [
         'The <span class="term">visibility map</span> is a compact bitmap tracking which heap pages contain only rows visible to every active transaction.',
-        'Until those bits are set, PostgreSQL checks the heap. Run <code>VACUUM ANALYZE transactions</code> so <code>pg_visibility</code> sees all-visible pages. Our PostgreSQL 17.12 lab then hits <code>Heap Fetches: 0</code> across 6 buffers in 0.074 ms (~0.07 ms).',
+        'Until those bits are set, PostgreSQL checks the heap. Run <code>VACUUM ANALYZE transactions</code> to mark pages all-visible (inspectable via <code>pg_visibility</code>). Our PostgreSQL 17.12 lab hits <code>Heap Fetches: 0</code> across 6 buffers in 0.074 ms (~0.07 ms).',
         'MySQL InnoDB secondary leaves carry the primary key rather than heap pointers, and InnoDB handles MVCC visibility without a PostgreSQL-style visibility map.',
       ],
       callout: {
@@ -570,8 +570,8 @@ export default {
         {
           portal: portal({ sub: 'SELECT amount' }),
           db: db({ sub: 'Heap Fetches: 0', load: 0.08, tags: [tag('6 bufs · 0.07 ms', 'green')] }),
-          vacuum: box(192, 262, 'VACUUM ANALYZE', { icon: 'gear', tone: 'teal', sub: 'sets all-visible bits' }),
-          labPanel: panel(192, 400, 'PostgreSQL 17.12 Lab Output', [
+          vacuum: box(168, 306, 'VACUUM ANALYZE', { icon: 'gear', tone: 'teal', sub: 'sets all-visible bits' }),
+          labPanel: panel(192, 420, 'PostgreSQL 17.12 Lab Output', [
             '+ Index Only Scan (idx_tx_merchant_created)',
             '+ Heap Fetches: 0',
             '+ Buffers: shared hit=4 read=2 (0.074 ms)',
@@ -610,7 +610,7 @@ export default {
           p2d: p2d(),
           d2i: link('db', 'idx1', { label: '6 bufs', fromSide: 'r', toSide: 'l', tone: 'green' }),
           i2v: link('idx1', 'visMap', { label: 'all-visible?', fromSide: 'b', fromCell: 1, toSide: 't', toCell: 1, tone: 'teal' }),
-          v2vm: link('vacuum', 'visMap', { label: 'marks clean', fromSide: 'r', toSide: 'l', style: 'dashed', tone: 'teal', labelAt: 0.42 }),
+          v2vm: link('vacuum', 'visMap', { label: 'marks clean', fromSide: 'r', toSide: 'l', mid: 0.45, style: 'dashed', tone: 'teal', labelAt: 0.24 }),
         },
         [{ path: ['p2d', 'd2i'], kind: 'query', keys: ['A'], bounce: true, back: 'ack', rate: 1.5 }],
       ),
@@ -701,8 +701,8 @@ export default {
       title: 'Match query expressions and multi-column sort order',
       body: [
         'Wrapping an indexed column in a function like <code>WHERE LOWER(email) = ...</code> misses a plain <code>(email)</code> index because leaf keys hold raw cased strings.',
-        'Building an expression index on <code>(LOWER(email))</code> restores 4-buffer lookups in 0.15 ms (illustrative), raising total index size to 175 MiB and write overhead to 2.02×.',
-        'Sort direction matters too: <code>(merchant_id ASC, created_at DESC)</code> serves exact order forward and its full inverse backward, not mixed direction mismatches.',
+        'Building an expression index on <code>(LOWER(email))</code> restores 4-buffer lookups in 0.15 ms (illustrative), raising total index size to 275 MiB and write overhead to 2.02×.',
+        'Sort direction matters too: <code>(merchant_id ASC, created_at DESC)</code> serves exact order forward and its full inverse backward, not mixed <code>(merchant_id ASC, created_at ASC)</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -715,13 +715,13 @@ export default {
         '+ Matched rows',
         '~ Query time 0.12 → 0.15 ms',
         '~ Write overhead 1.02 → 2.02×',
-        '~ Index size 155 → 175 MiB',
+        '~ Index size 155 → 275 MiB',
       ],
       metrics: {
         buffers: 4,
         queryMs: { v: 0.15, tone: 'none' },
         writeAmp: { v: 2.02, tone: 'warn' },
-        idxMb: { v: 175, tone: 'none' },
+        idxMb: { v: 275, tone: 'none' },
       },
       scene: scene(
         {
@@ -732,7 +732,7 @@ export default {
             '+ index (LOWER(email)) matches',
             '+ (a ASC, b DESC) scans ↔ reverse',
           ]),
-          idxZone: idxZone('Expression & Sort', { sub: '175 MiB · exact shape' }),
+          idxZone: idxZone('Expression & Sort', { sub: '275 MiB · exact shape' }),
           idxExpr: log(678, 96, 'LOWER(email)', {
             slots: 5,
             to: 5,
@@ -740,7 +740,7 @@ export default {
             offsets: false,
             tone: 'blue',
             cells: { 1: 'hot' },
-            sub: '20 MiB expr',
+            sub: '120 MiB expr',
           }),
           idxSort: log(678, 170, '(id, ts DESC)', {
             slots: 5,
@@ -748,7 +748,7 @@ export default {
             keys: ['A9', 'A8', 'B9', 'B8', 'C9'],
             offsets: false,
             tone: 'teal',
-            cells: { '0-2': 'hot' },
+            cells: { '0-1': 'hot' },
             sub: 'fwd & reverse',
           }),
           heapZone: heapZone('Heap & Sort Check', { sub: 'no seq scan' }),
@@ -766,7 +766,7 @@ export default {
           p2d: p2d({ label: 'SQL' }),
           d2i1: link('db', 'idxExpr', { label: 'LOWER()', fromSide: 'r', fromShift: -10, toSide: 'l', mid: 0.35, labelAt: 0.6 }),
           d2i2: link('db', 'idxSort', { label: 'ORDER BY', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.35, labelAt: 0.6 }),
-          i2h: link('idxSort', 'matchRow', { label: '0.15 ms', fromSide: 'b', fromCell: 2, toSide: 't', toCell: 2, tone: 'teal' }),
+          i2h: link('idxSort', 'matchRow', { label: '0.15 ms', fromSide: 'b', fromCell: 0, toSide: 't', toCell: 0, tone: 'teal' }),
         },
         [
           { path: ['p2d', 'd2i1'], kind: 'query', keys: ['B'], bounce: true, back: 'ack', rate: 1.0 },
@@ -791,12 +791,12 @@ export default {
         '− Merchant Portal, Expression & Sort Rules, LOWER(email), (id, ts DESC), Heap & Sort Check & Matched rows',
         '+ Settlement (4× index writes)',
         '+ shared_buffers (128 MiB default)',
-        '+ Bloated Indexes (idx_tx_merchant_created, idx_tx_merchant, idx_tx_created + extras)',
+        '+ Bloated Indexes (idx_tx_merchant_created, idx_tx_merchant, idx_tx_created + 1 unused)',
         '+ pg_stat_user_indexes audit & Write & RAM penalty panels',
         '~ Buffers read 4 → 18',
         '~ Query time 0.15 → 3.8 ms',
         '~ Write overhead 2.02 → 4×',
-        '~ Index size 175 → 460 MiB',
+        '~ Index size 275 → 460 MiB',
       ],
       metrics: {
         buffers: { v: 18, tone: 'warn' },
@@ -808,13 +808,13 @@ export default {
         {
           settlement: settlement({ x: 80, sub: 'INSERT / UPDATE', tags: [tag('4× index writes', 'red')] }),
           db: db({ x: 286, sub: 'updates 4+ trees', load: 0.85, state: 'hot', tags: [tag('460 MiB bloat', 'red')] }),
-          bufPool: box(286, 290, 'shared_buffers', {
+          bufPool: box(286, 298, 'shared_buffers', {
             icon: 'layers',
             tone: 'amber',
             sub: '128 MiB default',
             tags: [tag('crowded RAM', 'amber')],
           }),
-          bloatPanel: panel(192, 418, 'Write & RAM penalty', [
+          bloatPanel: panel(192, 426, 'Write & RAM penalty', [
             '! 460 MiB indexes > 128 MiB RAM',
             '! every INSERT walks 4 full trees',
             '+ drop redundant (merchant_id)',
@@ -822,8 +822,8 @@ export default {
           idxZone: zone(604, 175, 384, 286, 'Bloated Indexes · 460 MiB', { tone: 'amber', sub: 'steals RAM & writes' }),
           bloat1: box(636, 94, 'idx_tx_merchant_created', { icon: 'search', tone: 'teal', sub: '152 MiB · active covering' }),
           bloat2: box(636, 186, 'idx_tx_merchant (prefix)', { icon: 'search', tone: 'red', sub: '110 MiB · redundant prefix' }),
-          bloat3: box(636, 278, 'idx_tx_created + extras', { icon: 'search', tone: 'red', sub: '198 MiB · idx_scan = 0' }),
-          auditPanel: panel(604, 418, 'pg_stat_user_indexes audit', [
+          bloat3: box(636, 278, 'idx_tx_created + 1 unused', { icon: 'search', tone: 'red', sub: '198 MiB · 2 trees, idx_scan=0' }),
+          auditPanel: panel(604, 426, 'pg_stat_user_indexes audit', [
             '> SELECT indexrelname, idx_scan',
             '! drop idx_scan = 0 & prefixes',
             '+ check pg_relation_size() too',
@@ -834,7 +834,7 @@ export default {
           d2i1: link('db', 'bloat1', { label: '1. keep', fromSide: 'r', fromShift: -12, toSide: 'l', mid: 0.25, labelAt: 0.68, tone: 'teal' }),
           d2i2: link('db', 'bloat2', { label: '2. prefix', fromSide: 'r', fromShift: 0, toSide: 'l', mid: 0.25, labelAt: 0.68, tone: 'red' }),
           d2i3: link('db', 'bloat3', { label: '3. unused', fromSide: 'r', fromShift: 12, toSide: 'l', mid: 0.25, labelAt: 0.68, tone: 'red' }),
-          d2b: link('db', 'bufPool', { label: 'evicts hot', fromSide: 'b', toSide: 't', tone: 'amber', labelAt: 0.5 }),
+          d2b: link('db', 'bufPool', { label: 'evicts hot', fromSide: 'b', toSide: 't', tone: 'amber', labelAt: 0.72 }),
         },
         [
           {
@@ -870,7 +870,7 @@ export default {
       },
       changes: [
         '− Settlement, shared_buffers, Write & RAM penalty & pg_stat_user_indexes audit',
-        '− Redundant idx_tx_merchant (prefix) & unused idx_tx_created + extras',
+        '− Redundant idx_tx_merchant (prefix) & unused idx_tx_created + 1 unused',
         '+ Merchant Portal & Fraud Alerts',
         '+ Lean Production Indexes (merchant_created & idx_tx_pending)',
         '+ Heap & Visibility Map (0 heap fetches)',
