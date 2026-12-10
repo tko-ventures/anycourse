@@ -54,7 +54,7 @@ export const modules = [
       { id: 'specialized-indexes', title: 'Hash, GIN, GiST, BRIN & Full-Text Indexes' },
       { id: 'query-planner', title: 'The Query Planner, Statistics & EXPLAIN' },
       { id: 'joins-aggregations', title: 'Join Algorithms, Sorting & Parallel Queries' },
-      { id: 'sql-antipatterns', title: 'N+1 Queries, Pagination & Parameterized Plans', planned: true },
+      { id: 'sql-antipatterns', title: 'N+1 Queries, Pagination & Parameterized Plans' },
     ],
   },
   {
