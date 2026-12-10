@@ -39,8 +39,8 @@ export const modules = [
     tone: 'orange',
     blurb: 'How write-ahead logs, checkpoints, ARIES recovery, checksums and PITR survive power loss and human error.',
     lessons: [
-      { id: 'wal-crash-recovery', title: 'Write-Ahead Logging & Crash Recovery', planned: true },
-      { id: 'checkpoints-aries', title: 'Checkpoints, Undo/Redo & ARIES Recovery', planned: true },
+      { id: 'wal-crash-recovery', title: 'Write-Ahead Logging & Crash Recovery' },
+      { id: 'checkpoints-aries', title: 'Checkpoints, Undo/Redo & ARIES Recovery' },
       { id: 'checksums-backups-pitr', title: 'Checksums, Backups & Point-in-Time Recovery', planned: true },
     ],
   },
