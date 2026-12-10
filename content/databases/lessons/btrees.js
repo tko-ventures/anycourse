@@ -60,7 +60,7 @@ const iL2l2 = (o = {}) => link('intL', 'leaf2', { fromSide: 'b', fromCell: 1, to
 const iR2l3 = (o = {}) => link('intR', 'leaf3', { fromSide: 'b', fromCell: 0, toSide: 't', ...o });
 const l2toHeap = (o = {}) =>
   link('leaf2', 'heap', {
-    label: '(page, offset)',
+    label: '(page, slot)',
     fromSide: 'b',
     fromCell: 1,
     toSide: 't',
@@ -83,10 +83,10 @@ const writeScene = scene(
   {
     c2db: link('checkout', 'db', { label: 'fast reads', fromSide: 'r', toSide: 'l', toShift: -10, tone: 'blue' }),
     s2db: link('settlement', 'db', { label: '1 write', fromSide: 'r', toSide: 'l', toShift: 10, tone: 'amber' }),
-    dbHeap: link('db', 'heapBox', { label: '1. row', fromSide: 'r', fromShift: -15, toSide: 'l', mid: 0.35, labelAt: 0.74 }),
-    dbIdx1: link('db', 'idx1', { label: '2. tree 1', fromSide: 'r', fromShift: -5, toSide: 'l', tone: 'amber', mid: 0.35, labelAt: 0.74 }),
-    dbIdx2: link('db', 'idx2', { label: '3. tree 2', fromSide: 'r', fromShift: 5, toSide: 'l', tone: 'amber', mid: 0.35, labelAt: 0.74 }),
-    dbIdx3: link('db', 'idx3', { label: '4. tree 3', fromSide: 'r', fromShift: 15, toSide: 'l', tone: 'amber', mid: 0.35, labelAt: 0.74 }),
+    dbHeap: link('db', 'heapBox', { label: '1. row', fromSide: 'r', fromShift: -15, toSide: 'l', mid: 0.28, labelAt: 0.83 }),
+    dbIdx1: link('db', 'idx1', { label: '2. tree 1', fromSide: 'r', fromShift: -5, toSide: 'l', tone: 'amber', mid: 0.28, labelAt: 0.78 }),
+    dbIdx2: link('db', 'idx2', { label: '3. tree 2', fromSide: 'r', fromShift: 5, toSide: 'l', tone: 'amber', mid: 0.28, labelAt: 0.78 }),
+    dbIdx3: link('db', 'idx3', { label: '4. tree 3', fromSide: 'r', fromShift: 15, toSide: 'l', tone: 'amber', mid: 0.28, labelAt: 0.84 }),
   },
   [
     { path: ['c2db'], kind: 'query', bounce: true, back: 'ack', rate: 1.4 },
@@ -156,10 +156,10 @@ export default {
       options: [
         'New inserts append cleanly to the rightmost leaf page, keeping earlier pages 100% packed in RAM',
         'PostgreSQL drops the B+Tree automatically and falls back to an unsorted heap-only table scan',
-        'Random inserts scatter across every leaf, causing frequent page splits, ~50% fill, and cache misses',
+        'Random inserts scatter across leaves, triggering frequent page splits, ~50% split fill, and misses',
       ],
       answer: 2,
-      why: 'Random keys land across the entire key range instead of the rightmost leaf. That hits cold pages across <code>shared_buffers</code> and triggers frequent page splits, leaving pages roughly half full.',
+      why: 'Random keys land across the entire key range instead of the rightmost leaf. That hits cold pages across <code>shared_buffers</code> and triggers frequent page splits, leaving newly split pages roughly half full.',
     },
     {
       q: 'Both PostgreSQL 17.12 and MySQL InnoDB 8.4 run a lookup filtering on a secondary indexed column <code>email</code>. Why can InnoDB walk more tree pages?',
@@ -173,14 +173,14 @@ export default {
       why: 'PostgreSQL secondary B+Trees hold direct <code>(page, slot)</code> heap pointers, requiring one heap fetch after the index. InnoDB secondary leaves hold the primary key, so non-covering lookups walk both the secondary tree and the clustered primary key tree.',
     },
     {
-      q: 'Reporting adds four more B+Tree indexes to Meridian Pay’s ledger table for dashboards. What trade-off hits Checkout’s writes?',
+      q: 'Reporting adds two secondary B+Tree indexes alongside <code>merchant_id</code> on Meridian Pay’s ledger table. What trade-off hits Settlement’s writes?',
       options: [
-        'Every INSERT, UPDATE, or DELETE must also update all five B+Tree indexes, adding write cost',
-        'Single-row reads slow down proportionally because queries must walk every index tree on disk',
-        'Existing rows are duplicated five times inside the heap table whenever a new index is added',
+        'Single-row reads slow down proportionally because every query must walk all three index trees on disk',
+        'Every INSERT, DELETE, or indexed-column UPDATE must maintain all three B+Tree indexes, adding write cost',
+        'Existing merchant rows are copied three times inside the heap table whenever new indexes are built',
       ],
-      answer: 0,
-      why: 'Each index speeds up reads matching its key order, not writes. Every row insert, delete, or indexed column update must navigate and modify every B+Tree on the table.',
+      answer: 1,
+      why: 'Each index speeds up reads matching its key order, not writes. Every row insert, delete, or indexed-column update must navigate and modify every B+Tree on the table.',
     },
   ],
   steps: [
@@ -259,7 +259,7 @@ export default {
       body: [
         'What if Meridian Pay kept the heap table sorted by <code>merchant_id</code> across all 100,000 pages?',
         'Binary search could locate Merchant <code>D</code> in roughly 17 hops. Yet writes break immediately once pages fill up.',
-        'Inserting Merchant <code>B</code> into full Page 0 must shift millions of later rows across up to 100,000 pages, stalling writes.',
+        'Inserting Merchant <code>B</code> into full Page 0 must read, shift, and rewrite up to 100,000 pages, stalling writes.',
       ],
       callout: { kind: 'warn', text: 'A flat sorted array optimizes reads at a severe price: inserting in the middle rewrites every following page.' },
       changes: [
@@ -280,7 +280,7 @@ export default {
           info: panel(602, 385, 'Sorted heap stalls writes', [
             '+ binary search: ~17 hops',
             '! insert B: Page 0 is full',
-            '! shifts 100,000 pages right',
+            '! reads & shifts 100k pages',
           ]),
         },
         {
@@ -298,7 +298,7 @@ export default {
       body: [
         'Instead of sorting the heap, Meridian Pay builds a separate sorted index tracked in PostgreSQL’s <code>pg_class</code> and <code>pg_index</code> catalogs.',
         'A <span class="term">B+Tree</span> is a balanced tree of sorted pages where internal nodes hold separator keys and leaf pages hold keys with row pointers.',
-        'Searching for Merchant <code>D</code> walks root → internal → leaf in 3 index page hops, then follows <code>(page, offset)</code> straight to the heap row.',
+        'Searching for Merchant <code>D</code> walks root → internal → leaf in 3 index page hops, then follows <code>(page, slot)</code> straight to the heap row.',
       ],
       callout: { kind: 'insight', text: 'Leaving the heap unsorted keeps row inserts fast, while a compact sorted tree guides readers in a handful of hops.' },
       changes: [
@@ -488,10 +488,10 @@ export default {
       title: 'Random UUIDv4 keys fragment pages and thrash RAM',
       body: [
         'Suppose Meridian Pay generates random UUIDv4 primary keys. Every new insert lands in an unpredictable leaf page across the entire tree.',
-        'Repeated random page splits keep leaf pages roughly 50% full and force cold leaf pages into <code>shared_buffers</code> (128 MiB default), evicting hot working pages.',
+        'Repeated random page splits leave freshly split leaves roughly 50% full and force cold pages into <code>shared_buffers</code> (128 MiB default), evicting hot working pages.',
         'Sequential or time-ordered keys append to the rightmost leaf instead, keeping earlier pages densely packed and only one leaf hot in RAM.',
       ],
-      callout: { kind: 'warn', text: 'Random UUIDv4 indexes suffer ~2× bloated tree size and heavy cache churn compared with sequential or time-ordered keys like UUIDv7.' },
+      callout: { kind: 'warn', text: 'Random UUIDv4 indexes suffer heavy cache churn and up to ~2× larger, fragmented trees compared with time-ordered keys like UUIDv7.' },
       changes: [
         '− Catalog, B+Tree Index, Root page, Int A–E, Int F, L1, L2a, L2b, L3, Heap pages',
         '+ shared_buffers (128 MiB default)',
@@ -557,8 +557,8 @@ export default {
       title: 'Heap + B+Tree vs clustered index storage',
       body: [
         'PostgreSQL 17.12 (where <code>block_size</code> defaults to 8192 bytes) pairs an unordered heap table with secondary B+Trees storing <code>(page, slot)</code> pointers.',
-        'By contrast, MySQL InnoDB 8.4 (where <code>innodb_page_size</code> defaults to 16 KiB) uses a <span class="term">clustered index</span>.',
-        'A <span class="term">clustered index</span> stores the full table rows directly inside the primary B+Tree’s leaf pages, sorted by the primary key. Secondary InnoDB indexes store the primary key instead, so non-covering lookups walk both trees (8 hops here).',
+        'By contrast, MySQL InnoDB 8.4 (where <code>innodb_page_size</code> defaults to 16 KiB) stores table rows directly inside the primary key tree.',
+        'A <span class="term">clustered index</span> stores full table rows inside the primary B+Tree’s leaf pages, sorted by primary key. Secondary InnoDB indexes store that primary key instead, so non-covering lookups walk both trees (8 hops here).',
       ],
       callout: { kind: 'insight', text: 'Clustered indexes speed up primary-key range reads (zero extra heap hop), while secondary lookups pay a second B+Tree walk.' },
       changes: [
@@ -626,7 +626,7 @@ export default {
       body: [
         'Meridian Pay adds secondary B+Trees on <code>email</code> and <code>created_at</code> alongside <code>merchant_id</code> so every dashboard query runs fast.',
         'Yet reads are not free: every <code>INSERT</code>, <code>UPDATE</code> on indexed columns, or <code>DELETE</code> must navigate and update every B+Tree on the table.',
-        'With three 4-level indexes, one row change touches 12 index pages plus the heap and can trigger page splits across all three trees.',
+        'With three 4-level indexes, one row change walks 12 index pages plus the heap and can trigger page splits across all three trees.',
       ],
       callout: { kind: 'warn', text: 'Only keep indexes your workload actually queries. Unused indexes waste RAM in <code>shared_buffers</code> and slow every write.' },
       changes: [

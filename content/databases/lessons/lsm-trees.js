@@ -22,20 +22,20 @@ const diskZone = (o = {}) =>
 const sst = (idX, y, label, keys, o = {}) =>
   log(idX, y, label, { labelAt: 'top', slots: 4, to: keys.length, keys, offsets: false, tone: 'orange', ...o });
 
-const l0a = (o = {}) => sst(532, 112, 'L0 · SSTable 0', 'ABDF', o);
-const l0b = (o = {}) => sst(532, 202, 'L0 · SSTable 1', 'BCEF', { cells: { 0: 'tomb' }, ...o });
-const l0c = (o = {}) => sst(532, 292, 'L0 · SSTable 2', 'ACDE', o);
-const l0d = (o = {}) => sst(532, 382, 'L0 · SSTable 3', 'BDFG', o);
+const l0a = (o = {}) => sst(508, 112, 'L0 · SSTable 0', 'ABDF', o);
+const l0b = (o = {}) => sst(508, 202, 'L0 · SSTable 1', 'BCEF', { cells: { 0: 'tomb' }, ...o });
+const l0c = (o = {}) => sst(508, 292, 'L0 · SSTable 2', 'ACDE', o);
+const l0d = (o = {}) => sst(508, 382, 'L0 · SSTable 3', 'BDFG', o);
 
 const l1 = (o = {}) =>
-  sst(716, 195, 'L1 · disjoint', 'ACEF', { sub: 'clean · no B∅', tone: 'teal', ...o });
+  sst(716, 158, 'L1 · disjoint', 'ACEF', { sub: 'clean · no B∅', tone: 'teal', ...o });
 const l2 = (o = {}) =>
-  sst(716, 295, 'L2 · cold keys', 'ACDF', { sub: '10× size of L1', tone: 'slate', ...o });
+  sst(716, 280, 'L2 · cold keys', 'ACDF', { sub: '10× size of L1', tone: 'slate', ...o });
 const compact = (o = {}) =>
-  box(712, 395, 'Compaction', { icon: 'gear', tone: 'teal', sub: 'merge L0→L1→L2', ...o });
+  box(712, 402, 'Compaction', { icon: 'gear', tone: 'teal', sub: 'merge L0→L1→L2', ...o });
 
 const p2m = (o = {}) => link('payments', 'memtable', { label: '2. RAM', fromSide: 'r', toSide: 'l', fromShift: -8, mid: 0.5, ...o });
-const p2w = (o = {}) => link('payments', 'wal', { label: 'WAL', fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.38, labelAt: 0.74, ...o });
+const p2w = (o = {}) => link('payments', 'wal', { label: '1. WAL', fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.22, labelAt: 0.72, ...o });
 
 const steadyScene = scene(
   {
@@ -55,8 +55,8 @@ const steadyScene = scene(
   {
     p2w: p2w(),
     p2m: p2m(),
-    r2m: link('readers', 'memtable', { label: '1. mem', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.68, labelAt: 0.72 }),
-    r2b: link('readers', 'bloom', { label: '2. filter', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.55 }),
+    r2m: link('readers', 'memtable', { label: '1. mem', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.66, labelAt: 0.80 }),
+    r2b: link('readers', 'bloom', { label: '2. filter', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.62, labelAt: 0.50 }),
     b2l0: link('bloom', 'l0a', { label: 'skip', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.58, labelAt: 0.84, style: 'off' }),
     b2l1: link('bloom', 'l1', { label: 'hit', fromSide: 'r', toSide: 'l', fromShift: 0, toShift: 8, mid: 0.22, labelAt: 0.52 }),
     b2l2: link('bloom', 'l2', { label: 'skip', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.22, labelAt: 0.52, style: 'off' }),
@@ -105,27 +105,27 @@ export default {
     {
       q: 'Meridian Pay switches a 50,000 events/sec audit stream from a B+Tree to an LSM-Tree. Why does sequential SSTable flushing beat in-place B+Tree updates during heavy ingestion?',
       options: [
-        'LSM-Trees drop the recovery log completely so writes only touch RAM',
-        'B+Tree leaf pages never use the buffer pool for incoming row updates',
-        'Writes collect in RAM and stream sequentially instead of scattering 8 KiB page rewrites',
-        'SSTables edit single 120-byte slices directly on SSD without buffering',
+        'LSM-Trees skip writing a recovery log altogether so incoming inserts touch only RAM',
+        'B+Tree leaf pages never use the buffer pool to buffer incoming row updates in RAM',
+        'Writes buffer in a RAM memtable and stream sequentially instead of random page edits',
+        'SSTables overwrite individual 120-byte slices in place on SSD without buffering pages',
       ],
       answer: 2,
       why: 'An LSM-Tree buffers and sorts incoming writes in a RAM memtable (backed by a sequential recovery log) and flushes full batches sequentially as SSTables, avoiding random 8 KiB page rewrites.',
     },
     {
-      q: 'Audit Readers delete Merchant B from an LSM-Tree while key B still exists in L0 · SSTable 0. What happens immediately on disk?',
+      q: 'Audit Readers delete Merchant B from an LSM-Tree while key B still exists in L0 · SSTable 0. How does the engine record the delete?',
       options: [
-        'A tombstone marker appends to the memtable and later flushes to a newer SSTable',
-        'The engine seeks into L0 · SSTable 0 and overwrites key B with zeros in place',
-        'Background compaction immediately halts all incoming writes to rewrite every level',
-        'Older SSTables move back into RAM so readers see the deleted key immediately',
+        'It appends a tombstone to the WAL and memtable, then flushes a newer SSTable',
+        'It seeks into L0 · SSTable 0 on disk and overwrites key B with zeros in place',
+        'Background compaction pauses incoming writes immediately to rewrite every level',
+        'Older SSTable files load back into RAM so readers see the removed key at once',
       ],
       answer: 0,
-      why: 'SSTables are immutable, so deletes never erase old files in place. Instead, a tombstone marker appends as a newer record and shadows older copies until compaction merges the files.',
+      why: 'SSTables are immutable, so deletes never erase old files in place. Instead, a tombstone marker appends sequentially to the WAL and memtable, shadowing older copies until compaction merges the files.',
     },
     {
-      q: 'A Bloom filter for L0 · SSTable 1 returns "maybe present" for key X, yet reading L0 · SSTable 1 finds no match. Is the Bloom filter broken?',
+      q: 'A Bloom filter for L0 · SSTable 1 returns “maybe present” for key X, yet reading L0 · SSTable 1 finds no match. Is the Bloom filter broken?',
       options: [
         'Yes: a Bloom filter guarantees zero false positives when checking disk files',
         'No: Bloom filters never produce false negatives, but allow rare false positives',
@@ -166,7 +166,7 @@ export default {
       body: [
         'Meridian Pay adds an audit-event stream writing 50,000 events per second (illustrative). Each event is roughly 120 bytes.',
         'A B+Tree keeps rows sorted across 8 KiB disk pages. PostgreSQL <code>block_size</code> defaults to 8192 bytes, and incoming events update scattered leaf pages across SSD.',
-        '<span class="term">Write amplification</span> is the ratio of bytes written to storage versus bytes written by the application. Rewriting a whole 8 KiB page per 120-byte event lifts write amp to 25× in this example.',
+        'Updating an 8 KiB page per 120-byte event drives <span class="term">write amplification</span>: the ratio of storage bytes written to application bytes written. That lifts write amp to 25× in this example.',
       ],
       callout: {
         kind: 'insight',
@@ -198,9 +198,9 @@ export default {
       chapter: 'solution',
       title: 'An LSM-Tree absorbs writes in a sorted memtable',
       body: [
-        'Meridian Pay switches the audit stream to an <span class="term">LSM-Tree</span> (Log-Structured Merge-Tree, used by RocksDB and Cassandra).',
-        'Instead of editing disk pages in place, the engine appends each write sequentially to a recovery log and inserts it into a <span class="term">memtable</span>.',
-        'A memtable is an in-memory sorted structure (like a skip list) that absorbs writes at RAM speed, cutting write amp to 1×.',
+        'Meridian Pay switches to an <span class="term">LSM-Tree</span> (Log-Structured Merge-Tree), an append-based engine that buffers writes in memory and flushes sorted files sequentially.',
+        'Writes append sequentially to an on-disk recovery log and enter a <span class="term">memtable</span>: a sorted in-memory structure that absorbs updates at RAM speed.',
+        'Because writes stay out of random 8 KiB disk pages until flush, write amp drops from 25× to 1× (log-only sequential writes).',
       ],
       callout: {
         kind: 'tip',
@@ -239,7 +239,7 @@ export default {
       title: 'Full memtables flush sequentially as L0 SSTables',
       body: [
         'When the active memtable reaches its size limit (64 MiB, illustrative), it freezes and a new memtable accepts incoming writes.',
-        'A background worker streams the frozen sorted keys to disk as an immutable <span class="term">SSTable</span> (Sorted String Table) in Level 0 (<code>L0</code>).',
+        'A background worker streams frozen keys sequentially to disk as an immutable sorted file: an <span class="term">SSTable</span> (Sorted String Table) in <code>L0</code>.',
         'Flushing sorted keys in one contiguous sequential pass keeps write amp low (2× here) while retiring the older WAL segment.',
       ],
       callout: {
@@ -355,7 +355,7 @@ export default {
         {
           p2w: p2w(),
           p2m: p2m(),
-          r2m: link('readers', 'memtable', { label: 'GET X', fromSide: 'r', toSide: 'l', mid: 0.68, labelAt: 0.72 }),
+          r2m: link('readers', 'memtable', { label: 'GET X', fromSide: 'r', toSide: 'l', mid: 0.72, labelAt: 0.80 }),
           m2a: link('memtable', 'l0a', { label: 'miss', fromSide: 'r', toSide: 'l', fromShift: -8, mid: 0.55, labelAt: 0.76, tone: 'amber' }),
           m2b: link('memtable', 'l0b', { label: 'miss', fromSide: 'r', toSide: 'l', fromShift: 0, mid: 0.55, labelAt: 0.82, tone: 'amber' }),
           m2c: link('memtable', 'l0c', { label: 'miss', fromSide: 'r', toSide: 'l', fromShift: 8, mid: 0.55, labelAt: 0.86, tone: 'amber' }),
@@ -403,8 +403,8 @@ export default {
         {
           p2w: p2w(),
           p2m: p2m(),
-          r2m: link('readers', 'memtable', { label: '1. mem', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.68, labelAt: 0.72 }),
-          r2b: link('readers', 'bloom', { label: '2. bits', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.55 }),
+          r2m: link('readers', 'memtable', { label: '1. mem', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.66, labelAt: 0.80 }),
+          r2b: link('readers', 'bloom', { label: '2. bits', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.62, labelAt: 0.50 }),
           b2a: link('bloom', 'l0a', { label: 'skip', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.58, labelAt: 0.84, style: 'off' }),
           b2b: link('bloom', 'l0b', { label: 'skip', fromSide: 'r', toSide: 'l', fromShift: 0, mid: 0.58, labelAt: 0.78, style: 'off' }),
           b2c: link('bloom', 'l0c', { label: 'hit', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.58, labelAt: 0.82 }),
@@ -450,7 +450,7 @@ export default {
           l0b: l0b({ sub: 'tombstone B∅' }),
           l0c: l0c({ sub: 'stale C, E', cells: { 1: 'dim' } }),
           l0d: l0d({ sub: 'newest B, D, F, G', cells: { '0-3': 'hot' } }),
-          pilePanel: panel(696, 240, 'L0 pileup costs', [
+          pilePanel: panel(686, 240, 'L0 pileup costs', [
             '! 4 overlapping L0 files',
             '! range scan merges 4',
             '! stale B + B∅ use SSD',
@@ -460,8 +460,8 @@ export default {
         {
           p2w: p2w(),
           p2m: p2m(),
-          r2m: link('readers', 'memtable', { label: 'scan', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.68, labelAt: 0.72 }),
-          r2b: link('readers', 'bloom', { label: 'bypass', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.55, style: 'dashed' }),
+          r2m: link('readers', 'memtable', { label: 'scan', fromSide: 'r', toSide: 'l', fromShift: -10, mid: 0.66, labelAt: 0.80 }),
+          r2b: link('readers', 'bloom', { label: 'bypass', fromSide: 'r', toSide: 'l', fromShift: 10, mid: 0.62, labelAt: 0.50, style: 'dashed' }),
           b2a: link('bloom', 'l0a', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.58, tone: 'amber' }),
           b2b: link('bloom', 'l0b', { fromSide: 'r', toSide: 'l', fromShift: -4, mid: 0.58, tone: 'amber' }),
           b2c: link('bloom', 'l0c', { fromSide: 'r', toSide: 'l', fromShift: 4, mid: 0.58, tone: 'amber' }),
@@ -479,9 +479,9 @@ export default {
       chapter: 'solution',
       title: 'Background compaction merges levels and drops stale keys',
       body: [
-        'Background <span class="term">compaction</span> merge-sorts overlapping SSTables from <code>L0 → L1 → L2</code> into deeper levels with disjoint key ranges.',
-        'As sorted streams merge, compaction keeps only the newest version of each key and discards overwritten records and bottom-level tombstones.',
-        'Draining <code>L0</code> and purging dead <code>B</code> cuts space amp to 1.1× and read lookups to 3 across 3 levels, at 6× write amp.',
+        'Background <span class="term">compaction</span> merge-sorts overlapping SSTables on disk, keeping only the newest version of each key and dropping overwritten records.',
+        'Here, draining <code>L0</code> into deeper disjoint levels (<code>L1 → L2</code>) also discards bottom-level tombstones like dead <code>B</code>.',
+        'That cuts space amp to 1.1× and read lookups to 3 across 3 levels, at 6× write amp.',
       ],
       callout: {
         kind: 'tip',
@@ -528,9 +528,9 @@ export default {
           wal: wal(5, 'ADBFB', { cells: { 4: 'tomb' } }),
           diskZone: diskZone({ sub: 'leveled vs size-tiered' }),
           l0a: l0a({ sub: 'newest flush' }),
-          l1: l1({ sub: '10× disjoint tier' }),
-          l2: l2({ sub: '100× disjoint tier' }),
-          tradePanel: panel(602, 396, 'Leveled vs Size-Tiered', [
+          l1: l1({ sub: 'disjoint L1' }),
+          l2: l2({ sub: '10× size of L1' }),
+          tradePanel: panel(602, 402, 'Leveled vs Size-Tiered', [
             '> Leveled (RocksDB default)',
             '  1.1× space | 12× write amp',
             '# Size-Tiered (Cassandra STCS)',
@@ -540,7 +540,7 @@ export default {
         {
           p2w: p2w(),
           p2m: p2m(),
-          r2b: link('readers', 'bloom', { label: 'lookup', fromSide: 'r', toSide: 'l', mid: 0.65, labelAt: 0.62 }),
+          r2b: link('readers', 'bloom', { label: 'lookup', fromSide: 'r', toSide: 'l', mid: 0.62, labelAt: 0.50 }),
           b2l1: link('bloom', 'l1', { label: '1 file/lvl', fromSide: 'r', toSide: 'l', toShift: 8, mid: 0.22, labelAt: 0.52 }),
           l0tol1: link('l0a', 'l1', { label: 'merge', fromSide: 'r', toSide: 'l', toShift: -8, mid: 0.45 }),
           l1tol2: link('l1', 'l2', { label: '10× merge', fromSide: 'b', toSide: 't' }),
@@ -559,7 +559,7 @@ export default {
       title: 'Write stalls hit when writes outpace compaction',
       body: [
         'During a payment burst, foreground flushes outrun background compaction. Overlapping <code>L0</code> files accumulate faster than workers merge them into <code>L1</code>.',
-        'Once <code>L0</code> hits its file-count limit, the engine triggers a <code>write stall</code>: throttling or pausing incoming writes until compaction catches up.',
+        'Once <code>L0</code> hits its file-count limit, the engine triggers a <span class="term">write stall</span>: throttling or pausing incoming writes until compaction catches up.',
         'Under stall pressure, write amp spikes to 18×, read lookups climb to 6, and space amp degrades to 1.8× while disk I/O saturates.',
       ],
       callout: {
@@ -589,14 +589,14 @@ export default {
           l0b: l0b({ cells: { 0: 'tomb', '1-3': 'hot' } }),
           l0c: l0c({ cells: { '0-3': 'hot' } }),
           l0d: l0d({ cells: { '0-3': 'hot' } }),
-          l1: l1(),
+          l1: l1({ sub: 'waiting on L0' }),
           l2: l2(),
           compact: compact({ tone: 'red', state: 'hot', load: 0.98, sub: 'lagging behind', tags: [tag('I/O saturated', 'red')] }),
         },
         {
           p2w: p2w({ style: 'fail', label: 'stalled' }),
           p2m: p2m({ style: 'fail', label: 'stall!' }),
-          r2b: link('readers', 'bloom', { label: 'GET X', fromSide: 'r', toSide: 'l', mid: 0.65, labelAt: 0.62 }),
+          r2b: link('readers', 'bloom', { label: 'GET X', fromSide: 'r', toSide: 'l', mid: 0.62, labelAt: 0.50 }),
           b2d: link('bloom', 'l0d', { label: 'all L0s', fromSide: 'r', toSide: 'l', mid: 0.58, labelAt: 0.86, tone: 'red' }),
           l0tol1: link('l0a', 'l1', { label: 'blocked', fromSide: 'r', toSide: 'l', mid: 0.45, tone: 'red', style: 'dashed' }),
           c2l2: link('compact', 'l2', { label: 'lagging', fromSide: 't', toSide: 'b', tone: 'red', style: 'dashed' }),

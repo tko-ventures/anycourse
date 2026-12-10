@@ -109,7 +109,7 @@ export default {
     { text: 'How updates and deletes avoid shifting bytes inside a page', step: 4 },
     { text: 'How a buffer pool turns cold disk reads into RAM buffer hits', step: 6 },
     { text: 'How pinning active frames and dirty pages defer random disk writes', step: 7 },
-    { text: 'Why clock sweep eviction, scan thrashing, and power loss matter', step: 8 },
+    { text: 'How clock sweep eviction works and why table scans thrash the buffer pool', step: 8 },
   ],
   quiz: [
     {
@@ -136,7 +136,7 @@ export default {
       q: 'Analytics runs a full sequential scan of a 200 GiB table on Meridian Pay’s primary database. Why does Checkout’s p99 read latency jump sharply?',
       options: [
         'The scan pins every page in shared_buffers forever, blocking Checkout from running SQL queries',
-        'Cold scan pages cycle through the buffer pool and evict hot merchant frames back out to disk',
+        'Cold scan pages cycle through the buffer pool and evict hot merchant frames out of RAM',
         'Sequential scans bypass slotted pages and rewrite line pointers across the entire table',
       ],
       answer: 1,
@@ -217,7 +217,7 @@ export default {
       body: [
         'A <span class="term">page</span> is the fixed-size block of bytes (8 KiB in PostgreSQL) that a database reads and writes as one unit. PostgreSQL <code>block_size</code> defaults to 8192 bytes, SQLite <code>PRAGMA page_size</code> defaults to 4096 bytes, and InnoDB <code>innodb_page_size</code> defaults to 16 KiB.',
         'A <span class="term">slotted page</span> stores line pointers at the front, free space in the middle, and variable-length rows growing backward from the end.',
-        'Lab <code>pageinspect</code> output on Page 0 shows a 24-byte header and six 4-byte pointers (<code>lower = 48</code>). Rows grow backward from byte 8,192 (<code>upper = 7808</code>), cutting reads to 120.',
+        'Lab <code>pageinspect</code> output on Page 0 shows a 24-byte header and six 4-byte pointers (<code>lower = 48</code>). Rows grow backward from byte 8,192 (<code>upper = 7808</code>). Packing many rows per page drops our example’s disk reads from 1,000 down to 120.',
       ],
       callout: { kind: 'tip', text: 'PostgreSQL fixes <code>block_size</code> at compile time (8 KiB default), while SQLite picks <code>PRAGMA page_size</code> (4 KiB default) when creating a file.' },
       changes: [
@@ -479,7 +479,7 @@ export default {
       chapter: 'problem',
       title: 'Dirty RAM pages vanish on a power cut',
       body: [
-        'Steady traffic resumes and Meridian Pay updates pages A through D in RAM, leaving 4 dirty pages queued for flush. The background writer caps each round at <code>bgwriter_lru_maxpages</code> (default 100).',
+        'Steady traffic resumes and updates A through D in RAM, leaving 4 dirty pages. Even though the background writer can flush up to <code>bgwriter_lru_maxpages</code> (default 100) per sweep, dirty RAM pages always lag slightly behind commits.',
         'Suddenly, power drops. Everything inside volatile RAM disappears before reaching NVMe SSD, leaving stale balances on disk and dropping cold buffer hits to 0%.',
         'Flushing entire random 8 KiB heap pages on every commit would destroy throughput. Databases solve this gap by appending sequential log records before changing heap pages.',
       ],
@@ -502,7 +502,7 @@ export default {
       title: 'Pages and the buffer pool, summed up',
       body: [
         `<ul class="takeaways">
-          <li>Storage moves fixed 4–16 KiB blocks, so engines pack rows into fixed <b>slotted pages</b> (8 KiB default in PostgreSQL).</li>
+          <li>Storage moves fixed blocks (typically 4–8 KiB), so engines pack rows into fixed <b>slotted pages</b> (8 KiB default in PostgreSQL).</li>
           <li>Forward-growing 4-byte line pointers let updates and deletes skip shifting bytes across the page.</li>
           <li>The <b>buffer pool</b> caches hot 8 KiB pages in RAM, turning ~100 µs disk reads into ~100 ns buffer hits.</li>
           <li>Active reads <b>pin</b> frames against eviction, while writes modify RAM and mark frames <b>dirty</b>.</li>

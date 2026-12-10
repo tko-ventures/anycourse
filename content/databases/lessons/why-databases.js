@@ -25,8 +25,8 @@ const s2e = (o = {}) => link('settlement', 'engine', { label: 'SQL', fromSide: '
 const r2e = (o = {}) => link('reporting', 'engine', { label: 'SQL', fromSide: 'r', toSide: 'l', toShift: 12, mid: 0.45, labelAt: 0.35, ...o });
 const e2i = link('engine', 'index', { label: 'find A', fromSide: 'r', toSide: 'l' });
 const i2r = link('index', 'records', { label: 'jump to A', fromSide: 't', toSide: 'b', toCell: 0 });
-const e2l = link('engine', 'locks', { label: 'lock A', fromSide: 't', toSide: 'b' });
-const e2w = link('engine', 'wal', { label: 'append', fromSide: 'b', toSide: 't' });
+const e2l = link('engine', 'locks', { label: 'lock A', fromSide: 't', toSide: 'b', labelAt: 0.35 });
+const e2w = link('engine', 'wal', { label: 'append', fromSide: 'b', toSide: 't', labelAt: 0.35 });
 
 const tradeScene = scene(
   {
@@ -89,9 +89,9 @@ export default {
     {
       q: 'Meridian Pay grows from 100 to 200,000 merchants in <code>balances.csv</code>. Why do single-merchant balance checks jump from 2 ms to 180 ms?',
       options: [
-        'CSV files compress rows above 10,000 lines, adding CPU decompression work',
+        'The API only reads Merchant A’s line, while opening a 24 MiB file takes 180 ms',
         'Without an index, every lookup reads and parses the entire file from line one',
-        'Operating systems block reads above 1 MiB unless a separate worker splits the file',
+        'CSV files allocate per-row locks above 10,000 merchants, slowing reads down',
       ],
       answer: 1,
       why: 'A flat file has no lookup index. Reading line by line means a sequential scan whose work grows directly with file size, whereas an index jumps straight to the target record.',
@@ -110,8 +110,8 @@ export default {
       q: 'Power cuts while a script is rewriting <code>balances.csv</code> directly in place. What does the database’s recovery log prevent that the raw script could not?',
       options: [
         'Booting with a half-flushed, truncated file that parsers cannot read or safely recover',
-        'Storing merchant balances across more than one file when the dataset exceeds 12 KiB',
-        'Running two read-only reporting dashboards while payout workers stay completely offline',
+        'Losing a confirmed payout when two workers overwrite the same merchant row at once',
+        'Scanning all 200,000 rows from top to bottom during a single merchant balance lookup',
       ],
       answer: 0,
       why: 'Rewriting a raw file in place leaves truncated bytes if power drops halfway. A database records changes sequentially in a recovery log before modifying main data pages, so startup finishes or undoes incomplete work cleanly.',
@@ -119,10 +119,10 @@ export default {
     {
       q: 'Checkout, Settlement, and Reporting each parse <code>balances.csv</code> in their own code. Putting a database engine in front fixes the duplicate-script bugs, but what cost does a database server add?',
       options: [
-        'Services must duplicate file-locking code inside every caller before opening a connection',
-        'Queries can no longer use indexes once three different services share the same data',
-        'Every write must scan the whole table sequentially before updating a single merchant row',
-        'Extra memory, schema rules, and a network hop, which tiny single-process scripts can skip with SQLite',
+        'Callers must copy file-locking logic into each service before opening a connection',
+        'Indexes stop working once three separate services query the same shared table',
+        'Every write must rewrite the entire 24 MiB table file in place to stay atomic',
+        'Extra RAM, schema rules, and a network hop per query, unlike embedded SQLite',
       ],
       answer: 3,
       why: 'A database server centralizes storage and rules behind one boundary, adding TCP serialization, RAM buffers, schema management, and operational care. Tiny single-process apps that do not need a network server can embed SQLite 3.51.0 instead.',
@@ -135,7 +135,7 @@ export default {
       title: 'Meridian Pay starts with one CSV file',
       body: [
         'Meridian Pay is a young payments platform storing 100 merchant balances in one plain text file, <code>balances.csv</code> (around 12 KiB in this example).',
-        'When the Payment API checks Merchant A’s balance, it opens the file and inspects every line in order until it finds A. With only 100 merchants, reading all 12 KiB takes about 2 ms and works cleanly.',
+        'When the Payment API checks Merchant A’s balance, it reads and scans the file line by line. With only 100 merchants, parsing all 12 KiB takes about 2 ms and works cleanly.',
       ],
       callout: {
         kind: 'tip',
@@ -163,14 +163,19 @@ export default {
       title: 'Full scans slow down as data grows',
       body: [
         'Meridian Pay grows to 200,000 merchants, pushing <code>balances.csv</code> to 24,576 KiB (24 MiB, illustrative).',
-        'Every balance check now triggers a <span class="term">sequential scan</span>: reading every line from start to finish to find one matching row.',
+        'Every balance check now triggers a <span class="term">sequential scan</span>: reading every line or row from start to finish to find a match.',
         'Even to read Merchant A on line one, the parser walks the whole 24 MiB file, climbing to 180 ms per request and saturating CPU.',
       ],
       callout: {
         kind: 'warn',
         text: 'Sequential scans scale linearly with data size: 2,000× more merchants means roughly 2,000× more text to parse on every single lookup.',
       },
-      changes: ['~ File size 12 → 24,576 KiB (200,000 rows)', '~ Read time 2 → 180 ms', '~ Status panel: sequential scan cost'],
+      changes: [
+        '~ File size 12 → 24,576 KiB (200,000 rows)',
+        '~ Read time 2 → 180 ms',
+        '~ Payment API CPU saturated',
+        '~ Status panel: sequential scan cost',
+      ],
       metrics: { readMs: { v: 180, tone: 'bad' }, races: 0, corrupt: 0, sizeKb: 24576 },
       scene: scene(
         {
@@ -216,7 +221,7 @@ export default {
             cells: { 0: 'hot' },
             marks: [mark(0, 'A = $450 (!)', 'red', 'bottom')],
           }),
-          info: panel(520, 395, 'Lost update interleaving', ['  1. W1 & W2 both read A = $500', '  2. W1 writes A = $400', '! 3. W2 writes $450 (lost $100)']),
+          info: panel(635, 395, 'Lost update interleaving', ['  1. W1 & W2 both read A = $500', '  2. W1 writes A = $400', '! 3. W2 writes $450 (lost $100)']),
         },
         {
           w1c: link('w1', 'csv', { label: '1. write $400', fromSide: 'r', toSide: 'l', toShift: -7, mid: 0.48, labelAt: 0.35 }),
@@ -252,7 +257,7 @@ export default {
             cells: { '3-5': 'gone' },
             marks: [mark(3, 'EOF cut', 'red', 'bottom')],
           }),
-          info: panel(520, 395, 'balances.csv after reboot', ['  A,400', '  B,1240', '! C,89        ← truncated line!', '# startup parser fails to load']),
+          info: panel(635, 395, 'balances.csv after reboot', ['  A,400', '  B,1240', '! C,89        ← truncated line!', '# startup parser fails to load']),
         },
         {
           w1c: link('w1', 'csv', { label: 'half flush', style: 'fail', tone: 'red' }),
@@ -279,7 +284,7 @@ export default {
         '~ File size restored to 24,576 KiB',
         '~ Concurrent bugs 1 → 3',
       ],
-      metrics: { readMs: 180, races: { v: 3, tone: 'bad' }, corrupt: { v: 1, tone: 'bad' }, sizeKb: 24576 },
+      metrics: { readMs: 180, races: { v: 3, tone: 'bad' }, corrupt: 1, sizeKb: 24576 },
       scene: scene(
         {
           checkout: checkout({ tags: [tag('parser v1', 'amber')] }),
@@ -287,7 +292,7 @@ export default {
           reporting: reporting({ tags: [tag('custom lock', 'amber')] }),
           diskZone: diskZone({ sub: '3 direct writers' }),
           csv: csv({ sub: '200,000 rows · 24 MiB' }),
-          info: panel(565, 395, 'Duplicated storage code', ['! 3 parsers, 3 rounding rules', '! ad-hoc lock files skipped by v2', '! comma escaping breaks Reporting']),
+          info: panel(635, 395, 'Duplicated storage code', ['! 3 parsers, 3 rounding rules', '! ad-hoc lock files skipped by v2', '! comma escaping breaks Reporting']),
         },
         {
           c2csv: link('checkout', 'csv', { label: 'parse v1', fromSide: 'r', toSide: 'l', toShift: -8, mid: 0.44, labelAt: 0.22 }),
@@ -308,7 +313,7 @@ export default {
       body: [
         'Meridian Pay puts a <span class="term">database</span> in front of disk: software that owns the storage files and answers queries over one boundary.',
         'Checkout, Settlement, and Reporting stop touching files directly. They send SQL requests to one server that enforces a single schema and data format.',
-        'Parser mismatches vanish immediately (dropping concurrent bugs from 3 to 1), though lookups still scan every row and writes still lack crash protection.',
+        'Homegrown parser and lock-file bugs vanish, dropping concurrent bugs from 3 to 1. Lookups still scan every row, and writes still lack crash protection.',
       ],
       callout: {
         kind: 'tip',
@@ -345,13 +350,13 @@ export default {
       chapter: 'technique',
       title: 'An index skips the full-table scan',
       body: [
-        'To stop scanning 24 MiB on every lookup, the engine builds an <span class="term">index</span>: a lookup structure mapping <code>merchant_id</code> straight to a row’s location.',
+        'To stop scanning 24 MiB on every lookup, the engine builds an <span class="term">index</span>: a lookup structure mapping keys like <code>merchant_id</code> straight to a row’s location.',
         'Instead of reading 200,000 rows, a balance query checks the index and jumps straight to Merchant A in 1 ms.',
         'That speed trades a little extra disk space: about 5,120 KiB (5 MiB) in this example, bringing total size to 29,696 KiB.',
       ],
       callout: {
         kind: 'insight',
-        text: 'Indexes trade extra disk space and slightly slower writes for huge read speedups. Module 01 explains how B+Trees achieve this in 3–4 hops.',
+        text: 'Indexes trade extra disk space and slightly slower writes for huge read speedups. Later in Module 01, <b>B+Trees: How Databases Find Rows Fast</b> shows how trees achieve this in 3–4 hops.',
       },
       changes: [
         '+ Index (merchant_id)',
