@@ -49,12 +49,34 @@ for (const s of subjects) {
 // that happens may never get its bundle, so this cannot wait for it.
 const RELOAD = `<script>(function (sw, had) { sw && sw.addEventListener('controllerchange', function () { had ? location.reload() : (had = true); }); })(navigator.serviceWorker, !!(navigator.serviceWorker && navigator.serviceWorker.controller));</script>`;
 
+// Vercel Web Analytics, only in builds Vercel runs (it sets VERCEL=1; local builds and
+// `npm run check` load nothing). Auto-tracking is off because it sees paths, and every
+// route here lives after `#`: this sends a page view per route instead, `#/kafka/the-log/3`
+// as /kafka/the-log (route /[subject]/[slug]), so stepping through a lesson counts once.
+// Inline and before the bundle, so the first view is queued even if the app fails to load.
+const ANALYTICS = process.env.VERCEL
+  ? `<script>(function (va) {
+      window.va = va;
+      var last;
+      function view() {
+        var seg = location.hash.slice(1).split('/').filter(Boolean).slice(0, 2);
+        var path = '/' + seg.join('/');
+        if (path === last) return;
+        last = path;
+        va('pageview', { route: ['/', '/[subject]', '/[subject]/[slug]'][seg.length], path: path });
+      }
+      view();
+      addEventListener('hashchange', view);
+    })(window.va || function () { (window.vaq = window.vaq || []).push(arguments); });</script>
+    <script defer src="/_vercel/insights/script.js" data-disable-auto-track="1"></script>`
+  : '';
+
 // the page: the hashed files, no dev-time preloads
 let html = readFileSync(join(root, 'index.html'), 'utf8')
   .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
   .replace(/\s*<!-- Fetch the whole module graph[^>]*-->/, '')
   .replace(/<link rel="stylesheet" href="styles.css" \/>\s*<link rel="stylesheet" href="content\/theme.css" \/>/, `<link rel="stylesheet" href="${cssName}" />`)
-  .replace('<script type="module" src="engine/main.js"></script>', `<meta name="anycourse:digest" content="digest/" />\n    <meta name="anycourse:sw" content="sw.js" />\n    ${RELOAD}\n    <script type="module" src="engine/${basename(main)}"></script>`);
+  .replace('<script type="module" src="engine/main.js"></script>', `<meta name="anycourse:digest" content="digest/" />\n    <meta name="anycourse:sw" content="sw.js" />\n    ${RELOAD}\n    ${ANALYTICS ? `${ANALYTICS}\n    ` : ''}<script type="module" src="engine/${basename(main)}"></script>`);
 writeFileSync(join(out, 'index.html'), html.replace(/(<meta name="description"[^>]*>)/, `$1\n    ${siteTags()}`));
 
 // links for sharing (scripts/share.mjs): a page per subject, lesson and page at a real
