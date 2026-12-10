@@ -10,11 +10,12 @@ and the requests, records and numbers respond. Every lesson ends with a short qu
 Postgres…) with your progress; each subject is split into modules, each module into
 lessons, and has its own glossary and pages. Search covers them all.
 
-- The site: **https://anycourse.tko.ventures/**, with four subjects:
+- The site: **https://anycourse.tko.ventures/**, with five subjects:
   **Apache Kafka** (9 modules, 35 lessons, checked against Kafka 4.3.1 and a Docker
   lab), **Google Cloud Platform** (9 modules, 35 lessons), **Kubernetes** (9 modules,
-  35 lessons, checked against a k3s v1.35 lab) and **Caching** (a small course: 2
-  modules, 4 lessons)
+  35 lessons, checked against a k3s v1.35 lab), **Caching** (a small course: 2
+  modules, 4 lessons) and **Databases** (9 modules, 35 lessons, checked against
+  PostgreSQL 17.12, SQLite 3.51.0 and a Docker lab)
 - Built to be driven by AI agents as much as by people: every rule a lesson must follow
   is checked by a script, and the docs, skills and subagents walk an agent from
   "a course on X" to a reviewed, published subject. Start with [AGENTS.md](AGENTS.md).
