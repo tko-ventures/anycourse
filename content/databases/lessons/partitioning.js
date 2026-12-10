@@ -17,16 +17,16 @@ const storage = (label, o = {}) =>
   zone(622, 189, 340, 346, label, { tone: 'slate', ...o });
 
 const btree = (o = {}) =>
-  box(622, 118, 'idx_ledger_tx', { icon: 'search', tone: 'blue', w: 240, sub: '420 GiB B+Tree · cold', ...o });
+  box(652, 118, 'idx_ledger_tx', { icon: 'search', tone: 'blue', w: 224, sub: '420 GiB B+Tree · cold', ...o });
 const heap = (o = {}) =>
-  box(622, 238, 'Single Heap (4 TB)', { icon: 'disk', tone: 'teal', w: 240, sub: '18 months mixed', ...o });
+  box(652, 238, 'Single Heap (4 TB)', { icon: 'disk', tone: 'teal', w: 224, sub: '18 months mixed', ...o });
 
 const pOld = (o = {}) =>
-  box(622, 82, 'ledger_2025_07', { icon: 'table', tone: 'slate', w: 240, sub: '18 GiB idx · oldest month', ...o });
+  box(652, 82, 'ledger_2025_07', { icon: 'table', tone: 'slate', w: 224, sub: '18 GiB idx · oldest month', ...o });
 const pPrev = (o = {}) =>
-  box(622, 182, 'ledger_2026_11', { icon: 'table', tone: 'blue', w: 240, sub: '18 GiB idx · prior month', ...o });
+  box(652, 182, 'ledger_2026_11', { icon: 'table', tone: 'blue', w: 224, sub: '18 GiB idx · prior month', ...o });
 const pHot = (o = {}) =>
-  box(622, 282, 'ledger_2026_12', { icon: 'table', tone: 'teal', w: 240, sub: '18 GiB idx · active month', ...o });
+  box(652, 282, 'ledger_2026_12', { icon: 'table', tone: 'teal', w: 224, sub: '18 GiB idx · active month', ...o });
 
 const info = (title, lines, o = {}) =>
   panel(622, 434, title, lines, { w: 340, ...o });
@@ -42,16 +42,16 @@ const d2r = (o = {}) =>
   link('db', 'ram', { label: 'buffers', fromSide: 'b', toSide: 't', heads: 'both', tone: 'teal', labelAt: 0.56, ...o });
 
 const d2b = (o = {}) =>
-  link('db', 'btree', { label: '420 GiB', fromSide: 'r', fromShift: -10, toSide: 'l', mid: 0.25, labelAt: 0.72, ...o });
+  link('db', 'btree', { label: '420 GiB', fromSide: 'r', fromShift: -10, toSide: 'l', mid: 0.16, labelAt: 0.78, ...o });
 const d2h = (o = {}) =>
-  link('db', 'heap', { label: '4 TB heap', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.25, labelAt: 0.74, ...o });
+  link('db', 'heap', { label: '4 TB heap', fromSide: 'r', fromShift: 10, toSide: 'l', mid: 0.16, labelAt: 0.81, ...o });
 
 const d2old = (o = {}) =>
-  link('db', 'pOld', { label: 'pruned', fromSide: 'r', fromShift: -14, toSide: 'l', mid: 0.22, labelAt: 0.78, ...o });
+  link('db', 'pOld', { label: 'pruned', fromSide: 'r', fromShift: -14, toSide: 'l', mid: 0.14, labelAt: 0.8, ...o });
 const d2prev = (o = {}) =>
-  link('db', 'pPrev', { label: 'pruned', fromSide: 'r', fromShift: 0, toSide: 'l', mid: 0.22, labelAt: 0.74, ...o });
+  link('db', 'pPrev', { label: 'pruned', fromSide: 'r', fromShift: 0, toSide: 'l', mid: 0.14, labelAt: 0.8, ...o });
 const d2hot = (o = {}) =>
-  link('db', 'pHot', { label: 'Dec only', fromSide: 'r', fromShift: 14, toSide: 'l', mid: 0.22, labelAt: 0.82, ...o });
+  link('db', 'pHot', { label: 'Dec only', fromSide: 'r', fromShift: 14, toSide: 'l', mid: 0.14, labelAt: 0.84, ...o });
 
 export default {
   id: 'partitioning',
@@ -121,7 +121,7 @@ export default {
       options: [
         'PostgreSQL requires every partitioned index to be stored inside the pg_partman catalog',
         'Composite B+Trees cannot index text columns unless paired with a timestamp column',
-        'Unique indexes are local per child table, so global checks need the partition key',
+        'Unique indexes live locally per child, so global uniqueness needs the partition key',
         'Partitioned tables disallow B+Tree indexes unless every column appears in the primary key',
       ],
       answer: 2,
@@ -136,7 +136,7 @@ export default {
         'Autovacuum stops running completely whenever child tables fall below 1 GiB on disk',
       ],
       answer: 1,
-      why: 'Before pruning or executing a query, the planner inspects partition metadata and acquires <code>AccessShareLock</code> locks across candidate child tables and indexes. At thousands of partitions, planning and lock overhead dwarf actual lookups.',
+      why: 'Before pruning or executing a query, the planner inspects partition metadata and acquires <code>ACCESS SHARE</code> locks across candidate child tables and indexes. At thousands of partitions, planning and lock overhead dwarf actual lookups.',
     },
   ],
   steps: [
@@ -225,7 +225,7 @@ export default {
           j2d: j2d({ label: 'DELETE', tone: 'red' }),
           d2r: d2r({ label: 'dirty flush', tone: 'red' }),
           d2b: d2b({ label: 'WAL burst', tone: 'red' }),
-          d2h: d2h({ label: 'dead tuples', tone: 'red' }),
+          d2h: d2h({ label: 'dead tuples', tone: 'red', labelAt: 0.82 }),
         },
         [
           { path: ['j2d', 'd2h'], kind: 'wal', rate: 1.8 },
@@ -415,7 +415,7 @@ export default {
           retention: retention({ sub: 'Range drops fast', state: 'dim' }),
           db: db({ sub: 'routes by mode', load: 0.32 }),
           ram: ram({ sub: 'smaller trees', load: 0.34 }),
-          storage: storage('Partition Modes', { tone: 'blue', sub: 'Range, List, Hash' }),
+          storage: storage('Partition Modes', { tone: 'blue', sub: '3 modes' }),
           pOld: pOld({ label: 'RANGE (created_at)', tone: 'teal', sub: 'time windows · instant drop' }),
           pPrev: pPrev({ label: 'LIST (region)', tone: 'blue', sub: "'us' | 'eu' | 'ap' isolation" }),
           pHot: pHot({ label: 'HASH (merchant_id)', tone: 'violet', sub: '16 buckets · even B+Trees', tags: [tag('1 bucket hit', 'green')] }),
@@ -448,7 +448,7 @@ export default {
       body: [
         'Reporting searches for one payment reference using <code>WHERE tx_ref = \'TX-900\'</code> and omits <code>created_at</code>.',
         'Because <code>tx_ref</code> is not the partition key, partition pruning cannot eliminate any child table before execution.',
-        'The executor probes all 18 monthly B+Trees sequentially, turning one fast lookup into 18 separate index scans.',
+        'The executor probes all 18 monthly B+Trees in turn, turning one fast lookup into 18 separate index scans.',
       ],
       callout: {
         kind: 'warn',
@@ -552,8 +552,8 @@ export default {
       chapter: 'tradeoff',
       title: 'Thousands of tiny partitions stall planning and locks',
       body: [
-        'Splitting into 5,000 tiny hourly partitions shrinks each index to 1 GiB (illustrative), yet blows up planning time to 35 ms (illustrative).',
-        'During planning, PostgreSQL inspects partition descriptors and acquires <code>AccessShareLock</code> locks across candidate child tables and indexes.',
+        'Splitting into 5,000 tiny hourly partitions shrinks each index to 0.03 GiB (~30 MiB, illustrative), yet blows up planning time to 35 ms (illustrative).',
+        'During planning, PostgreSQL inspects partition descriptors and acquires <code>ACCESS SHARE</code> locks across candidate child tables and indexes.',
         'Keep partition counts practical, from dozens to low hundreds, so metadata caches and lock tables (<code>max_locks_per_transaction</code> defaults to <code>64</code>) stay lean.',
       ],
       callout: {
@@ -561,11 +561,11 @@ export default {
         text: 'Spending 35 ms planning a 0.2 ms index lookup makes over-partitioned OLTP queries much slower than a single table.',
       },
       changes: [
-        '~ Partition count grows from 18 monthly to 5,000 hourly shards',
-        '~ Active index 18 → 1 GiB (tiny hourly indexes)',
+        '~ Partition count grows from 18 monthly to 5,000 hourly partitions',
+        '~ Active index 18 → 0.03 GiB (tiny hourly indexes)',
         '~ Planner ms 1 → 35 ms (illustrative)',
       ],
-      metrics: { idxGb: 1, scanned: 1, purgeMs: 12, planMs: { v: 35, tone: 'bad' } },
+      metrics: { idxGb: 0.03, scanned: 1, purgeMs: 12, planMs: { v: 35, tone: 'bad' } },
       scene: scene(
         {
           api: api({ sub: 'waits on plan' }),
@@ -574,9 +574,9 @@ export default {
           db: db({ state: 'hot', sub: '5,000 descriptors!', load: 0.96, tags: [tag('35 ms plan · locks!', 'red')] }),
           ram: ram({ state: 'hot', tone: 'amber', sub: 'catalog bloat', load: 0.88, tags: [tag('lock pressure', 'amber')] }),
           storage: storage('ledger_entries', { tone: 'amber', sub: '5,000 hourly' }),
-          pOld: pOld({ label: 'ledger_h_0001', tone: 'amber', sub: '1 GiB idx · metadata lock' }),
-          pPrev: pPrev({ label: 'ledger_h_2500', tone: 'amber', sub: '1 GiB idx · metadata lock' }),
-          pHot: pHot({ label: 'ledger_h_5000', tone: 'red', sub: '1 GiB idx · lock storm', tags: [tag('5,000 child locks', 'red')] }),
+          pOld: pOld({ label: 'ledger_h_0001', tone: 'amber', sub: '0.03 GiB · metadata lock' }),
+          pPrev: pPrev({ label: 'ledger_h_2500', tone: 'amber', sub: '0.03 GiB · metadata lock' }),
+          pHot: pHot({ label: 'ledger_h_5000', tone: 'red', sub: '0.03 GiB · lock storm', tags: [tag('5,000 child locks', 'red')] }),
           info: info('Over-partitioning cost', [
             '! 5,000 tiny child tables + indexes',
             '! Lock + descriptor overhead spikes',
@@ -610,7 +610,7 @@ export default {
           <li>Filtering the <b>partition key</b> triggers <b>partition pruning</b> (<code>enable_partition_pruning</code> defaults to <code>on</code>), skipping irrelevant months.</li>
           <li><b>Partition detach</b> (<code>DETACH PARTITION ... CONCURRENTLY</code>) and <code>DROP TABLE</code> expire old data in milliseconds with zero bloat.</li>
           <li>Use <b>Range</b> for time windows, <b>List</b> for categories, and <b>Hash</b> for even buckets; missing the partition key scans every partition.</li>
-          <li>Global <code>UNIQUE</code> constraints must include the partition key, and thousands of tiny partitions slow planning and lock tables.</li>
+          <li><code>PRIMARY KEY</code> and <code>UNIQUE</code> constraints must include the partition key, and thousands of tiny partitions slow planning and lock tables.</li>
         </ul>`,
       ],
       callout: {
@@ -619,7 +619,8 @@ export default {
       },
       changes: [
         '~ Restored 18 practical monthly partitions',
-        '~ Active index 1 → 18 GiB (hot month fits RAM)',
+        '~ Retention Job resumes 12 ms DETACH / DROP',
+        '~ Active index 0.03 → 18 GiB (hot month fits RAM)',
         '~ Planner ms 35 → 1 ms',
       ],
       metrics: { idxGb: { v: 18, tone: 'good' }, scanned: 1, purgeMs: 12, planMs: 1 },

@@ -49,7 +49,7 @@ const m2r = (o = {}) =>
 const rep2s1 = (o = {}) =>
   link('reporting', 'standby1', { label: '5-min snapshot', fromSide: 'r', toSide: 'l', tone: 'amber', ...o });
 const p2s1 = (o = {}) =>
-  link('primary', 'standby1', { label: 'WAL stream', fromSide: 'b', toSide: 't', tone: 'teal', ...o });
+  link('primary', 'standby1', { label: 'WAL stream', fromSide: 'b', toSide: 't', labelAt: 0.72, tone: 'teal', ...o });
 const s12p = (o = {}) =>
   link('standby1', 'primary', { fromSide: 't', toSide: 'b', ...o });
 const p2s2 = (o = {}) =>
@@ -90,7 +90,7 @@ export default {
     { text: 'How replication lag breaks read-your-own-writes', step: 2 },
     { text: 'Why bouncing across replicas causes monotonic jumps backward', step: 3 },
     { text: 'How routing and LSN waits restore read consistency', step: 4 },
-    { text: 'Why hot standby conflicts trade query cancels for primary bloat', step: 5 },
+    { text: 'Why hot standby conflicts trade query cancels for primary bloat', step: 6 },
     { text: 'How automated failover promotes a standby cleanly', step: 8 },
     { text: 'Why split-brain occurs without fencing and how pg_rewind repairs it', step: 10 },
   ],
@@ -123,7 +123,7 @@ export default {
         'Standby 1 stops streaming WAL permanently whenever Reporting opens a cursor',
         'Primary writes must wait for Reporting queries to finish before committing WAL',
         'Reporting reads uncommitted tuples directly from the primary’s dirty buffer pool',
-        'The primary cannot vacuum newer dead tuples needed by Standby 1, causing bloat',
+        'The primary cannot vacuum dead tuples still visible to Standby 1, causing bloat',
       ],
       answer: 3,
       why: 'With <code>hot_standby_feedback = on</code>, the standby sends its oldest active snapshot back to the primary so vacuum keeps those tuples intact. Long standby queries then pin the primary’s cleanup horizon and create primary table bloat.',
@@ -203,8 +203,8 @@ export default {
       title: 'Read-after-write miss on a lagging standby',
       body: [
         'Merchant A submits a new payout on the primary at <code>LSN 104</code>, then immediately reloads the dashboard.',
-        'Read Router sends that <code>SELECT</code> to Standby 1, still replaying <code>LSN 101</code>, returning an empty list.',
-        'The delay between committing on a primary and applying WAL on a standby is <span class="term">replication lag</span>. That lag breaks <span class="term">read-your-own-writes</span>, the guarantee that users immediately see updates they just committed.',
+        'Read Router sends that <code>SELECT</code> to Standby 1, still replaying <code>LSN 101</code> (200 ms behind, illustrative), returning an empty list.',
+        'The delay between committing on a primary and applying WAL on a standby is <span class="term">replication lag</span>. The guarantee that users immediately see updates they just committed is <span class="term">read-your-own-writes</span>, which asynchronous replication lag breaks.',
       ],
       callout: {
         kind: 'warn',
@@ -258,7 +258,7 @@ export default {
       ],
       callout: {
         kind: 'insight',
-        text: 'Seeing a write and then losing it on the next read breaks <b>monotonic reads</b> across sessions.',
+        text: 'Seeing a write and then losing it on the next read breaks <b>monotonic reads</b> for that user.',
       },
       changes: [
         '~ Standby 2 reaches LSN 104 and shows payout A',
@@ -360,12 +360,13 @@ export default {
       ],
       callout: {
         kind: 'warn',
-        text: 'Unlike readers and writers on one server, primary cleanup and standby snapshots cannot wait forever for each other.',
+        text: 'While replay pauses, lag rises on Standby 1; a conflict is counted once the delay expires and cancels the query.',
       },
       changes: [
         '+ Reporting runs 5-min SELECT on Standby 1',
         '+ Vacuum removes dead tuple A0 on Primary',
         '~ WAL replay pauses on Standby 1 due to snapshot conflict',
+        '~ Read Router routes Merchant A to Standby 2',
         '~ Stale reads 0 → 1',
       ],
       metrics: { stale: { v: 1, tone: 'warn' }, conflicts: 0, rtoS: null, primaries: 1 },
@@ -419,7 +420,7 @@ export default {
         text: 'Choose your failure mode: higher lag and canceled standby queries, or primary bloat from pinned cleanup.',
       },
       changes: [
-        '+ Standby 1 -> Primary feedback path (if hot_standby_feedback = on)',
+        '+ Standby 1 → Primary feedback path (if hot_standby_feedback = on)',
         '~ Reporting canceled after 30 s max_standby_streaming_delay',
         '~ Stale reads 1 → 0',
         '~ Replay conflicts 0 → 1',
@@ -432,11 +433,11 @@ export default {
           merchant: merchant({ sub: 'reads Standby 2' }),
           vacuum: vacuum({ sub: 'pinned if fb=on', tags: [tag('bloat risk', 'amber')] }),
           router: router(),
-          primary: primary({ sub: 'fb = on -> bloat', state: 'hot', load: 0.72 }),
-          standby1: standby1({ sub: '30s delay hit', tags: [tag('cancels Reporting', 'red')], load: 0.45 }),
+          primary: primary({ sub: 'bloats if fb = on', tags: [tag('fb = on bloat risk', 'amber')], load: 0.45 }),
+          standby1: standby1({ sub: '30 s delay hit', tags: [tag('cancels Reporting', 'red')], load: 0.45 }),
           standby2: standby2({ sub: 'caught up', tags: [tag('LSN 112 ok', 'green')], load: 0.3 }),
           info: infoPanel('Delay vs Feedback (PG 17.12)', [
-            '> max_standby_streaming_delay: 30s',
+            '> max_standby_streaming_delay: 30 s',
             '! off: cancels query after 30 s',
             '> hot_standby_feedback: off (def)',
             '! on: no cancel, bloats Primary',
@@ -445,7 +446,7 @@ export default {
         {
           a2p: a2p({ fromShift: -12, toShift: -12 }),
           v2p: v2p({ label: 'pinned if fb=on' }),
-          rep2s1: rep2s1({ label: 'canceled @ 30s', style: 'fail' }),
+          rep2s1: rep2s1({ label: 'canceled @ 30 s', style: 'fail' }),
           m2r: m2r(),
           p2s1: p2s1({ label: 'WAL resumes', fromShift: -32, toShift: -32, labelAt: 0.32 }),
           s12p: s12p({ label: 'feedback xmin', fromShift: 36, toShift: 36, labelAt: 0.32, style: 'dashed', tone: 'amber' }),
@@ -479,6 +480,7 @@ export default {
         '− Vacuum removed',
         '− Reporting removed',
         '~ Primary crashes offline (writes fail)',
+        '~ Read Router splits reads across Standby 1 and Standby 2',
         '~ Replay conflicts 1 → 0',
         '~ Failover time → 180 s (illustrative manual)',
         '~ Active primaries 1 → 0',
@@ -529,6 +531,7 @@ export default {
       changes: [
         '+ Failover Mgr runs pg_promote() on Standby 1',
         '~ Standby 1 promoted to New Primary (timeline 2)',
+        '~ Standby 2 streams timeline 2 WAL from New Primary',
         '~ Payment API writes rerouted to New Primary',
         '~ Failover time 180 → 15 s (illustrative)',
         '~ Active primaries 0 → 1',
@@ -580,8 +583,8 @@ export default {
       },
       changes: [
         '+ Isolated App keeps writing timeline 1 to Old Primary',
-        '~ Payment API moves to y=256 and writes timeline 2',
-        '~ Old Primary is alive and writable on isolated side',
+        '~ Payment API writes timeline 2 (D) to New Primary',
+        '~ Old Primary stays alive and writable on isolated side',
         '~ Active primaries 1 → 2',
       ],
       metrics: { stale: 0, conflicts: 0, rtoS: 15, primaries: { v: 2, tone: 'bad' } },
@@ -636,6 +639,7 @@ export default {
       changes: [
         '+ Fence / Lease blocks stale writes to Old Primary',
         '+ pg_rewind copies only diverged blocks back to Old Primary',
+        '~ Isolated App blocked by Fence / Lease',
         '~ Active primaries 2 → 1',
       ],
       metrics: { stale: 0, conflicts: 0, rtoS: 15, primaries: 1 },
@@ -661,8 +665,8 @@ export default {
           i2f: i2f(),
           f2p: f2p(),
           o2s1: o2s1({ label: 'leader lease' }),
-          a2s1: a2s1({ label: 'writes t2 (D)', fromShift: 12, toShift: 12, tone: 'green' }),
-          s12p: s12p({ label: 'pg_rewind blocks', tone: 'teal' }),
+          a2s1: a2s1({ label: 'writes t2 (D, E)', fromShift: 12, toShift: 12, tone: 'green' }),
+          s12p: s12p({ label: 'pg_rewind blocks', labelAt: 0.35, tone: 'teal' }),
           m2r: m2r(),
           s12s2: s12s2(),
           r2s2: r2s2({ label: 'reads t2', toShift: 12, tone: 'green' }),

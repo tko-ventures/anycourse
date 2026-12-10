@@ -2,28 +2,28 @@ import { box, zone, panel, link, tag, scene } from '../../../engine/kit.js';
 
 // Shared Meridian Pay cast (icons & tones fixed per notes/databases/plan.md).
 const payments = (o = {}) =>
-  box(78, o.y ?? 155, 'Payment API', { icon: 'card', tone: 'orange', sub: '160k TPS', ...o });
+  box(76, o.y ?? 155, 'Payment API', { icon: 'card', tone: 'orange', sub: '160k TPS', ...o });
 
 const fraud = (o = {}) =>
-  box(78, o.y ?? 315, 'Fraud API', { icon: 'shield', tone: 'amber', sub: 'WHERE tx_ref', ...o });
+  box(76, o.y ?? 315, 'Fraud API', { icon: 'shield', tone: 'amber', sub: 'WHERE tx_ref', ...o });
 
 const reporting = (o = {}) =>
-  box(78, o.y ?? 315, 'Reporting', { icon: 'chart', tone: 'violet', sub: 'offloaded', ...o });
+  box(76, o.y ?? 315, 'Reporting', { icon: 'chart', tone: 'violet', sub: 'offloaded', ...o });
 
 const router = (o = {}) =>
-  box(272, o.y ?? 232, 'Shard Router', { icon: 'split', tone: 'blue', sub: 'hash(id) % 4', ...o });
+  box(266, o.y ?? 232, 'Shard Router', { icon: 'split', tone: 'blue', sub: 'hash(id) % 4', ...o });
 
 const directory = (o = {}) =>
-  box(272, o.y ?? 394, 'Directory Map', { icon: 'table', tone: 'blue', sub: 'A→S1 · B..F', ...o });
+  box(266, o.y ?? 394, 'Directory Map', { icon: 'table', tone: 'blue', sub: 'A→S1 · B..F', ...o });
 
 const cluster = (o = {}) =>
-  zone(492, 248, 170, 464, o.label ?? 'Shards 1–4', { tone: 'violet', sub: '4 nodes', ...o });
+  zone(500, 248, 170, 464, o.label ?? 'Shards 1–4', { tone: 'violet', sub: '4 nodes', ...o });
 
 const newCluster = (o = {}) =>
-  zone(706, 248, 170, 464, 'Shards 5–8', { tone: 'blue', sub: 'target', ...o });
+  zone(712, 248, 166, 464, 'Shards 5–8', { tone: 'blue', sub: 'target', ...o });
 
 const shard = (y, label, o = {}) =>
-  box(o.x ?? 492, y, label, { icon: 'db', tone: 'violet', ...o });
+  box(o.x ?? 500, y, label, { icon: 'db', tone: 'violet', ...o });
 
 const infoPanel = (title, lines, o = {}) =>
   panel(o.x ?? 696, o.y ?? 248, title, lines, o);
@@ -76,10 +76,10 @@ const step10Scene = scene(
     router: router({ sub: '8 shards · map' }),
     cluster: cluster({ label: '8 Shards', sub: 'balanced' }),
     ...fourShards(
-      { sub: 'Shard 1 & 5 · 13%', load: 0.13 },
-      { sub: 'Shard 2 & 6 · 13%', load: 0.13 },
-      { sub: 'Shard 3 & 7 · 12%', load: 0.12 },
-      { sub: 'Shard 4 & 8 · 12%', load: 0.12 },
+      { label: 'Shards 1 & 5', sub: '13% each · ~38k', load: 0.13 },
+      { label: 'Shards 2 & 6', sub: '13% each · ~38k', load: 0.13 },
+      { label: 'Shards 3 & 7', sub: '12% each · ~35k', load: 0.12 },
+      { label: 'Shards 4 & 8', sub: '12% each · ~35k', load: 0.12 },
     ),
     ladderPanel: infoPanel('Scale in order (ops tax)', [
       '1. Indexes & tuning',
@@ -91,10 +91,10 @@ const step10Scene = scene(
   },
   {
     p2r: p2r({ label: 'writes' }),
-    r2s1: r2s('s1', -15, 0.84, { label: '13%' }),
-    r2s2: r2s('s2', -5, 0.71, { label: '13%' }),
-    r2s3: r2s('s3', 5, 0.76, { label: '12%' }),
-    r2s4: r2s('s4', 15, 0.86, { label: '12%' }),
+    r2s1: r2s('s1', -15, 0.76, { label: '13% ea' }),
+    r2s2: r2s('s2', -5, 0.61, { label: '13% ea' }),
+    r2s3: r2s('s3', 5, 0.66, { label: '12% ea' }),
+    r2s4: r2s('s4', 15, 0.78, { label: '12% ea' }),
   },
   [
     { path: ['p2r', 'r2s1'], kind: 'sql', keys: ['A'], bounce: true, back: 'ack', rate: 0.9 },
@@ -178,15 +178,15 @@ export default {
       why: 'Without the shard key, the router cannot tell which shard holds <code>TX-9</code>, so it queries all shards in parallel. Response time is bounded by the slowest shard, and cluster read work multiplies by the shard count.',
     },
     {
-      q: 'A 4-shard cluster fills disk and needs to grow to 8 shards with zero downtime. Why do teams route via virtual buckets and logical-replication backfill instead of changing <code>hash(k) % 4</code> to <code>% 8</code> in place?',
+      q: 'A 4-shard cluster fills disk and needs to scale out with zero downtime. Why do teams route via virtual buckets and logical-replication backfill instead of changing <code>hash(k) % N</code> in place?',
       options: [
         'PostgreSQL forbids modulo arithmetic in routing proxies once a cluster exceeds four active primaries',
-        'Changing % 4 to % 8 moves most keys at once, whereas bucket maps backfill cleanly via logical replication',
+        'Changing % N breaks unmigrated reads mid-copy and remaps most keys; buckets backfill cleanly online',
         'Virtual buckets compress historical WAL records so Shard 1 through 4 never need extra NVMe disks',
         'In-place modulo changes duplicate every primary key automatically until vacuum freezes the new shards',
       ],
       answer: 1,
-      why: 'Changing <code>hash(k) % 4</code> to <code>% 8</code> immediately invalidates most key locations. Mapping keys to fixed virtual buckets lets the cluster stream only migrated buckets via logical replication and swap the directory atomically.',
+      why: 'Changing <code>hash(k) % N</code> immediately routes queries to nodes that do not hold the rows yet (and remaps 80% of keys when growing from 4 to 5 shards). Mapping keys to fixed virtual buckets lets the cluster stream migrated buckets via logical replication and swap the directory atomically.',
     },
   ],
   steps: [
@@ -241,7 +241,7 @@ export default {
       chapter: 'solution',
       title: 'Split writes horizontally across four independent primaries',
       body: [
-        'To break past one machine, Meridian Pay adopts <span class="term">sharding</span>: splitting rows horizontally across multiple independent database primaries.',
+        'Splitting a table’s rows horizontally across multiple independent database primaries is <span class="term">sharding</span>.',
         'Each shard owns a slice of rows and runs its own CPU, buffer pool, and write-ahead log. A proxy such as Citus or Vitess routes <code>hash(merchant_id) % 4</code> evenly across four shards, lifting capacity to 160,000 TPS (illustrative).',
       ],
       callout: {
@@ -278,10 +278,10 @@ export default {
         },
         {
           p2r: p2r({ label: 'writes' }),
-          r2s1: r2s('s1', -15, 0.85, { label: '25%' }),
-          r2s2: r2s('s2', -5, 0.78, { label: '26%' }),
-          r2s3: r2s('s3', 5, 0.78, { label: '25%' }),
-          r2s4: r2s('s4', 15, 0.85, { label: '24%' }),
+          r2s1: r2s('s1', -15, 0.76, { label: '25%' }),
+          r2s2: r2s('s2', -5, 0.61, { label: '26%' }),
+          r2s3: r2s('s3', 5, 0.66, { label: '25%' }),
+          r2s4: r2s('s4', 15, 0.78, { label: '24%' }),
         },
         [
           { path: ['p2r', 'r2s1'], kind: 'sql', keys: ['A', 'E'], bounce: true, back: 'ack', rate: 1.0 },
@@ -329,10 +329,10 @@ export default {
         },
         {
           p2r: p2r({ label: 'writes' }),
-          r2s1: r2s('s1', -15, 0.85, { label: 'key A', tone: 'green' }),
-          r2s2: r2s('s2', -5, 0.72, { label: 'key B' }),
-          r2s3: r2s('s3', 5, 0.72, { label: 'key C' }),
-          r2s4: r2s('s4', 15, 0.86, { label: 'key D' }),
+          r2s1: r2s('s1', -15, 0.76, { label: 'key A', tone: 'green' }),
+          r2s2: r2s('s2', -5, 0.61, { label: 'key B' }),
+          r2s3: r2s('s3', 5, 0.66, { label: 'key C' }),
+          r2s4: r2s('s4', 15, 0.78, { label: 'key D' }),
         },
         [
           { path: ['p2r', 'r2s1'], kind: 'sql', keys: ['A'], bounce: true, back: 'ack', rate: 1.4 },
@@ -347,8 +347,8 @@ export default {
       chapter: 'problem',
       title: 'Sharding by timestamp creates a single-node write hotspot',
       body: [
-        'Suppose Meridian Pay switches to range sharding by <code>created_at</code> month, mapping Q1 to Shard 1 through Q4 to Shard 4. Live checkouts all carry today’s date, leaving Shards 1 to 3 nearly idle.',
-        'Shard 4 turns into a <span class="term">hot shard</span>, a single overloaded node absorbing 95% of cluster traffic while three shards sit empty.',
+        'Suppose Meridian Pay switches to range sharding by <code>created_at</code> month, mapping Q1 to Shard 1 through Q4 to Shard 4.',
+        'A single overloaded node that absorbs disproportionate traffic while sibling nodes sit nearly idle is a <span class="term">hot shard</span>. Here, Shard 4 absorbs 95% of writes while Shards 1 to 3 sit nearly empty.',
       ],
       callout: {
         kind: 'warn',
@@ -383,10 +383,10 @@ export default {
         },
         {
           p2r: p2r({ label: 'today' }),
-          r2s1: r2s('s1', -15, 0.85, { label: '1%', style: 'off' }),
-          r2s2: r2s('s2', -5, 0.78, { label: '2%', style: 'off' }),
-          r2s3: r2s('s3', 5, 0.78, { label: '2%', style: 'off' }),
-          r2s4: r2s('s4', 15, 0.85, { label: '95%', tone: 'red' }),
+          r2s1: r2s('s1', -15, 0.76, { label: '1%', style: 'off' }),
+          r2s2: r2s('s2', -5, 0.61, { label: '2%', style: 'off' }),
+          r2s3: r2s('s3', 5, 0.66, { label: '2%', style: 'off' }),
+          r2s4: r2s('s4', 15, 0.78, { label: '95%', tone: 'red' }),
         },
         [
           { path: ['p2r', 'r2s4'], kind: 'sql', keys: ['A', 'B', 'C', 'D'], bounce: true, back: 'ack', rate: 2.8 },
@@ -435,10 +435,10 @@ export default {
         },
         {
           p2r: p2r({ label: 'writes' }),
-          r2s1: r2s('s1', -15, 0.85, { label: '10%' }),
-          r2s2: r2s('s2', -5, 0.78, { label: '70%', tone: 'red' }),
-          r2s3: r2s('s3', 5, 0.78, { label: '10%' }),
-          r2s4: r2s('s4', 15, 0.85, { label: '10%' }),
+          r2s1: r2s('s1', -15, 0.76, { label: '10%' }),
+          r2s2: r2s('s2', -5, 0.61, { label: '70%', tone: 'red' }),
+          r2s3: r2s('s3', 5, 0.66, { label: '10%' }),
+          r2s4: r2s('s4', 15, 0.78, { label: '10%' }),
         },
         [
           {
@@ -463,7 +463,7 @@ export default {
       title: 'Queries without the shard key fan out to every shard',
       body: [
         'Fraud API investigates a chargeback with <code>SELECT * FROM transactions WHERE tx_ref = \'TX-9\'</code> without passing <code>merchant_id</code>. Without that key, the router does not know which node owns <code>TX-9</code>.',
-        'The router falls back to <span class="term">scatter-gather</span>, broadcasting the query to all four shards and merging their replies. Every read now pays four shard hops and waits on the slowest shard’s tail latency.',
+        'Broadcasting a query without a shard key to every shard and merging their replies is <span class="term">scatter-gather</span>. Every lookup without the key hits all four shards and waits on the slowest shard’s tail latency.',
       ],
       callout: {
         kind: 'warn',
@@ -501,10 +501,10 @@ export default {
         {
           p2r: p2r({ label: 'writes', toShift: -8 }),
           f2r: f2r(),
-          r2s1: r2s('s1', -15, 0.84, { label: 'fan-out', tone: 'amber' }),
-          r2s2: r2s('s2', -5, 0.71, { label: 'fan-out', tone: 'amber' }),
-          r2s3: r2s('s3', 5, 0.76, { label: 'tail', tone: 'red' }),
-          r2s4: r2s('s4', 15, 0.86, { label: 'fan-out', tone: 'amber' }),
+          r2s1: r2s('s1', -15, 0.72, { label: 'fan-out', tone: 'amber' }),
+          r2s2: r2s('s2', -5, 0.56, { label: 'fan-out', tone: 'amber' }),
+          r2s3: r2s('s3', 5, 0.64, { label: 'tail', tone: 'red' }),
+          r2s4: r2s('s4', 15, 0.74, { label: 'fan-out', tone: 'amber' }),
         },
         [
           { path: ['f2r', 'r2s1'], kind: 'query', bounce: true, back: 'ack', rate: 1.0 },
@@ -558,10 +558,10 @@ export default {
         {
           p2r: p2r({ label: 'writes', toShift: -8 }),
           rep2r: rep2r(),
-          r2s1: r2s('s1', -15, 0.84, { label: 'shuffle', heads: 'both', tone: 'amber' }),
-          r2s2: r2s('s2', -5, 0.71, { label: 'shuffle', heads: 'both', tone: 'amber' }),
-          r2s3: r2s('s3', 5, 0.76, { label: 'shuffle', heads: 'both', tone: 'amber' }),
-          r2s4: r2s('s4', 15, 0.86, { label: 'shuffle', heads: 'both', tone: 'amber' }),
+          r2s1: r2s('s1', -15, 0.76, { label: 'shuffle', heads: 'both', tone: 'amber' }),
+          r2s2: r2s('s2', -5, 0.61, { label: 'shuffle', heads: 'both', tone: 'amber' }),
+          r2s3: r2s('s3', 5, 0.66, { label: 'shuffle', heads: 'both', tone: 'amber' }),
+          r2s4: r2s('s4', 15, 0.78, { label: 'shuffle', heads: 'both', tone: 'amber' }),
         },
         [
           { path: ['rep2r', 'r2s1'], kind: 'query', bounce: true, back: 'ack', rate: 1.1 },
@@ -587,13 +587,13 @@ export default {
         '+ Directory Map (merchant → shard)',
         '+ Hash vs directory panel',
         '~ Router reads cached directory',
-        '~ Shard 1 isolated for whale A (38%)',
+        '~ Shard 1 isolated for whale A (30%)',
         '~ Cluster TPS 58,000 → 145,000',
-        '~ Max shard load 35 → 38%',
+        '~ Max shard load 35 → 30%',
         '~ Cross-shard hops 8 → 1',
         '− Reporting, Cross-shard SQL limits panel',
       ],
-      metrics: { shards: 4, tps: { v: 145000, tone: 'good' }, hotPct: 38, hops: { v: 1, tone: 'good' } },
+      metrics: { shards: 4, tps: { v: 145000, tone: 'good' }, hotPct: { v: 30, tone: 'good' }, hops: { v: 1, tone: 'good' } },
       scene: scene(
         {
           payments: payments({ y: 232, sub: '145k TPS' }),
@@ -601,10 +601,10 @@ export default {
           directory: directory(),
           cluster: cluster({ sub: 'isolated' }),
           ...fourShards(
-            { sub: 'whale A only · 38%', load: 0.38, tags: [tag('isolated A', 'green')] },
-            { sub: 'B, E · 21%', load: 0.21 },
-            { sub: 'C · 20%', load: 0.2 },
-            { sub: 'D, F · 21%', load: 0.21 },
+            { sub: 'whale A only · 30%', load: 0.3, tags: [tag('isolated A', 'green')] },
+            { sub: 'B, E · 24%', load: 0.24 },
+            { sub: 'C · 23%', load: 0.23 },
+            { sub: 'D, F · 23%', load: 0.23 },
           ),
           dirPanel: infoPanel('Hash vs directory', [
             '+ Hash: 0 lookup hops',
@@ -616,10 +616,10 @@ export default {
         {
           p2r: p2r({ label: 'writes' }),
           r2d: r2d(),
-          r2s1: r2s('s1', -15, 0.85, { label: 'A → S1', tone: 'green' }),
-          r2s2: r2s('s2', -5, 0.78, { label: 'B, E' }),
-          r2s3: r2s('s3', 5, 0.78, { label: 'C' }),
-          r2s4: r2s('s4', 15, 0.85, { label: 'D, F' }),
+          r2s1: r2s('s1', -15, 0.76, { label: 'A → S1', tone: 'green' }),
+          r2s2: r2s('s2', -5, 0.61, { label: 'B, E' }),
+          r2s3: r2s('s3', 5, 0.66, { label: 'C' }),
+          r2s4: r2s('s4', 15, 0.78, { label: 'D, F' }),
         },
         [
           { path: ['p2r', 'r2s1'], kind: 'sql', keys: ['A'], bounce: true, back: 'ack', rate: 1.5 },
@@ -635,22 +635,22 @@ export default {
       chapter: 'tradeoff',
       title: 'Resharding moves virtual buckets online via logical replication',
       body: [
-        'Growing from four to eight primaries with static <code>hash(k) % N</code> moves almost every key at once. Online <span class="term">resharding</span> rebalances data onto more nodes without taking Meridian Pay offline.',
-        'The cluster splits virtual buckets toward Shards 5 to 8 using <code>wal_level = logical</code>. Once <code>pg_stat_replication</code> shows zero byte lag, the router swaps its directory atomically.',
+        'Growing a cluster with static <code>hash(k) % N</code> remaps most keys on uneven steps (80% on 4 → 5) and cannot cut over gradually. Moving key ranges or virtual buckets across nodes to rebalance storage and writes is <span class="term">resharding</span>.',
+        'Online resharding splits virtual buckets toward Shards 5 to 8 using <code>wal_level = logical</code>. Once <code>pg_stat_replication</code> shows zero byte lag, the router swaps its directory atomically.',
       ],
       callout: {
         kind: 'warn',
-        text: 'Never bind keys directly to physical nodes with <code>% N</code>. Virtual buckets ensure doubling from 4 to 8 shards only moves half the buckets.',
+        text: 'Virtual buckets let you add any shard count (not just powers of two) and backfill one bucket at a time online via logical replication.',
       },
       changes: [
         '+ Shards 5–8 (logical backfill targets)',
         '~ Directory Map updates buckets 0–1023',
         '~ Shard count 4 → 8',
         '~ Cluster TPS 145,000 → 290,000',
-        '~ Max shard load 38 → 20%',
+        '~ Max shard load 30 → 15%',
         '− Hash vs directory panel',
       ],
-      metrics: { shards: 8, tps: { v: 290000, tone: 'good' }, hotPct: { v: 20, tone: 'good' }, hops: 1 },
+      metrics: { shards: 8, tps: { v: 290000, tone: 'good' }, hotPct: { v: 15, tone: 'good' }, hops: 1 },
       scene: scene(
         {
           payments: payments({ y: 232, sub: '290k TPS live' }),
@@ -658,24 +658,24 @@ export default {
           directory: directory({ sub: '0–1023 → 1..8' }),
           cluster: cluster({ label: 'Shards 1–4', sub: 'logical' }),
           ...fourShards(
-            { sub: 'bkt 0–127 · 20%', load: 0.2 },
-            { sub: 'bkt 256–383', load: 0.19 },
-            { sub: 'bkt 512–639', load: 0.18 },
-            { sub: 'bkt 768–895', load: 0.18 },
+            { sub: '0–127 · 15%', load: 0.15 },
+            { sub: '256–383 · 13%', load: 0.13 },
+            { sub: '512–639 · 12%', load: 0.12 },
+            { sub: '768–895 · 12%', load: 0.12 },
           ),
           newCluster: newCluster(),
-          s5: shard(84, 'Shard 5', { x: 706, sub: 'bkt 128–255', load: 0.19 }),
-          s6: shard(190, 'Shard 6', { x: 706, sub: 'bkt 384–511', load: 0.18 }),
-          s7: shard(296, 'Shard 7', { x: 706, sub: 'bkt 640–767', load: 0.18 }),
-          s8: shard(402, 'Shard 8', { x: 706, sub: 'bkt 896–1023', load: 0.17 }),
+          s5: shard(84, 'Shard 5', { x: 712, sub: '128–255 · 12%', load: 0.12 }),
+          s6: shard(190, 'Shard 6', { x: 712, sub: '384–511 · 12%', load: 0.12 }),
+          s7: shard(296, 'Shard 7', { x: 712, sub: '640–767 · 12%', load: 0.12 }),
+          s8: shard(402, 'Shard 8', { x: 712, sub: '896–1023 · 12%', load: 0.12 }),
         },
         {
           p2r: p2r({ label: 'writes' }),
           r2d: r2d({ label: 'swap' }),
-          r2s1: r2s('s1', -15, 0.84, { label: '20%' }),
-          r2s2: r2s('s2', -5, 0.71, { label: '19%' }),
-          r2s3: r2s('s3', 5, 0.76, { label: '18%' }),
-          r2s4: r2s('s4', 15, 0.86, { label: '18%', mid: 0.36 }),
+          r2s1: r2s('s1', -15, 0.76, { label: '27%' }),
+          r2s2: r2s('s2', -5, 0.61, { label: '25%' }),
+          r2s3: r2s('s3', 5, 0.66, { label: '24%' }),
+          r2s4: r2s('s4', 15, 0.82, { label: '24%', mid: 0.32 }),
           b1: backfillLink('s1', 's5'),
           b2: backfillLink('s2', 's6'),
           b3: backfillLink('s3', 's7'),
@@ -707,7 +707,7 @@ export default {
       changes: [
         '+ Scale in order panel',
         '~ 8 Shards balanced after cutover',
-        '~ Max shard load 20 → 13%',
+        '~ Max shard load 15 → 13%',
         '− Directory Map, Shards 5–8',
       ],
       metrics: { shards: 8, tps: { v: 290000, tone: 'good' }, hotPct: { v: 13, tone: 'good' }, hops: 1 },
