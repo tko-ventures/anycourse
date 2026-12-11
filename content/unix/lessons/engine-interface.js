@@ -257,7 +257,7 @@ export default {
       chapter: 'technique',
       title: 'Frontends wrap the CLI engine like xcdroast',
       body: [
-        'TAOUP Ch. 11 (pp. 311–312) highlights <code>cdrtools</code> and <code>xcdroast</code>. Pure CLI engines like <code>cdrecord</code> and <code>mkisofs</code> do the burning, while <code>xcdroast</code> builds options and parses text output.',
+        'TAOUP Ch. 11 (pp. 313–317) highlights <code>cdrtools</code> and <code>xcdroast</code>. Pure CLI engines like <code>cdrecord</code> and <code>mkisofs</code> do the burning, while <code>xcdroast</code> builds options and parses text output.',
         'Pressroom adds <code>press-tui</code> for terminal authors alongside <code>press-gui</code> and CLI scripts. Now 3 frontends spawn one shared <code>press-engine</code> binary.',
       ],
       changes: [
@@ -298,7 +298,7 @@ export default {
       chapter: 'technique',
       title: 'Separate configurator from actor like fetchmail',
       body: [
-        'TAOUP Ch. 11 (pp. 312–315) shows <code>fetchmailconf</code> and <code>fetchmail</code>. A <span class="term">configurator</span> is a visual tool that writes a config file, while an <span class="term">actor</span> is the headless engine that runs from it.',
+        'TAOUP Ch. 11 (pp. 311–312) shows <code>fetchmailconf</code> and <code>fetchmail</code>. A <span class="term">configurator</span> is a visual tool that writes a config file, while an <span class="term">actor</span> is the headless engine that runs from it.',
         '<code>press-conf</code> edits <code>press.conf</code> and exits. Unattended <code>press-engine</code> reads that file, cutting runtime coupling to 1 and lifting testable core to 95%.',
       ],
       callout: { kind: 'tip', text: 'When setup and runtime communicate through one human-readable config file, the UI can disappear completely at runtime.' },
@@ -324,7 +324,7 @@ export default {
         },
         {
           writeCfg: link('pressConf', 'confFile', { label: 'writes' }),
-          readCfg: link('confFile', 'engine', { label: 'reads', fromSide: 'b', toSide: 't' }),
+          readCfg: link('confFile', 'engine', { label: 'reads', fromSide: 'b', toSide: 't', labelAt: 0.72 }),
           trigger: link('ci', 'engine', { label: 'runs' }),
           emit: link('engine', 'htmlOut', { label: 'writes' }),
         },
@@ -342,7 +342,7 @@ export default {
       title: 'Queue jobs with a spooler and a driver',
       body: [
         'Heavy book builds take minutes and would freeze an interactive UI. A <span class="term">spooler</span> is a background daemon that accepts jobs into a queue and dispatches them asynchronously to a rendering driver.',
-        'Like <code>lpd</code> and <code>cups</code> feeding Ghostscript (<code>gs</code>) with previewer <code>gv</code> (TAOUP Ch. 11, pp. 315–317), <code>press-spoold</code> queues jobs behind 1 interface while <code>press-render</code> and <code>press-view</code> run cleanly.',
+        'Like <code>lpr</code>/<code>lpd</code> (or modern CUPS) queuing jobs and Ghostscript (<code>gs</code>) with previewer <code>gv</code> (TAOUP Ch. 11, pp. 312–313), <code>press-spoold</code> queues jobs behind 1 interface while <code>press-render</code> and <code>press-view</code> run cleanly.',
       ],
       changes: [
         '+ press-gui, press-spoold, spool queue',

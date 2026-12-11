@@ -31,7 +31,7 @@ const memLayout = (keys, o = {}) => log(145, 78, 'asset array', {
 
 const inSrc = (o = {}) => link('src', 'press', { label: 'read(2)', ...o });
 const outDisk = (o = {}) => link('press', 'disk', { label: 'write(2)', fromSide: 'r', fromShift: 8, toSide: 'l', toShift: 8, ...o });
-const toProf = (o = {}) => link('press', 'profiler', { label: 'trace', fromSide: 't', toSide: 'b', ...o });
+const toProf = (o = {}) => link('press', 'profiler', { label: 'trace', fromSide: 't', toSide: 'b', labelAt: 0.72, ...o });
 const toNet = (o = {}) => link('press', 'net', { label: 'RPC', fromSide: 'r', fromShift: -14, toSide: 'l', mid: 0.55, labelAt: 0.72, ...o });
 
 const finalScene = scene(
@@ -201,7 +201,7 @@ export default {
         'In Unix (TAOUP Ch. 12, pp. 327–329; Ch. 15, p. 410), tools like <code>strace -c</code> and <code>perf</code> inspect a live run without guesswork.',
         'The trace flips their assumptions: 98% of runtime sits in I/O, seeks, and network calls, not arithmetic.',
       ],
-      callout: { kind: 'tip', text: 'Rule of thumb from TAOUP: “A profiler is worth a thousand guesses.” Always revert failed micro-tweaks before tuning the real bottleneck.' },
+      callout: { kind: 'tip', text: 'TAOUP Ch. 12 (p. 328) warns that intuition is a poor guide to bottlenecks, even in code you know well: run a profiler first and revert failed micro-tweaks.' },
       changes: ['+ strace / perf profiler attached', '~ press-build reverted to clean code', '~ Runtime 11,880 → 12,000 ms', '~ Code complexity High → Low', '~ Speedup 1.01 → 1×'],
       metrics: { syscalls: 524292, timeMs: 12000, cplx: { v: 'Low', tone: 'good' }, speedup: 1 },
       scene: scene(
@@ -242,7 +242,7 @@ export default {
       scene: scene(
         {
           profiler: profiler({ sub: '4 nonlocality traps' }),
-          net: net({ sub: '400 tiny RPCs · 720 ms', state: 'hot' }),
+          net: net({ sub: '400 tiny RPCs · 900 ms', state: 'hot' }),
           src: src({ sub: '1 B reads + 400 files' }),
           press: press({ sub: '1 B I/O + ptr chase', state: 'hot', load: 0.92, tags: [tag('nonlocal', 'red')] }),
           disk: disk({ sub: 'random seeks' }),
@@ -282,7 +282,7 @@ export default {
         {
           readBuf: readBuf(6, 4, { sub: 'block_size=4096 · 66 reads' }),
           profiler: profiler({ sub: 'strace: 0.88 ms' }),
-          net: net({ sub: '400 tiny RPCs · 720 ms' }),
+          net: net({ sub: '400 tiny RPCs · 900 ms' }),
           src: src(),
           press: press({ sub: '4 KiB buffered I/O', load: 0.55 }),
           disk: disk({ sub: '4 KiB writes' }),
@@ -322,7 +322,7 @@ export default {
         {
           readBuf: readBuf(6, 6, { sub: 'block_size=65536 · 6 reads' }),
           profiler: profiler({ sub: 'strace: 0.13 ms' }),
-          net: net({ sub: '400 tiny RPCs · 720 ms' }),
+          net: net({ sub: '400 tiny RPCs · 900 ms' }),
           src: src(),
           press: press({ sub: '64 KiB chunks', load: 0.44 }),
           disk: disk({ sub: '64 KiB writes' }),
@@ -362,15 +362,15 @@ export default {
       scene: scene(
         {
           memLayout: memLayout('ABC', { tone: 'red', cells: { 1: 'gone', 3: 'gone', 5: 'gone' }, sub: 'heap-scattered · cache miss' }),
-          profiler: profiler({ sub: 'perf: 78% cache + seek stall' }),
-          net: net({ sub: '400 tiny RPCs · 720 ms' }),
+          profiler: profiler({ sub: 'perf: 72% cache + seek stall' }),
+          net: net({ sub: '400 tiny RPCs · 900 ms' }),
           src: src({ sub: '400 scattered files' }),
           press: press({ sub: 'pointer-chasing structs', state: 'hot', load: 0.44, tags: [tag('L2 miss + seeks', 'amber')] }),
           disk: disk({ sub: '400 random opens' }),
           board: panel(400, 405, 'perf report (after 64 KiB I/O)', [
-            '! 44% random disk seeks (400 files)',
-            '! 34% L1/L2 cache misses (pointers)',
-            '  22% 400 serial asset RPCs',
+            '! 40% random disk seeks (400 files)',
+            '! 32% L1/L2 cache misses (pointers)',
+            '  28% 400 serial asset RPCs',
             '#  0% read(2) syscall overhead',
           ], { w: 360 }),
         },
@@ -404,15 +404,15 @@ export default {
         {
           memLayout: memLayout('ABCDEF', { sub: 'contiguous · L1/L2 cache fit' }),
           profiler: profiler({ sub: 'perf: cache & seeks fixed' }),
-          net: net({ sub: '400 tiny RPCs · 720 ms', state: 'hot' }),
+          net: net({ sub: '400 tiny RPCs · 900 ms', state: 'hot' }),
           src: src({ sub: '1 sequential pack' }),
           press: press({ sub: 'linear array + stream', load: 0.24, tags: [tag('local cache + disk', 'green')] }),
           disk: disk({ sub: 'sequential write' }),
           board: panel(400, 405, 'perf report (after locality fix)', [
             '+ L1/L2 cache misses: < 2%',
             '+ disk seeks: 400 -> 1 stream',
-            '! 60% time now in 400 asset RPCs',
-            '# 400 x 1.8 ms = 720 ms on wire',
+            '! 75% time now in 400 asset RPCs',
+            '# 400 x 2.25 ms = 900 ms on wire',
           ], { w: 360 }),
         },
         {
@@ -435,8 +435,8 @@ export default {
       chapter: 'tradeoff',
       title: 'Batch the chatty RPCs, then know when to stop',
       body: [
-        'One last nonlocality remains: 400 separate network RPCs to the Asset server at 1.8 ms each (400 × 1.8 = 720 ms).',
-        'Collapsing them into 1 batched manifest request cuts syscalls to 84 and runtime to 300 ms: 12,000 / 300 = 40× faster with Low complexity.',
+        'One last nonlocality remains: 400 separate network RPCs to the Asset server at 2.25 ms each (400 × 2.25 = 900 ms).',
+        'Collapsing them into 1 batched manifest request cuts syscalls to 84 and runtime to 300 ms. That is 40× faster (12,000 / 300 = 40) with Low complexity.',
         'Why stop at 64 KiB buffers? Pushing to 64 MiB wastes RAM and stalls downstream pipes for tiny extra gains.',
       ],
       callout: { kind: 'tip', text: 'Stop tuning once your measured target is met. Every extra layer of buffering or caching trades memory and latency for diminishing returns.' },

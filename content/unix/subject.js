@@ -109,8 +109,8 @@ export const modules = [
     tone: 'red',
     blurb: 'Composable toolchains, open standards and portability, Plan 9 namespaces, two end-to-end designs, and where classic Unix breaks down.',
     lessons: [
-      { id: 'composable-toolchains', title: 'Composable Toolchains & Dependency DAGs', planned: true },
-      { id: 'portability-standards', title: 'Portability, Open Standards & Reuse Boundaries', planned: true },
+      { id: 'composable-toolchains', title: 'Composable Toolchains & Dependency DAGs' },
+      { id: 'portability-standards', title: 'Portability, Open Standards & Reuse Boundaries' },
       { id: 'plan9-namespaces', title: 'Plan 9 & Everything Is Truly a File', planned: true },
       { id: 'design-unix-refactor', title: 'Whole System: Refactoring a Monolith the Unix Way', planned: true },
       { id: 'design-modern-cli', title: 'Whole System: Designing a Modern Unix & Agent CLI', planned: true },

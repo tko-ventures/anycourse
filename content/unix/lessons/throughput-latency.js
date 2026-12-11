@@ -154,7 +154,7 @@ export default {
       title: 'Lockstep bursts stall queues and spike P99 latency',
       body: [
         'A full book rebuild drops 20 thumbnails at once. Because <code>press-pub</code> waits 125 ms for item <code>A</code> before starting <code>B</code>, throughput stays stuck at 8 items/s.',
-        'Every queued item waits behind the items ahead of it. The 20th thumbnail waits 20 × 125 = 2,500 ms, driving P99 latency from 125 ms to 2,500 ms.',
+        'Every queued item waits behind the items ahead of it. The 20th thumbnail finishes at 20 × 125 = 2,500 ms, driving P99 latency from 125 ms to 2,500 ms.',
       ],
       callout: { kind: 'warn', text: 'Under lockstep I/O, <code>press-pub</code> spends 120 ms out of every 125 ms (96%) idle, waiting for one network and disk round trip.' },
       changes: ['+ Bottleneck trace', '~ 20 thumbnails queued behind lockstep RTT', '~ P99 latency 125 → 2,500 ms'],
@@ -168,7 +168,7 @@ export default {
             '  render CPU      5 ms/item',
             '! upload + fsync  120 ms/item (96%)',
             '  throughput      8 items/s',
-            '! item 20 wait    20 x 125 = 2500 ms',
+            '! item 20 total   20 x 125 = 2500 ms',
           ]),
         },
         { toPub: toPub('stalled'), toCdn: toCdn('1/RTT', { tone: 'red' }) },
