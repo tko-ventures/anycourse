@@ -714,8 +714,8 @@ export default {
       goal: 2,
       q: 'An audit finds the same validation logic copied into four subcommands, two flags that silently override each other, and custom memory pooling on startup. Which TAOUP accidental causes are present?',
       options: [
-        'Methodology overhead, core requirements, and development language limits.',
-        'Manularity, essential algorithms, and convenience UX.',
+        'Methodology overhead, core requirements, and language limits.',
+        'Manularity overhead, essential algorithms, and convenience UX.',
         'SPOT duplication, non-orthogonality, and premature optimization.',
         'Blivet compression, hair-shirt minimalism, and epiphany redesign.',
       ],
@@ -724,12 +724,12 @@ export default {
     },
     {
       goal: 3,
-      q: 'After clearing all accidental complexity, an engineer demands removing the tool’s popular `--dry-run` preview because “minimal Unix tools don’t need guardrails,” forcing users to verify edits manually. What does TAOUP say?',
+      q: 'After clearing all accidental complexity, an engineer demands removing the tool’s popular <code>--dry-run</code> preview because “minimal Unix tools don’t need guardrails,” forcing users to verify edits manually. What does TAOUP say?',
       options: [
-        'Delete `--dry-run` anyway because all optional complexity behaves like accidental waste.',
-        'Keep `--dry-run` if users rely on it; forcing manual verification is the hair-shirt and manularity trap.',
-        'Rewrite `--dry-run` as an unreadable one-line shell script to shrink codebase size.',
-        'Keep `--dry-run` only by copying its parser into every subcommand separately.',
+        'Delete <code>--dry-run</code> anyway because all optional complexity behaves like waste.',
+        'Keep <code>--dry-run</code> if users rely on it; manual checks trigger hair-shirt manularity.',
+        'Rewrite <code>--dry-run</code> as a dense one-line shell script to shrink codebase size.',
+        'Keep <code>--dry-run</code> only by copying its parser into every subcommand separately.',
       ],
       answer: 1,
       why: 'TAOUP warns that treating worthwhile optional complexity as accidental turns simplicity into a hair shirt and pushes manual toil back onto the user (manularity).',

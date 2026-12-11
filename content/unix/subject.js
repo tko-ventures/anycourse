@@ -50,8 +50,8 @@ export const modules = [
     tone: 'green',
     blurb: 'When plain text beats binary, choosing textual data metaformats from DSV to trees, and designing inspectable wire protocols.',
     lessons: [
-      { id: 'text-vs-binary', title: 'Why Text Beats Binary (Until It Doesn’t)', planned: true },
-      { id: 'data-metaformats', title: 'Data File Metaformats: DSV to Trees', planned: true },
+      { id: 'text-vs-binary', title: 'Why Text Beats Binary (Until It Doesn’t)' },
+      { id: 'data-metaformats', title: 'Data File Metaformats: DSV to Trees' },
       { id: 'wire-protocols', title: 'Textual Application Protocols on the Wire', planned: true },
     ],
   },

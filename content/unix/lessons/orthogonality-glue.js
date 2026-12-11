@@ -38,7 +38,7 @@ const pCode = (o = {}) => box(665, 382, 'Syntax', { icon: 'code', tone: 'teal', 
 const centerLinks = (o = {}) => ({
   inGlue: link('draft', 'glue', { label: 'stream', ...o.inGlue }),
   glueCore: link('glue', 'core', { label: 'cmd', ...o.glueCore }),
-  axesCore: link('flatAxes', 'core', { label: 'flags', fromSide: 'b', toSide: 't', ...o.axesCore }),
+  axesCore: link('flatAxes', 'core', { label: 'flags', labelAt: 0.28, fromSide: 'b', toSide: 't', ...o.axesCore }),
   outCore: link('core', 'outputs', { label: 'render', ...o.outCore }),
 });
 
@@ -238,7 +238,7 @@ export default {
       title: 'Factor into three orthogonal axes',
       body: [
         'Pressroom replaces the 18 tangled flags with <span class="term">orthogonality</span> (TAOUP Ch. 4, pp. 113–115): each operation does one job with zero hidden side effects on the others.',
-        'We factor <code>press-export</code> into 3 independent axes with 3 values each: format, mode, and target. Now 9 primitives (<code>3 + 3 + 3</code>) combine into <code>27</code> capabilities (<code>3 × 3 × 3</code>), dropping side-effect bugs to 0.',
+        'We factor <code>press-export</code> into 3 independent axes with 3 values each: format, mode, and target. Nine primitives (<code>3 + 3 + 3</code>) yield <code>27</code> capabilities (<code>3 × 3 × 3</code>), with 0 side-effect bugs.',
       ],
       callout: { kind: 'insight', text: 'Orthogonal primitives multiply power cleanly: 9 independent choices yield 27 valid modes (3 × 3 × 3) without special cases.' },
       changes: ['− Shared global state and 18 flags in press-export', '+ 3 orthogonal axes (press-export: Format × Mode × Target)', '~ Commands 18 → 9', '~ Capabilities 18 → 27', '~ Side-effect bugs 4 → 0'],
@@ -282,7 +282,7 @@ export default {
         'Partners soon ask for custom watermarks and charts. A team reaches for object-oriented inheritance: <code>BaseNode → DocNode → RichDoc → StyledDoc → PrintDoc</code>.',
         'Adding one filter forces edits across 5 coupled layers. Subclasses reach into parent internals, bringing 3 side-effect bugs back and burying the exporter under thick abstraction.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP Ch. 4 (pp. 124–127) warns that deep inheritance rarely delivers reuse: subclasses couple to fragile ancestor assumptions.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 4 (pp. 126–128) warns that deep inheritance rarely delivers reuse: subclasses couple to fragile ancestor assumptions.' },
       changes: ['− Orthogonal press-export (Format, Mode, Target, press-core)', '+ 5-level OOP hierarchy added', '~ Glue depth 1 → 5 layers', '~ Side-effect bugs 0 → 3'],
       metrics: { cmds: 9, caps: 27, leaks: { v: 3, tone: 'bad' }, layers: { v: 5, tone: 'bad' } },
       scene: scene(
@@ -314,7 +314,7 @@ export default {
       chapter: 'solution',
       title: 'Build a strong single center with thin glue',
       body: [
-        'Pressroom replaces the 5-level tree with a thin <span class="term">glue layer</span> (TAOUP Ch. 4, pp. 117–124): a minimal adapter layer wiring independent modules together without hiding them under thick wrappers.',
+        'Pressroom replaces the 5-level tree with a thin <span class="term">glue layer</span> (TAOUP Ch. 4, pp. 121–124): a minimal adapter layer wiring independent modules together without hiding them under thick wrappers.',
         '<code>press-core</code> acts as a strong single center coordinating the 3 orthogonal axes through 1 thin adapter layer. Glue depth drops from 5 layers to 1, and side-effect bugs return to 0.',
       ],
       callout: { kind: 'insight', text: 'TAOUP calls this a <b>strong single center</b>: one sharp core coordinates flat modules through thin, transparent glue.' },
@@ -346,8 +346,8 @@ export default {
       chapter: 'technique',
       title: 'Add a GIMP-style plugin boundary',
       body: [
-        'To support watermarks, charts, and code highlighting without bloating <code>press-core</code>, Pressroom exposes a <span class="term">plugin</span> seam: an independent extension attached to a narrow core contract.',
-        'Like GIMP’s plugin architecture (TAOUP Ch. 4, pp. 127–130), 3 plugins speak a stable boundary contract instead of inheriting core classes. Capabilities rise from 27 to 36 at glue depth 2.',
+        'To add watermarks, charts, and syntax rules without bloating <code>press-core</code>, Pressroom exposes a <span class="term">plugin</span> seam: an independent extension attached to a narrow core contract.',
+        'Like GIMP’s plugin architecture (TAOUP Ch. 4, pp. 125–126), 3 plugins speak a stable boundary contract instead of inheriting core classes. Capabilities rise from 27 to 36 at glue depth 2.',
       ],
       callout: { kind: 'tip', text: 'GIMP stays compact by keeping a strong image center while hundreds of effects live outside behind a stable plugin interface.' },
       changes: ['− Strong center summary panel', '+ press-plugins seam attached to press-core', '+ 3 plugins (Watermark, Chart, Syntax)', '~ Capabilities 27 → 36', '~ Glue depth 1 → 2'],
@@ -400,7 +400,7 @@ export default {
         },
         {
           ...centerLinks({ outCore: { style: 'fail' } }),
-          ...pluginLinks({ toChart: { style: 'fail', label: 'overwrites' } }),
+          ...pluginLinks({ toChart: { style: 'fail', label: 'overwrites', labelAt: 0.32 } }),
         },
         [
           { path: ['inGlue'], kind: 'line', rate: 0.8 },
@@ -415,11 +415,11 @@ export default {
       chapter: 'tradeoff',
       title: 'Isolate plugins behind a thin wire, at a cost',
       body: [
-        'Moving plugins into separate processes over pipes restores 0 side-effect bugs, matching GIMP’s out-of-process model. A crashing chart plugin dies alone without touching <code>press-core</code>.',
+        'Moving plugins into separate processes over pipes restores 0 side-effect bugs, matching real-world GIMP’s out-of-process pipe model. A crashing chart plugin dies alone without touching <code>press-core</code>.',
         'The trade-off is real: every thin glue seam requires explicit serialization and boundary boilerplate instead of raw pointers. Pressroom pays a modest marshaling tax at the edge to keep the center clean.',
       ],
       callout: { kind: 'insight', text: 'Thin glue trades shared-memory shortcuts for crisp, testable contracts. Pay small serialization cost at the edge to protect the center.' },
-      changes: ['+ Process boundary isolates press-plugins', '+ Seam contract panel added', '~ Side-effect bugs 2 → 0'],
+      changes: ['+ Process boundary isolates press-plugins', '+ Seam contract panel added', '~ Outputs restored over isolated plugin pipes', '~ Side-effect bugs 2 → 0'],
       metrics: { cmds: 9, caps: 36, leaks: 0, layers: 2 },
       scene: isolatedPluginScene,
     },

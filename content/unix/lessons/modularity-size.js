@@ -154,7 +154,7 @@ export default {
     {
       q: 'A team splits a buggy 3,200-line monolith into 60 micro-files of 25 logical lines each. Why does defect risk go up instead of down?',
       options: [
-        'Interface glue and cross-file hops dominate, pushing modules onto the left leg of Hatton’s U-curve',
+        'Interface glue and hops dominate, pushing files onto the U-curve’s left leg',
         'Unix compilers cannot optimize programs split across more than ten source files',
         'Smaller files automatically duplicate every lookup table across disk blocks',
       ],
@@ -162,23 +162,23 @@ export default {
       why: 'On Les Hatton’s U-curve, modules below 200 logical lines spread logic across too many boundaries, so interface complexity overwhelms local simplicity.',
     },
     {
-      q: 'Your team is refactoring Pressroom and wants the lowest defect density per line of code. Which module size target fits Hatton’s empirical sweet spot?',
+      q: 'Your team is refactoring Pressroom to hit the lowest defect density on Hatton’s U-curve. Which module structure hits that sweet spot?',
       options: [
-        '15–40 logical lines per module across 80 files',
-        '200–400 logical lines (400–800 physical lines) per module',
-        '2,000–3,000 logical lines inside one single binary',
-        'Under 100 physical lines including all comments',
+        '80 micro-files averaging 15–40 logical lines each',
+        '6 cohesive modules of 200–400 logical lines each',
+        '1 combined binary of 2,000–3,000 logical lines',
+        '50 tiny helper files under 80 physical lines each',
       ],
       answer: 1,
-      why: 'Hatton’s study (TAOUP Ch. 4, pp. 108–111) found defect density hits its minimum around 200–400 logical lines, roughly 400–800 physical lines.',
+      why: 'Hatton’s study (TAOUP Ch. 4, pp. 109–111) found defect density hits its minimum around 200–400 logical lines (400–800 physical lines), avoiding both tiny-file glue bloat and monolith overload.',
     },
     {
       q: 'Three Pressroom modules copy-pasted the MIME table. You add <code>.webp</code> to <code>press-asset</code>, yet <code>press-mail</code> still rejects WebP attachments. What fixes this permanently?',
       options: [
-        'Copy the <code>press-asset</code> table manually into the other modules every Friday',
-        'Merge all six modules back into one 3,200-line monolith',
-        'Replace text tables with undocumented binary structs in shared memory',
-        'Keep one canonical <code>mime.tab</code> (SPOT) that all modules read or generate from',
+        'Copy the <code>press-asset</code> table into the other modules every release',
+        'Merge all six Pressroom modules back into one 3,200-line monolith',
+        'Replace text tables with binary structs shared across global memory',
+        'Keep one canonical <code>mime.tab</code> (SPOT) that every module reads from',
       ],
       answer: 3,
       why: 'The SPOT Rule (Single Point of Truth) gives each piece of knowledge one authoritative home so updating it once updates every consumer.',
@@ -312,7 +312,7 @@ export default {
       chapter: 'insight',
       title: 'Hatton’s U-curve and the 200–400 line optimum',
       body: [
-        'Les Hatton’s empirical research (TAOUP Ch. 4, pp. 108–111) shows that defect density follows a U-shaped curve against module size.',
+        'Les Hatton’s empirical research (TAOUP Ch. 4, pp. 109–111) shows that defect density follows a U-shaped curve against module size.',
         'Huge files (> 400 logical lines) exceed human working memory. Tiny files (< 200 logical lines) drown logic in fixed interface glue.',
         'The optimum sits at 200–400 logical lines (400–800 physical lines including comments and whitespace), where defect density hits its minimum.',
       ],
@@ -479,7 +479,7 @@ export default {
       ],
       callout: { kind: 'tip', text: 'Deep modules hide a rich implementation behind a small public interface, keeping callers insulated from refactors.' },
       changes: [
-        '− SPOT Rule summary',
+        '− SPOT Rule summary and direct bypass (press-cfg → press-parse)',
         '+ Narrow module boundaries panel',
         '~ Coupling edges 9 → 5',
         '~ Defect risk 4 → 3',

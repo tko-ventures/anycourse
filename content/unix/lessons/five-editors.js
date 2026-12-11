@@ -265,7 +265,7 @@ export default {
       chapter: 'technique',
       title: 'Sam separates its engine from its UI',
       body: [
-        'Rob Pike’s <code>Sam</code> (Plan 9) avoids hardwired sprawl through the Rule of Separation: a thin mouse display front-end talks to a small structural-regex file engine.',
+        'Rob Pike’s <code>Sam</code> (Plan 9) avoids hardwired sprawl through the Rule of Separation. A thin display front-end talks to a small structural-regex file engine.',
         'Keeping all text logic in one clean engine holds illustrative size to 8 manual pages and 9 kLOC. Multi-file edits finish in 5 task steps.',
       ],
       callout: { kind: 'insight', text: '<code>Sam</code> proves visual editing does not require a huge core: separate the thin screen client from the regex command engine.' },
@@ -293,7 +293,7 @@ export default {
           toSam: link('author', 'samUi', { label: 'cmd' }),
           samProto: link('samUi', 'samEng', { label: 'proto' }),
           samOut: link('samEng', 'release', { label: 'regex' }),
-          samPipe: link('samEng', 'tools', { label: 'pipe' }),
+          samPipe: link('samEng', 'tools', { label: 'pipe', labelAt: 0.72 }),
         },
         [
           { path: ['toSam', 'samProto', 'samOut'], kind: 'cmd', rate: 1 },
@@ -333,7 +333,7 @@ export default {
         {
           toWily: link('author', 'wilyUi', { label: 'chord' }),
           wilyBus: link('wilyUi', 'wilyRpc', { label: 'msg' }),
-          wilyOut: link('wilyRpc', 'release', { label: 'text' }),
+          wilyOut: link('wilyRpc', 'release', { label: 'text', labelAt: 0.72 }),
           wilyTools: link('wilyRpc', 'tools', { label: 'RPC' }),
         },
         [
@@ -415,7 +415,7 @@ export default {
           ]),
         },
         {
-          toMid: link('author', 'midGui', { label: '14 clicks' }),
+          toMid: link('author', 'midGui', { label: '14 clicks', labelAt: 0.35 }),
           midGlue: link('midGui', 'midCore', { style: 'fail' }),
           midBlock: link('midCore', 'midWall', { fromSide: 'b', toSide: 't', toShift: 80, style: 'fail' }),
           midOut: link('midCore', 'release', { style: 'off' }),
@@ -463,7 +463,7 @@ export default {
           lispToCore: link('elisp', 'eCore'),
           lispToMode: link('elisp', 'eMode', { fromSide: 'b', toSide: 't', toShift: -80 }),
           eOut: link('eCore', 'release', { label: 'buffer' }),
-          eTools: link('eCore', 'tools', { label: 'M-x compile' }),
+          eTools: link('eCore', 'tools', { label: 'compile', labelAt: 0.68 }),
         },
         [
           { path: ['toEmacs', 'lispToCore', 'eOut'], kind: 'line', rate: 1 },
