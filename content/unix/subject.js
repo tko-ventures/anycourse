@@ -83,8 +83,8 @@ export const modules = [
     tone: 'violet',
     blurb: 'Picking the right language power, dodging macro traps, folding logic into data tables, generating code from one truth, and mixing glue with native cores.',
     lessons: [
-      { id: 'minilanguages', title: 'Minilanguages: Choosing the Right Power', planned: true },
-      { id: 'macros-grammars-protocols', title: 'Macro Traps, Grammars & Language vs Protocol', planned: true },
+      { id: 'minilanguages', title: 'Minilanguages: Choosing the Right Power' },
+      { id: 'macros-grammars-protocols', title: 'Macro Traps, Grammars & Language vs Protocol' },
       { id: 'data-driven', title: 'Data-Driven Programming (Rule of Representation)', planned: true },
       { id: 'code-generation', title: 'Code Generation & Single Source of Truth', planned: true },
       { id: 'polyglot-glue', title: 'Polyglot Craft: Glue Languages & Native Cores', planned: true },

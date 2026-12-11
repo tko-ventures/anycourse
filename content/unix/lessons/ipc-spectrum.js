@@ -213,7 +213,7 @@ export default {
       chapter: 'technique',
       title: 'Signals deliver async nudges, not payloads',
       body: [
-        'For pure control events like “reload config” or “shut down”, files are overkill. <code>press-ctl</code> sends <code>SIGHUP</code> (signal 1) and <code>SIGTERM</code> (signal 15) in about 8 µs with 0 data copies.',
+        'For pure control events like “reload config” or “shut down”, files are overkill. <code>press-ctl</code> sends <code>SIGHUP</code> (signal 1) and <code>SIGTERM</code> (signal 15) in about 8 µs (illustrative) with 0 data copies.',
         'Signals carry no byte payload, only an integer. That forces <code>press-render</code> to read configuration changes from disk upon catching <code>SIGHUP</code>.',
         'Beware legacy Unix history: old System III <code>signal()</code> reset handlers to <code>SIG_DFL</code> on fire, so a second signal killed the process. POSIX <code>sigaction()</code> stays armed.',
       ],
@@ -235,9 +235,9 @@ export default {
           ]),
         },
         {
-          sRender: link('ctl', 'render', { label: 'SIGHUP (1)', tone: 'amber' }),
-          sLint: link('ctl', 'lint', { label: 'SIGTERM (15)', tone: 'amber', fromSide: 'b', toSide: 't' }),
-          sPub: link('ctl', 'pub', { label: 'SIGKILL (9)', style: 'dashed', tone: 'red', fromSide: 'r', fromShift: 14, toSide: 'l' }),
+          sRender: link('ctl', 'render', { label: 'SIGHUP (1)', tone: 'amber', labelAt: 0.72 }),
+          sLint: link('ctl', 'lint', { label: 'SIGTERM (15)', tone: 'amber', fromSide: 'b', toSide: 't', labelAt: 0.75 }),
+          sPub: link('ctl', 'pub', { label: 'SIGKILL (9)', style: 'dashed', tone: 'red', fromSide: 'r', fromShift: 14, toSide: 'l', mid: 0.42, labelAt: 0.75 }),
         },
         [
           { path: ['sRender'], kind: 'sig', rate: 0.9 },
@@ -277,7 +277,7 @@ export default {
           c2l: link('ctl', 'lint', { label: 'fork + pipe(2)', style: 'dashed', fromSide: 'b', toSide: 't' }),
           l2p: link('lint', 'pipeBuf', { label: 'FD 1 write', fromSide: 'r', toSide: 'l' }),
           p2r: link('pipeBuf', 'render', { label: 'FD 0 read', fromSide: 'r', toSide: 'l' }),
-          pubFail: link('pub', 'pipeBuf', { label: 'no path', style: 'fail', fromSide: 'l', toSide: 'b' }),
+          pubFail: link('pub', 'pipeBuf', { label: 'no path', style: 'fail', fromSide: 'l', toSide: 'b', labelAt: 0.22 }),
         },
         [
           { path: ['l2p', 'p2r'], kind: 'line', rate: 1.2 },
@@ -411,7 +411,7 @@ export default {
       body: [
         'On Host A, profiling shows <code>press-lint</code> and <code>press-render</code> copying 40 MiB page bitmaps 60 times a second over sockets.',
         'To eliminate copies, both processes map one RAM region with <code>mmap(2)</code>. <span class="term">Shared memory</span> lets multiple processes read and write the exact same physical pages directly.',
-        'Writes become visible in about 1 µs with 0 kernel copy operations, though shared RAM stays strictly local to Host A.',
+        'Writes become visible in about 1 µs (illustrative) with 0 kernel copy operations, though shared RAM stays strictly local to Host A.',
       ],
       callout: { kind: 'insight', text: 'TAOUP treats shared memory as a last-resort optimization after profiling proves socket copies are the true bottleneck.' },
       changes: ['− Host B (10.0.1.8), /run/press.sock, AF_UNIX vs AF_INET', '+ shared pages', '+ mmap(2) zero-copy path', '~ Msg latency 650 → 1 µs, Copy ops 4 → 0', '~ Network ready Yes → No'],

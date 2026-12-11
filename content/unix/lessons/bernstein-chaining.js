@@ -41,10 +41,10 @@ const coprocScene = scene(
     ]),
   },
   {
-    c2sReq: link('cliBox', 'sshBox', { label: 'FD 1 cmd', fromShift: -12, toShift: -12 }),
-    s2wReq: link('sshBox', 'workerBox', { label: 'FD 0 cmd', fromShift: -12, toShift: -12 }),
-    w2sRep: link('workerBox', 'sshBox', { label: 'FD 1 reply', fromShift: 12, toShift: 12, tone: 'green' }),
-    s2cRep: link('sshBox', 'cliBox', { label: 'FD 0 reply', fromShift: 12, toShift: 12, tone: 'green' }),
+    c2sReq: link('cliBox', 'sshBox', { label: 'cmd pipe', fromShift: -12, toShift: -12, labelAt: 0.35 }),
+    s2wReq: link('sshBox', 'workerBox', { label: 'FD 0 cmd', fromShift: -12, toShift: -12, labelAt: 0.65 }),
+    w2sRep: link('workerBox', 'sshBox', { label: 'FD 1 reply', fromShift: 12, toShift: 12, tone: 'green', labelAt: 0.35 }),
+    s2cRep: link('sshBox', 'cliBox', { label: 'reply pipe', fromShift: 12, toShift: 12, tone: 'green', labelAt: 0.65 }),
   },
   [
     { path: ['c2sReq', 's2wReq'], kind: 'cmd', rate: 1.2 },
@@ -125,7 +125,7 @@ export default {
       title: 'One root daemon handles uploads and parsing',
       body: [
         'Pressroom accepts contributor archives over HTTPS with <code>press-uploadd</code>. To bind port <code>443</code> and read <code>tls.key</code>, the daemon starts as <code>root</code>.',
-        'In this example, one 4,800-line binary accepts the socket, decrypts TLS, parses untrusted archives, and writes output to <code>spool/</code>.',
+        'In this example, one 4,800-line binary accepts the socket, decrypts TLS, parses untrusted archives, and writes output to <code>spool/</code>. All privileged keys and parsing share one address space.',
       ],
       callout: { kind: 'insight', text: 'Putting network listeners, secret keys, and input parsing in one binary looks tidy until hostile bytes arrive.' },
       metrics: { privLoc: 4800, procs: 1, fds: 6, blast: 'Host root' },
@@ -138,9 +138,9 @@ export default {
           hostFs: hostFs(),
         },
         {
-          c2d: link('client', 'daemon', { label: 'port 443' }),
-          d2k: link('daemon', 'tlsKey', { label: 'FD 3', fromSide: 'r', toSide: 'l', heads: 'both', style: 'dashed' }),
-          d2f: link('daemon', 'hostFs', { label: 'FD 5', fromSide: 'r', toSide: 'l' }),
+          c2d: link('client', 'daemon', { label: 'port 443', labelAt: 0.35 }),
+          d2k: link('daemon', 'tlsKey', { label: 'FD 3', fromSide: 'r', toSide: 'l', heads: 'both', style: 'dashed', labelAt: 0.72 }),
+          d2f: link('daemon', 'hostFs', { label: 'FD 5', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
         },
         [
           { path: ['c2d'], kind: 'cmd', rate: 1 },
@@ -174,9 +174,9 @@ export default {
           ]),
         },
         {
-          c2d: link('client', 'daemon', { label: 'exploit', tone: 'red' }),
-          d2k: link('daemon', 'tlsKey', { label: 'read FD 3', tone: 'red', fromSide: 'r', toSide: 'l', heads: 'both' }),
-          d2f: link('daemon', 'hostFs', { label: 'write /etc', tone: 'red', fromSide: 'r', toSide: 'l' }),
+          c2d: link('client', 'daemon', { label: 'exploit', tone: 'red', labelAt: 0.35 }),
+          d2k: link('daemon', 'tlsKey', { label: 'read FD 3', tone: 'red', fromSide: 'r', toSide: 'l', heads: 'both', labelAt: 0.72 }),
+          d2f: link('daemon', 'hostFs', { label: 'write /etc', tone: 'red', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
         },
         [
           { path: ['c2d'], kind: 'fail', rate: 1.2 },
@@ -250,9 +250,9 @@ export default {
           ]),
         },
         {
-          c2g: link('client', 'gateBox', { label: 'FD 4' }),
-          g2k: link('gateBox', 'tlsKey', { label: 'FD 3', fromSide: 'r', toSide: 'l', heads: 'both', style: 'dashed' }),
-          g2s: link('gateBox', 'spool', { label: 'next stage', fromSide: 'r', toSide: 'l', style: 'dashed' }),
+          c2g: link('client', 'gateBox', { label: 'FD 4', labelAt: 0.35 }),
+          g2k: link('gateBox', 'tlsKey', { label: 'FD 3', fromSide: 'r', toSide: 'l', heads: 'both', style: 'dashed', labelAt: 0.72 }),
+          g2s: link('gateBox', 'spool', { label: 'next stage', fromSide: 'r', toSide: 'l', style: 'dashed', labelAt: 0.72 }),
         },
         [
           { path: ['c2g'], kind: 'cmd', rate: 1 },
@@ -266,7 +266,7 @@ export default {
       title: 'Bernstein chaining replaces the process via execve(2)',
       body: [
         '<span class="term">Bernstein chaining</span> runs a sequence of small programs in one process: each stage wires FDs, drops privileges, and calls <code>execve(2)</code> to become the next stage.',
-        '<code>press-gate</code> binds the client stream to FD <code>0</code> with <code>dup2(2)</code>, calls <code>close(2)</code> on <code>tls.key</code> (FD <code>3</code>), drops UID via <code>setuid(2)</code>, and execs <code>press-parse</code>.',
+        '<code>press-gate</code> binds the client stream to FD <code>0</code> with <code>dup2(2)</code> and calls <code>close(2)</code> on <code>tls.key</code> (FD <code>3</code>). It then drops UID via <code>setuid(2)</code> and execs <code>press-parse</code>.',
         '<code>execve(2)</code> wipes <code>press-gate</code> and its key buffers from RAM while preserving FDs <code>0</code>, <code>1</code>, and <code>2</code>. Only one process runs.',
       ],
       callout: { kind: 'insight', text: 'Named after Daniel J. Bernstein’s <code>qmail</code> and <code>tcpserver</code> architecture: stage 1 vanishes before untrusted bytes are parsed.' },
@@ -286,8 +286,8 @@ export default {
           ]),
         },
         {
-          c2p: link('client', 'parserBox', { label: 'FD 0' }),
-          p2s: link('parserBox', 'spool', { label: 'write spool/', fromSide: 'r', toSide: 'l' }),
+          c2p: link('client', 'parserBox', { label: 'FD 0', labelAt: 0.35 }),
+          p2s: link('parserBox', 'spool', { label: 'write spool/', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
         },
         [
           { path: ['c2p'], kind: 'bin', rate: 1 },
@@ -322,8 +322,8 @@ export default {
           ]),
         },
         {
-          c2p: link('client', 'parserBox', { label: 'exploit', tone: 'red' }),
-          p2k: link('parserBox', 'tlsKey', { label: 'FD 3 leak', tone: 'red', fromSide: 'r', toSide: 'l', heads: 'both' }),
+          c2p: link('client', 'parserBox', { label: 'exploit', tone: 'red', labelAt: 0.35 }),
+          p2k: link('parserBox', 'tlsKey', { label: 'FD 3 leak', tone: 'red', fromSide: 'r', toSide: 'l', heads: 'both', labelAt: 0.72 }),
           p2s: link('parserBox', 'spool', { label: 'FD 1', fromSide: 'r', toSide: 'l', style: 'dashed' }),
         },
         [
@@ -341,7 +341,7 @@ export default {
         'Each small binary does one job, narrows permissions or closes unneeded descriptors, and calls <code>execve(2)</code> to pass standard FDs to its successor.',
         'At the end, the untrusted parser sees only FDs <code>0</code>, <code>1</code>, and <code>2</code> inside an unprivileged spool account.',
       ],
-      callout: { kind: 'insight', text: 'In <code>qmail</code>, chaining <code>tcpserver</code> → <code>qmail-smtpd</code> → <code>qmail-queue</code> kept every privileged step tiny and auditable.' },
+      callout: { kind: 'insight', text: 'In <code>qmail</code>, chaining <code>tcpserver</code> → <code>qmail-popup</code> → <code>checkpassword</code> → <code>qmail-pop3d</code> kept every privileged step tiny and auditable.' },
       changes: ['− Upload client, Process PID 412, press-parse, tls.key, spool/, Leaked FD across execve(2)', '+ Single process chain zone, tcpserver, tls-gate, checkauth, press-parse, qmail-lineage panel', '~ Exposed FDs 4 → 3', '~ Blast radius TLS key → Spool only'],
       metrics: { privLoc: 180, procs: 1, fds: { v: 3, tone: 'good' }, blast: { v: 'Spool only', tone: 'good' } },
       scene: scene(

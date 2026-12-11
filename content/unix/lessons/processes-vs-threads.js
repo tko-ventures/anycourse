@@ -96,11 +96,11 @@ export default {
     {
       q: 'Why did wrapping Pressroom’s shared job table in a mutex drop throughput from 920 req/s to 420 req/s?',
       options: [
-        'Mutexes serialize access across threads, forcing workers to wait in a queue',
         'A mutex forces the kernel to flush every memory page to disk on each read',
         'Threads must spawn a fresh child process each time they acquire a lock',
+        'Mutexes serialize access across threads, forcing workers to wait in a queue',
       ],
-      answer: 0,
+      answer: 2,
       why: 'A mutex guarantees mutual exclusion by blocking contending threads. When every request touches the same locked structure, parallel workers spend nearly half their time waiting.',
     },
     {
@@ -117,10 +117,10 @@ export default {
       q: 'Pressroom needs to hold 10,000 idle client uploads open while running CPU rendering on four cores. Which hybrid design avoids both lock contention and 10,000 processes?',
       options: [
         'Give each client upload its own OS thread and one global mutex',
-        'Use an epoll(2) event loop for I/O and dispatch jobs to partitioned workers',
         'Replace all IPC pipes with unsynchronized shared memory across clients',
+        'Use an epoll(2) event loop for I/O and dispatch jobs to partitioned workers',
       ],
-      answer: 1,
+      answer: 2,
       why: 'A non-blocking <code>epoll(2)</code> event loop multiplexes thousands of slow connections in one thread without locks, while isolated worker processes handle CPU work safely.',
     },
     {
@@ -285,7 +285,7 @@ export default {
         'Worse still, malformed markdown triggers an out-of-bounds write inside thread 3. Because all four workers share one process, the kernel kills <code>press-mt</code> outright.',
         'Every in-flight job on threads 1, 2, and 4 vanishes with it. Throughput drops to 0 req/s until the whole service restarts.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP Ch. 7 (pp. 211–212, “Threads — Threat or Menace?”): threads discard hardware memory protection between subsystems.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 7 (pp. 211–212) warns that threads discard hardware memory protection between subsystems.' },
       changes: ['~ press-mt crashed by bad pointer in worker-3', '~ Lock wait 48 → 0%', '~ Throughput 420 → 0 req/s'],
       metrics: { races: 0, lockPct: 0, blast: { v: 4, tone: 'bad' }, rps: { v: 0, tone: 'bad' } },
       scene: scene(
@@ -321,7 +321,7 @@ export default {
       chapter: 'solution',
       title: 'Return to process partitioning',
       body: [
-        'Following TAOUP Ch. 7 (pp. 212–214), the team restores <span class="term">process partitioning</span>: splitting the system into separate OS processes that communicate only over narrow channels like pipes or <code>socket(2)</code>.',
+        'Following TAOUP Ch. 7 (pp. 213–214), the team restores <span class="term">process partitioning</span>: splitting the system into separate OS processes that communicate only over narrow channels like pipes or <code>socket(2)</code>.',
         'When the same bad input kills worker 3, the OS reaps only <code>proc 3</code>. Workers 1, 2, and 4 keep serving at 800 req/s while the supervisor respawns worker 3.',
       ],
       callout: { kind: 'insight', text: 'Separate processes turn fatal memory corruption from a site outage into an isolated single-worker restart.' },
@@ -392,7 +392,7 @@ export default {
           rc: panel(605, 365, 'Compiler borrow check', [
             '+ 1 mutable owner OR N readers',
             '+ data races rejected at compile',
-            '! pointer leaks/panics still share',
+            '! panics or OOM still crash all',
             '# 1 process = 4-worker blast radius',
           ]),
         },
@@ -416,7 +416,7 @@ export default {
         'Here Pressroom isolates <code>parse</code> and <code>lint</code> as separate processes. One isolated <code>press-render</code> process runs two threads sharing an immutable font atlas at 3,200 req/s with 0% lock wait.',
       ],
       callout: { kind: 'tip', text: 'Share read-only snapshots or lock-free immutable indices inside an isolated worker process rather than mutable global state.' },
-      changes: ['− CSP channels zone, Rust ownership zone, Task 1, channel, Task 2, Compiler borrow check', '+ proc 1, proc 2, press-render zone, worker-1, worker-2, Font atlas, Profiled hot path', '~ Lock wait 2 → 0%', '~ Crash blast 4 → 2 workers', '~ Throughput 2600 → 3200 req/s'],
+      changes: ['− CSP channels zone, Rust ownership zone, Task 1, channel, Task 2, Compiler borrow check', '+ proc 1, proc 2, press-parse, press-lint, press-render zone, render-1, render-2, Font atlas, Profiled hot path', '~ Lock wait 2 → 0%', '~ Crash blast 4 → 2 workers', '~ Throughput 2600 → 3200 req/s'],
       metrics: { races: 0, lockPct: 0, blast: 2, rps: { v: 3200, tone: 'good' } },
       scene: scene(
         {
@@ -461,7 +461,7 @@ export default {
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Minilanguages: Choosing the Right Power</b>. How declarative formats and domain-specific languages replace tangled code without opening scripting traps.' },
-      changes: ['− press-render zone, Font atlas, Profiled hot path, render-1, render-2', '+ Dispatcher, proc 3, proc 4, Published, Separate process boundaries', '~ Crash blast 2 → 1', '~ Throughput 3200 → 800 req/s'],
+      changes: ['− press-render zone, Font atlas, Profiled hot path, render-1, render-2', '+ Dispatcher, proc 3, proc 4, worker-3, worker-4, Published, Separate process boundaries', '~ press-parse → worker-1, press-lint → worker-2', '~ Crash blast 2 → 1', '~ Throughput 3200 → 800 req/s'],
       metrics: { races: 0, lockPct: 0, blast: { v: 1, tone: 'good' }, rps: { v: 800, tone: 'good' } },
       scene: partitionedScene(),
     },

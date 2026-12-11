@@ -138,7 +138,7 @@ export default {
       title: 'Loading a small input into a list',
       body: [
         'Pressroom’s nightly job runs <code>press-ingest</code>. It calls <code>read().splitlines()</code> to load every line into RAM before summing column 2.',
-        'On a 1 MiB daily export, that batch script uses 18 MiB peak RAM. It fits inside the 128 MiB limit and exits <code>0</code>.',
+        'In this example, a 1 MiB daily export uses 18 MiB peak RAM. It fits inside the 128 MiB limit and exits <code>0</code>, though every line stays pinned in memory.',
       ],
       callout: { kind: 'insight', text: 'Batch scripts that materialize whole files in memory look fine on small test inputs.' },
       metrics: { ramMb: 18, pipeKb: null, writer: 'Running', exit: '0' },
@@ -233,7 +233,7 @@ export default {
       body: [
         'Before starting the filters, the shell calls <code>pipe(2)</code> to get a <code>[read_fd, write_fd]</code> pair, then calls <code>fork(2)</code> twice.',
         'Inside <code>grep</code>, <code>dup2(2)</code> binds <code>write_fd</code> onto FD <code>1</code> (<code>stdout</code>). Inside <code>awk</code>, <code>dup2(2)</code> binds <code>read_fd</code> onto FD <code>0</code> (<code>stdin</code>).',
-        'Both keep FD <code>2</code> (<code>stderr</code>) attached to the Terminal, close unused pipe ends so EOF works, and call <code>execve(2)</code>, which preserves open file descriptors.',
+        'Both keep FD <code>2</code> (<code>stderr</code>) attached to the Terminal and close unused pipe ends so EOF works. Then each calls <code>execve(2)</code>, which preserves open file descriptors.',
       ],
       callout: { kind: 'tip', text: 'Closing unused pipe FDs is mandatory: a reader only sees EOF after <b>every</b> copy of the write FD closes.' },
       changes: ['+ Shell (fork + pipe + dup2 + execve) zone', '+ Terminal (FD 2 / stderr)', '~ Lab RSS comparison → Syscall wiring sequence', '~ Writer state Streaming → FD 1 → pipe'],
@@ -366,7 +366,7 @@ export default {
       body: [
         'Suppose an operator swaps <code>awk</code> for <code>head -n 1</code> to grab only the first matching line. Once <code>head</code> reads line 1, it closes FD <code>0</code> and exits <code>0</code>.',
         '<span class="term">SIGPIPE</span> is signal <code>13</code>, sent by the kernel when a process writes to a pipe with zero remaining readers.',
-        'Rather than waste CPU scanning the rest of the 27 MiB file, <code>grep</code> terminates cleanly on <code>SIGPIPE</code>, yielding shell exit code <code>141</code> (<code>128 + 13</code>).',
+        'Instead of scanning the rest of the 27 MiB file, <code>grep</code> stops on <code>SIGPIPE</code>. The shell reports exit code <code>141</code> (<code>128 + 13</code>).',
       ],
       callout: { kind: 'insight', text: '<code>SIGPIPE</code> is why <code>yes | head -n 1</code> finishes in milliseconds: the kernel kills the infinite writer as soon as the reader leaves.' },
       changes: ['− worker-1, worker-2, awk, Atomicity limit', '+ archive.txt, grep, head -n 1, SIGPIPE early stop', '~ Pipe fill 8 → 0 KiB', '~ Writer state 2 writers → SIGPIPE', '~ Exit status 0 → 141'],
@@ -407,7 +407,7 @@ export default {
       metrics: { ramMb: { v: 2.9, tone: 'good' }, pipeKb: 0, writer: 'EPIPE handled', exit: '0' },
       scene: scene(
         {
-          shell: shellZone({ label: 'Shell (set -o pipefail)', tone: 'amber', sub: 'PIPESTATUS: [141, 0]' }),
+          shell: shellZone({ label: 'Shell (set -o pipefail)', tone: 'amber', sub: 'EPIPE caught or 141 allowed' }),
           archive: archive(),
           grepBox: grepBox({ tone: 'teal', sub: 'handles EPIPE → 0', tags: [tag('clean stop', 'green')] }),
           pipeBuf: pipeBuf(8, { tone: 'slate', state: 'dim', cells: { '0-7': 'gone' }, sub: '0 readers · EPIPE' }),
@@ -435,7 +435,7 @@ export default {
       title: 'Bidirectional pipe cycles deadlock',
       body: [
         'Pipelines work cleanly because they form one-way directed acyclic graphs. Wiring two processes together with two pipes in a loop can hang forever.',
-        'Suppose <code>press-fmt</code> and <code>press-lint</code> both write over 64 KiB before calling <code>read(2)</code>. Both pipes fill, and both writers block in <code>write(2)</code>.',
+        'Suppose <code>press-fmt</code> and <code>press-lint</code> both write over 64 KiB before calling <code>read(2)</code>. Both pipes fill, and both writers block in <code>write(2)</code> waiting for the other to drain.',
       ],
       callout: { kind: 'warn', text: 'Two-way communication over blocking pipes requires event-driven multiplexing like <code>poll(2)</code> or <code>select(2)</code>, or a one-way chain.' },
       changes: ['− Shell zone, archive.txt, grep, pipe ring, head -n 1, summary.txt, Handling exit 141 in scripts', '+ press-fmt, press-lint, pipe A→B, pipe B→A, Bidirectional pipe deadlock', '~ Pipe fill 0 → 64 KiB', '~ Writer state EPIPE handled → Deadlocked', '~ Exit status 0 → Hung'],
