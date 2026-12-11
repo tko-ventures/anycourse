@@ -121,16 +121,16 @@ export const modules = [
 
 /** Extra pages of this subject, in the top bar and on its map: #/unix/<id>. */
 export const pages = [
+  {
+    id: 'cheatsheet',
+    title: 'Cheatsheet',
+    icon: 'table',
+    blurb: 'Design-smell playbook, the 17 Unix rules, format/IPC/interface pickers, and verified POSIX/Linux defaults.',
+    nav: true,
+    card: true,
+    load: () => import('./pages/cheatsheet.js'),
+  },
   { builtin: 'glossary' },
-  // {
-  //   id: 'cheatsheet',
-  //   title: 'Cheatsheet',
-  //   icon: 'table',
-  //   blurb: 'Design-smell playbook, the 17 Unix rules, format/IPC/interface pickers, and verified POSIX/Linux defaults.',
-  //   nav: true,
-  //   card: true,
-  //   load: () => import('./pages/cheatsheet.js'),
-  // },
 ];
 
 /** Packet kinds this subject adds to (or relabels in) engine/kinds.js. */
@@ -142,8 +142,21 @@ export const kinds = {
   cmd: { shape: 'ring', tone: 'blue', label: 'protocol / command' },
 };
 
-/** Optional ground truth for `npm run facts` (docs/GROUND-TRUTH.md); source is relative to this folder. */
-export const facts = null;
+/**
+ * Ground truth for `npm run facts` and `npm run content`: live Debian Bookworm
+ * Linux container measurements plus verified POSIX syscalls, signals, env vars,
+ * and TAOUP canonical rules and interface patterns (content/unix/facts/dump-facts.mjs).
+ */
+export const facts = {
+  source: 'facts/unix-reference.json',
+  pattern: 'SIG(?:HUP|INT|QUIT|KILL|PIPE|TERM|CHLD|STOP|CONT|USR1|USR2)|PIPE_BUF|F_GETPIPE_SZ|XDG_CONFIG_HOME|NO_COLOR|LC_ALL|TMPDIR|VISUAL|EDITOR|PAGER|(?:fork|execve|pipe|dup2|open|read|write|close|waitpid|select|poll|epoll|socket|socketpair|mmap|ioctl|fcntl|setuid|unshare)\\(2\\)|Rule of (?:Modularity|Clarity|Composition|Separation|Simplicity|Parsimony|Transparency|Robustness|Representation|Least Surprise|Silence|Repair|Economy|Generation|Optimization|Diversity|Extensibility)|SPOT Rule',
+  allow: [],
+  ignore: '',
+};
 
-/** Optional canonical claims for `npm run content`: facts several lessons state, written once. */
-export const claims = [];
+/** Canonical claims across lessons so verified figures cannot drift apart (npm run content). */
+export const claims = [
+  { id: 'pipe-buf', pattern: 'PIPE_BUF[^.\\n]{0,35}?(?:is|to|at|of|=)\\s+(\\d+)\\s*bytes', value: '4096' },
+  { id: 'pipe-cap', pattern: 'pipe\\s+(?:ring\\s+)?buffer[^.\\n]{0,40}?(?:is|holds|defaults? to)\\s+(\\d+\\s*KiB)\\b', value: '64 KiB' },
+  { id: 'sigpipe-exit', pattern: 'SIGPIPE[^.\\n]{0,45}?exit(?:\\s+code|\\s+status)?\\s+(?:of\\s+)?(\\d+)\\b', value: '141' },
+];

@@ -1,0 +1,537 @@
+{
+  "version": "Linux 6.10.14-linuxkit, bash 5.2.15, gcc 12.2.0, make 4.3, gawk 5.2.1 & TAOUP 2003",
+  "source": "Live measurements from anycourse-unix-lab (Linux 6.10.14-linuxkit) plus TAOUP (2003) canonical rules and interface patterns",
+  "names": {
+    "PIPE_BUF": {
+      "scope": "posix-limit",
+      "default": "4096 B (POSIX min 512 B)",
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "F_GETPIPE_SZ": {
+      "scope": "linux-fcntl",
+      "default": "65536 B (64 KiB)",
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "stdin": {
+      "scope": "unix-fd",
+      "default": "FD 0 (standard input)",
+      "provenance": "posix-standard"
+    },
+    "stdout": {
+      "scope": "unix-fd",
+      "default": "FD 1 (standard output)",
+      "provenance": "posix-standard"
+    },
+    "stderr": {
+      "scope": "unix-fd",
+      "default": "FD 2 (standard error)",
+      "provenance": "posix-standard"
+    },
+    "SIGHUP": {
+      "scope": "unix-signal",
+      "default": "sig 1 · hangup / reload config",
+      "number": 1,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGINT": {
+      "scope": "unix-signal",
+      "default": "sig 2 · keyboard interrupt (Ctrl-C)",
+      "number": 2,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGQUIT": {
+      "scope": "unix-signal",
+      "default": "sig 3 · quit + core dump (Ctrl-\\)",
+      "number": 3,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGKILL": {
+      "scope": "unix-signal",
+      "default": "sig 9 · uncatchable kill",
+      "number": 9,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGPIPE": {
+      "scope": "unix-signal",
+      "default": "sig 13 · broken pipe (exit 141)",
+      "number": 13,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGTERM": {
+      "scope": "unix-signal",
+      "default": "sig 15 · catchable termination",
+      "number": 15,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGCHLD": {
+      "scope": "unix-signal",
+      "default": "sig 17 · child stopped or exited",
+      "number": 17,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGSTOP": {
+      "scope": "unix-signal",
+      "default": "sig 19 · uncatchable pause",
+      "number": 19,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGCONT": {
+      "scope": "unix-signal",
+      "default": "sig 18 · resume stopped process",
+      "number": 18,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGUSR1": {
+      "scope": "unix-signal",
+      "default": "sig 10 · user-defined signal 1",
+      "number": 10,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "SIGUSR2": {
+      "scope": "unix-signal",
+      "default": "sig 12 · user-defined signal 2",
+      "number": 12,
+      "provenance": "live-Linux 6.10.14-linuxkit"
+    },
+    "PATH": {
+      "scope": "unix-env",
+      "default": "colon-separated bin path",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "HOME": {
+      "scope": "unix-env",
+      "default": "user home directory (~)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "EDITOR": {
+      "scope": "unix-env",
+      "default": "preferred terminal editor",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "VISUAL": {
+      "scope": "unix-env",
+      "default": "preferred visual editor",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "PAGER": {
+      "scope": "unix-env",
+      "default": "output pager (e.g. less)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "TMPDIR": {
+      "scope": "unix-env",
+      "default": "temp dir (overrides /tmp)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "LANG": {
+      "scope": "unix-env",
+      "default": "default locale (C.UTF-8)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "LC_ALL": {
+      "scope": "unix-env",
+      "default": "locale override (C = bytes)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "TZ": {
+      "scope": "unix-env",
+      "default": "timezone rule or zone",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "TERM": {
+      "scope": "unix-env",
+      "default": "terminfo key (xterm-256color)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "SHELL": {
+      "scope": "unix-env",
+      "default": "user login shell path",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "USER": {
+      "scope": "unix-env",
+      "default": "current login username",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "PWD": {
+      "scope": "unix-env",
+      "default": "current working directory",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "XDG_CONFIG_HOME": {
+      "scope": "unix-env",
+      "default": "~/.config (user config root)",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "NO_COLOR": {
+      "scope": "unix-env",
+      "default": "non-empty disables ANSI color",
+      "provenance": "posix-and-taoup-ch10"
+    },
+    "fork(2)": {
+      "scope": "unix-syscall",
+      "default": "clone process (copy-on-write)",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "execve(2)": {
+      "scope": "unix-syscall",
+      "default": "replace image, keep open FDs",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "pipe(2)": {
+      "scope": "unix-syscall",
+      "default": "allocate [read_fd, write_fd]",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "dup2(2)": {
+      "scope": "unix-syscall",
+      "default": "rebind FD onto target slot",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "open(2)": {
+      "scope": "unix-syscall",
+      "default": "open path -> lowest free FD",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "read(2)": {
+      "scope": "unix-syscall",
+      "default": "read bytes from FD (0 = EOF)",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "write(2)": {
+      "scope": "unix-syscall",
+      "default": "write bytes (atomic <= PIPE_BUF)",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "close(2)": {
+      "scope": "unix-syscall",
+      "default": "close FD (EOF on last writer)",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "waitpid(2)": {
+      "scope": "unix-syscall",
+      "default": "wait and reap child status",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "select(2)": {
+      "scope": "unix-syscall",
+      "default": "legacy FD wait (FD_SETSIZE)",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "poll(2)": {
+      "scope": "unix-syscall",
+      "default": "array-based FD readiness",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "epoll(2)": {
+      "scope": "unix-syscall",
+      "default": "Linux O(1) I/O readiness",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "socket(2)": {
+      "scope": "unix-syscall",
+      "default": "create AF_UNIX / AF_INET socket",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "socketpair(2)": {
+      "scope": "unix-syscall",
+      "default": "pair of local stream sockets",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "mmap(2)": {
+      "scope": "unix-syscall",
+      "default": "map file or shared memory",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "ioctl(2)": {
+      "scope": "unix-syscall",
+      "default": "ad-hoc device control syscall",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "fcntl(2)": {
+      "scope": "unix-syscall",
+      "default": "FD flags, locks, F_GETPIPE_SZ",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "setuid(2)": {
+      "scope": "unix-syscall",
+      "default": "drop or set process user ID",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "unshare(2)": {
+      "scope": "unix-syscall",
+      "default": "isolate mount/PID namespaces",
+      "provenance": "linux-man2-Linux 6.10.14-linuxkit"
+    },
+    "grep": {
+      "scope": "unix-cli",
+      "default": "regex line filter",
+      "provenance": "live-debian-bookworm"
+    },
+    "sed": {
+      "scope": "unix-cli",
+      "default": "stream line editor",
+      "provenance": "live-debian-bookworm"
+    },
+    "awk": {
+      "scope": "unix-cli",
+      "default": "pattern/field minilanguage",
+      "provenance": "live-debian-bookworm"
+    },
+    "sort": {
+      "scope": "unix-cli",
+      "default": "line sorter (LC_ALL=C bytes)",
+      "provenance": "live-debian-bookworm"
+    },
+    "uniq": {
+      "scope": "unix-cli",
+      "default": "collapse adjacent duplicates",
+      "provenance": "live-debian-bookworm"
+    },
+    "wc": {
+      "scope": "unix-cli",
+      "default": "count lines, words, bytes",
+      "provenance": "live-debian-bookworm"
+    },
+    "cut": {
+      "scope": "unix-cli",
+      "default": "extract DSV columns",
+      "provenance": "live-debian-bookworm"
+    },
+    "tr": {
+      "scope": "unix-cli",
+      "default": "translate/delete characters",
+      "provenance": "live-debian-bookworm"
+    },
+    "head": {
+      "scope": "unix-cli",
+      "default": "emit top N lines, close pipe",
+      "provenance": "live-debian-bookworm"
+    },
+    "tail": {
+      "scope": "unix-cli",
+      "default": "emit end lines / follow (-f)",
+      "provenance": "live-debian-bookworm"
+    },
+    "find": {
+      "scope": "unix-cli",
+      "default": "walk directory trees",
+      "provenance": "live-debian-bookworm"
+    },
+    "xargs": {
+      "scope": "unix-cli",
+      "default": "batch stdin into command args",
+      "provenance": "live-debian-bookworm"
+    },
+    "diff": {
+      "scope": "unix-cli",
+      "default": "line-by-line unified diff",
+      "provenance": "live-debian-bookworm"
+    },
+    "patch": {
+      "scope": "unix-cli",
+      "default": "apply unified diff to files",
+      "provenance": "live-debian-bookworm"
+    },
+    "tar": {
+      "scope": "unix-cli",
+      "default": "stream archive packager",
+      "provenance": "live-debian-bookworm"
+    },
+    "gzip": {
+      "scope": "unix-cli",
+      "default": "DEFLATE stream compressor",
+      "provenance": "live-debian-bookworm"
+    },
+    "make": {
+      "scope": "unix-cli",
+      "default": "timestamp DAG build runner",
+      "provenance": "live-debian-bookworm"
+    },
+    "gcc": {
+      "scope": "unix-cli",
+      "default": "C compiler (-E, -S, -v)",
+      "provenance": "live-debian-bookworm"
+    },
+    "strace": {
+      "scope": "unix-cli",
+      "default": "trace syscalls & signals",
+      "provenance": "live-debian-bookworm"
+    },
+    "infocmp": {
+      "scope": "unix-cli",
+      "default": "decompile terminfo to text",
+      "provenance": "live-debian-bookworm"
+    },
+    "tic": {
+      "scope": "unix-cli",
+      "default": "compile terminfo from text",
+      "provenance": "live-debian-bookworm"
+    },
+    "getopt": {
+      "scope": "unix-cli",
+      "default": "parse CLI options & --",
+      "provenance": "live-debian-bookworm"
+    },
+    "ed": {
+      "scope": "unix-cli",
+      "default": "scriptable line editor",
+      "provenance": "live-debian-bookworm"
+    },
+    "vi": {
+      "scope": "unix-cli",
+      "default": "visual modal text editor",
+      "provenance": "live-debian-bookworm"
+    },
+    "git": {
+      "scope": "unix-cli",
+      "default": "distributed version control",
+      "provenance": "live-debian-bookworm"
+    },
+    "Rule of Modularity": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 36 · simple parts",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Clarity": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 36 · clarity > clever",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Composition": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 37 · connect programs",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Separation": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 38 · policy vs engine",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Simplicity": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 39 · add complexity last",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Parsimony": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 40 · resist big rewrites",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Transparency": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 40 · design for inspection",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Robustness": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 41 · simple + transparent",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Representation": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 42 · knowledge in data",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Least Surprise": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 42 · expected interfaces",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Silence": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 43 · no noise on success",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Repair": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 44 · fail noisily fast",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Economy": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 45 · save human time",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Generation": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 45 · generate code/data",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Optimization": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 46 · measure before tuning",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Diversity": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 47 · no one true way",
+      "provenance": "taoup-2003"
+    },
+    "Rule of Extensibility": {
+      "scope": "taoup-rule",
+      "default": "Ch. 1 p. 48 · design for future",
+      "provenance": "taoup-2003"
+    },
+    "SPOT Rule": {
+      "scope": "taoup-rule",
+      "default": "Ch. 4 p. 115 · single truth",
+      "provenance": "taoup-2003"
+    },
+    "Filter Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 302 · stdin -> stdout",
+      "provenance": "taoup-2003"
+    },
+    "Cantrip Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 304 · exit code only",
+      "provenance": "taoup-2003"
+    },
+    "Source Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 305 · emits stdout",
+      "provenance": "taoup-2003"
+    },
+    "Sink Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 305 · consumes stdin",
+      "provenance": "taoup-2003"
+    },
+    "Compiler Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 306 · file batch",
+      "provenance": "taoup-2003"
+    },
+    "ed Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 306 · line REPL",
+      "provenance": "taoup-2003"
+    },
+    "Roguelike Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 307 · full-screen TUI",
+      "provenance": "taoup-2003"
+    },
+    "Separated Engine and Interface": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 310 · engine + UI",
+      "provenance": "taoup-2003"
+    },
+    "CLI Server Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 318 · text RPC daemon",
+      "provenance": "taoup-2003"
+    },
+    "Polyvalent-Program Pattern": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 11 p. 320 · CLI + batch + UI",
+      "provenance": "taoup-2003"
+    },
+    "Bernstein Chaining": {
+      "scope": "taoup-pattern",
+      "default": "Ch. 7 p. 198 · execve priv drop",
+      "provenance": "taoup-2003"
+    }
+  }
+}

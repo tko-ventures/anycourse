@@ -1,0 +1,14 @@
+services:
+  unix-lab:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: anycourse-unix-lab:bookworm
+    container_name: anycourse-unix-lab
+    init: true
+    security_opt:
+      - seccomp=unconfined
+    cap_add:
+      - SYS_PTRACE
+      - SYS_ADMIN
+    tty: true
