@@ -27,9 +27,9 @@ export const modules = [
     tone: 'slate',
     blurb: 'Why Unix design rules endure, how byte streams contrast with record-oriented OS worlds, and the habits of silence, fast failure and least surprise.',
     lessons: [
-      { id: 'why-unix', title: 'Why the Unix Way Survives', planned: true },
-      { id: 'os-contrasts', title: 'OS Styles: Byte Streams vs Record Worlds', planned: true },
-      { id: 'silence-repair-surprise', title: 'Silence, Repair & Least Surprise', planned: true },
+      { id: 'why-unix', title: 'Why the Unix Way Survives' },
+      { id: 'os-contrasts', title: 'OS Styles: Byte Streams vs Record Worlds' },
+      { id: 'silence-repair-surprise', title: 'Silence, Repair & Least Surprise' },
     ],
   },
   {
