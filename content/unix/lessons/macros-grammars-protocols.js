@@ -25,7 +25,7 @@ const infoPanel = (title, lines, o = {}) => panel(400, 385, title, lines, o);
 const safeScene = scene(
   {
     appClient: appClient({ sub: '1 program · 1 RTT' }),
-    wire: wireQueue(['E'], { x: 268, slots: 2, tone: 'green', sub: 'wire program' }),
+    wire: wireQueue(['E'], { x: 254, slots: 2, tone: 'green', sub: 'wire program' }),
     sandbox: sandboxZone(),
     verifier: verifierBox(),
     daemon: printDaemon(690, { y: 198, sub: 'VM · 10k steps', tags: [tag('bounded', 'green')] }),
@@ -83,7 +83,7 @@ export default {
       options: [
         '<code>lex</code> executes template loops while <code>yacc</code> compresses output bytes',
         '<code>lex</code> enforces sandbox memory limits while <code>yacc</code> opens TCP sockets',
-        '<code>lex</code> turns input characters into tokens while <code>yacc</code> parses grammar rules into an AST',
+        '<code>lex</code> scans input into tokens while <code>yacc</code> parses rules into an AST',
         '<code>lex</code> strips comments from C code while <code>yacc</code> runs textual macro substitution',
       ],
       answer: 2,
@@ -92,7 +92,7 @@ export default {
     {
       q: 'Over a high-latency link, Pressroom’s client currently sends 40 lockstep RPC commands (<code>MOVE</code>, <code>LINE</code>, <code>FILL</code>) to draw one page. Which design follows TAOUP’s <em>Language or Application Protocol?</em> guidance?',
       options: [
-        'Send one compact PostScript-style page program so the remote daemon executes all 40 steps in 1 RTT',
+        'Send one PostScript-style page program so the daemon runs all 40 steps in 1 RTT',
         'Keep all 40 lockstep calls but wrap each command inside a larger XML envelope',
         'Pre-expand the 40 drawing calls with <code>m4</code> before sending each one sequentially',
       ],
@@ -105,7 +105,7 @@ export default {
         'The client can no longer batch multiple drawing primitives into a single request',
         'Operators can no longer inspect network traffic using text tools like <code>curl</code>',
         'The server must switch from byte streams to kernel-enforced record files',
-        'The daemon must sandbox the interpreter to block infinite loops, memory exhaustion, and host I/O',
+        'The daemon must sandbox the interpreter to cap steps, memory, and host I/O',
       ],
       answer: 3,
       why: 'Every wire language puts an interpreter on the receiving host. Without a strict sandbox (step caps, memory limits, and disabled filesystem/network ops), untrusted code can hang or compromise the server.',
@@ -120,7 +120,7 @@ export default {
         'Pressroom authors want short layout helpers instead of repeating boilerplate width math and headers.',
         'To skip writing a parser, an engineer puts <code>m4</code> ahead of <code>press-render</code>. This <span class="term">macro expansion</span> performs blind text substitution, rewriting names into replacement strings before the engine sees syntax. Simple calls like <code>WIDTH(4, 5)</code> render with 0 bugs.',
       ],
-      callout: { kind: 'insight', text: 'TAOUP Ch. 8 (<em>Macros: Beware!</em>, pp. 235–238) notes why macros tempt teams: they add new syntax in a few lines, with zero parser setup.' },
+      callout: { kind: 'insight', text: 'TAOUP Ch. 8 (<em>Macros — Beware!</em>, pp. 246–247; <code>m4</code>, p. 227) notes why macros tempt teams: they add syntax in a few lines with zero parser setup.' },
       metrics: { macroBugs: 0, clarity: 'Ad-hoc', rtts: null, sandbox: null },
       scene: scene(
         {
@@ -179,7 +179,7 @@ export default {
       title: 'Quoting leaks and re-expansion break macro hygiene',
       body: [
         'Nested templates trigger three deeper traps. Unquoted commas in <code>m4</code> split one title into two arguments, while <code>MAX(i++, b)</code> bumps <code>i</code> twice.',
-        'Worse, an inner temporary name silently collides with a caller’s variable. Compiler errors point at expanded line 412 instead of source line 9. Macro bugs reach 5, and clarity turns Opaque.',
+        'Worse, an inner temporary name silently collides with a caller’s variable. Diagnostic errors point at expanded line 412 instead of source line 9. Macro bugs reach 5, and clarity turns Opaque.',
       ],
       callout: { kind: 'warn', text: 'TAOUP warns that heavy macro processors like <code>m4</code> and <code>sendmail.cf</code> rules bypass lexical scope and turn small edits into quoting puzzles.' },
       changes: ['+ Trace / errors inspection', '~ Macro bugs 2 → 5', '~ Grammar clarity Ad-hoc → Opaque'],
@@ -247,7 +247,7 @@ export default {
       title: 'Generate the scanner and parser with lex and yacc',
       body: [
         'Hand-rolling nested state machines takes hundreds of brittle lines. Under the Rule of Generation, Pressroom feeds its spec to a <span class="term">parser generator</span>: a tool compiling declarative rules into lexer or parser code.',
-        'Unix pairs <code>lex</code> (scanning regexes in <code>tokens.l</code>) with <code>yacc</code> (parsing <code>rules.y</code>), per TAOUP Ch. 15 (pp. 391–395). Clarity reaches Generated.',
+        'Unix pairs <code>lex</code> (scanning regexes in <code>tokens.l</code>) with <code>yacc</code> (parsing <code>rules.y</code>), per TAOUP Ch. 15 (pp. 392–395). Clarity reaches Generated.',
       ],
       callout: { kind: 'insight', text: 'Modern <code>flex</code>, <code>bison</code>, and Tree-sitter follow this <code>lex</code>/<code>yacc</code> split: declare the grammar once, generate the parser.' },
       changes: ['+ Frontend build', '+ lex', '+ yacc', '− Parser engine', '~ Grammar clarity Explicit → Generated'],
@@ -284,7 +284,7 @@ export default {
         'Next, Pressroom moves rendering to a remote Print daemon over a WAN. A lockstep protocol sends one RPC per primitive: <code>MOVE</code>, <code>LINE</code>, <code>FILL</code>, and <code>TEXT</code>.',
         'Even a 6-step figure burns 6 round trips while the client stalls between replies. Wire RTTs hit 6.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP Ch. 8 (<em>Language or Application Protocol?</em>, pp. 245–248) warns that step-by-step protocols choke on tight loops.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 8 (<em>Language or Application Protocol?</em>, pp. 247–248) warns that step-by-step protocols choke on tight loops.' },
       changes: ['− Template src', '− Grammar spec', '− Frontend build', '− lex', '− yacc', '− press-render', '+ Pressroom app', '+ wire', '+ Print daemon', '~ Wire RTTs → 6', '~ Sandbox cost → None'],
       metrics: { macroBugs: 0, clarity: 'Generated', rtts: { v: 6, tone: 'bad' }, sandbox: 'None' },
       scene: scene(

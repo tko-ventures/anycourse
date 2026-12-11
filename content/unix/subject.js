@@ -96,8 +96,8 @@ export const modules = [
     tone: 'amber',
     blurb: 'Configuration precedence stacks, classic Unix interface patterns, separating engines from UIs, profiling locality first, and balancing throughput with latency.',
     lessons: [
-      { id: 'config-precedence', title: 'The Configuration Precedence Stack', planned: true },
-      { id: 'interface-patterns', title: 'Unix Interface Design Patterns', planned: true },
+      { id: 'config-precedence', title: 'The Configuration Precedence Stack' },
+      { id: 'interface-patterns', title: 'Unix Interface Design Patterns' },
       { id: 'engine-interface', title: 'Separating Engine from Interface', planned: true },
       { id: 'measure-locality', title: 'Measure First: Profiling & Locality', planned: true },
       { id: 'throughput-latency', title: 'Throughput vs Latency: Batching, Overlap & Caching', planned: true },

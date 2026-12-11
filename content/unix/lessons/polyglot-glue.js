@@ -76,7 +76,7 @@ export default {
       q: 'Pressroom’s pure-C prototype hits 2,800 lines and 7 memory bugs, while its image loop takes only 18 ms. What should the team do next?',
       options: [
         'Rewrite the image loop in hand-tuned assembly to push 18 ms down to 12 ms',
-        'Move orchestration and JSON parsing to a glue language, keeping only the hot loop native',
+        'Move JSON and glue into scripting while keeping only the hot loop native',
         'Add more custom string allocators in C until pointer bugs stop appearing',
       ],
       answer: 1,
@@ -86,17 +86,17 @@ export default {
       q: 'In pure Python, Pressroom shrinks to 420 lines and 0 memory bugs, but hot-path image work jumps to 420 ms. Why keep Python at all?',
       options: [
         'Python compiles straight to machine code once the first batch finishes running',
-        'A mixed strategy keeps 85% of the codebase in safe glue and moves only the hot loop to compiled code',
         'Interpreted languages cannot invoke compiled libraries over a pipe or FFI',
+        'Keep 85% of the app in safe glue and compile only the measured hot loop',
       ],
-      answer: 1,
+      answer: 2,
       why: 'TAOUP’s mixed strategy avoids all-or-nothing choices. Keeping high-level glue for CLI, JSON, and I/O lets a tiny compiled core handle the measured bottleneck.',
     },
     {
       q: 'Calling a C image kernel via FFI skips spawning a child process, yet step 8 still triggers a crash. Why?',
       options: [
-        'FFI crossings bypass Python’s safety net, so freed buffers or ABI mismatches corrupt memory',
-        'Shell hooks cannot trigger Python scripts when a compiled shared library is loaded',
+        'FFI shares host memory, so freed buffers or ABI skew crash the process',
+        'Shell hooks cannot trigger Python scripts when a compiled library is loaded',
         'C functions cannot accept byte buffers unless serialized to JSON over stdin',
       ],
       answer: 0,
@@ -106,10 +106,10 @@ export default {
       q: 'Why do modern teams often choose Rust (via PyO3) or Go for the native core behind Python or shell glue?',
       options: [
         'They eliminate the need to profile before writing native extensions',
+        'Rust checks memory safety at compile time, and Go ships static workers',
         'They remove dual-toolchain build steps from continuous integration',
-        'Rust checks memory safety at compile time, and Go ships static worker binaries cleanly',
       ],
-      answer: 2,
+      answer: 1,
       why: 'Rust removes use-after-free and buffer-overflow bugs at the ABI boundary, while Go builds standalone workers easily driven over pipes. You still pay for maintaining two toolchains.',
     },
   ],
@@ -217,7 +217,7 @@ export default {
       title: 'Rewrite the plumbing in a glue language',
       body: [
         'The team switches orchestration to a <span class="term">glue language</span>. A glue language is a high-level scripting language such as Python or shell built to wire tools and handle text.',
-        'In Python, CLI flags, JSON parsing, and file walking shrink to 420 lines written in 6 days with 0 memory bugs (TAOUP Ch. 14, pp. 364–375). Pure-Python pixel loops slow the hot path to 420 ms.',
+        'In Python, CLI flags, JSON parsing, and file walking shrink to 420 lines written in 6 days with 0 memory bugs (TAOUP Ch. 14, pp. 363–364, 376–379). Pure-Python pixel loops slow the hot path to 420 ms.',
       ],
       callout: { kind: 'tip', text: 'Write in a high-level language first. You gain rapid tests and memory safety immediately, then profile before optimizing.' },
       changes: ['− press-all (C) and Profiler', '+ Python glue (420 LOC)', '~ Total LOC 2,800 → 420', '~ Dev time 34 → 6 days', '~ Memory bugs 7 → 0', '~ Hot-path time 18 → 420 ms'],
@@ -248,12 +248,12 @@ export default {
       chapter: 'solution',
       title: 'Mixed strategy: glue plus a tiny native core',
       body: [
-        'Instead of rewriting everything back in C, Pressroom adopts a <span class="term">mixed strategy</span> (TAOUP Ch. 14, pp. 364–367): keep high-level glue for orchestration and push only measured CPU bottlenecks into a small compiled core.',
+        'Instead of rewriting everything back in C, Pressroom adopts a <span class="term">mixed strategy</span> (TAOUP Ch. 14, pp. 363–364): keep high-level glue for orchestration and push only measured CPU bottlenecks into a small compiled core.',
         'The 420-line Python CLI stays intact, calling a 280-line C core solely for resizing and hashing (700 lines total, 9 dev days). Hot-path time drops from 420 ms back to 19 ms with 0 string memory bugs.',
       ],
       callout: { kind: 'insight', text: 'Keep 85% to 90% of the program in readable glue. Reserve compiled C for the 10% where profiling proves CPU cycles matter.' },
       changes: ['+ C native core (280 LOC)', '~ Total LOC 420 → 700', '~ Dev time 6 → 9 days', '~ Hot-path time 420 → 19 ms'],
-      metrics: { devDays: 9, loc: 700, memBugs: 0, hotMs: 19 },
+      metrics: { devDays: { v: 9, tone: 'warn' }, loc: { v: 700, tone: 'warn' }, memBugs: 0, hotMs: 19 },
       scene: scene(
         {
           sources: sources(),
@@ -268,7 +268,7 @@ export default {
         },
         {
           inSrc: inSrc(),
-          toCore: link('pyGlue', 'core', { label: 'pixels', fromSide: 'b', toSide: 't' }),
+          toCore: link('pyGlue', 'core', { label: 'pixels', fromSide: 'b', toSide: 't', labelAt: 0.35 }),
           outBuild: outBuild(),
         },
         [
@@ -283,11 +283,11 @@ export default {
       chapter: 'technique',
       title: 'Match each language to the job across TAOUP',
       body: [
-        'Under the Rule of Diversity, TAOUP Ch. 14 (pp. 367–385) picks languages by workload. Shell fits tiny pipes under 100 lines, while Python scales cleanly as modular glue.',
+        'Under the Rule of Diversity, TAOUP Ch. 14 (pp. 364–385) picks languages by workload. Shell fits tiny pipes under 100 lines, while Python scales cleanly as modular glue.',
         'Perl shines at dense regex reports, Tcl embeds into C, and Emacs Lisp powers programmable hosts. Java trades pipe ergonomics for portable bytecode. Pressroom adds a 40-line shell cron hook (740 lines total).',
       ],
       changes: ['+ sh hook (40 LOC cron trigger)', '+ TAOUP language fit panel', '~ Total LOC 700 → 740'],
-      metrics: { devDays: 9, loc: 740, memBugs: 0, hotMs: 19 },
+      metrics: { devDays: 9, loc: { v: 740, tone: 'warn' }, memBugs: 0, hotMs: 19 },
       scene: scene(
         {
           sources: sources(),
@@ -306,7 +306,7 @@ export default {
         {
           inSrc: inSrc(),
           shToGlue: shToGlue(),
-          toCore: link('pyGlue', 'core', { label: 'pixels', fromSide: 'b', toSide: 't' }),
+          toCore: link('pyGlue', 'core', { label: 'pixels', fromSide: 'b', toSide: 't', labelAt: 0.35 }),
           outBuild: outBuild(),
         },
         [
@@ -321,12 +321,12 @@ export default {
       chapter: 'technique',
       title: 'Cross the boundary via FFI or a narrow pipe',
       body: [
-        'Glue code reaches C through two seams (TAOUP Ch. 4, pp. 122–124): spawning a filter over a pipe, or calling a library in-process via <span class="term">FFI</span>. Short for Foreign Function Interface, FFI lets one language invoke compiled C ABI functions directly.',
+        'Glue code reaches C through two seams (TAOUP Ch. 4, p. 124; Ch. 8, pp. 244–245): spawning a filter over a pipe, or calling a compiled library in-process via <span class="term">FFI</span>. Short for Foreign Function Interface, FFI lets one language invoke compiled C ABI functions directly.',
         'FFI bindings (<code>ctypes</code> or <code>cffi</code>) add 60 lines, bringing total code to 800 lines in 10 days. Passing pixel buffers in memory skips process-spawn cost and keeps the hot path at 19 ms.',
       ],
       callout: { kind: 'tip', text: 'Use pipes when process crash isolation matters more than per-call latency; use in-process FFI for high-frequency calls.' },
       changes: ['+ FFI seam (60 LOC C ABI)', '~ C native core shifts right', '~ Total LOC 740 → 800', '~ Dev time 9 → 10 days'],
-      metrics: { devDays: 10, loc: 800, memBugs: 0, hotMs: 19 },
+      metrics: { devDays: { v: 10, tone: 'warn' }, loc: { v: 800, tone: 'warn' }, memBugs: 0, hotMs: 19 },
       scene: scene(
         {
           sources: sources(),

@@ -115,7 +115,7 @@ export default {
         'They replace build tools like <code>make</code> with manual copy-paste steps',
         'They force engineers to hand-edit generated C files after every build',
         'They eliminate all build time by running unparsed XML in production',
-        'They compile concise declarative specs into repetitive parser or UI boilerplate',
+        'They compile concise declarative specs into repetitive C or UI code',
       ],
       answer: 3,
       why: '<code>lex</code>/<code>yacc</code> compile token and grammar specs into C parsers, and <code>Glade</code> turns XML interface specs into GTK boilerplate, keeping specs concise.',
@@ -123,7 +123,7 @@ export default {
     {
       q: 'An engineer hotfixes a bug directly inside generated <code>parser.c</code> and later rewrites the generator using clever nested string escapes that emit unreadable C. Which rule restores sanity?',
       options: [
-        'Keep generated outputs read-only and keep the generator small and readable',
+        'Keep generated outputs read-only and keep the generator small and clear',
         'Commit generated C files as the primary source and delete the spec file',
         'Move every generated header into manual edit lists so <code>make</code> skips them',
         'Switch from plain-text templates to binary blobs so nobody edits them',
@@ -350,7 +350,7 @@ export default {
       chapter: 'technique',
       title: 'Unix generators: Glade UI specs, lex, and yacc',
       body: [
-        'Generation scales past tables. TAOUP Ch. 15 (pp. 391–396) shows <code>lex</code> and <code>yacc</code> compiling grammar rules into C parsers, while <code>Glade</code> compiles XML interface specs into GTK widget code.',
+        'Generation scales past tables. TAOUP Ch. 15 (pp. 392–396) shows <code>lex</code> and <code>yacc</code> compiling grammar rules into C parsers, while <code>Glade</code> compiles XML interface specs into GTK widget code.',
         'Pressroom adopts <code>lex</code>/<code>yacc</code> and <code>Glade</code>-style standard tooling for <code>parser.c</code>, shrinking <code>gen-press</code> to 58 LOC. Hand-written drops to 76 LOC (18 + 58 = 76) and Build time rises to 210 ms.',
       ],
       callout: { kind: 'tip', text: 'Standard Unix generators like <code>lex</code>, <code>yacc</code>, and <code>Glade</code> turn declarative specs into boilerplate C without custom emitter code.' },
@@ -484,8 +484,8 @@ export default {
           ]),
         },
         {
-          lHotfix: link('author', 'cParse', { label: 'manual edit', style: 'fail', fromSide: 'r', toSide: 'l' }),
-          ...genLinks({ lC: { tone: 'red' } }),
+          lHotfix: link('author', 'cParse', { label: 'manual edit', style: 'fail', fromSide: 'r', toSide: 'l', toShift: -10 }),
+          ...genLinks({ lC: { tone: 'red', toShift: 10 } }),
         },
         [
           { path: ['lHotfix'], kind: 'fail', rate: 1.0 },

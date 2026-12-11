@@ -59,23 +59,23 @@ export default {
     {
       q: 'Pressroom’s <code>press-mime</code> classifier has 40 <code>if/else</code> branches mapping extensions to handlers. Under the Rule of Representation, how should you refactor it?',
       options: [
-        'Move the 40 extension mappings into a lookup table and drive them with a small loop',
         'Inline every MIME handler directly into one giant <code>switch</code> statement',
         'Split each extension check into its own separate compiled C binary',
+        'Store the 40 extension mappings in a lookup table read by a small loop',
         'Embed a full JavaScript interpreter just to parse file extensions',
       ],
-      answer: 0,
+      answer: 2,
       why: 'The Rule of Representation folds static domain facts into data structures. A 40-row table driven by one short loop keeps the code small and lets you add formats without touching control logic.',
     },
     {
       q: 'How do Eric Raymond’s <code>ascii</code> utility and a Bayesian spam filter apply the same design principle?',
       options: [
-        'Both avoid data tables and encode all rules as nested conditional statements',
         'Both store domain facts or token weights in data so a fixed engine stays simple',
+        'Both avoid data tables and encode all rules as nested conditional statements',
         'Both require recompiling the C binary whenever a single word weight changes',
         'Both use runtime metaclass introspection to generate graphical dialog boxes',
       ],
-      answer: 1,
+      answer: 0,
       why: 'Both separate volatile domain facts from invariant code: <code>ascii</code> keeps 128 character rows in a table, and spam filters store learned token weights in data rather than hardcoded rules.',
     },
     {
@@ -83,21 +83,21 @@ export default {
       options: [
         'Introspection strips comments from shell pipelines so <code>grep</code> runs faster',
         'Metaclasses compile Python UI callbacks into static machine instructions',
-        'Deriving widgets directly from the config schema prevents UI and engine drift',
         'Hand-coded widgets cannot display integer or boolean fields in a window',
+        'Deriving widgets from one config schema prevents UI and engine drift',
       ],
-      answer: 2,
+      answer: 3,
       why: 'When UI forms duplicate config fields by hand, every new option drifts out of sync. Inspecting one schema descriptor with introspection keeps the UI and core options aligned automatically.',
     },
     {
       q: 'Pressroom’s webhook delivery needs exponential backoff, conditional auth refresh, and error recovery. Why is a flat lookup table a poor fit here?',
       options: [
         'Lookup tables cannot store numeric retry counts or timeout values cleanly',
+        'Packing stateful branching flow into cryptic table flags hides intent',
         'Data-driven tables only work in interpreted languages like Python or Lisp',
         'Adding more rows to a table always increases compiled binary code size',
-        'Cramming stateful branching control flow into cryptic table flags obscures intent',
       ],
-      answer: 3,
+      answer: 1,
       why: 'Tables excel at uniform facts, weights, and field schemas. Encoding nested branches and multi-step recovery in cryptic table flags builds a fragile mini-interpreter that is harder to read than code.',
     },
   ],
@@ -223,7 +223,7 @@ export default {
       chapter: 'technique',
       title: 'Case study: ascii replaces checks with a 128-row table',
       body: [
-        'TAOUP Ch. 9 (pp. 249–252) highlights Eric Raymond’s <code>ascii</code> utility. Instead of coding branches for decimal, hex, octal, and control aliases, it keeps all 128 characters in one table.',
+        'TAOUP Ch. 9 (pp. 251–252) highlights Eric Raymond’s <code>ascii</code> utility. Instead of coding branches for decimal, hex, octal, and control aliases, it keeps all 128 characters in one table.',
         'A tiny engine of 120 LOC and 4 branches searches and formats those 128 Data rows. Adding an alias means adding one string in data, taking 1 min.',
       ],
       callout: { kind: 'insight', text: 'In <code>ascii</code>, the table IS the specification. The small loop simply matches input keys and prints matching fields.' },
@@ -242,7 +242,7 @@ export default {
         '~ Data rows 40 → 128',
         '~ Change time 2 → 1 min',
       ],
-      metrics: { branches: 4, codeLoc: 120, rows: 128, editMin: 1 },
+      metrics: { branches: { v: 4, tone: 'good' }, codeLoc: { v: 120, tone: 'good' }, rows: 128, editMin: 1 },
       scene: scene(
         {
           query: box(96, 212, 'CLI query', { icon: 'user', tone: 'slate', sub: 'ascii 0x1b | ESC' }),
@@ -272,7 +272,7 @@ export default {
       chapter: 'technique',
       title: 'Statistical token weights adapt spam filters in data',
       body: [
-        'TAOUP Ch. 9 (pp. 252–255) extends this idea to Bayesian spam filtering. Hardcoding keyword rules fails as attackers constantly invent new phrasing.',
+        'TAOUP Ch. 9 (pp. 252–253) extends this idea to Bayesian spam filtering. Hardcoding keyword rules fails as attackers constantly invent new phrasing.',
         'Pressroom’s <code>press-spam</code> scores incoming drafts using 2,500 Data rows of learned token weights. Code size stays 85 LOC with 3 branches, while retraining weights takes 1 min.',
       ],
       callout: { kind: 'tip', text: 'When rules must evolve from real traffic, store numeric weights in data so learning updates the table, not your source code.' },
@@ -369,7 +369,7 @@ export default {
       chapter: 'solution',
       title: 'Metaclass introspection builds UIs from one schema',
       body: [
-        'TAOUP Ch. 9 (pp. 255–258) shows how <code>fetchmailconf</code> solved this in Python using <span class="term">introspection</span>, a program’s ability to inspect the types and fields of its own objects at runtime.',
+        'TAOUP Ch. 9 (pp. 253–259) shows how <code>fetchmailconf</code> solved this in Python. It uses <span class="term">introspection</span>, a program’s ability to inspect its own object types and fields at runtime.',
         'It defines fields via a <span class="term">metaclass</span>, a descriptor template controlling how config objects expose their schema. Now <code>press-ui</code> builds widgets from the 40 Data rows, shrinking Code size to 110 LOC, Logic branches to 5, and Change time to 2 min.',
       ],
       callout: { kind: 'insight', text: 'In <code>fetchmailconf</code>, adding a field to the schema descriptor creates its widget, help text, and serializer in one shot.' },
@@ -432,7 +432,7 @@ export default {
         '~ Data rows 40 → 64',
         '~ Change time 2 → 28 min',
       ],
-      metrics: { branches: 2, codeLoc: 95, rows: 64, editMin: { v: 28, tone: 'bad' } },
+      metrics: { branches: { v: 2, tone: 'warn' }, codeLoc: { v: 95, tone: 'warn' }, rows: 64, editMin: { v: 28, tone: 'bad' } },
       scene: scene(
         {
           ev: box(96, 212, 'Webhook event', { icon: 'service', tone: 'orange', sub: 'auth + retry' }),
@@ -484,7 +484,7 @@ export default {
         '~ Data rows 64 → 40',
         '~ Change time 28 → 3 min',
       ],
-      metrics: { branches: 8, codeLoc: 140, rows: 40, editMin: 3 },
+      metrics: { branches: { v: 8, tone: 'good' }, codeLoc: { v: 140, tone: 'good' }, rows: 40, editMin: 3 },
       scene: splitScene,
     },
     {
@@ -501,7 +501,7 @@ export default {
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Code Generation &amp; Single Source of Truth</b>. Generating parsers, CLI help, validators, and docs from one canonical schema so nothing drifts.' },
-      metrics: { branches: 8, codeLoc: 140, rows: 40, editMin: 3 },
+      metrics: { branches: { v: 8, tone: 'good' }, codeLoc: { v: 140, tone: 'good' }, rows: 40, editMin: 3 },
       scene: splitScene,
     },
   ],

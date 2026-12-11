@@ -68,7 +68,7 @@ export default {
       options: [
         'JavaScript engines cannot parse key-value margin settings from text files',
         'A static spec would force <code>press-layout</code> to recompile C on every tweak',
-        'It adds Turing-complete loops and host hazards where declarative data suffices',
+        'Adds Turing-complete loops and host risks where declarative data suffices',
         'Declarative specs automatically require a 3,800 LOC bytecode interpreter',
       ],
       answer: 2,
@@ -77,13 +77,13 @@ export default {
     {
       q: 'Looking at TAOUP Fig. 8.1, which pairing correctly matches a Unix minilanguage to its power tier?',
       options: [
-        '<code>sng</code> and <code>Glade</code> are declarative; <code>awk</code> and <code>pic</code> are imperative DSLs',
+        '<code>sng</code> and <code>Glade</code> are declarative; <code>awk</code> and <code>bc</code> are imperative DSLs',
         '<code>sng</code> and <code>awk</code> are embedded scripting; <code>Emacs Lisp</code> is a regex',
         '<code>fetchmailrc</code> and <code>Glade</code> are Turing-complete; <code>grep</code> is an imperative DSL',
         '<code>pic</code> and <code>bc</code> are static data; <code>sng</code> requires arbitrary control flow',
       ],
       answer: 0,
-      why: 'TAOUP Fig. 8.1 places static specs like <code>sng</code> and <code>Glade</code> at the declarative base, regexes above them, domain-specific imperative DSLs like <code>awk</code>, <code>pic</code>, <code>bc</code>, and <code>fetchmailrc</code> in the middle, and embedded languages like Emacs Lisp at the top.',
+      why: 'TAOUP Fig. 8.1 places static specs like <code>sng</code> and <code>Glade</code> near the declarative base, regexes above them, imperative DSLs like <code>awk</code>, <code>bc</code>, and <code>fetchmailrc</code> higher up, and embedded languages like Emacs Lisp at the top.',
     },
     {
       q: 'Pressroom’s <code>fetchmailrc</code>-style layout DSL accumulates user-defined functions, hash maps, and shell-escape hooks inside a custom parser. Why does TAOUP warn against this?',
@@ -91,7 +91,7 @@ export default {
         'Domain-specific DSLs cannot support line numbers or conditional rules',
         'Adding functions shrinks the parser engine below 200 lines of C',
         'Regular expressions automatically absorb arbitrary user-defined hooks',
-        'It creates an ad-hoc VM with full scripting hazards and fragile semantics',
+        'It builds an ad-hoc VM with scripting hazards and fragile semantics',
       ],
       answer: 3,
       why: 'Letting a small DSL creep into Turing completeness produces the worst of both worlds: all the security and halting hazards of general code without a proven language’s design or tooling.',
@@ -100,7 +100,7 @@ export default {
       q: 'According to TAOUP Ch. 8, why does <code>Emacs</code> earn an embedded Lisp interpreter while a mail fetcher like <code>fetchmail</code> stops at a custom DSL?',
       options: [
         'Mail fetching requires unrestricted loops and dynamic macros on every poll',
-        'An editor’s domain is open-ended automation, whereas mail polling is bounded',
+        'Editing is open-ended automation, whereas mail polling stays bounded',
         'Emacs Lisp has no access to buffers, files, or editor state at runtime',
         '<code>fetchmailrc</code> compiles directly into x86 machine code before execution',
       ],
@@ -218,7 +218,7 @@ export default {
           }),
           t1: box(116, 148, '1. Data specs', { icon: 'table', tone: 'green', sub: 'sng · Glade', tags: [tag('0 loops', 'green')] }),
           t2: box(302, 148, '2. Regexes', { icon: 'filter', tone: 'teal', sub: 'grep · sed', tags: [tag('patterns', 'teal')] }),
-          t3: box(490, 148, '3. Domain DSL', { icon: 'code', tone: 'blue', sub: 'awk · pic · bc', tags: [tag('task flow', 'blue')] }),
+          t3: box(490, 148, '3. Domain DSL', { icon: 'code', tone: 'blue', sub: 'awk · troff · bc', tags: [tag('task flow', 'blue')] }),
           t4: box(682, 148, '4. Full script', { icon: 'gear', tone: 'amber', sub: 'Lisp · Lua · Py', tags: [tag('Turing VM', 'amber')] }),
           rule: panel(400, 355, 'Choosing the right power tier', [
             '+ Tier 1: static data, 0 loops, static check',
@@ -244,7 +244,7 @@ export default {
       title: 'Declarative specs describe what, not how',
       body: [
         'Layout margins and fonts need no loops. They fit Tier 1: a <span class="term">declarative</span> notation specifies what outcome is wanted, without control flow or execution steps.',
-        'TAOUP Ch. 8 (pp. 219–222) cites <code>sng</code> (PNG chunk specs) and <code>Glade</code> (XML UI specs). A 14 LOC spec with a 160 LOC loader restores Hazard risk to 0.',
+        'TAOUP Ch. 8 (pp. 219, 225–226) cites <code>sng</code> (PNG chunk specs) and <code>Glade</code> (XML UI specs). A 14 LOC spec with a 160 LOC loader restores Hazard risk to 0.',
       ],
       callout: { kind: 'tip', text: 'Declarative specs are inspectable, diffable, and guaranteed to terminate: no config file can hang the parser.' },
       changes: [
@@ -288,7 +288,7 @@ export default {
       title: 'Regular expressions add bounded pattern power',
       body: [
         'Next, Pressroom must normalize heading tags and rewrite legacy links across drafts. Static key-value specs cannot match arbitrary text patterns, yet general scripts remain overkill.',
-        'TAOUP Fig. 8.1 (pp. 222–223) puts regular expressions (<code>grep</code>, <code>sed</code>) right above static data. Adding 6 regex lines brings Config size to 20 LOC and Engine size to 290 LOC (Hazard risk 1).',
+        'TAOUP Ch. 8 (pp. 220–225, Fig. 8.1) puts regular expressions (<code>grep</code>, <code>sed</code>) right above static data. Adding 6 regex lines brings Config size to 20 LOC and Engine size to 290 LOC (Hazard risk 1).',
       ],
       callout: { kind: 'insight', text: 'Regular expressions express rich string patterns in one line, though pathological backtracking patterns still need input bounds.' },
       changes: [
@@ -299,7 +299,7 @@ export default {
         '~ Expressiveness Declarative → Regex',
         '~ Hazard risk 0 → 1',
       ],
-      metrics: { cfgLoc: 20, engLoc: 290, power: 'Regex', hazard: 1 },
+      metrics: { cfgLoc: { v: 20, tone: 'warn' }, engLoc: 290, power: 'Regex', hazard: { v: 1, tone: 'warn' } },
       scene: scene(
         {
           op: operator({ sub: 'adds patterns' }),
@@ -334,10 +334,10 @@ export default {
       chapter: 'technique',
       title: 'Specialized imperative DSLs add domain flow',
       body: [
-        'Some tasks genuinely need variables, state, or sequencing: numbering chapters, placing diagram boxes, or polling feeds. Here TAOUP Ch. 8 (pp. 224–235) uses an <span class="term">imperative DSL</span>: a language with domain-bound control flow.',
-        'Classic examples are <code>awk</code> (fields and actions), <code>pic</code> (diagram arrows), <code>bc</code>/<code>dc</code> (calculators), and <code>fetchmailrc</code>. A 24 LOC <code>awk</code>-style rule runs on a 620 LOC engine (Hazard risk 2).',
+        'Some tasks genuinely need variables, state, or sequencing: numbering chapters, formatting blocks, or polling feeds. Here TAOUP Ch. 8 (pp. 234–239) uses an <span class="term">imperative DSL</span>: a language with domain-bound control flow.',
+        'Classic examples are <code>awk</code> (fields and actions), <code>troff</code> (typesetting), <code>bc</code>/<code>dc</code> (calculators), and <code>fetchmailrc</code>. A 24 LOC <code>awk</code>-style rule runs on a 620 LOC engine (Hazard risk 2).',
       ],
-      callout: { kind: 'tip', text: '<code>pic</code> lets authors write “box; arrow; box” instead of coordinates; <code>awk</code> loops over lines without file-open boilerplate.' },
+      callout: { kind: 'tip', text: '<code>awk</code> loops over lines without file-open boilerplate; <code>bc</code> handles arbitrary-precision math in compact expressions.' },
       changes: [
         '~ rules.re → layout.dsl (24 LOC)',
         '~ press-layout runs domain DSL (290 → 620 LOC)',
@@ -346,17 +346,17 @@ export default {
         '~ Expressiveness Regex → DSL',
         '~ Hazard risk 1 → 2',
       ],
-      metrics: { cfgLoc: 24, engLoc: 620, power: 'DSL', hazard: 2 },
+      metrics: { cfgLoc: { v: 24, tone: 'warn' }, engLoc: 620, power: 'DSL', hazard: { v: 2, tone: 'warn' } },
       scene: scene(
         {
           op: operator({ sub: 'writes DSL' }),
-          spec: specBox('layout.dsl', { tone: 'blue', sub: '24 LOC · awk/pic', tags: [tag('domain flow', 'blue')] }),
+          spec: specBox('layout.dsl', { tone: 'blue', sub: '24 LOC · awk/bc', tags: [tag('domain flow', 'blue')] }),
           eng: engineBox({ sub: '620 LOC parser', tags: [tag('sandboxed', 'green')] }),
           web: webBox(),
-          snippet: panel(225, 370, 'layout.dsl (awk / pic style)', [
+          snippet: panel(225, 370, 'layout.dsl (awk / bc style)', [
             '> /^# /  { chap++; sec = 0 }',
             '> /^## / { sec++; print chap"."sec }',
-            '# compare: pic box/arrow, bc',
+            '# compare: troff, dc/bc, fetchmail',
             '# variables scoped to domain',
           ]),
           audit: panel(580, 370, 'Imperative DSL sweet spot', [
@@ -382,7 +382,7 @@ export default {
       title: 'Scope creep turns clean DSLs into accidental VMs',
       body: [
         'Over months, teams bolt user-defined functions, hash maps, and <code>system()</code> hooks onto Pressroom’s custom DSL. Engine size swells to 2,100 LOC and Config size hits 52 LOC.',
-        'This accidental Ad-hoc VM brings Hazard risk to 7. As TAOUP Ch. 8 warns (pp. 235–236), grown-up DSLs suffer full scripting hazards with awkward syntax and buggy scoping.',
+        'This accidental Ad-hoc VM brings Hazard risk to 7. As TAOUP Ch. 8 warns (pp. 242–243), grown-up DSLs suffer full scripting hazards with awkward syntax and buggy scoping.',
       ],
       callout: { kind: 'warn', text: 'Never let a domain DSL grow incrementally into an undocumented general programming language.' },
       changes: [
@@ -427,8 +427,8 @@ export default {
       chapter: 'tradeoff',
       title: 'When general programmability is truly earned',
       body: [
-        'Some domains genuinely require arbitrary extension: programmable editors like <code>Emacs</code> (Emacs Lisp, pp. 238–239), browsers (JavaScript), or printers (<code>PostScript</code>, pp. 239–241).',
-        'TAOUP Ch. 8 (pp. 236–245) advises hosting a real language like Python, Lua, or Lisp instead of inventing an ad-hoc VM. A sandboxed Lua host uses 38 LOC config and 3,200 LOC engine (Hazard risk 4).',
+        'Some domains genuinely require arbitrary extension: programmable editors like <code>Emacs</code> (Emacs Lisp, pp. 240–241), browsers (JavaScript, p. 241), or printers (<code>PostScript</code>, pp. 237–238).',
+        'TAOUP Ch. 8 (pp. 244–245) advises hosting a real language like Python, Lua, or Lisp instead of inventing an ad-hoc VM. A sandboxed Lua host uses 38 LOC config and 3,200 LOC engine (Hazard risk 4).',
       ],
       callout: { kind: 'insight', text: 'Emacs earns Lisp because text editing is open-ended automation; a layout config or mail fetcher does not.' },
       changes: [
@@ -496,7 +496,7 @@ export default {
         `<ul class="takeaways">
           <li><b>Climb TAOUP Fig. 8.1 sparingly:</b> start with declarative data, add regexes for patterns, and use DSLs or scripting last.</li>
           <li><b>Declarative specs first:</b> <code>sng</code> and <code>Glade</code> state <em>what</em> without loops, keeping configs diffable and safe.</li>
-          <li><b>Bounded imperative DSLs:</b> <code>awk</code>, <code>pic</code>, <code>bc</code>/<code>dc</code>, and <code>fetchmailrc</code> add domain flow without host access.</li>
+          <li><b>Bounded imperative DSLs:</b> <code>awk</code>, <code>troff</code>, <code>bc</code>/<code>dc</code>, and <code>fetchmailrc</code> add domain flow without host access.</li>
           <li><b>Avoid accidental VMs:</b> bolting user functions and shell hooks onto a DSL breeds security and scope bugs.</li>
           <li><b>Embed real languages rarely:</b> open-ended hosts like <code>Emacs</code> earn Lisp, Python, or Lua behind strict sandboxes.</li>
         </ul>`,
