@@ -113,8 +113,8 @@ export const modules = [
       { id: 'portability-standards', title: 'Portability, Open Standards & Reuse Boundaries' },
       { id: 'plan9-namespaces', title: 'Plan 9 & Everything Is Truly a File' },
       { id: 'design-unix-refactor', title: 'Whole System: Refactoring a Monolith the Unix Way' },
-      { id: 'design-modern-cli', title: 'Whole System: Designing a Modern Unix & Agent CLI', planned: true },
-      { id: 'when-not-unix', title: 'When Not to Follow the Unix Way', planned: true },
+      { id: 'design-modern-cli', title: 'Whole System: Designing a Modern Unix & Agent CLI' },
+      { id: 'when-not-unix', title: 'When Not to Follow the Unix Way' },
     ],
   },
 ];
