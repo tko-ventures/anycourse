@@ -52,7 +52,7 @@ export const modules = [
     lessons: [
       { id: 'text-vs-binary', title: 'Why Text Beats Binary (Until It Doesn’t)' },
       { id: 'data-metaformats', title: 'Data File Metaformats: DSV to Trees' },
-      { id: 'wire-protocols', title: 'Textual Application Protocols on the Wire', planned: true },
+      { id: 'wire-protocols', title: 'Textual Application Protocols on the Wire' },
     ],
   },
   {
@@ -61,8 +61,8 @@ export const modules = [
     tone: 'teal',
     blurb: 'Designing systems you can see inside, wire-level tracing, lossless binary textualizers, and fault recovery without lockouts.',
     lessons: [
-      { id: 'transparency-discoverability', title: 'Transparency vs Discoverability', planned: true },
-      { id: 'editable-views', title: 'Editable Views & Lossless Textualizers', planned: true },
+      { id: 'transparency-discoverability', title: 'Transparency vs Discoverability' },
+      { id: 'editable-views', title: 'Editable Views & Lossless Textualizers' },
     ],
   },
   {
