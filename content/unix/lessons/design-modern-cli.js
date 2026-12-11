@@ -13,11 +13,11 @@ const errOut = (o = {}) => box(680, 235, 'stderr log', { icon: 'search', tone: '
 const api = (o = {}) => box(680, 365, 'Pressroom API', { icon: 'service', tone: 'orange', sub: 'publish target', ...o });
 
 const opCmd = (o = {}) => link('operator', 'cli', { label: 'argv', fromSide: 'r', toSide: 'l', toShift: -10, ...o });
-const agCmd = (o = {}) => link('agent', 'cli', { label: 'argv', fromSide: 'r', toSide: 'l', toShift: 10, ...o });
-const cfgLink = (o = {}) => link('auth', 'cli', { label: '5 layers', fromSide: 'b', toSide: 't', ...o });
+const agCmd = (o = {}) => link('agent', 'cli', { label: 'argv', fromSide: 'r', toSide: 'l', toShift: 10, labelAt: 0.25, ...o });
+const cfgLink = (o = {}) => link('auth', 'cli', { label: '5 layers', fromSide: 'b', toSide: 't', labelAt: 0.30, ...o });
 
-const toOut = (o = {}) => link('cli', 'out', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.55, ...o });
-const toErr = (o = {}) => link('cli', 'errOut', { fromSide: 'r', toSide: 'l', fromShift: 0, mid: 0.55, ...o });
+const toOut = (o = {}) => link('cli', 'out', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.55, labelAt: 0.72, ...o });
+const toErr = (o = {}) => link('cli', 'errOut', { fromSide: 'r', toSide: 'l', fromShift: 0, mid: 0.55, labelAt: 0.68, ...o });
 const toApi = (o = {}) => link('cli', 'api', { fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.65, labelAt: 0.8, ...o });
 
 const finalScene = scene(
@@ -168,7 +168,7 @@ export default {
       chapter: 'problem',
       title: 'Spinners and color codes break pipes and agents',
       body: [
-        'Now an AI agent loop runs <code>pressctl status | grep draft</code>. Because <code>pressctl</code> never checks whether FD <code>1</code> (<code>stdout</code>) is a <span class="term">TTY</span> (an interactive terminal device), it writes ANSI color escapes and spinner frames to <code>stdout</code>.',
+        'Now an AI agent loop runs <code>pressctl status | grep draft</code>. A <span class="term">TTY</span> is an interactive terminal device. Because <code>pressctl</code> never checks whether FD <code>1</code> (<code>stdout</code>) is a TTY, it writes ANSI color escapes and spinners into the pipe.',
         'Downstream parsers choke on raw escape bytes, causing 4 parse failures, 3 blind retries, and 420 ms of wasted pipe latency.',
       ],
       callout: { kind: 'warn', text: 'Mixing human decoration into <code>stdout</code> breaks the Rule of Silence and the Rule of Composition.' },
@@ -324,7 +324,7 @@ export default {
         'Passing API tokens via <code>--token</code> in <code>argv</code> exposes credentials in <code>ps</code> listings, and ignoring user overrides breaks the Rule of Least Surprise.',
         'Following TAOUP Ch. 10, <code>pressctl</code> resolves config across five layers: <code>/etc/pressctl</code> → system env → <code>XDG_CONFIG_HOME</code> (<code>~/.config/pressctl/config.toml</code>) → user env → CLI flags. Tokens load only from env vars or a <code>0600</code> <code>.netrc</code> file, never <code>argv</code>.',
       ],
-      callout: { kind: 'tip', text: 'Reject any <code>.netrc</code> readable by group or world (mode stricter than <code>0600</code>) before sending credentials.' },
+      callout: { kind: 'tip', text: 'Reject any <code>.netrc</code> readable by group or world (require mode <code>0600</code> or stricter) before sending credentials.' },
       changes: ['+ Config & Auth node (XDG + 0600 .netrc)', '+ Five-layer precedence stack', '~ Secrets blocked from argv'],
       metrics: { parseErr: 0, badOps: 0, retries: 0, pipeMs: 28 },
       scene: scene(

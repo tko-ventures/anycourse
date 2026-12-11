@@ -22,7 +22,7 @@ const steadyScene = scene(
     board: panel(400, 405, 'Unix Refactor Scorecard & Tax', [
       '+ TCB: 12,000 -> 180 LOC (98.5% cut)',
       '+ MTTR: 45 -> 5 min via NDJSON + -v',
-      '~ tax: execve(2) + JSON parse (-12%)',
+      '~ execve + JSON seam tax (-12.5%)',
       '# 28 jobs/s (7x original 4 jobs/s)',
     ], { w: 410 }),
   },
@@ -30,7 +30,7 @@ const steadyScene = scene(
     g2m: link('gate', 'makeDag', { label: 'NDJSON', fromSide: 'r', toSide: 'l', toShift: -8, labelAt: 0.45 }),
     c2m: link('cliUi', 'makeDag', { label: '--json', fromSide: 'r', toSide: 'l', toShift: 8, labelAt: 0.45 }),
     m2e: link('makeDag', 'engine', { label: '64 KiB' }),
-    e2t: link('engine', 'traceBox', { label: 'FD 2', fromSide: 't', toSide: 'b', style: 'dashed', tone: 'amber' }),
+    e2t: link('engine', 'traceBox', { label: 'FD 2', fromSide: 't', toSide: 'b', style: 'dashed', tone: 'amber', labelAt: 0.28 }),
     e2d: link('engine', 'outDisk', { label: 'writes' }),
   },
   [
@@ -315,8 +315,8 @@ export default {
           u2p: link('uploader', 'parseMod', { label: 'upload', fromSide: 'r', toSide: 'l' }),
           p2l: link('parseMod', 'lintMod', { label: 'NDJSON' }),
           l2d: link('lintMod', 'outDisk', { label: 'HTML' }),
-          p2t: link('parseMod', 'traceBox', { label: 'FD 2', fromSide: 'b', toSide: 'l', style: 'dashed', tone: 'amber' }),
-          l2t: link('lintMod', 'traceBox', { label: '-v', fromSide: 'b', toSide: 'r', style: 'dashed', tone: 'amber' }),
+          p2t: link('parseMod', 'traceBox', { label: 'FD 2', fromSide: 'b', toSide: 'l', style: 'dashed', tone: 'amber', labelAt: 0.30 }),
+          l2t: link('lintMod', 'traceBox', { label: '-v', fromSide: 'b', toSide: 'r', style: 'dashed', tone: 'amber', labelAt: 0.30 }),
         },
         [
           { path: ['u2p', 'p2l', 'l2d'], kind: 'line', rate: 1.1 },
@@ -331,7 +331,7 @@ export default {
       title: 'Wrap uploads in a Bernstein execve(2) privilege-drop chain',
       body: [
         'Even clean NDJSON parsers still ran inside UID <code>0</code>. Now Pressroom isolates upload ingestion in a four-stage Bernstein chain modeled on <code>qmail</code>.',
-        'A 180-line <code>press-gate</code> binds port <code>443</code> and reads <code>tls.key</code> on FD <code>3</code>. It closes FD <code>3</code> via <code>close(2)</code>, drops to UID <code>1001</code> via <code>setuid(2)</code>, and calls <code>execve(2)</code> into <code>press-parse</code>. Privileged LOC plunges from 12,000 to 180.',
+        'A 180-line <code>press-gate</code> binds port <code>443</code> and reads <code>tls.key</code> on FD <code>3</code>. It closes FD <code>3</code> via <code>close(2)</code>, drops to UID <code>1001</code> via <code>setuid(2)</code>, and calls <code>execve(2)</code> into <code>press-parse</code>. Privileged LOC plunges from 12,000 to 180, and shared core size shrinks from 2 to 0.5 kLOC.',
       ],
       callout: { kind: 'insight', text: 'Because execve(2) wipes prior memory before untrusted bytes are parsed, 11,820 lines leave the trusted computing base.' },
       changes: [
@@ -400,9 +400,9 @@ export default {
           ], { w: 350 }),
         },
         {
-          l2e: link('layers', 'engine', { label: 'layers 1–4', fromSide: 'r', toSide: 'l', toShift: -8, labelAt: 0.48 }),
-          n2e: link('netrc', 'engine', { label: '0600 auth', fromSide: 'r', toSide: 'l', toShift: 8, labelAt: 0.48 }),
-          c2e: link('cliUser', 'engine', { label: 'layer 5', fromSide: 'b', toSide: 't' }),
+          l2e: link('layers', 'engine', { label: 'layers 1–4', fromSide: 'r', toSide: 'l', toShift: -8, labelAt: 0.28 }),
+          n2e: link('netrc', 'engine', { label: '0600 auth', fromSide: 'r', toSide: 'l', toShift: 8, labelAt: 0.28 }),
+          c2e: link('cliUser', 'engine', { label: 'layer 5', fromSide: 'b', toSide: 't', labelAt: 0.30 }),
         },
         [
           { path: ['l2e'], kind: 'line', rate: 0.7 },
@@ -512,7 +512,7 @@ export default {
       callout: { kind: 'warn', text: 'Unix trades raw in-process call speed for fault isolation and inspectability. Keep hot inner loops batched inside one core when latency matters.' },
       changes: [
         '− Draft chapters, 64 KiB batch buffer, html/ cache, Measure-first optimization',
-        '+ press-gate, CLI / Web UI, -v / stderr, html/ out, Unix Refactor Scorecard & Tax',
+        '+ press-gate, CLI / Web UI, stderr / -v trace, html/ out, Unix Refactor Scorecard & Tax',
         '~ Batch throughput 32 → 28 jobs/s',
       ],
       metrics: { privLoc: 180, kLoc: 0.5, mttrMin: 5, jobsS: 28 },

@@ -103,10 +103,10 @@ export default {
     {
       q: 'Why does a 60 Hz interactive layout canvas outgrow the Separated Engine and CLI pattern?',
       options: [
-        'Spawning processes and serializing text on every drag breaks the 16 ms frame budget',
-        'Unix window servers block all read(2) calls while a mouse button is held',
-        'GUI toolkits cannot open standard file descriptors 0, 1, or 2',
-        'Separated engines prohibit undo stacks from using local memory',
+        'Process spawns and text pipes per drag break the 16 ms frame budget',
+        'Unix display servers block all read(2) calls while a button is held',
+        'Graphical toolkits cannot attach standard descriptors 0, 1, or 2',
+        'Separated engines forbid keeping undo stacks inside local memory',
       ],
       answer: 0,
       why: 'Direct-manipulation GUIs require tight, shared in-memory scene state at frame rates. Forcing every pointer move through serialization and process boundaries adds jitter and fractures UI state.',
@@ -114,10 +114,10 @@ export default {
     {
       q: 'A preview plugin only needs read access to <code>/drafts</code>, yet running it with <code>UID 0</code> lets a bug read <code>/etc</code> and signing keys. Which design closes this gap?',
       options: [
-        'Add an extra ioctl(2) opcode to lock down the terminal session',
+        'Add a new ioctl(2) opcode to restrict open terminal descriptors',
         'Switch the plugin from global errno integers to C++ exceptions',
-        'Keep UID 0 and check file extensions inside the plugin’s config parser',
-        'Use capability security so the plugin receives only a read-only /drafts token',
+        'Keep UID 0 and check file paths inside the plugin config parser',
+        'Use capability security to grant only a read-only /drafts token',
       ],
       answer: 3,
       why: 'Coarse UID 0 ambient authority grants full access across the host. Capability security binds unforgeable, least-privilege permissions directly to scoped tokens or handles.',
@@ -159,8 +159,8 @@ export default {
       chapter: 'problem',
       title: 'Untyped bag-of-bytes files hide schema drift',
       body: [
-        'TAOUP Ch. 20 (p. 513) calls Unix files an untyped <span class="term">bag of bytes</span>: raw byte arrays with no kernel-enforced format or schema.',
-        'When a script accidentally feeds <code>thumb.png</code> into <code>pipe(2)</code> alongside CSV lines, the kernel raises zero error. Downstream <code>press-parse</code> and <code>press-agg</code> silently choke on corrupt rows.',
+        'TAOUP Ch. 20 (p. 509) calls a Unix file an untyped <span class="term">bag of bytes</span>: a raw byte array with no kernel-enforced format or schema.',
+        'When a script accidentally feeds <code>thumb.png</code> into <code>pipe(2)</code> alongside CSV lines, the kernel raises zero error. Downstream <code>press-parse</code> and <code>press-agg</code> silently choke on corrupt binary rows.',
       ],
       callout: { kind: 'warn', text: 'Without kernel file types, Unix programs rely on extensions and magic bytes. One naive <code>cat</code> or format drift corrupts streams silently.' },
       changes: [
@@ -343,7 +343,7 @@ export default {
       chapter: 'problem',
       title: 'OS warts: unlink, ioctl, errno, and job control',
       body: [
-        'TAOUP Ch. 20 (pp. 510–518) catalogs classic Unix OS flaws that still bite <code>press-worker</code> daemons today. File deletion via <code>unlink</code> is permanent with no built-in versioning, while filesystem APIs assume static local disks.',
+        'TAOUP Ch. 20 (pp. 511–514) catalogs classic Unix OS flaws that still bite <code>press-worker</code> daemons today. File deletion via <code>unlink</code> is permanent with no built-in versioning, while filesystem APIs assume static local disks.',
         'Device control leaked into ad-hoc <code>ioctl(2)</code> and <code>fcntl(2)</code> opcodes, while job control (<code>SIGINT</code>, <code>SIGSTOP</code>) bolted onto terminals. Meanwhile, C’s global <code>errno</code> drops structured context.',
       ],
       callout: { kind: 'warn', text: 'Modern languages replace bare <code>errno</code> with typed errors or exceptions, and cloud storage adds snapshots to soften permanent <code>unlink</code>.' },
@@ -383,7 +383,7 @@ export default {
       chapter: 'problem',
       title: 'Coarse UID 0 and rwx permissions leak authority',
       body: [
-        'TAOUP Ch. 20 (p. 519) flags another structural flaw: Unix’s coarse user-ID and <code>rwx</code> bitmask security. Authority is ambient, tied to who runs the process rather than what a specific task needs.',
+        'TAOUP Ch. 20 (pp. 514–515) flags another structural flaw: Unix’s coarse user-ID and <code>rwx</code> bitmask security. Authority is ambient, tied to who runs the process rather than what a specific task needs.',
         'Pressroom’s <code>preview-plugin</code> only needs to read draft Markdown. Yet running under <code>UID 0</code> (root) or a broad user account lets any parser bug read <code>/etc</code> and signing keys.',
       ],
       callout: { kind: 'warn', text: 'Ambient authority means every library inside a process inherits the user’s full power. Static <code>rwx</code> bits cannot grant narrow, temporary scope.' },

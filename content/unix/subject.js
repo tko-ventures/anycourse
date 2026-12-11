@@ -16,6 +16,7 @@ export const meta = {
   <path d="M16.5 11v10" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
   <path d="M20.5 19.5h4.5" stroke="var(--green-s)" stroke-width="2" stroke-linecap="round"/>
 </svg>`,
+  banner: { lesson: 'pipes-filters', step: 6 },
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are

@@ -216,9 +216,9 @@ export default {
         },
         {
           aFile: link('procA', 'fileApi', { label: 'staging', style: 'fail', mid: 0.50, labelAt: 0.25 }),
-          bFile: link('procB', 'fileApi', { label: 'prod', style: 'fail', toShift: 12, mid: 0.55, labelAt: 0.20 }),
+          bFile: link('procB', 'fileApi', { label: 'prod', style: 'fail', toShift: 12, mid: 0.42, labelAt: 0.16 }),
           fileOut: link('fileApi', 'files', { label: 'clash', style: 'fail' }),
-          aSock: link('procA', 'sockApi', { label: 'sock', mid: 0.38, labelAt: 0.72 }),
+          aSock: link('procA', 'sockApi', { label: 'sock', mid: 0.78, labelAt: 0.58 }),
           sockOut: link('sockApi', 'net', { label: 'TCP' }),
           bIoctl: link('procB', 'ioctlApi', { label: 'lock/ctl' }),
           ioctlOut: link('ioctlApi', 'ui', { label: 'X11/TTY' }),
@@ -282,7 +282,7 @@ export default {
       chapter: 'technique',
       title: 'One 9P protocol backs every file server',
       body: [
-        'Unrelated programs look like local directories because every service speaks <span class="term">9P</span>: a compact request-response protocol with operations like <code>walk</code>, <code>open</code>, <code>read</code>, <code>write</code>, and <code>clunk</code>.',
+        'Unrelated programs act like local directories because every service speaks <span class="term">9P</span>: a compact protocol with <code>walk</code>, <code>open</code>, <code>read</code>, <code>write</code>, and <code>clunk</code> operations.',
         'Pressroom opens <code>/n/ftp/draft.md</code> using ordinary file calls. The <code>ftpfs</code> server translates those <code>9P</code> messages into remote FTP transfers over the wire, making remote files uniform with local ones.',
       ],
       callout: { kind: 'tip', text: 'Because <code>9P</code> works identically over local pipes or TCP links, sharing a device across machines needs no separate RPC stack.' },
@@ -521,7 +521,7 @@ export default {
       title: 'unshare(2) mount namespaces isolate processes like Plan 9',
       body: [
         'Linux completed the Plan 9 lineage with <code>unshare(2)</code> mount namespaces, the isolation primitive behind modern containers.',
-        'In our Debian lab (<code>Linux 6.10.14-linuxkit</code>), running <code>unshare --mount</code> and mounting <code>tmpfs</code> at <code>/tmp/ns_mnt</code> reports <code>isolated_tmpfs_mounted=yes</code> inside the child’s <code>/proc/self/mountinfo</code> while the host stays untouched. Global conflicts return to 0.',
+        'In our Debian lab (<code>Linux 6.10.14-linuxkit</code>), running <code>unshare --mount</code> and mounting <code>tmpfs</code> at <code>/tmp/ns_mnt</code> prints <code>isolated_tmpfs_mounted=yes</code>. The child’s <code>/proc/self/mountinfo</code> shows the mount while the host stays untouched, returning global conflicts to 0.',
       ],
       callout: { kind: 'insight', text: 'Every container image overlay today is a direct descendant of Plan 9’s per-process private mount table.' },
       changes: [
