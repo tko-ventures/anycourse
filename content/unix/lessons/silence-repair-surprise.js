@@ -15,7 +15,7 @@ const p2l = (o = {}) => link('parse', 'lint', { label: 'FD 1', ...o });
 const l2pub = (o = {}) => link('lint', 'pub', { label: 'FD 1', ...o });
 const p2err = (o = {}) => link('parse', 'term', { label: 'FD 2', tone: 'amber', fromSide: 'b', toSide: 't', toShift: -18, ...o });
 const l2err = (o = {}) => link('lint', 'term', { label: 'FD 2', tone: 'amber', fromSide: 'b', toSide: 't', toShift: 18, ...o });
-const op2pub = (o = {}) => link('op', 'pub', { label: '-f (--force!)', tone: 'red', fromSide: 't', toSide: 'b', ...o });
+const op2pub = (o = {}) => link('op', 'pub', { label: '-f (--force!)', tone: 'red', fromSide: 't', toSide: 'b', toShift: -48, labelAt: 0.28, ...o });
 
 const finalScene = scene(
   {
@@ -178,7 +178,7 @@ export default {
       title: 'Swallowed errors hide silent data loss',
       body: [
         'Next, <code>draft.md</code> arrives with a broken table. Instead of failing, <code>press-parse</code> guesses a fallback and skips two sections.',
-        'Worse, it returns an <span class="term">exit code</span> of <code>0</code>, the numeric status a process hands its parent to report success.',
+        'Worse, it returns a zero <span class="term">exit code</span>: the numeric status a process hands its parent, where <code>0</code> means success.',
         'The nightly build looks green. Readers only spot the missing sections 9,000 ms later when post-build checks inspect the published page.',
       ],
       callout: { kind: 'warn', text: 'Returning exit code <code>0</code> after dropping data turns a clear parse bug into silent corruption.' },
@@ -213,9 +213,9 @@ export default {
       chapter: 'problem',
       title: 'Surprising flags break operator expectations',
       body: [
-        'An operator runs <code>press-publish -f</code> expecting <code>--file</code>, the Unix convention used by <code>tar</code>, <code>awk</code>, and <code>tail</code>.',
+        'An operator runs <code>press-publish -f</code> expecting <code>--file</code>, the Unix convention used by <code>tar</code>, <code>awk</code>, and <code>sed</code>.',
         'Here <code>-f</code> means <code>--force</code> without confirmation. It overwrites live configs and mangles three more output lines.',
-        'This breaks the <span class="term">least surprise</span> principle: interfaces should match what Unix users already expect, so muscle memory stays safe.',
+        '<span class="term">Least surprise</span> means interfaces should match what Unix users already expect, so existing habits and muscle memory stay safe.',
       ],
       callout: { kind: 'warn', text: '<b>Rule of Least Surprise:</b> reuse familiar flag meanings and never tie destructive edits to an unprompted short flag.' },
       changes: ['+ Operator passes -f', '~ Corrupt lines 3 → 6', '~ press-publish overwrites target'],
@@ -226,8 +226,8 @@ export default {
           parse: parse({ tags: [tag('exits 0 anyway', 'red')] }),
           lint: lint(),
           pub: pub({ state: 'hot', tags: [tag('6 corrupt', 'red')] }),
-          op: op({ tags: [tag('expected --file', 'amber')] }),
-          board: panel(320, 385, 'Unexpected flag behavior', [
+          op: op({ x: 595, tags: [tag('expected --file', 'amber')] }),
+          board: panel(260, 385, 'Unexpected flag behavior', [
             '! press-publish -f',
             '! -f ran --force, not --file',
             '! overwrote live output',
@@ -253,7 +253,7 @@ export default {
       body: [
         'To stop corrupting pipes, apply the <b>Rule of Silence</b>: when a program has nothing surprising to say, it says nothing on <code>stdout</code>.',
         'Progress and warnings move to <span class="term">stderr</span>, standard error on file descriptor <code>2</code>, which the shell keeps separate from the pipe.',
-        'Now <code>press-publish</code> receives pure article lines, so corrupt lines drop to <code>0</code>, though silent input drops still linger.',
+        'Now <code>press-publish</code> receives pure article lines, so corrupt lines drop to <code>0</code>. Warnings on <code>stderr</code> trim detection from <code>9,000 ms</code> to <code>4,000 ms</code>, though silent drops remain.',
       ],
       callout: { kind: 'tip', text: 'POSIX reserves three standard file descriptors: <code>0</code> for <code>stdin</code>, <code>1</code> for <code>stdout</code>, and <code>2</code> for <code>stderr</code>.' },
       changes: ['− Operator -f call', '+ Terminal (FD 2 / stderr)', '~ Corrupt lines 6 → 0', '~ Detect time 9000 → 4000 ms'],
@@ -330,7 +330,7 @@ export default {
       body: [
         'A shell pipeline still hides a trap. By default, <code>bash</code> reports only the last stage’s exit code.',
         'Even when <code>press-parse</code> exits <code>2</code>, <code>press-publish</code> hits empty input and exits <code>0</code>, masking the failure.',
-        'Enabling <span class="term">pipefail</span> (<code>set -o pipefail</code>) tells the shell to return the rightmost non-zero exit code instead.',
+        'Enabling <span class="term">pipefail</span> (<code>set -o pipefail</code>) makes the shell return the rightmost non-zero exit code of a pipeline.',
       ],
       callout: { kind: 'tip', text: 'Pair <code>set -euo pipefail</code> in build scripts so an upstream stage cannot fail silently behind a green downstream exit.' },
       changes: ['+ Shell (set -o pipefail) zone', '~ Downstream exit 0 no longer masks exit 2'],
@@ -372,7 +372,7 @@ export default {
         'Destructive overwrites require an explicit <code>--force</code> flag, and valid input runs cleanly with exit code <code>0</code>.',
       ],
       callout: { kind: 'tip', text: 'POSIX <code>getopt</code> uses <code>--</code> as the end-of-options marker so a file named <code>-draft.md</code> is not parsed as flags.' },
-      changes: ['~ Valid draft.md enters pipeline', '~ Flags follow Unix conventions', '~ Exit status 2 → 0'],
+      changes: ['~ Valid draft.md enters silent pipeline', '~ Predictable CLI flags panel replaces exit status', '~ Exit status 2 → 0'],
       metrics: { corrupt: 0, silent: 0, detectMs: { v: 12, tone: 'good' }, exitOk: { v: '0', tone: 'good' } },
       scene: scene(
         {
@@ -393,7 +393,7 @@ export default {
           d2p: d2p(),
           p2l: p2l(),
           l2pub: l2pub(),
-          p2err: p2err({ style: 'off', label: 'FD 2 (quiet)' }),
+          p2err: p2err({ style: 'off', label: 'FD 2 (quiet)', labelAt: 0.7 }),
         },
         [{ path: ['d2p', 'p2l', 'l2pub'], kind: 'line', rate: 1.1 }],
       ),
@@ -407,7 +407,7 @@ export default {
         'Keep <code>stdout</code> silent and clean, and emit progress on <code>stderr</code> only when FD <code>2</code> is an interactive terminal (<code>isatty()</code>) or <code>-v</code> is passed.',
         'Pipes and CI scripts stay uncluttered, while interactive operators still see live progress.',
       ],
-      callout: { kind: 'insight', text: 'Tools like <code>curl</code> and <code>grep</code> check <code>isatty()</code>: rich feedback for humans on a TTY, pure silence in a pipe.' },
+      callout: { kind: 'insight', text: 'Tools like <code>curl</code> and <code>git</code> check <code>isatty()</code>: rich feedback for humans on a TTY, pure silence in a pipe.' },
       changes: ['~ stderr adapts via isatty() and -v', '~ Terminal receives optional progress'],
       metrics: { corrupt: 0, silent: 0, detectMs: { v: 12, tone: 'good' }, exitOk: { v: '0', tone: 'good' } },
       scene: finalScene,

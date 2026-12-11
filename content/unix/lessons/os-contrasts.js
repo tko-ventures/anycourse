@@ -33,8 +33,8 @@ const bridgedScene = scene(
     ]),
   },
   {
-    in1: link('imgFile', 'gate', { label: 'PNG' }),
-    in2: link('src2', 'gate', { label: 'text' }),
+    in1: link('imgFile', 'gate', { label: 'PNG', labelAt: 0.25 }),
+    in2: link('src2', 'gate', { label: 'text', labelAt: 0.25 }),
     out: link('gate', 'pkg', { label: 'verified stream' }),
   },
   [
@@ -69,7 +69,7 @@ export default {
       q: 'On a record-oriented OS, why does a generic text search tool fail to read Pressroom’s <code>ARTICLES.DAT</code> file?',
       options: [
         'Generic search tools only run inside a single-user GUI',
-        'The kernel enforces record layouts and rejects mismatched schemas',
+        'The kernel rejects tools that do not match the record layout',
         'Text files on record systems are encrypted by default',
         'Pipes on record systems cannot transfer more than 80 bytes',
       ],
@@ -92,7 +92,7 @@ export default {
       options: [
         'Unix automatically repairs corrupted heaps in the background',
         'The shell catches the C pointer exception inside the pipe buffer',
-        'Each stage runs behind a kernel process boundary with separate memory',
+        'Each stage runs inside its own kernel process and memory wall',
       ],
       answer: 2,
       why: 'Multi-user Unix isolates each process inside its own address space and UID permissions. A crash kills only that process instead of bringing down every running program.',
@@ -103,7 +103,7 @@ export default {
         '<code>cat</code> runs with root privileges that bypass file locks',
         'The <code>&gt;</code> operator strips PNG headers when redirecting text',
         'PNG files lack byte offsets on multi-user filesystems',
-        'Unix files carry no kernel file type, so <code>cat</code> copies raw bytes blindly',
+        'Unix files have no kernel type, so <code>cat</code> copies bytes blindly',
       ],
       answer: 3,
       why: 'Because the kernel treats every file as an untyped bag of bytes, <code>cat</code> has no way to know that PNG chunks and UTF-8 text do not belong together.',
@@ -116,7 +116,7 @@ export default {
       title: 'Two operating systems, two views of a file',
       body: [
         'Pressroom exports author articles on two hosts. On the Unix host, <code>article.txt</code> is an unstructured array of bytes that <code>grep</code> can scan immediately.',
-        'On the <span class="term">record-oriented</span> host (like classic VMS or IBM mainframes), the kernel stores files as structured records with enforced field layouts. Only tools compiled for that exact layout can read <code>ARTICLES.DAT</code>.',
+        'A <span class="term">record-oriented</span> OS (like classic VMS or IBM MVS) stores files in the kernel as structured records with enforced field layouts. Only tools compiled for that exact layout can read <code>ARTICLES.DAT</code>.',
       ],
       callout: { kind: 'insight', text: 'A record-oriented OS puts data schemas in the kernel. Unix leaves file structure to the programs that read and write the bytes.' },
       metrics: { glue: 20, rigid: 15, reuse: 4, meta: 'None' },
@@ -134,7 +134,7 @@ export default {
         {
           uw: link('uExport', 'uFile', { label: 'write' }),
           ur: link('uFile', 'uSearch', { label: 'read' }),
-          rw: link('rExport', 'rFile', { label: 'put' }),
+          rw: link('rExport', 'rFile', { label: 'put', labelAt: 0.35 }),
           rr: link('rFile', 'rTool', { label: 'get' }),
         },
         [
@@ -149,12 +149,12 @@ export default {
       title: 'Record schemas block generic tools',
       body: [
         'An editor wants to search exported articles with a standard text finder. On Unix, <code>grep</code> reads the stream unchanged.',
-        'On the Record-OS host, the kernel blocks the search tool because its expected format does not match the 80-byte record header. Adding a custom adapter takes 140 lines of glue code and cuts tool reuse to 1×.',
+        'On the Record-OS host, the kernel blocks the search tool because its expected format does not match the 80-byte record header. Writing custom record adapters drives glue code to 140 LOC and cuts tool reuse to 1×.',
       ],
       callout: { kind: 'warn', text: 'When the kernel enforces schemas, every new file layout locks out existing utilities until someone writes custom glue.' },
       changes: [
-        '− press-view replaced by text-search',
-        '+ text-search blocked by schema mismatch',
+        '− press-view',
+        '+ text-search (blocked by schema mismatch)',
         '~ Glue code 20 → 140 LOC',
         '~ Schema rigidity 15 → 85%',
         '~ Tool reuse 4 → 1×',
@@ -181,7 +181,7 @@ export default {
         {
           uw: link('uExport', 'uFile', { label: 'write' }),
           ur: link('uFile', 'uSearch', { label: 'read' }),
-          rw: link('rExport', 'rFile', { label: 'put' }),
+          rw: link('rExport', 'rFile', { label: 'put', labelAt: 0.35 }),
           rr: link('rFile', 'rSearch', { label: 'bad record', style: 'fail' }),
         },
         [
@@ -244,7 +244,7 @@ export default {
       title: 'Unix unifies everything as a byte stream',
       body: [
         'Unix drops kernel record schemas entirely. Every file, pipe, and socket is a <span class="term">byte stream</span>: an unstructured sequence of bytes with no kernel-imposed record boundaries.',
-        'A program writes through an integer <span class="term">file descriptor</span> using the same <code>read(2)</code> and <code>write(2)</code> calls regardless of destination. Glue drops from 260 to 15 LOC and tool reuse jumps to 8×.',
+        'A <span class="term">file descriptor</span> is an integer handle representing an open file, pipe, or socket for uniform <code>read(2)</code> and <code>write(2)</code> calls. Glue drops from 260 to 15 LOC and tool reuse jumps to 8×.',
       ],
       callout: { kind: 'tip', text: 'Because <code>press-export</code> only sees bytes on a file descriptor, the caller chooses whether output goes to disk, a filter, or the network.' },
       changes: [
@@ -313,9 +313,9 @@ export default {
           ]),
         },
         {
-          s1: link('shell', 'uExport', { style: 'dashed', fromSide: 'b', toSide: 't', label: 'spawn' }),
-          s2: link('shell', 'uSearch', { style: 'dashed', fromSide: 'b', toSide: 't', label: 'spawn' }),
-          s3: link('shell', 'p3', { style: 'dashed', fromSide: 'b', toSide: 't', label: 'spawn' }),
+          s1: link('shell', 'uExport', { style: 'dashed', fromSide: 'b', toSide: 't', label: 'spawn', labelAt: 0.25 }),
+          s2: link('shell', 'uSearch', { style: 'dashed', fromSide: 'b', toSide: 't', label: 'spawn', labelAt: 0.25 }),
+          s3: link('shell', 'p3', { style: 'dashed', fromSide: 'b', toSide: 't', label: 'spawn', labelAt: 0.25 }),
           l1: link('uExport', 'pipe1'),
           l2: link('pipe1', 'uSearch'),
           l3: link('uSearch', 'pipe2'),
@@ -346,7 +346,7 @@ export default {
       metrics: { glue: 12, rigid: 10, reuse: 12, meta: 'UID/Perm' },
       scene: scene(
         {
-          unixIso: zone(210, 250, 340, 400, 'Unix: Isolated Processes', { tone: 'green', sub: 'UID + MMU walls' }),
+          unixIso: zone(210, 250, 340, 400, 'Unix: Isolated Processes', { tone: 'green', sub: 'UID + memory walls' }),
           uidA: zone(210, 175, 290, 130, 'PID 411 · user=alice', { tone: 'blue' }),
           procA: box(210, 185, 'press-lint', {
             icon: 'filter',
@@ -362,12 +362,12 @@ export default {
             sub: 'unaffected',
             tags: [tag('keeps running', 'green')],
           }),
-          deskZone: zone(590, 250, 340, 400, 'Single-User Flat Memory', { tone: 'red', sub: 'no MMU walls' }),
+          deskZone: zone(590, 250, 340, 400, 'Single-User Flat Memory', { tone: 'red', sub: 'no memory walls' }),
           app1: box(590, 150, 'Plugin A', { icon: 'layers', tone: 'red', state: 'down', sub: 'bad pointer' }),
           app2: box(590, 285, 'Pressroom GUI', { icon: 'globe', tone: 'red', state: 'down', sub: 'heap corrupted' }),
           blastPanel: panel(590, 395, 'Crash blast radius', [
             '! 1 bad pointer crashes all apps',
-            '+ Unix MMU isolates fault to 1 PID',
+            '+ Unix walls isolate fault to 1 PID',
           ]),
         },
         {
@@ -445,8 +445,8 @@ export default {
         {
           imgFile: box(115, 130, 'cover.png', { icon: 'file', tone: 'violet', sub: 'binary PNG' }),
           txtFile: box(115, 285, 'notes.txt', { icon: 'file', tone: 'blue', sub: 'UTF-8 text' }),
-          catTool: box(345, 205, 'cat', { icon: 'merge', tone: 'green', sub: 'blind byte copy' }),
-          badOut: log(620, 205, 'merged.out', {
+          catTool: box(330, 205, 'cat', { icon: 'merge', tone: 'green', sub: 'blind byte copy' }),
+          badOut: log(635, 205, 'merged.out', {
             slots: 6,
             to: 6,
             keys: 'PPTTTT',
@@ -463,14 +463,14 @@ export default {
           ]),
         },
         {
-          l1: link('imgFile', 'catTool', { label: 'bytes' }),
-          l2: link('txtFile', 'catTool', { label: 'bytes' }),
-          l3: link('catTool', 'badOut', { label: 'corrupt', style: 'fail' }),
+          l1: link('imgFile', 'catTool', { label: 'bytes', labelAt: 0.25 }),
+          l2: link('txtFile', 'catTool', { label: 'bytes', labelAt: 0.25 }),
+          l3: link('catTool', 'badOut', { label: 'no error!', style: 'dashed', tone: 'red', labelAt: 0.25 }),
         },
         [
           { path: ['l1'], kind: 'bin', rate: 0.7 },
           { path: ['l2'], kind: 'line', rate: 0.9 },
-          { path: ['l3'], kind: 'fail', rate: 1 },
+          { path: ['l3'], pattern: ['bin', 'line'], rate: 1 },
         ],
       ),
     },

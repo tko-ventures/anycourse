@@ -6,11 +6,11 @@ const draft = (o = {}) => box(80, 105, 'draft.md', { icon: 'file', tone: 'blue',
 const readers = (o = {}) => box(715, 375, 'Readers', { icon: 'mail', tone: 'orange', sub: 'SMTP inbox', ...o });
 
 // Monolith internals (Steps 1–3) inside the `press-all` zone.
-const monoZone = (o = {}) => zone(395, 220, 360, 256, 'press-all', { tone: 'teal', sub: '1 binary · shared RAM', ...o });
-const mParse = (o = {}) => box(305, 165, 'Parser', { icon: 'code', tone: 'teal', sub: 'global buf', ...o });
-const mResize = (o = {}) => box(305, 275, 'Resizer', { icon: 'layers', tone: 'teal', sub: 'global buf', ...o });
-const mHtml = (o = {}) => box(485, 275, 'HTML', { icon: 'gear', tone: 'teal', sub: 'global buf', ...o });
-const mMail = (o = {}) => box(485, 165, 'Mailer', { icon: 'mail', tone: 'orange', sub: 'global buf', ...o });
+const monoZone = (o = {}) => zone(395, 215, 360, 270, 'press-all', { tone: 'teal', sub: '1 binary · shared RAM', ...o });
+const mParse = (o = {}) => box(305, 148, 'Parser', { icon: 'code', tone: 'teal', sub: 'global buf', ...o });
+const mResize = (o = {}) => box(305, 292, 'Resizer', { icon: 'layers', tone: 'teal', sub: 'global buf', ...o });
+const mHtml = (o = {}) => box(485, 292, 'HTML', { icon: 'gear', tone: 'teal', sub: 'global buf', ...o });
+const mMail = (o = {}) => box(485, 148, 'Mailer', { icon: 'mail', tone: 'orange', sub: 'global buf', ...o });
 
 // Modular Unix stages (Steps 4–6, 8–10).
 const pParse = (o = {}) => box(175, 235, 'press-parse', { icon: 'filter', tone: 'green', sub: 'parse', ...o });
@@ -32,14 +32,14 @@ const monoLinks = (o = {}) => ({
   pToR: link('mParse', 'mResize', { fromSide: 'b', toSide: 't', ...o.pToR }),
   rToH: link('mResize', 'mHtml', { ...o.rToH }),
   hToM: link('mHtml', 'mMail', { fromSide: 't', toSide: 'b', ...o.hToM }),
-  outMono: link('mMail', 'readers', { label: 'SMTP', fromSide: 'r', toSide: 't', ...o.outMono }),
+  outMono: link('mMail', 'readers', { label: 'SMTP', fromSide: 'r', toSide: 't', labelAt: 0.25, ...o.outMono }),
 });
 
 const pipeLinks = (o = {}) => ({
   lIn: link('draft', 'pParse', { label: 'stdin', fromSide: 'b', toSide: 'l', ...o.lIn }),
   lMid1: link('pParse', 'pHtml', { label: '|', ...o.lMid1 }),
   lMid2: link('pHtml', 'pSend', { label: '|', ...o.lMid2 }),
-  lOut: link('pSend', 'readers', { label: 'SMTP', fromSide: 'r', toSide: 't', ...o.lOut }),
+  lOut: link('pSend', 'readers', { label: 'SMTP', fromSide: 'r', toSide: 't', labelAt: 0.25, ...o.lOut }),
 });
 
 const seamScene = scene(
@@ -61,7 +61,7 @@ const seamScene = scene(
       lMid1: { label: 'v1 text' },
       lMid2: { label: 'HTML' },
     }),
-    lRule: link('rules', 'pSend', { label: 'rule v1', fromSide: 'b', toSide: 't' }),
+    lRule: link('rules', 'pSend', { label: 'rule v1', fromSide: 'b', toSide: 't', labelAt: 0.3 }),
   },
   [
     { path: ['lIn', 'lMid1', 'lMid2'], kind: 'line', rate: 1.2 },
@@ -95,7 +95,7 @@ export default {
     {
       q: 'Fixing a thumbnail bug in <code>press-all</code> silently corrupts newsletter HTML because both share global state. Why does splitting the program stop this?',
       options: [
-        'Separate processes run on faster hardware memory',
+        'Separate processes share global state only at startup',
         'Narrow interfaces isolate each stage’s private state',
         'Splitting removes the need to test image resizing',
       ],
@@ -125,13 +125,13 @@ export default {
     {
       q: 'An engineer proposes replacing four working Unix tools with a 20,000-line <code>press-v2</code> framework carrying 18 options “for future flexibility”. What is the strongest Unix objection?',
       options: [
-        'Large frameworks cannot parse Markdown or send mail',
-        'Text pipes eliminate all contract and parsing costs',
-        'Rule of Parsimony: big rewrites add complexity without proof',
-        'Separated tools only work when written in C',
+        'Big frameworks cannot parse Markdown or send email',
+        'Text pipes remove all boundary and parsing costs',
+        'Separated Unix tools only work when written in C',
+        'Big rewrites add complexity without a proven gap',
       ],
-      answer: 2,
-      why: 'The Rule of Parsimony warns against writing big new programs unless small parts clearly fail. Premature frameworks multiply API surface and bugs without solving a real failure.',
+      answer: 3,
+      why: 'The <b>Rule of Parsimony</b> warns against writing big new programs unless small parts clearly fail. Premature frameworks multiply API surface and bugs without solving a real failure.',
     },
   ],
   steps: [
@@ -141,7 +141,7 @@ export default {
       title: 'One giant binary does everything',
       body: [
         'Pressroom starts as <code>press-all</code>, a single binary that reads Markdown, resizes images, builds HTML, and emails previews in one tight loop.',
-        'At first, shipping a <span class="term">monolith</span> feels fast. Every routine shares one address space, one build, and one internal struct layout, so a small tweak takes about 2 hours.',
+        'A <span class="term">monolith</span> packs every routine into one combined program and address space, so early tweaks feel fast at about 2 hours in this scenario.',
       ],
       callout: { kind: 'insight', text: 'A single combined program has only 1 part and 1 external command interface, so early features appear easy to wire up.' },
       metrics: { parts: 1, apis: 1, effort: 2, bugs: 1 },
@@ -237,7 +237,7 @@ export default {
       chapter: 'solution',
       title: 'Split into small, clear parts',
       body: [
-        'Pressroom applies Doug McIlroy’s cure, the Rule of Modularity: write simple parts connected by clean interfaces. <span class="term">Modularity</span> keeps each program focused on one job with private memory.',
+        'Pressroom applies the Unix cure, the Rule of Modularity: write simple parts connected by clean interfaces. <span class="term">Modularity</span> keeps each program focused on one job with private memory.',
         '<code>press-all</code> splits into 3 small tools: <code>press-parse</code>, <code>press-html</code>, and <code>press-send</code>. Guided by the Rule of Clarity, each stage reads plain text and writes plain text, dropping bugs to 2.',
       ],
       callout: { kind: 'insight', text: 'Rule of Clarity: clarity beats cleverness. Three readable 400-line programs beat one 14,000-line maze.' },
@@ -274,8 +274,8 @@ export default {
       chapter: 'technique',
       title: 'Connect stages with plain text pipes',
       body: [
-        'Because each Pressroom stage reads standard input and writes text lines, existing Unix tools snap straight between them. This is <span class="term">composition</span>, the Rule of Composition in action.',
-        'Need to skip draft notes and count lines? Pipe <code>press-parse</code> through <code>grep</code> and check output with <code>wc</code>. Zero Pressroom code changes, so effort drops to 3 hours.',
+        '<span class="term">Composition</span> means designing programs to connect with other tools over plain text streams, putting the Rule of Composition in action.',
+        'Need to skip draft notes and count lines? Pipe <code>press-parse</code> through <code>grep</code>, then branch <code>press-html</code> into <code>wc</code>. Zero Pressroom code edits cuts effort to 3 hours.',
       ],
       callout: { kind: 'tip', text: 'Design programs to connect with other programs: every new pipeline combination becomes free.' },
       changes: ['− Rule of Modularity', '+ grep, wc -l', '+ Shell pipeline', '~ Change time 6 → 3 h', '~ Bugs 2 → 1'],
@@ -302,7 +302,7 @@ export default {
           lFromGrep: link('grepBox', 'pHtml', { label: '|', fromSide: 'b', toSide: 'l' }),
           lToWc: link('pHtml', 'wcBox', { label: 'tee', fromSide: 't', toSide: 'l', labelAt: 0.7 }),
           lMid2: link('pHtml', 'pSend', { label: '|' }),
-          lOut: link('pSend', 'readers', { label: 'SMTP', fromSide: 'r', toSide: 't' }),
+          lOut: link('pSend', 'readers', { label: 'SMTP', fromSide: 'r', toSide: 't', labelAt: 0.25 }),
         },
         [
           { path: ['lIn', 'lToGrep', 'lFromGrep', 'lMid2'], kind: 'line', rate: 1.2 },
@@ -316,8 +316,8 @@ export default {
       chapter: 'technique',
       title: 'Separate policy from mechanism',
       body: [
-        'Marketing changes newsletter schedules weekly, while SMTP delivery rarely changes. Delivery is the <span class="term">mechanism</span>: how bytes move reliably.',
-        'Who receives mail and when is <span class="term">policy</span>. Following the Rule of Separation, Pressroom extracts <code>rules.conf</code> so rules evolve without touching <code>press-send</code>, cutting change effort to 2 hours.',
+        'Marketing changes newsletter schedules weekly, while SMTP delivery rarely changes. A <span class="term">mechanism</span> is the stable engine logic of how work executes, such as reliable SMTP delivery.',
+        '<span class="term">Policy</span> covers the fast-changing rules (who receives mail and when) kept outside engine code. Extracting <code>rules.conf</code> leaves <code>press-send</code> untouched, cutting change effort to 2 hours.',
       ],
       callout: { kind: 'insight', text: 'Rule of Separation: separate policy from mechanism; separate interfaces from engines. Mechanisms age in years; policies shift in days.' },
       changes: ['− grep, wc -l, Shell pipeline', '+ rules.conf', '+ Mechanism vs policy', '~ Parts 3 → 4, API surface 2 → 3', '~ Change time 3 → 2 h'],
@@ -338,7 +338,7 @@ export default {
         },
         {
           ...pipeLinks(),
-          lRule: link('rules', 'pSend', { label: 'policy', fromSide: 'b', toSide: 't' }),
+          lRule: link('rules', 'pSend', { label: 'policy', fromSide: 'b', toSide: 't', labelAt: 0.3 }),
         },
         [
           { path: ['lIn', 'lMid1', 'lMid2'], kind: 'line', rate: 1.2 },
@@ -353,7 +353,8 @@ export default {
       title: 'Resist the grand rewrite',
       body: [
         'Tempted by “future scale”, an engineer pitches <code>press-v2</code>: a 20,000-line framework with 18 flags and 9 plugin hooks replacing the 4 small parts.',
-        'Unix counters with the Rule of Parsimony and the Rule of Simplicity. <span class="term">Parsimony</span> means writing a big program only when nothing else will do, instead of jumping to 9 APIs and 4 new bugs.',
+        'Unix counters with the Rule of Parsimony and the Rule of Simplicity. <span class="term">Parsimony</span> means writing a big program only when nothing else will do.',
+        'Speculative hooks jump API surface to 9 and introduce 4 new bugs.',
       ],
       callout: { kind: 'warn', text: 'Rule of Simplicity: design for simplicity; add complexity only where you must. Speculative hooks tax every future change.' },
       changes: [
@@ -422,7 +423,7 @@ export default {
         },
         {
           ...pipeLinks(),
-          lRule: link('rules', 'pSend', { label: 'policy', fromSide: 'b', toSide: 't' }),
+          lRule: link('rules', 'pSend', { label: 'policy', fromSide: 'b', toSide: 't', labelAt: 0.3 }),
         },
         [
           { path: ['lIn', 'lMid1', 'lMid2'], kind: 'line', rate: 1.3 },
@@ -440,7 +441,7 @@ export default {
         'Those 3 seams also demand stable, versioned contracts so a change in <code>press-parse</code> never breaks <code>press-html2</code>. That boundary discipline adds roughly 2 hours of contract care.',
       ],
       callout: { kind: 'insight', text: 'You trade zero-copy memory pointers for process isolation, inspectable streams, and independent upgrades.' },
-      changes: ['− Swap one stage in 1 hr', '+ The tax at every seam', '~ Change time 1 → 2 h'],
+      changes: ['− Swap one stage in 1 hr', '+ The tax at every seam', '~ Pipe seams labeled with v1 contracts', '~ Change time 1 → 2 h'],
       metrics: { parts: 4, apis: 3, effort: 2, bugs: 0 },
       scene: seamScene,
     },

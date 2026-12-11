@@ -38,8 +38,8 @@ export const modules = [
     tone: 'blue',
     blurb: 'Encapsulation, optimal module size, compactness and orthogonality, mapping complexity, and why mid-sized compromises fail.',
     lessons: [
-      { id: 'modularity-size', title: 'Encapsulation, Coupling & Module Size', planned: true },
-      { id: 'orthogonality-glue', title: 'Compactness, Orthogonality & Thin Glue', planned: true },
+      { id: 'modularity-size', title: 'Encapsulation, Coupling & Module Size' },
+      { id: 'orthogonality-glue', title: 'Compactness, Orthogonality & Thin Glue' },
       { id: 'complexity-map', title: 'Essential, Optional & Accidental Complexity', planned: true },
       { id: 'five-editors', title: 'The Right Size of Software: Five Editors', planned: true },
     ],
