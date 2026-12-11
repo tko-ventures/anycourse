@@ -472,8 +472,8 @@ code { font: 0.92em var(--mono); background: var(--slate-f); color: var(--slate-
      --vb-w and --vb-h are the lesson's frame in diagram units, so the height never changes
      between steps. "Whole" fits it anyway, at the same height; a tap zooms back in. */
   .stage__canvas { aspect-ratio: auto; margin: 10px 8px 0; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; }
-  /* a sideways move on the lesson is a swipe between steps, never the browser's: scroll containers inside (the diagram, the step strip, tables) start their own touch-action and still pan */
-  #lesson-view, #rail { touch-action: pan-y pinch-zoom; }
+  /* a sideways move on the lesson is a swipe between steps, never the browser's: scroll containers inside (the diagram, the step strip, tables) start their own touch-action and still pan; list > * too because upright phones set #lesson-view to display: contents (no box of its own) */
+  #lesson-view, #lesson-view > *, #rail { touch-action: pan-y pinch-zoom; }
   .stage-svg { --legible: 1.06; width: max(100%, var(--vb-w, 700) * var(--legible) * 1px); max-width: none; height: auto; aspect-ratio: var(--vb-w, 700) / var(--vb-h, 430); }
   .stage__canvas.is-whole { overflow-x: hidden; cursor: zoom-in; }
   .stage__canvas.is-whole .stage-svg { width: 100%; height: calc(var(--vb-h, 430) * var(--legible) * 1px); aspect-ratio: auto; }
