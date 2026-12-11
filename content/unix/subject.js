@@ -40,8 +40,8 @@ export const modules = [
     lessons: [
       { id: 'modularity-size', title: 'Encapsulation, Coupling & Module Size' },
       { id: 'orthogonality-glue', title: 'Compactness, Orthogonality & Thin Glue' },
-      { id: 'complexity-map', title: 'Essential, Optional & Accidental Complexity', planned: true },
-      { id: 'five-editors', title: 'The Right Size of Software: Five Editors', planned: true },
+      { id: 'complexity-map', title: 'Essential, Optional & Accidental Complexity' },
+      { id: 'five-editors', title: 'The Right Size of Software: Five Editors' },
     ],
   },
   {

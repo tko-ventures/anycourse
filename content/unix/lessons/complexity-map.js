@@ -1,0 +1,738 @@
+import { box, zone, panel, note, link, tag, scene } from '../../../engine/kit.js';
+
+const colHeaders = () => ({
+  colCode: note(152, 20, 'CODEBASE SIZE', { tone: 'slate' }),
+  colImpl: note(400, 20, 'IMPLEMENTATION', { tone: 'slate' }),
+  colIface: note(648, 20, 'INTERFACE', { tone: 'slate' }),
+});
+
+const essRow = () => ({
+  zEss: zone(400, 392, 760, 132, 'ESSENTIAL (3 ITEMS, 1 BUG) · PROBLEM-DEFINED', { tone: 'blue' }),
+  essTool: box(152, 396, 'C + POSIX tools', {
+    icon: 'code',
+    sub: 'chosen language',
+    tone: 'blue',
+    tags: [tag('1 item · 0 bugs', 'blue')],
+    w: 212,
+  }),
+  essAlgo: box(400, 396, 'DAG + UTF-8 core', {
+    icon: 'layers',
+    sub: 'core algorithms',
+    tone: 'blue',
+    tags: [tag('1 item · 1 bug', 'blue')],
+    w: 212,
+  }),
+  essReq: box(648, 396, 'Core CLI + pipes', {
+    icon: 'stream',
+    sub: 'required outputs',
+    tone: 'blue',
+    tags: [tag('1 item · 0 bugs', 'blue')],
+    w: 212,
+  }),
+});
+
+const clearedAccRow = () => ({
+  zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (0 ITEMS, 0 BUGS) · CLEARED BY DESIGN', { tone: 'green' }),
+  accSpot: box(152, 108, 'Single press-cfg', {
+    icon: 'copy',
+    sub: '1 shared parser (SPOT)',
+    tone: 'green',
+    tags: [tag('0 items · -6 bugs', 'green')],
+    w: 212,
+  }),
+  accOpt: box(400, 108, 'Standard strings', {
+    icon: 'gear',
+    sub: 'clean library calls',
+    tone: 'green',
+    tags: [tag('0 items · -5 bugs', 'green')],
+    w: 212,
+  }),
+  accOrtho: box(648, 108, 'Orthogonal flags', {
+    icon: 'split',
+    sub: '--format + --fast',
+    tone: 'green',
+    tags: [tag('0 items · -6 bugs', 'green')],
+    w: 212,
+  }),
+});
+
+export default {
+  id: 'complexity-map',
+  title: 'Essential, Optional & Accidental Complexity',
+  summary: 'TAOUP’s 3×3 complexity map separates essential, optional, and accidental cost before you cut.',
+  minutes: 10,
+  level: 'intermediate',
+  metrics: [
+    { key: 'ess', label: 'Essential' },
+    { key: 'opt', label: 'Optional' },
+    { key: 'acc', label: 'Accidental', better: 'lower' },
+    { key: 'bugs', label: 'Open bugs', better: 'lower' },
+  ],
+  legend: ['line', 'bin', 'fail'],
+  goals: [
+    { text: 'Separate complexity sources from the three tradeoff traps', step: 2 },
+    { text: 'Map essential, optional, and accidental complexity across three sources', step: 3 },
+    { text: 'Eliminate accidental SPOT duplication and design bloat', step: 6 },
+    { text: 'Avoid the hair shirt trap when trimming optional features', step: 8 },
+  ],
+  steps: [
+    {
+      chapter: 'setup',
+      short: 'Stalled audit',
+      title: 'Pressroom’s stalled review',
+      body: [
+        'The Pressroom suite turns <code>draft.md</code> into HTML, PDF, and man pages. It now ships 12 tangled modules and 18 open bugs.',
+        'At architecture review, engineers complain that the codebase feels “too complex,” while product leads fear cutting features users rely on.',
+        'Without naming where complexity comes from or why it exists, every cleanup turns into a stalemate.',
+      ],
+      callout: {
+        kind: 'insight',
+        text: 'TAOUP Chapter 13 splits “complexity” along two axes: three <b>sources</b> (where it hurts) and three <b>kinds</b> (why it is there).',
+      },
+      metrics: { ess: null, opt: null, acc: null, bugs: 18 },
+      scene: scene(
+        {
+          authors: box(135, 165, 'Authors', { icon: 'users', sub: 'write draft.md', tone: 'slate', w: 170 }),
+          suite: box(400, 165, 'press-suite', {
+            icon: 'layers',
+            sub: '12 modules · 18 bugs',
+            tone: 'amber',
+            tags: [tag('tangled', 'amber')],
+            w: 210,
+          }),
+          outputs: box(665, 165, 'Outputs', { icon: 'globe', sub: 'HTML · PDF · man', tone: 'slate', w: 170 }),
+          review: panel(
+            400,
+            345,
+            'Architecture review (stalled)',
+            [
+              '! “Codebase feels too complex”',
+              '# 12 mixed parts, 18 open bugs',
+              '# No consensus on what to cut',
+              '> Need a map: source vs kind',
+            ],
+            { w: 420 }
+          ),
+        },
+        {
+          inFlow: link('authors', 'suite', { label: 'draft.md' }),
+          outFlow: link('suite', 'outputs', { label: 'build' }),
+        },
+        [
+          { path: ['inFlow'], rate: 1, kind: 'line' },
+          { path: ['outFlow'], rate: 1, kind: 'bin' },
+        ]
+      ),
+    },
+    {
+      chapter: 'problem',
+      short: 'Three traps',
+      title: 'Three sources and tradeoff traps',
+      body: [
+        'TAOUP identifies three sources of complexity: <b>Implementation</b> (hard to reason about), <b>Interface</b> (hard to use), and <b>Codebase size</b> (more lines mean more bugs).',
+        'Shrinking one source blindly pushes pain onto another. Dumping low-level steps on users is <b>manularity</b>. Packing clever dense tricks is a <b>blivet</b>.',
+        'Dodging unified logic by copy-pasting three per-target parsers triggers the <b>adhocity</b> trap: Open bugs jump from 18 to 21.',
+      ],
+      callout: {
+        kind: 'warn',
+        text: 'Defect density stays roughly constant per 100 lines across languages. Adding ad-hoc copies inflates codebase size and creates new bugs.',
+      },
+      changes: [
+        '− Authors, press-suite, Outputs, and Architecture review (stalled)',
+        '+ Codebase size, Implementation, Interface, and Three tradeoff traps (Ch. 13)',
+        '~ Open bugs: 18 → 21 after ad-hoc parser copies (adhocity trap)',
+      ],
+      metrics: { ess: null, opt: null, acc: null, bugs: { v: 21, tone: 'bad' } },
+      scene: scene(
+        {
+          srcCode: box(115, 120, 'Codebase size', {
+            icon: 'code',
+            sub: 'total LOC · bug rate',
+            tone: 'red',
+            tags: [tag('+3 ad-hoc bugs', 'red')],
+            w: 174,
+          }),
+          srcImpl: box(400, 120, 'Implementation', {
+            icon: 'gear',
+            sub: 'mental model + debug',
+            tone: 'amber',
+            tags: [tag('hard to reason', 'amber')],
+            w: 180,
+          }),
+          srcIface: box(685, 120, 'Interface', {
+            icon: 'user',
+            sub: 'flags + mnemonic load',
+            tone: 'slate',
+            tags: [tag('user friction', 'slate')],
+            w: 180,
+          }),
+          traps: panel(
+            400,
+            345,
+            'Three tradeoff traps (Ch. 13)',
+            [
+              '# Shrink impl → dump onto user:',
+              '> Manularity: worse Interface',
+              '# Shrink LOC → dense tricks:',
+              '> Blivet: worse Implementation',
+              '# Dodge impl → copy-paste cases:',
+              '! Adhocity: +3 LOC bugs (18→21)',
+            ],
+            { w: 430 }
+          ),
+        },
+        {
+          blivet: link('srcCode', 'srcImpl', {
+            fromShift: -12,
+            toShift: -12,
+            label: 'blivet',
+            style: 'dashed',
+            tone: 'amber',
+          }),
+          adhoc: link('srcImpl', 'srcCode', {
+            fromShift: 14,
+            toShift: 14,
+            label: 'adhocity',
+            style: 'fail',
+          }),
+          manular: link('srcImpl', 'srcIface', {
+            label: 'manularity',
+            style: 'dashed',
+            tone: 'amber',
+          }),
+        },
+        [{ path: ['adhoc'], rate: 1, kind: 'fail' }]
+      ),
+    },
+    {
+      chapter: 'insight',
+      short: '3×3 map',
+      title: 'The 3×3 complexity map',
+      body: [
+        'To see what you can cut safely, cross the three sources with three kinds of complexity. <span class="term">Essential complexity</span> is unavoidable difficulty demanded by the problem itself.',
+        '<span class="term">Optional complexity</span> comes from desirable features and polish that users appreciate. <span class="term">Accidental complexity</span> is pure waste from failing to find the simplest design.',
+        'Plotting Pressroom’s 12 items reveals the root cause: 17 of its 21 bugs sit in just 5 accidental items.',
+      ],
+      callout: {
+        kind: 'insight',
+        text: 'Sources yield to methods (tools, algorithms, interaction design). Kinds yield to insight: redesign accidental waste before trimming features.',
+      },
+      changes: [
+        '− Codebase size, Implementation, Interface, and Three tradeoff traps (Ch. 13)',
+        '+ Columns (CODEBASE SIZE, IMPLEMENTATION, INTERFACE), 3×3 zones, and 12 items',
+        '~ Essential 3, Optional 4, Accidental 5 (17 of 21 Open bugs in Accidental)',
+      ],
+      metrics: { ess: 3, opt: 4, acc: 5, bugs: { v: 21, tone: 'bad' } },
+      scene: scene({
+        ...colHeaders(),
+        zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (5 ITEMS, 17 BUGS) · CUT BY DESIGN', { tone: 'red' }),
+        accSpot: box(152, 108, 'SPOT violation', {
+          icon: 'copy',
+          sub: '2 dup cfg parsers',
+          tone: 'red',
+          tags: [tag('2 items · 6 bugs', 'red')],
+          w: 212,
+        }),
+        accOpt: box(400, 108, 'Premature opt', {
+          icon: 'gear',
+          sub: 'cold bit-pool',
+          tone: 'red',
+          tags: [tag('1 item · 5 bugs', 'red')],
+          w: 212,
+        }),
+        accOrtho: box(648, 108, 'Non-orthogonality', {
+          icon: 'split',
+          sub: '--pdf-fast --web-safe',
+          tone: 'red',
+          tags: [tag('2 items · 6 bugs', 'red')],
+          w: 212,
+        }),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (4 ITEMS, 3 BUGS) · CUT BY OBJECTIVES', { tone: 'amber' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Optional features', {
+          icon: 'chart',
+          sub: 'preview + ASCII theme',
+          tone: 'amber',
+          tags: [tag('2 items · 3 bugs', 'amber')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'TAOUP Fig. 13.1: cut Accidental by design · Optional by objectives · Essential by epiphany', {
+          tone: 'slate',
+        }),
+      }),
+    },
+    {
+      chapter: 'solution',
+      short: 'Orthogonal',
+      title: 'Orthogonal flags replace modes',
+      body: [
+        'Start in the Accidental row, right-hand cell: non-orthogonal interfaces. Pressroom had <code>--pdf-fast</code> and <code>--web-safe</code>, two overlapping presets that silently toggled compression, fonts, and exit behavior.',
+        'Replacing those two bundled flags with two independent options, <code>--format</code> and <code>--fast</code>, removes hidden mode collisions without losing any capability.',
+        'Accidental items drop from 5 to 3, and Open bugs fall from 21 to 15.',
+      ],
+      callout: {
+        kind: 'tip',
+        text: 'When two CLI flags fight over the same internal state, users hit edge-case combinations you never tested.',
+      },
+      changes: [
+        '~ Interface accidental: Non-orthogonality → Orthogonal flags',
+        '~ Accidental: 5 → 3',
+        '~ Open bugs: 21 → 15',
+      ],
+      metrics: { ess: 3, opt: 4, acc: 3, bugs: 15 },
+      scene: scene({
+        ...colHeaders(),
+        zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (3 ITEMS, 11 BUGS) · CUT BY DESIGN', { tone: 'red' }),
+        accSpot: box(152, 108, 'SPOT violation', {
+          icon: 'copy',
+          sub: '2 dup cfg parsers',
+          tone: 'red',
+          tags: [tag('2 items · 6 bugs', 'red')],
+          w: 212,
+        }),
+        accOpt: box(400, 108, 'Premature opt', {
+          icon: 'gear',
+          sub: 'cold bit-pool',
+          tone: 'red',
+          tags: [tag('1 item · 5 bugs', 'red')],
+          w: 212,
+        }),
+        accOrtho: box(648, 108, 'Orthogonal flags', {
+          icon: 'split',
+          sub: '--format + --fast',
+          tone: 'green',
+          tags: [tag('0 items · -6 bugs', 'green')],
+          w: 212,
+        }),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (4 ITEMS, 3 BUGS) · CUT BY OBJECTIVES', { tone: 'amber' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Optional features', {
+          icon: 'chart',
+          sub: 'preview + ASCII theme',
+          tone: 'amber',
+          tags: [tag('2 items · 3 bugs', 'amber')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Fix 1 of 3: orthogonal CLI flags cut 2 accidental items and 6 bugs', { tone: 'green' }),
+      }),
+    },
+    {
+      chapter: 'solution',
+      short: 'Premature opt',
+      title: 'Drop premature optimization',
+      body: [
+        'Next is the middle Accidental cell: premature optimization. An engineer wrote a custom bit-packed string pool for cold startup config parsing, saving under 1 ms per run.',
+        'That clever allocator caused 5 memory-corruption bugs whenever keys exceeded 64 bytes. Swapping it for standard library strings keeps identical output and startup speed.',
+        'Accidental drops from 3 to 2, and Open bugs fall from 15 to 10.',
+      ],
+      callout: {
+        kind: 'insight',
+        text: 'TAOUP treats unmeasured micro-tuning on cold paths as accidental implementation complexity, not “performance engineering.”',
+      },
+      changes: [
+        '~ Implementation accidental: Premature opt → Standard strings',
+        '~ Accidental: 3 → 2',
+        '~ Open bugs: 15 → 10',
+      ],
+      metrics: { ess: 3, opt: 4, acc: 2, bugs: 10 },
+      scene: scene({
+        ...colHeaders(),
+        zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (2 ITEMS, 6 BUGS) · CUT BY DESIGN', { tone: 'red' }),
+        accSpot: box(152, 108, 'SPOT violation', {
+          icon: 'copy',
+          sub: '2 dup cfg parsers',
+          tone: 'red',
+          tags: [tag('2 items · 6 bugs', 'red')],
+          w: 212,
+        }),
+        accOpt: box(400, 108, 'Standard strings', {
+          icon: 'gear',
+          sub: 'clean library calls',
+          tone: 'green',
+          tags: [tag('0 items · -5 bugs', 'green')],
+          w: 212,
+        }),
+        accOrtho: box(648, 108, 'Orthogonal flags', {
+          icon: 'split',
+          sub: '--format + --fast',
+          tone: 'green',
+          tags: [tag('0 items · -6 bugs', 'green')],
+          w: 212,
+        }),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (4 ITEMS, 3 BUGS) · CUT BY OBJECTIVES', { tone: 'amber' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Optional features', {
+          icon: 'chart',
+          sub: 'preview + ASCII theme',
+          tone: 'amber',
+          tags: [tag('2 items · 3 bugs', 'amber')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Fix 2 of 3: replacing cold bit-pool with standard strings cuts 5 bugs', { tone: 'green' }),
+      }),
+    },
+    {
+      chapter: 'solution',
+      short: 'SPOT rule',
+      title: 'Eliminate SPOT duplication',
+      body: [
+        'The final Accidental cell sits under Codebase size: violating the SPOT rule. Remember the ad-hoc copies from Step 2? Two tools still maintain separate config parsers.',
+        'Folding both parsers into one shared <code>press-cfg</code> library follows the Single Point of Truth rule without hiding logic behind clever tricks.',
+        'Accidental reaches 0, and Open bugs drop from 10 to 4 without removing a single user-visible feature.',
+      ],
+      callout: {
+        kind: 'tip',
+        text: 'All three accidental causes (non-orthogonality, premature optimization, and SPOT duplication) vanish through better design alone.',
+      },
+      changes: [
+        '~ Codebase accidental: SPOT violation → Single press-cfg',
+        '~ Accidental: 2 → 0',
+        '~ Open bugs: 10 → 4',
+      ],
+      metrics: { ess: 3, opt: 4, acc: 0, bugs: 4 },
+      scene: scene({
+        ...colHeaders(),
+        zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (0 ITEMS, 0 BUGS) · CLEARED BY DESIGN', { tone: 'green' }),
+        accSpot: box(152, 108, 'Single press-cfg', {
+          icon: 'copy',
+          sub: '1 shared parser (SPOT)',
+          tone: 'green',
+          tags: [tag('0 items · -6 bugs', 'green')],
+          w: 212,
+        }),
+        accOpt: box(400, 108, 'Standard strings', {
+          icon: 'gear',
+          sub: 'clean library calls',
+          tone: 'green',
+          tags: [tag('0 items · -5 bugs', 'green')],
+          w: 212,
+        }),
+        accOrtho: box(648, 108, 'Orthogonal flags', {
+          icon: 'split',
+          sub: '--format + --fast',
+          tone: 'green',
+          tags: [tag('0 items · -6 bugs', 'green')],
+          w: 212,
+        }),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (4 ITEMS, 3 BUGS) · CUT BY OBJECTIVES', { tone: 'amber' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Optional features', {
+          icon: 'chart',
+          sub: 'preview + ASCII theme',
+          tone: 'amber',
+          tags: [tag('2 items · 3 bugs', 'amber')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Fix 3 of 3: Accidental is 0, cutting 17 of 21 bugs with zero feature loss', {
+          tone: 'green',
+        }),
+      }),
+    },
+    {
+      chapter: 'technique',
+      short: 'Trim optional',
+      title: 'Trim low-value optional chrome',
+      body: [
+        'With Accidental at 0, only 4 Optional items and 3 Essential items remain. In TAOUP’s matrix, the middle Optional cell is labeled “everything else” for all optional features.',
+        'Cutting optional complexity requires changing project objectives, not refactoring. The team reviews telemetry and drops the animated ASCII spinner, which held 2 terminal-resize bugs.',
+        'Optional drops from 4 to 3, and Open bugs drop from 4 to 2.',
+      ],
+      callout: {
+        kind: 'insight',
+        text: 'Cutting an optional item is a product decision: ask whether user value justifies its ongoing maintenance cost.',
+      },
+      changes: [
+        '~ Optional features → Live preview (animated ASCII theme cut)',
+        '~ Optional: 4 → 3',
+        '~ Open bugs: 4 → 2',
+      ],
+      metrics: { ess: 3, opt: 3, acc: 0, bugs: 2 },
+      scene: scene({
+        ...colHeaders(),
+        ...clearedAccRow(),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (3 ITEMS, 1 BUG) · CUT BY OBJECTIVES', { tone: 'amber' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Live preview', {
+          icon: 'chart',
+          sub: 'ASCII theme cut',
+          tone: 'green',
+          tags: [tag('1 item · 1 bug', 'slate')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Optional trim: removing low-value ASCII theme leaves 1 optional bug', {
+          tone: 'slate',
+        }),
+      }),
+    },
+    {
+      chapter: 'tradeoff',
+      short: 'Hair shirt',
+      title: 'The hair shirt trap',
+      body: [
+        'Encouraged by lower bug counts, a purist proposes deleting live preview and <code>--verbose</code> trace too. Open bugs fall to 1, and Optional drops to 1.',
+        'TAOUP warns in “When Simplicity Is Not Enough” against turning minimalism into a “mere hair shirt” of self-denial.',
+        'Worse, forcing authors to run <code>dot</code> and manual diffs by hand dumps toil onto users. The manularity trap returns.',
+      ],
+      callout: {
+        kind: 'warn',
+        text: 'Simplicity is a means to reliable, usable software, not ascetic punishment. Never push toil onto users just to shrink your codebase.',
+      },
+      changes: [
+        '~ Live preview and Convenience UX marked down (manularity pushed onto users)',
+        '~ Optional: 3 → 1 (over-cut)',
+        '~ Open bugs: 2 → 1',
+      ],
+      metrics: { ess: 3, opt: { v: 1, tone: 'bad' }, acc: 0, bugs: 1 },
+      scene: scene({
+        ...colHeaders(),
+        ...clearedAccRow(),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (1 ITEM, 0 BUGS) · HAIR-SHIRT OVER-CUT', { tone: 'red' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'amber',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Preview removed', {
+          icon: 'alert',
+          sub: 'manual graph renders',
+          tone: 'red',
+          tags: [tag('manularity trap', 'red')],
+          w: 212,
+          state: 'down',
+        }),
+        optUx: box(648, 252, '--verbose removed', {
+          icon: 'alert',
+          sub: 'manual trace diffs',
+          tone: 'red',
+          tags: [tag('manularity trap', 'red')],
+          w: 212,
+          state: 'down',
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Hair-shirt trap: cutting useful optional UX dumps toil onto users (manularity)', {
+          tone: 'red',
+        }),
+      }),
+    },
+    {
+      chapter: 'insight',
+      short: 'Keep essence',
+      title: 'Keep optional value and essence',
+      body: [
+        'The team restores live preview and <code>--verbose</code> trace, bringing Optional to 3 and Open bugs to 2. Every remaining optional cost earns its keep.',
+        'At the bottom sit the 3 Essential items: your chosen tools, core DAG and UTF-8 algorithms, and required CLI outputs. They hold Pressroom’s single remaining essential bug.',
+        'Unlike accidental bugs, essential cost cannot be refactored away. Reducing it takes a rare epiphany that redefines the problem itself.',
+      ],
+      callout: {
+        kind: 'tip',
+        text: 'Stop cutting once Accidental is 0 and Optional holds only features worth their bug budget. Respect the remaining Essential core.',
+      },
+      changes: [
+        '~ Live preview and Convenience UX restored (manularity avoided)',
+        '~ Optional: 1 → 3',
+        '~ Open bugs: 1 → 2 (1 optional, 1 essential)',
+      ],
+      metrics: { ess: 3, opt: { v: 3, tone: 'good' }, acc: 0, bugs: 2 },
+      scene: scene({
+        ...colHeaders(),
+        ...clearedAccRow(),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (3 ITEMS, 1 BUG) · WORTHWHILE FEATURES', { tone: 'blue' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'blue',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Live preview', {
+          icon: 'chart',
+          sub: 'high author value',
+          tone: 'blue',
+          tags: [tag('1 item · 1 bug', 'blue')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'blue',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Balanced map: 0 Accidental · 3 high-value Optional · 3 Essential preserved', {
+          tone: 'blue',
+        }),
+      }),
+    },
+    {
+      chapter: 'recap',
+      short: 'Recap',
+      title: 'What to remember',
+      body: [
+        '<ul class="takeaways">' +
+          '<li><b>Three sources, three traps:</b> balance Implementation, Interface, and Codebase size to avoid <b>manularity</b>, <b>blivets</b>, and <b>adhocity</b>.</li>' +
+          '<li><b>Three kinds:</b> <b>essential</b> belongs to the problem, <b>optional</b> serves chosen features, and <b>accidental</b> is design waste.</li>' +
+          '<li><b>Three accidental culprits:</b> non-orthogonal interfaces, premature optimization, and SPOT duplication cause most preventable bugs.</li>' +
+          '<li><b>Match the remedy:</b> refactor accidental waste, trim optional chrome by goals (no hair shirt), and cut essence via epiphany.</li>' +
+          '</ul>',
+      ],
+      callout: {
+        kind: 'next',
+        text: 'Next up: <b>The Right Size of Software: Five Editors</b>. Compare how real Unix editors trade essential, optional, and accidental complexity.',
+      },
+      metrics: { ess: 3, opt: { v: 3, tone: 'good' }, acc: 0, bugs: 2 },
+      scene: scene({
+        ...colHeaders(),
+        ...clearedAccRow(),
+        zOpt: zone(400, 248, 760, 132, 'OPTIONAL (3 ITEMS, 1 BUG) · WORTHWHILE FEATURES', { tone: 'blue' }),
+        optMeth: box(152, 252, 'Methodology', {
+          icon: 'shield',
+          sub: 'lint + doc hooks',
+          tone: 'blue',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        optEng: box(400, 252, 'Live preview', {
+          icon: 'chart',
+          sub: 'high author value',
+          tone: 'blue',
+          tags: [tag('1 item · 1 bug', 'blue')],
+          w: 212,
+        }),
+        optUx: box(648, 252, 'Convenience UX', {
+          icon: 'user',
+          sub: '--verbose trace',
+          tone: 'blue',
+          tags: [tag('1 item · 0 bugs', 'slate')],
+          w: 212,
+        }),
+        ...essRow(),
+        mapRule: note(400, 478, 'Balanced map: 0 Accidental · 3 high-value Optional · 3 Essential preserved', {
+          tone: 'blue',
+        }),
+      }),
+    },
+  ],
+  quiz: [
+    {
+      goal: 0,
+      q: 'To shrink a bloated C parser before release, a developer deletes 200 lines of readable helper code and replaces it with a dense 20-line macro trick that no one else can debug. Which TAOUP trap did they trigger?',
+      options: [
+        'Manularity: shifting tedious work onto the user interface.',
+        'Blivet: compressing codebase size by spiking implementation complexity.',
+        'Adhocity: duplicating per-case logic to avoid unified design.',
+        'Hair shirt: removing useful optional features out of asceticism.',
+      ],
+      answer: 1,
+      why: 'Trading codebase size for unreadable, hard-to-model code inside the program is the blivet trap. Manularity dumps effort onto the user interface, and adhocity grows codebase size.',
+    },
+    {
+      goal: 1,
+      q: 'A team’s markdown compiler has three bugs: a slow regex engine written with clever bit masks on a cold path, an optional live-reload flag users love, and strict UTF-8 line-breaking rules required by the spec. How does TAOUP classify them?',
+      options: [
+        'Bit-mask regex: Accidental · Live-reload: Optional · UTF-8 rules: Essential.',
+        'Bit-mask regex: Essential · Live-reload: Optional · UTF-8 rules: Accidental.',
+        'Bit-mask regex: Optional · Live-reload: Accidental · UTF-8 rules: Essential.',
+        'Bit-mask regex: Accidental · Live-reload: Essential · UTF-8 rules: Optional.',
+      ],
+      answer: 0,
+      why: 'Unmeasured optimization on a cold path is accidental implementation complexity. Live-reload is a desirable optional feature, and UTF-8 spec compliance is essential to the problem.',
+    },
+    {
+      goal: 2,
+      q: 'An audit finds the same validation logic copied into four subcommands, two flags that silently override each other, and custom memory pooling on startup. Which TAOUP accidental causes are present?',
+      options: [
+        'Methodology overhead, core requirements, and development language limits.',
+        'Manularity, essential algorithms, and convenience UX.',
+        'SPOT duplication, non-orthogonality, and premature optimization.',
+        'Blivet compression, hair-shirt minimalism, and epiphany redesign.',
+      ],
+      answer: 2,
+      why: 'TAOUP Fig. 13.1 maps the three accidental cells directly to violating the SPOT rule (Codebase size), premature optimization (Implementation), and non-orthogonality (Interface).',
+    },
+    {
+      goal: 3,
+      q: 'After clearing all accidental complexity, an engineer demands removing the tool’s popular `--dry-run` preview because “minimal Unix tools don’t need guardrails,” forcing users to verify edits manually. What does TAOUP say?',
+      options: [
+        'Delete `--dry-run` anyway because all optional complexity behaves like accidental waste.',
+        'Keep `--dry-run` if users rely on it; forcing manual verification is the hair-shirt and manularity trap.',
+        'Rewrite `--dry-run` as an unreadable one-line shell script to shrink codebase size.',
+        'Keep `--dry-run` only by copying its parser into every subcommand separately.',
+      ],
+      answer: 1,
+      why: 'TAOUP warns that treating worthwhile optional complexity as accidental turns simplicity into a hair shirt and pushes manual toil back onto the user (manularity).',
+    },
+  ],
+};
