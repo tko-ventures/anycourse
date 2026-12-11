@@ -82,7 +82,7 @@ export default {
       q: 'Pressroom needs one catalog file holding hundreds of records, where most entries omit optional fields and some bios span several lines. Which metaformat fits best with a tiny parser?',
       options: [
         'Colon-separated DSV with trailing empty delimiters',
-        'Record-jar blocks separated by %% lines',
+        'Record-jar header blocks separated by %% lines',
         'Full XML DOM trees with custom entity escapes',
       ],
       answer: 1,
@@ -92,7 +92,7 @@ export default {
       q: 'An operator runs <code>tail -f events.json | grep "warn"</code> while Pressroom appends build records, yet <code>events.json</code> is one multi-line JSON array. Why does the pipe fail?',
       options: [
         'JSON cannot represent nested arrays or boolean flags',
-        'Multi-line JSON lacks valid syntax for Unix shells',
+        'Unix pipes require closing brackets before reading line one',
         'Each record spans many lines and waits for the closing ]',
       ],
       answer: 2,

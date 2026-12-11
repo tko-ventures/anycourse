@@ -71,10 +71,10 @@ export const modules = [
     tone: 'orange',
     blurb: 'File descriptors and filter pipes, Bernstein privilege chains, choosing across the IPC spectrum, and why isolated processes often beat shared threads.',
     lessons: [
-      { id: 'pipes-filters', title: 'Pipes, File Descriptors & Filter Pipelines', planned: true },
-      { id: 'bernstein-chaining', title: 'Wrappers, Co-Processes & Bernstein Chaining', planned: true },
-      { id: 'ipc-spectrum', title: 'The IPC Spectrum: Sockets, Signals & Shared Memory', planned: true },
-      { id: 'processes-vs-threads', title: 'Processes vs Threads: Complexity Control First', planned: true },
+      { id: 'pipes-filters', title: 'Pipes, File Descriptors & Filter Pipelines' },
+      { id: 'bernstein-chaining', title: 'Wrappers, Co-Processes & Bernstein Chaining' },
+      { id: 'ipc-spectrum', title: 'The IPC Spectrum: Sockets, Signals & Shared Memory' },
+      { id: 'processes-vs-threads', title: 'Processes vs Threads: Complexity Control First' },
     ],
   },
   {

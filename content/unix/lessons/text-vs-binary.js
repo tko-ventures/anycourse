@@ -98,9 +98,9 @@ export default {
     {
       q: 'An older image decoder opens a newer PNG file and encounters an unfamiliar <code>tEXt</code> chunk. How does PNG’s chunk design let it continue safely?',
       options: [
-        'It strips the file through <code>grep</code> to remove non-printable bytes',
-        'It guesses the struct size by doubling the width stored in <code>IHDR</code>',
-        'The lowercase <code>t</code> marks the chunk ancillary, so the decoder skips its declared length',
+        'It runs the file through <code>grep</code> to filter out unfamiliar metadata bytes',
+        'It guesses the payload size by reading pixel widths stored inside <code>IHDR</code>',
+        'Its lowercase <code>t</code> marks it ancillary, so the decoder skips its declared length',
         'It treats every unknown chunk as fatal and aborts the render immediately',
       ],
       answer: 2,
@@ -125,7 +125,7 @@ export default {
       title: 'Dumping C structs straight to disk',
       body: [
         'Pressroom’s <code>press-index</code> scans 5,000 Markdown articles and writes an index file, <code>index.bin</code>, for <code>press-web</code>.',
-        'To skip writing <span class="term">serialization</span> code, which converts in-memory objects into a portable byte sequence, it dumps raw C <code>struct</code> memory straight to disk with <code>fwrite</code>.',
+        '<span class="term">Serialization</span> converts in-memory objects into a portable byte sequence. To skip writing it, Pressroom dumps raw C <code>struct</code> memory straight to disk with <code>fwrite</code>.',
         'On the same machine and build, <code>press-web</code> loads those 120 KiB in 4 ms with zero parsing.',
       ],
       callout: { kind: 'tip', text: 'Raw binary structs look free at first: one <code>fwrite</code> writes them and one <code>fread</code> loads them.' },
@@ -243,7 +243,7 @@ export default {
       chapter: 'solution',
       title: 'Switch to /etc/passwd-style plain text',
       body: [
-        'Applying the Rule of Transparency (TAOUP Ch. 5, pp. 133–134), Pressroom switches to <code>index.txt</code>: colon-delimited text lines modeled on <code>/etc/passwd</code>.',
+        'Applying the Rule of Transparency, Pressroom switches to <code>index.txt</code>: colon-delimited text lines modeled on <code>/etc/passwd</code> (TAOUP Ch. 5, pp. 133–134).',
         'ASCII digits like <code>42</code> (bytes <code>0x34 0x32</code>) have no padding and no CPU endianness. Appending a column at the end leaves old readers intact, cutting schema breakages to 0.',
         'Parsing 5,000 text lines raises parse time from 4 to 18 ms and size to 210 KiB.',
       ],
@@ -471,7 +471,7 @@ export default {
             '> [IHDR] crit  len+data+CRC32',
             '> [IDAT] crit  compressed pixels',
             '+ [tEXt] ancil lower -> skip ok',
-            '# 8B magic: 89 50 4E 47 0D 0A',
+            '# 89 50 4E 47 0D 0A 1A 0A (8B)',
           ]),
         },
         {

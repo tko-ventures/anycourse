@@ -81,7 +81,7 @@ export default {
       options: [
         'IMAP opens four separate UDP sockets so small packets overtake each other',
         'IMAP compresses large attachments into one packet before sending headers',
-        'The client pipelines tagged commands (<code>A001</code> to <code>A004</code>), letting replies return out of order',
+        'Pipelined tagged commands (<code>A001</code> to <code>A004</code>) let replies return out of order',
       ],
       answer: 2,
       why: 'Unique command tags let the client send all four requests in one round trip and match replies by tag. The server returns fast items (<code>A002</code>, <code>A003</code>, <code>A004</code>) immediately instead of stalling behind <code>A001</code>.',
@@ -89,10 +89,10 @@ export default {
     {
       q: 'Pressroom needs to upload a 50 MiB compressed archive while keeping errors easy to inspect with <code>curl -v</code>. Which wire design follows Unix protocol craft best?',
       options: [
-        'Base64-encode all 50 MiB inside a SOAP XML envelope over HTTP POST',
+        'Base64-encode the 50 MiB archive inside a SOAP XML envelope over POST',
         'Send raw C structs over a custom TCP port so no HTTP headers appear',
-        'Send one byte per line inside SMTP <code>DATA</code> lines for readability',
-        'Use HTTP with readable text headers (<code>Content-Length</code>) and stream the raw binary body',
+        'Encode each byte on its own line inside an SMTP <code>DATA</code> command body',
+        'Keep HTTP headers textual (<code>Content-Length</code>) and stream the raw binary body',
       ],
       answer: 3,
       why: 'HTTP works as a universal metaprotocol: control metadata stays inspectable in text headers and status codes, while streaming raw bytes after the blank line avoids both XML bloat and text-parsing overhead.',
@@ -188,7 +188,7 @@ export default {
       chapter: 'technique',
       title: 'POP3 fetches mailbox alerts in lockstep',
       body: [
-        'Next, <code>press-notify</code> polls a bounce mailbox to download 4 reports (<code>A</code> to <code>D</code>) over <b>POP3</b>. Commands such as <code>STAT</code> and <code>RETR 1</code> return <code>+OK</code> or <code>-ERR</code>, followed by message lines ending with a lone dot.',
+        'Next, <code>press-notify</code> polls a bounce mailbox to download 4 reports (<code>A</code> to <code>D</code>) over <b>POP3</b>. Commands such as <code>STAT</code> and <code>RETR 1</code> return <code>+OK</code> or <code>-ERR</code>; multi-line replies like <code>RETR 1</code> end with a lone dot.',
         'The client sends one command and waits for the full reply before issuing the next. Running in <span class="term">lockstep</span> enforces sequential one-at-a-time exchanges that keep parsers tiny.',
       ],
       changes: ['~ Server role SMTP → POP3 mailbox', '+ Sequential RETR 1..4 fetch'],
@@ -245,7 +245,7 @@ export default {
       title: 'IMAP pipelines tagged commands in one burst',
       body: [
         '<b>IMAP</b> replaces lockstep with <span class="term">pipelining</span>: sending multiple commands back-to-back over one stream without waiting for each earlier response.',
-        '<code>press-notify</code> prefixes each request with a unique text tag (<code>A001</code>, <code>A002</code>, <code>A003</code>, <code>A004</code>) and sends all 4 fetches in 1 round trip. Zero commands sit blocked.',
+        '<code>press-notify</code> prefixes each request with a tag (<code>A001</code> to <code>A004</code>) and sends all 4 fetches in 1 round trip. Zero commands sit blocked.',
       ],
       changes: [
         '~ Protocol POP3 → IMAP tagged',
@@ -312,7 +312,7 @@ export default {
       title: 'HTTP generalizes text framing for everything',
       body: [
         'Pressroom also pushes webhooks and fetches build metadata outside email. Rather than inventing a custom TCP protocol per tool, it adopts <b>HTTP</b> as a universal application metaprotocol.',
-        'HTTP pairs RFC 822 headers (<code>Content-Type</code>, <code>Content-Length</code>), standard verbs (<code>GET</code>, <code>POST</code>, <code>PUT</code>), and SMTP-style 3-digit status codes (<code>200</code>, <code>404</code>, <code>503</code>). Firewalls, proxies, and <code>curl</code> already understand it.',
+        'HTTP pairs RFC 822 headers (<code>Content-Type</code>, <code>Content-Length</code>) with standard verbs (<code>GET</code>, <code>POST</code>, <code>PUT</code>). Replies reuse SMTP-style 3-digit status codes (<code>200</code>, <code>404</code>, <code>503</code>), so proxies and <code>curl</code> already understand it.',
       ],
       callout: { kind: 'tip', text: 'Reusing HTTP lets teams skip socket framing, MIME negotiation, and proxy traversal, focusing purely on resource endpoints.' },
       changes: ['~ Server role IMAP → HTTP API', '+ RFC 822 headers + 200 OK', '~ Wire inspect Tagged → HTTP text'],
@@ -338,13 +338,13 @@ export default {
     {
       short: 'SOAP bloat',
       chapter: 'problem',
-      title: 'XML-RPC and SOAP bring back RPC bloat',
+      title: 'SOAP envelopes bring back heavy RPC bloat',
       body: [
-        'A partner integration wraps Pressroom’s simple HTTP webhook inside <b>SOAP / XML-RPC</b> envelopes. Sending a 40-byte build alert now balloons into an 800-byte payload of nested XML tags and schemas, a 20× expansion.',
-        'TAOUP warns against tunnelling remote calls inside verbose XML. Clients need heavy XML parsers, HTTP verbs collapse into generic <code>POST</code> tunnels, and faults hide inside <code>200 OK</code> wrappers.',
+        'A partner integration wraps Pressroom’s simple HTTP webhook inside a <b>SOAP</b> envelope. Sending a 40-byte build alert balloons into an 800-byte payload of nested XML namespaces and schemas, a 20× expansion.',
+        'TAOUP (Ch. 5, p. 157) contrasts minimalist XML-RPC with heavyweight SOAP, calling SOAP an overdesigned victim of the second-system effect. HTTP verbs collapse into <code>POST</code> tunnels, and faults hide inside <code>200 OK</code> replies.',
       ],
-      callout: { kind: 'warn', text: 'Using HTTP as a dumb tunnel for XML-RPC or SOAP trades binary opacity for massive parser bloat and wasted bandwidth.' },
-      changes: ['+ SOAP / XML-RPC wrapper', '~ Payload 40 B → 800 B (20×)', '~ Wire inspect HTTP text → XML bloat'],
+      callout: { kind: 'warn', text: 'Using HTTP as a dumb tunnel for heavyweight SOAP envelopes trades binary opacity for massive parser bloat, schema coupling, and wasted bandwidth.' },
+      changes: ['+ SOAP XML wrapper', '~ Payload 40 B → 800 B (20×)', '~ Wire inspect HTTP text → XML bloat'],
       metrics: { rtts: 1, inspect: { v: 'XML bloat', tone: 'bad' }, inFlight: 4, blocked: 0 },
       scene: scene(
         {
@@ -370,9 +370,9 @@ export default {
       title: 'Keep headers textual, stream big bodies raw',
       body: [
         'Textual protocols have a real ceiling: base64-encoding a 50 MiB archive or parsing millions of ASCII numbers per second burns CPU and bandwidth.',
-        'HTTP resolves the split cleanly: keep control metadata in readable headers (<code>Content-Length: 52428800</code>, <code>Content-Type: application/gzip</code>) and stream the raw binary body after the blank line. Drop to binary framing only when profiling proves text parsing is the bottleneck.',
+        'HTTP splits both cleanly: keep control metadata in readable headers (<code>Content-Length: 52428800</code>, <code>Content-Type: application/gzip</code>). Stream the raw binary body right after the blank line, dropping to binary framing only when profiling demands it.',
       ],
-      changes: ['− SOAP / XML-RPC wrapper', '+ Text headers + raw binary body', '~ Wire inspect XML bloat → Hybrid text'],
+      changes: ['− SOAP XML wrapper', '+ Text headers + raw binary body', '~ Wire inspect XML bloat → Hybrid text'],
       metrics: { rtts: 1, inspect: 'Hybrid text', inFlight: 4, blocked: 0 },
       scene: hybridScene,
     },
@@ -386,7 +386,7 @@ export default {
           <li><b>SMTP</b> and <b>POP3</b> show the classic Unix pattern: simple verbs plus numeric or <code>+OK</code>/<code>-ERR</code> status lines readable by both parsers and humans.</li>
           <li><b>Lockstep</b> request-wait-reply turns WAN latency into dead time and stalls later items behind one slow transfer.</li>
           <li><b>IMAP</b> solves lockstep via tagged <b>pipelining</b> (<code>A001</code>, <code>A002</code>), letting replies return out of order.</li>
-          <li><b>HTTP</b> provides universal text framing, while <b>XML-RPC/SOAP</b> wrappers add bloat; keep headers text and stream huge payloads raw.</li>
+          <li><b>HTTP</b> provides universal text framing, while heavyweight <b>SOAP</b> wrappers add bloat; keep headers text and stream huge payloads raw.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Transparency vs Discoverability</b>. How tools expose live state and wire transcripts with <code>-v</code> when pipelines stall.' },

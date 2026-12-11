@@ -79,7 +79,7 @@ export default {
         'Low transparency and zero configuration',
       ],
       answer: 1,
-      why: 'Discoverability measures how easily newcomers spot UI features, while transparency measures how clearly operators can see live internal state. Like <code>kmail</code> in TAOUP, a polished UI can still hide wire failures.',
+      why: 'Discoverability measures how easily newcomers spot UI features, while transparency measures how clearly operators can see live internal state. Unlike TAOUP’s <code>kmail</code>, which echoes SMTP lines in its status bar, a silent GUI hides wire failures.',
     },
     {
       q: 'A C helper compiles without warnings, yet a macro expands wrongly before code generation. Which <code>gcc</code> flag lets you inspect the exact preprocessed source text?',
@@ -160,7 +160,7 @@ export default {
       title: 'A silent hang leaves zero clues',
       body: [
         'One night <code>press-sync</code> stalls halfway through a run. The desktop <code>press-ui</code> frontend pops up a tidy “Sync failed” alert, while <code>sync.dat</code> sits unreadable on disk.',
-        'With 0 KiB of diagnostic output and 3 opaque stages, the operator cannot tell if the hang is in IMAP, <code>gcc</code>, or the binary cache. MTTR climbs to 45 minutes.',
+        'With 0 KiB of traces and 3 opaque stages, the operator cannot tell whether IMAP, <code>gcc</code>, or the cache stalled. MTTR climbs to 45 minutes.',
       ],
       callout: { kind: 'warn', text: 'Silent hangs force operators into blind guesswork, multiplying outage time even when the underlying fault is tiny.' },
       changes: [
@@ -206,7 +206,7 @@ export default {
       body: [
         'TAOUP Ch. 6 separates two distinct traits. <span class="term">Discoverability</span> is how easily a newcomer finds features on first look without reading a manual.',
         '<span class="term">Transparency</span> is how clearly an operator can see live internal state, data structures, and wire behavior while a program runs.',
-        'Classic <code>kmail</code> has high GUI discoverability yet hides protocol failures. By contrast, CLI <code>fetchmail</code> looks terse up front yet exposes its full wire dialogue.',
+        'Many GUIs hide errors behind vague alerts. By contrast, TAOUP praises <code>kmail</code> for echoing live SMTP lines in its status bar, much like CLI <code>fetchmail -v</code> prints wire transcripts.',
       ],
       callout: { kind: 'insight', text: 'A polished UI can look inviting and still leave operators blind at 3 a.m. Discoverability and transparency are orthogonal axes.' },
       changes: [
@@ -223,9 +223,9 @@ export default {
           cc: cc({ state: 'dim' }),
           cache: cache({ state: 'dim' }),
           board: panel(645, 345, 'Discoverability vs Transparency', [
-            '! kmail: high GUI, opaque wire',
+            '! typical GUI: hides wire errors',
+            '+ kmail: UI + SMTP status bar',
             '+ fetchmail: terse CLI, -v trace',
-            '# UI polish != internal insight',
             '# design for both axes',
           ]),
         },
@@ -498,7 +498,7 @@ export default {
       body: [
         `<ul class="takeaways">
           <li><b>Discoverability</b> helps newcomers find features on first sight; <b>transparency</b> lets operators inspect live internal state and wire traffic.</li>
-          <li>GUI clients like <code>kmail</code> favor discoverability yet often hide wire dialogue; <code>fetchmail -v</code> exposes live protocol transcripts on demand.</li>
+          <li>Typical GUIs often hide wire errors, whereas TAOUP’s <code>kmail</code> echoes SMTP status lines unobtrusively and <code>fetchmail -v</code> exposes live protocol transcripts on demand.</li>
           <li>Multi-stage tools stay inspectable when they expose intermediate text forms, like <code>gcc -E</code>, <code>-S</code>, and <code>-v</code>.</li>
           <li><b>Zen of Transparency:</b> design clean, text-inspectable state and seams from the start instead of bolting logs onto tangled blobs.</li>
           <li>Avoid <b>overprotectiveness</b>: surface real OS errors, keep lockfiles readable, and keep <code>-v</code> traces opt-in with credentials redacted.</li>

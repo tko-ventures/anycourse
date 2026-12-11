@@ -11,7 +11,7 @@ const termBlob = (o = {}) => box(500, 182, 'terminfo', { icon: 'disk', tone: 'te
 const infocmpBox = (o = {}) => box(294, 108, 'infocmp', { icon: 'code', tone: 'teal', sub: 'binary → text', ...o });
 const ticBox = (o = {}) => box(294, 256, 'tic', { icon: 'gear', tone: 'teal', sub: 'text → binary', ...o });
 
-const blocks = (o = {}) => log(395, 224, '.au blocks', {
+const blocks = (o = {}) => log(395, 238, '.au blocks', {
   slots: 6,
   to: 6,
   keys: 'ABCDEF',
@@ -104,7 +104,7 @@ export default {
         '<code>infocmp</code> automatically reconstructs missing audio samples from headers',
       ],
       answer: 1,
-      why: 'Following <code>audacity</code>, separating bulk binary waveforms into small independent <b>block files</b> limits crash damage to one chunk while keeping timeline structure inspectable and repairable in plain XML.',
+      why: 'Separating bulk binary waveforms into small independent <b>block files</b> (classic Audacity’s on-disk layout) limits crash damage to one chunk while keeping timeline structure inspectable in plain XML.',
     },
     {
       q: 'An operator edits an exported capability text file by hand and makes a syntax typo before running <code>tic</code>. How should the workflow protect live <code>press-tui</code> users?',
@@ -124,8 +124,8 @@ export default {
       chapter: 'setup',
       title: 'Fast binary caches start with terminfo',
       body: [
-        'Pressroom’s <code>press-tui</code> terminal previewer reads escape codes from <span class="term">terminfo</span>, Unix’s compiled binary database of terminal capabilities stored in hashed directories by <code>TERM</code> name.',
-        'Instead of scanning a 200 KiB flat <code>termcap</code> text file on every startup, <code>press-tui</code> opens one 3 KiB compiled entry (<code>xterm-256color</code>) directly in 12 µs.',
+        'Pressroom’s <code>press-tui</code> reads escape codes from <span class="term">terminfo</span>, Unix’s compiled binary database of terminal capabilities keyed by <code>TERM</code> (such as <code>xterm-256color</code>).',
+        'Rather than scanning a 200 KiB flat <code>termcap</code> file at startup, <code>press-tui</code> reads one 3 KiB compiled entry in 12 µs.',
       ],
       callout: { kind: 'tip', text: 'Binary lookup caches like <code>terminfo</code> earn their binary format through microsecond startup speed.' },
       metrics: { readUs: 12, diffOk: 'No', loss: null, repairS: null },
@@ -189,7 +189,7 @@ export default {
       chapter: 'solution',
       title: 'Pair the binary cache with a lossless textualizer',
       body: [
-        'Applying the Rule of Transparency (TAOUP Ch. 6, pp. 171–173), Unix pairs opaque caches with a <span class="term">textualizer</span>: a compiler-and-decompiler pair converting binary to editable text and back.',
+        'Applying the Rule of Transparency (TAOUP Ch. 6, pp. 174–176, 183–184), Unix pairs opaque caches with a <span class="term">textualizer</span>: a compiler-and-decompiler pair converting binary to editable text and back.',
         '<code>infocmp</code> decompiles <code>xterm-256color</code> into readable capability lines. The operator fixes <code>sgr0</code> in <code>vi</code> in 15 s and recompiles with <code>tic</code>, keeping 12 µs lookups and 0 B lost.',
       ],
       callout: { kind: 'insight', text: 'Do not pick between fast binary and editable text. Keep binary for programs and generate text views on demand.' },
@@ -277,7 +277,7 @@ export default {
       title: 'SNG turns binary PNG thumbnails into editable scripts',
       body: [
         'Pressroom also serves 900 KiB PNG thumbnails to <code>press-web</code> (45 µs header read). Because PNG compresses binary pixels, <code>diff</code> fails directly on <code>.png</code> files.',
-        'TAOUP’s <code>SNG</code> (Scriptable Network Graphics, Ch. 6, pp. 176–179) turns any PNG into an editable script of <code>IHDR</code>, <code>tEXt</code>, and pixel chunks. Edits take 20 s and recompile with 0 B lost.',
+        'TAOUP’s <code>SNG</code> (Scriptable Network Graphics, Ch. 6, pp. 171–173) turns any PNG into an editable script of <code>IHDR</code>, <code>tEXt</code>, and pixel chunks. Edits take 20 s and recompile with 0 B lost.',
       ],
       callout: { kind: 'insight', text: 'SNG proves even compressed image formats can offer 100% lossless text views for <code>diff</code>, <code>sed</code>, and <code>git</code>.' },
       changes: [
@@ -297,8 +297,8 @@ export default {
           reader: web({ sub: '45 µs read' }),
           info: panel(395, 405, 'SNG script (TAOUP Ch. 6)', [
             '#SNG: from cover.png',
-            'IHDR { width: 800; height: 400; }',
-            '+ tEXt { keyword: "Author"; ... }',
+            'IHDR: { width: 800; height: 400; }',
+            '+ tEXt: { keyword: "Author"; ... }',
             '# recompiles exact CRC + chunks',
           ]),
         },
@@ -350,7 +350,7 @@ export default {
             '! 400 MiB monolithic binary',
             '! crash -> whole project corrupt',
             '! textualize 400 MiB -> disk full',
-            '# TAOUP Ch. 6: Audacity problem',
+            '# giant blob lacks fault isolation',
           ]),
         },
         {
@@ -366,9 +366,9 @@ export default {
     {
       short: 'Block files',
       chapter: 'solution',
-      title: 'Audacity’s fix: small block files plus editable XML',
+      title: 'Split bulk media into small block files plus XML',
       body: [
-        'TAOUP’s <code>audacity</code> case study (Ch. 6, pp. 161–164) splits bulk bytes from structure. Waveforms live in small, independent <span class="term">block file</span> chunks (<code>.au</code> clips around 1 MiB, read in 60 µs).',
+        'Combining TAOUP’s directory fault isolation (Ch. 6, pp. 175–185) with Audacity’s on-disk format splits bulk bytes from structure. Waveforms live in small <span class="term">block file</span> chunks (<code>.au</code> clips around 1 MiB, read in 60 µs).',
         'Track offsets and block names live in an editable XML manifest (<code>episode.aup</code>). Operators inspect and patch the timeline with <code>diff</code> and <code>vi</code> in 15 s with 0 B lost.',
       ],
       callout: { kind: 'insight', text: 'Keep bulky media in small immutable blocks and store the index and wiring in readable text.' },
@@ -388,7 +388,7 @@ export default {
           aup: box(395, 92, 'episode.aup', { icon: 'file', tone: 'blue', sub: 'editable XML manifest' }),
           blocks: blocks(),
           reader: audio({ sub: '60 µs block seek', tags: [tag('blocks isolated', 'green')] }),
-          info: panel(395, 405, 'Audacity split (TAOUP Ch. 6)', [
+          info: panel(395, 405, 'Block files + XML (Audacity style)', [
             '+ <wavetrack name="host">',
             '+   <simpleblockfile filename="A"/>',
             '+ </wavetrack>',
@@ -397,9 +397,9 @@ export default {
         },
         {
           opToAup: link('op', 'aup', { label: 'vi / diff', fromSide: 't', toSide: 'l' }),
-          aupToBlocks: link('aup', 'blocks', { label: 'refs A–F', fromSide: 'b', toSide: 't' }),
+          aupToBlocks: link('aup', 'blocks', { label: 'refs A–F', fromSide: 'b', toSide: 't', labelAt: 0.34 }),
           aupToAudio: link('aup', 'reader', { label: 'timeline', fromSide: 'r', toSide: 't' }),
-          blocksToAudio: link('blocks', 'reader', { label: 'read .au', fromSide: 'r', toSide: 'l' }),
+          blocksToAudio: link('blocks', 'reader', { label: 'read .au', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
         },
         [
           { path: ['opToAup', 'aupToAudio'], kind: 'line', rate: 0.9 },
@@ -413,7 +413,7 @@ export default {
       chapter: 'technique',
       title: 'Editable tables and lock-free fault recovery',
       body: [
-        'Textual views also simplify rules and crash recovery (TAOUP Ch. 6, pp. 174–176, 183–186). Like <code>Freeciv</code> storing unit stats in <code>.ruleset</code> tables, Pressroom keeps mix rules in readable text (25 µs parse).',
+        'Textual views also simplify rules and crash recovery (TAOUP Ch. 6, pp. 176–179, 185–186). Like <code>Freeciv</code> storing unit stats in <code>.ruleset</code> tables, Pressroom keeps mix rules in readable text (25 µs parse).',
         'If block <code>E</code> fails mid-write, 5 of 6 chunks stay intact. Without global locks, the operator drops or swaps block <code>E</code> in <code>episode.aup</code> in 25 s with 0 B lost elsewhere.',
       ],
       callout: { kind: 'tip', text: 'Small blocks plus text manifests turn catastrophic file corruption into a one-line edit.' },
@@ -442,9 +442,9 @@ export default {
         },
         {
           opToAup: link('op', 'aup', { label: 'patch', fromSide: 't', toSide: 'l' }),
-          aupToBlocks: link('aup', 'blocks', { label: 'skip E', fromSide: 'b', toSide: 't' }),
+          aupToBlocks: link('aup', 'blocks', { label: 'skip E', fromSide: 'b', toSide: 't', labelAt: 0.34 }),
           aupToAudio: link('aup', 'reader', { label: 'rules + map', fromSide: 'r', toSide: 't' }),
-          blocksToAudio: link('blocks', 'reader', { label: 'stream A–D, F', fromSide: 'r', toSide: 'l' }),
+          blocksToAudio: link('blocks', 'reader', { label: 'read A–D, F', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
         },
         [
           { path: ['opToAup', 'aupToAudio'], kind: 'line', rate: 0.9 },
