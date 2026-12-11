@@ -98,9 +98,9 @@ export const modules = [
     lessons: [
       { id: 'config-precedence', title: 'The Configuration Precedence Stack' },
       { id: 'interface-patterns', title: 'Unix Interface Design Patterns' },
-      { id: 'engine-interface', title: 'Separating Engine from Interface', planned: true },
-      { id: 'measure-locality', title: 'Measure First: Profiling & Locality', planned: true },
-      { id: 'throughput-latency', title: 'Throughput vs Latency: Batching, Overlap & Caching', planned: true },
+      { id: 'engine-interface', title: 'Separating Engine from Interface' },
+      { id: 'measure-locality', title: 'Measure First: Profiling & Locality' },
+      { id: 'throughput-latency', title: 'Throughput vs Latency: Batching, Overlap & Caching' },
     ],
   },
   {
