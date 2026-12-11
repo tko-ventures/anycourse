@@ -85,9 +85,9 @@ export const modules = [
     lessons: [
       { id: 'minilanguages', title: 'Minilanguages: Choosing the Right Power' },
       { id: 'macros-grammars-protocols', title: 'Macro Traps, Grammars & Language vs Protocol' },
-      { id: 'data-driven', title: 'Data-Driven Programming (Rule of Representation)', planned: true },
-      { id: 'code-generation', title: 'Code Generation & Single Source of Truth', planned: true },
-      { id: 'polyglot-glue', title: 'Polyglot Craft: Glue Languages & Native Cores', planned: true },
+      { id: 'data-driven', title: 'Data-Driven Programming (Rule of Representation)' },
+      { id: 'code-generation', title: 'Code Generation & Single Source of Truth' },
+      { id: 'polyglot-glue', title: 'Polyglot Craft: Glue Languages & Native Cores' },
     ],
   },
   {
