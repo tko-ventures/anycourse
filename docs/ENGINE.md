@@ -211,4 +211,6 @@ it through a live region).
   count), anything else is left to the browser as a scroll. A swipe that starts where
   something can still scroll that way (the diagram, the step strip, a wide table or
   code block) scrolls it instead; swipes from the outer 20 px (the browser's back and
-  forward), with two fingers, or on a pinch-zoomed page are ignored.
+  forward), with two fingers, or on a pinch-zoomed page are ignored. In `styles.css`,
+  `#lesson-view, #lesson-view > *, #rail` set `touch-action: pan-y pinch-zoom` so
+  the browser never steals a sideways swipe even when `#lesson-view` is `display: contents`.
