@@ -101,9 +101,9 @@ export const modules = [
     tone: 'amber',
     blurb: 'Delegated OAuth 2.0 identity linking, permissionless RFC 9421 message signatures with JWK key rotation, and SSRF-safe profile fetching.',
     lessons: [
-      { id: 'identity-linking', title: 'Identity Linking & Delegated OAuth 2.0', planned: true },
-      { id: 'signatures-key-rotation', title: 'HTTP Message Signatures (RFC 9421) & Key Rotation', planned: true },
-      { id: 'privacy-signals-ssrf', title: 'Signals, Attribution, Privacy & Safe Profile Fetching', planned: true },
+      { id: 'identity-linking', title: 'Identity Linking & Delegated OAuth 2.0' },
+      { id: 'signatures-key-rotation', title: 'HTTP Message Signatures (RFC 9421) & Key Rotation' },
+      { id: 'privacy-signals-ssrf', title: 'Signals, Attribution, Privacy & Safe Profile Fetching' },
     ],
   },
   {
