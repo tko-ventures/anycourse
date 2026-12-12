@@ -54,8 +54,8 @@ export const modules = [
     lessons: [
       { id: 'rest-transport', title: 'REST Binding: Semantics, Headers & Idempotency' },
       { id: 'mcp-a2a-transports', title: 'AI-Native Transports: MCP & A2A Bindings' },
-      { id: 'embedded-protocol', title: 'Embedded Protocol (EP): Delegated Checkout UI', planned: true },
-      { id: 'permalink-handoff', title: 'Stateless Handoffs: continue_url & Permalinks', planned: true },
+      { id: 'embedded-protocol', title: 'Embedded Protocol (EP): Delegated Checkout UI' },
+      { id: 'permalink-handoff', title: 'Stateless Handoffs: continue_url & Permalinks' },
     ],
   },
   {
