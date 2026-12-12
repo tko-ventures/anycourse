@@ -1,0 +1,24 @@
+# Review: `ucp/when-not-ucp`
+
+- **Reviewed against:**
+  - Release tag `v2026-08-25` (`docs/specification/overview/index.md` §Discovery, Governance, and Negotiation / §Payment Architecture, `docs/specification/permalink.md`, `docs/specification/signatures.md`).
+  - Draft commit `Universal-Commerce-Protocol/ucp@6ebfda2aa3675c38a11c048cac85185eab9fbc3f` (`docs/documentation/announcements.md` Nov 13, 2026 B2B Procurement Technical Council charter approval and open nominations).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`10 steps`, `short` ≤ 13 chars, `summary` 98 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names across 33 lessons.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - `long-text@step 9`: Step 9 contains a compact 5-row comparison `<table>` (`Owned App`, `ERP Sync`, `3D Config`, `Slack Bot`, `AI Retail`), where every cell is 2–4 words (`Zero discovery gain`, `50k/min bulk stream`, etc.). Because `engine/digest.js` `text()` replaces table tags with spaces rather than periods, `scripts/content-checks.mjs` merges all rows into a single 77-word run. Added `checks: { ignore: ['long-text@step 9'] }` rather than adding artificial punctuation to noun-phrase table headers and cells.
+- **Spec & Architectural Verification:**
+  - Verified `dev.ucp.shopping.permalink` + `continue_url` handoff suitability for high-complexity UI configurators, `/.well-known/ucp` + `allOf` + RFC 9421 JWK costs on closed 1-to-1 apps, `UCP-Agent` + `dev.ucp.shopping.checkout` mismatch against 50k/min contracted bilateral EDI/Kafka streams, and `announcements.md` (`main@6ebfda2`) confirming B2B Procurement TC is at charter/nominations stage rather than a `v2026-08-25` EDI replacement.
+  - Verified Step 10 (`Recap`) has **no** `next` callout (`callout.kind === 'insight'`), ending the 33-lesson UCP course with `Finish: back to Universal Commerce Protocol`.
+- **Edits made:**
+  - Top-level `checks`: Added `ignore: ['long-text@step 9']` with explanatory comment for Step 9's compact comparison `<table>`, bringing `npm run content -- ucp --all` to `0 likely mistakes (!) · 0 to review (·)`.
+  - `#1` (`body`): Changed `"sends tokens through VaultPay"` → `"acquires tokens from VaultPay"` so token flow accurately matches Compass requesting tokens from VaultPay `/tokenize` and submitting them to Hearth & Roam.
+  - `#4` (`body`): Marked `"24-day mistake"` explicitly illustrative (`"24 wasted build days (illustrative)"`); changed `warehouse` box icon `db` → `service` (`tone: 'orange'`) to match Business cast conventions in `notes/ucp/plan.md`.
+  - `#10` (`body` recap): Tightened recap bullets from 119 raw words (`115` plain words) down to 111 raw words (`107` plain words, every bullet ≤ 23 words) while keeping all 5 architectural conclusions intact.
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`protocol ceremony`, `bilateral edi`, `thin mcp wrapper`, `hosted psp checkout`) have zero duplicates across Lessons 1–33 (note: `design-agentic-platform#11` `next` preview mentions `protocol ceremony` informally before `when-not-ucp#2` formally defines it).
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; no `next` callout on final lesson.
+  - 4 scenario-grounded quiz questions; answer positions `[2, 0, 3, 1]`; balanced option lengths (`[84,84,93,82]`, `[106,106,106,100]`, `[93,89,91,98]`, `[84,88,90,91]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–10`, re-checked `1, 4, 9, 10`) and mobile dark (`9 --dark --size 390x844`). Clean spacing, zero overlaps, icons/tones match `notes/ucp/plan.md`. Deleted all generated `shots/ucp--*.png`.

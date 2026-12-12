@@ -1,0 +1,27 @@
+# Review: `ucp/design-agentic-platform`
+
+- **Reviewed against:**
+  - Release tag `v2026-08-25` (`docs/specification/overview/index.md` §Authority Binding / §Protocol Version / §Resolution Flow / §Request Constraints / §Quantities and Units / §Profile Hosting / §Profile Fetching / §Error Handling / §Payment Architecture, `docs/specification/signatures.md`, `docs/specification/embedded-protocol.md`, `docs/specification/shopping/checkout/mcp.md`, `docs/specification/shopping/checkout/embedded.md`, `docs/specification/payment/extensions/authentication.md`, `docs/specification/payment/extensions/ap2-mandates.md`, `docs/specification/common/identity-linking/index.md`, `source/schemas/shopping/checkout.json`, `source/schemas/common/types/token_credential.json`).
+  - Draft commit `Universal-Commerce-Protocol/ucp@6ebfda2aa3675c38a11c048cac85185eab9fbc3f` (`docs/documentation/announcements.md`, `source/schemas/food/checkout.json`, `source/schemas/lodging/booking.json`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`11 steps`, `short` ≤ 13 chars, `summary` 109 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names across 33 lessons.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - None required.
+- **Spec & Numeric Verification:**
+  - Recomputed sale-basis coffee math with `node -e`: `7200n * 250n / 10n ** 3n === 1800n` (`unit: "KGM"`, `scale: 3`, `increment: 50`, `250 % 50 === 0`).
+  - Verified Authority Binding (`cdn.example.com` fails `com.example.pay`), `supported_versions` leaf version matching, `ucp.request_constraints` (`anyOf` + JSONPath, advisory preflight, per-response replacement), `ucp_request: "omit"` on request-omitted checkout fields (`totals[]`, `id`, `status`, `messages`, `links`), `ucp_response: "omit"` on `token_credential.json`, MCP Streamable HTTP (`meta["ucp-agent"]`, `meta["idempotency-key"]`, HTTP status primary signal), EP (`ec.ready`/`ec.start`/`ec.complete`) vs Payment Authentication Actions (`action.ready`/`action.done`), OAuth RFC 8414 `identity_linking`, `POST /tokenize`, AP2 JCS (RFC 8785) VDC mandates, WBA `Signature-Agent` + `EdDSA`/`ES256`, and `Draft (main@6ebfda2)` gating for `dev.ucp.food.checkout` and `dev.ucp.lodging.booking`.
+- **Edits made:**
+  - `#4` (`body`, `schemaPanel`), `#11` (`body` recap), and **Quiz Q2 (`q`, `options[3]`, `why`)**: Fixed `ucp_request: "omit"` vs `ucp_response` inversion! `totals[]` in `source/schemas/shopping/checkout.json` carries `"ucp_request": "omit"` (not `ucp_response`), so outbound Platform calls omit fields marked `ucp_request: "omit"` rather than stripping `ucp_response` fields. Updated `#4` (`"by omitting server-owned fields like totals[]"` / `'+ Omit ucp_request: "omit" fields'`), `#11` (`"omit ucp_request: \"omit\" fields"`), and Quiz Q2 (`q`, `options[3]`, `why`).
+  - `#2` (`probPanel`): Fixed IPv4 link-local CIDR `169.254/10` → `169.254/16` (RFC 6890 / RFC 3927 block containing `169.254.169.254`).
+  - `#3` (`body`, `discPanel`): Clarified `">= 128 KiB cap"` → `"body limit >= 128 KiB"` (`"limit >= 128 KiB"` in `discPanel`).
+  - `#5` (`body`, `hearth` tag): Removed inaccurate `"422 retries"` (`overview/index.md` §Request Constraints: `"Request Constraints add no outcome or error code"`, while HTTP `422` in UCP applies to discovery `profile_malformed` / `version_unsupported`) → `"wasted retries"` / `"0 wasted retries"`.
+  - `#7` (`body`): Clarified `requires_escalation` (checkout status) vs `requires_buyer_input` (error severity), and separated `continue_url` Embedded Protocol lifecycle (`ec.ready`, `ec.start`, `ec.complete`) from `actions{}` Payment Action lifecycle (`action.ready`, `action.done`) per `authentication.md`.
+  - `#10` (`rotDuty`): Changed box `tone: 'red'` → `tone: 'amber'` (keeping the red tag `avoid 401 key_not_found` and red dashed link `401 risk`) so red stays strictly reserved for failure states per `notes/ucp/plan.md`.
+  - `#11` (`multiVert`): Changed `icon: 'layers'` → `icon: 'service'` to match `notes/ucp/plan.md` Business cast icons and `#9`.
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definition (`transport router`) has zero duplicates across Lessons 1–33 and first appears at `#6`.
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`When Not to Use UCP`).
+  - 4 scenario-grounded quiz questions; answer positions `[1, 3, 0, 2]`; balanced option lengths (`[100,114,110,98]`, `[101,98,98,109]`, `[100,103,99,99]`, `[106,101,108,103]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–11`, re-checked `2, 3, 4, 5, 7, 10, 11`) and mobile dark (`9 --dark --size 390x844`). Clean spacing, zero overlaps. Deleted all generated `shots/ucp--*.png`.

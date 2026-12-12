@@ -18,6 +18,10 @@ export default {
   summary: 'When boring RPC, EDI, direct UI, or thin MCP beat UCP, and when open N×M commerce earns the stack.',
   minutes: 10,
   level: 'intermediate',
+  checks: {
+    // Step 9's compact 5-row comparison <table> strips cell boundaries in plain-text extraction.
+    ignore: ['long-text@step 9'],
+  },
   metrics: [
     { key: 'overhead', label: 'Protocol overhead', better: 'lower' },
     { key: 'lockIn', label: 'Lock-in risk', better: 'lower' },
@@ -91,7 +95,7 @@ export default {
       chapter: 'setup',
       title: 'After Compass launches, the team tries UCP everywhere',
       body: [
-        'Hearth &amp; Roam’s rollout with Compass on UCP <code>v2026-08-25</code> works cleanly. Compass discovers <code>/.well-known/ucp</code>, negotiates capabilities, and sends tokens through VaultPay while ClearSettle settles orders.',
+        'Hearth &amp; Roam’s rollout with Compass on UCP <code>v2026-08-25</code> works cleanly. Compass discovers <code>/.well-known/ucp</code>, negotiates capabilities, and acquires tokens from VaultPay while ClearSettle settles orders.',
         'Next, engineering proposes putting UCP onto five new projects. The list spans an owned iOS club app, a 50k/min warehouse ERP link, a 3D configurator, an internal Slack bot, and multi-AI storefronts.',
         'Not every integration has independent counterparties. Walk each candidate before building unnecessary adapters.',
       ],
@@ -240,7 +244,7 @@ export default {
       title: 'Case 2: High-frequency B2B ERP sync overwhelms checkout flows',
       body: [
         'Next, Hearth &amp; Roam’s warehouse syncs 50,000 wholesale pallet invoices a minute (illustrative) with one contracted coffee roaster over a private VPN. For contracted replenishment with one partner, <span class="term">bilateral EDI</span> uses a fixed point-to-point data contract (AS2, X12, or a shared Kafka topic) tuned for bulk ledgers.',
-        'Pushing 50,000 invoices/min through UCP’s per-request <code>UCP-Agent</code> checks and consumer <code>dev.ucp.shopping.checkout</code> states turns a steady stream into a 24-day mistake.',
+        'Pushing 50,000 invoices/min through UCP’s per-request <code>UCP-Agent</code> checks and consumer <code>dev.ucp.shopping.checkout</code> states turns a steady stream into 24 wasted build days (illustrative).',
         'Moreover, UCP’s B2B Procurement Technical Council (B2B Procurement TC) is only at charter and nominations stage in <b>Draft (<code>main@6ebfda2</code>)</b>, not a <code>v2026-08-25</code> EDI replacement.',
       ],
       callout: {
@@ -263,7 +267,7 @@ export default {
       },
       scene: scene(
         {
-          warehouse: box(115, 165, 'H&R Warehouse', { icon: 'db', tone: 'orange', sub: '50k invoices/min', w: 170, tags: [tag('1 partner', 'slate')] }),
+          warehouse: box(115, 165, 'H&R Warehouse', { icon: 'service', tone: 'orange', sub: '50k invoices/min', w: 170, tags: [tag('1 partner', 'slate')] }),
           ucpChoke: box(395, 100, 'UCP Checkout API', { icon: 'alert', tone: 'red', state: 'hot', sub: 'HTTP + UCP-Agent', w: 195, tags: [tag('chokes at 50k/m', 'red')] }),
           ediPipe: box(395, 225, 'Private VPN + Kafka', { icon: 'broker', tone: 'violet', sub: 'EDI / Protobuf stream', w: 205, tags: [tag('use EDI/Kafka', 'green')] }),
           roaster: box(680, 165, 'Roaster ERP', { icon: 'table', tone: 'violet', sub: 'net-30 wholesale', w: 165 }),
@@ -568,10 +572,10 @@ export default {
       body: [
         `<ul class="takeaways">
           <li>Skip UCP on <b>closed 1-to-1 owned apps</b>: compiled REST or GraphQL APIs plus a direct PSP SDK beat self-negotiating <code>/.well-known/ucp</code> and RFC 9421 JWKs.</li>
-          <li>Keep high-frequency <b>bilateral EDI</b> (Kafka, AS2, or X12) for bulk contracted ERP syncs: UCP’s B2B Procurement TC is only chartered in Draft (<code>main@6ebfda2</code>).</li>
-          <li>Keep dense 200-rule 3D/AR tools in <b>direct web UI</b> and hand off finished SKUs via <code>dev.ucp.shopping.permalink</code> or <code>continue_url</code> instead of bloating <code>allOf</code>.</li>
-          <li>Use a <b>thin MCP wrapper</b> for 1-store internal bots and <b>hosted PSP checkout</b> on your own site, avoiding public discovery overhead and brittle DOM scrapers.</li>
-          <li>Choose UCP when <b>open N×M commerce</b> connects independent AI Platforms and Businesses while preserving Merchant of Record control and portable tokenization.</li>
+          <li>Keep <b>bilateral EDI</b> (Kafka, AS2, X12) for bulk ERP syncs: UCP’s B2B Procurement TC is only chartered in Draft (<code>main@6ebfda2</code>).</li>
+          <li>Keep 200-rule 3D/AR tools in <b>direct web UI</b>, handing off SKUs via <code>dev.ucp.shopping.permalink</code> or <code>continue_url</code> instead of bloating <code>allOf</code>.</li>
+          <li>Use a <b>thin MCP wrapper</b> for 1-store internal bots and <b>hosted PSP checkout</b> on your own site, skipping public discovery and brittle scrapers.</li>
+          <li>Choose UCP for <b>open N×M commerce</b> connecting independent Platforms and Businesses while preserving Merchant of Record control and portable tokens.</li>
         </ul>`,
       ],
       callout: {

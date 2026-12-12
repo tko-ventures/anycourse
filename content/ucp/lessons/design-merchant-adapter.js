@@ -86,7 +86,7 @@ export default {
       body: [
         'Hearth &amp; Roam sells pour-over kettles and whole-bean coffee to Compass shoppers across three legacy storefront endpoints: REST, MCP, and Embedded Protocol (EP).',
         'Each endpoint evolved as a separate silo with handwritten JSON checks, custom discount math, and copied checkout rules (duplicated logic: <code>3</code>).',
-        'Whenever Hearth &amp; Roam adds an extension like <code>dev.ucp.shopping.discount</code>, the three silos drift out of sync. Pay reliability stalls at <code>72%</code> and test coverage sits at <code>20%</code>.',
+        'Whenever Hearth &amp; Roam adds an extension like <code>dev.ucp.shopping.discount</code>, the three silos drift out of sync. Pay reliability stalls at <code>72%</code> and test coverage sits at <code>20%</code> (illustrative).',
       ],
       callout: {
         kind: 'warn',
@@ -303,7 +303,7 @@ export default {
       body: [
         'Hearth &amp; Roam replaces the remaining silo code with thin transport wrappers over the Business Engine, bringing duplicated logic down to <code>0</code>.',
         'REST (<code>rest.openapi.json</code>) serves <code>/checkout-sessions</code>, <code>/carts</code>, <code>/catalog/search</code>, <code>/catalog/lookup</code>, and <code>/orders/{id}</code> (returning <code>201</code> on creates and <code>200</code> on <code>ucp.status: "error"</code>).',
-        'MCP (<code>mcp.openrpc.json</code>) maps <code>tools/call</code> (<code>meta</code> profile URI, payload in <code>structuredContent</code>), while <code>requires_escalation</code> emits <code>continue_url</code> for Embedded Protocol (<code>ec.ready</code> → <code>ec.complete</code>).',
+        'MCP (<code>mcp.openrpc.json</code>) maps <code>tools/call</code> (<code>meta["ucp-agent"]</code> profile URI, result in <code>structuredContent</code>), while <code>requires_escalation</code> emits <code>continue_url</code> for Embedded Protocol (<code>ec.ready</code> → <code>ec.complete</code>).',
       ],
       callout: {
         kind: 'insight',
@@ -360,7 +360,7 @@ export default {
       body: [
         'As <code>main@6ebfda2</code> notes in its “What it leaves out” list, a reference demo omits production edge security. Exposing Hearth &amp; Roam directly triggers three failures.',
         'First, a rogue <code>UCP-Agent</code> triggers <code>SSRF</code> via <code>302</code> redirects and <code>DNS rebinding</code> toward cloud metadata at <code>169.254.169.254</code>. Second, an unsigned middlebox mutates JSON payloads undetected.',
-        'Third, a dropped mobile response triggers a blind retry, and an in-memory idempotency map loses keys on restart, dropping pay reliability to <code>64%</code>.',
+        'Third, a dropped mobile response triggers a blind retry, and an in-memory idempotency map loses keys on restart, dropping illustrative pay reliability to <code>64%</code>.',
       ],
       callout: {
         kind: 'warn',
@@ -369,6 +369,7 @@ export default {
       changes: [
         '+ Rogue Caller, Retry Client, Exposed Edge, Cloud Metadata & Production gaps exposed at edge panel',
         '− Compass, Hearth & Roam · 0 Duplication zone, REST Adapter, MCP Adapter, EP Escalation & Thin adapter parity panel',
+        '~ Business Engine exposed (double charge / tampered)',
         '~ Pay reliability 88 → 64%',
       ],
       metrics: { layers: 7, dups: 0, relPct: { v: 64, tone: 'bad' }, covPct: 68 },
@@ -413,8 +414,8 @@ export default {
       chapter: 'solution',
       title: 'SSRF-safe fetcher, RFC 9421 verifier, and fail-closed idempotency DB',
       body: [
-        'Hearth &amp; Roam places a hardened edge pipeline ahead of its Business Engine, lifting pay reliability to <code>99%</code> and test coverage to <code>76%</code>.',
-        'The fetcher requires HTTPS, refuses <code>3xx</code> redirects, blocks RFC 6890 special-use IPs, and pins the vetted IP onto the socket. It also caps bodies at <code>≥ 128 KiB</code> and caches profiles ≥ <code>60</code> seconds.',
+        'Hearth &amp; Roam places a hardened edge pipeline ahead of its Business Engine, lifting illustrative pay reliability to <code>99%</code> and test coverage to <code>76%</code>.',
+        'The fetcher requires HTTPS, refuses <code>3xx</code> redirects, blocks RFC 6890 special-use IPs, and pins the vetted IP onto the socket. It also sets a body limit <code>≥ 128 KiB</code> and caches profiles ≥ <code>60</code> seconds.',
         'Next, RFC 9421 checks verify raw-byte <code>Content-Digest</code> (RFC 9530) and <code>ES256</code> signatures. Meanwhile, the Idempotency DB stores SHA-256 digests ≥ 24 hours, returning <code>409</code> on mismatch and failing closed with <code>503</code>.',
       ],
       callout: {
@@ -424,6 +425,7 @@ export default {
       changes: [
         '+ Compass, Edge Security Layer zone, SSRF Fetcher, RFC 9421 Check, Idempotency DB & Hardened edge panel',
         '− Rogue Caller, Retry Client, Exposed Edge, Cloud Metadata & Production gaps exposed at edge panel',
+        '~ Business Engine restored (99% reliable)',
         '~ Pay reliability 64 → 99%',
         '~ Test coverage 68 → 76%',
       ],
@@ -565,7 +567,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Conformance suite proves parity against operational costs',
       body: [
-        'Before deploy, Hearth &amp; Roam runs an automated <span class="term">conformance suite</span>: a CI verification harness lifting test coverage to <code>98%</code>.',
+        'Before deploy, Hearth &amp; Roam runs an automated <span class="term">conformance suite</span>: a CI verification harness lifting illustrative test coverage to <code>98%</code>.',
         'Following <code>main@6ebfda2</code>’s <code>make check</code> pattern, CI runs <code>ucp-schema validate</code> across <code>1 + N</code> layers and checks REST = MCP parity. It also fires negative SSRF (<code>302</code>, <code>169.254.169.254</code>), <code>400 digest_mismatch</code>, <code>409</code>, and <code>503</code> probes.',
         'In return, operators maintain <code>supported_versions</code> leaf profiles, retain ≥ 24-hour idempotency records, tune webhook retries, and enforce raw-byte proxy pass-through.',
       ],

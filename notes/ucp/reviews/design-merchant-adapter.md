@@ -1,0 +1,27 @@
+# Review: `ucp/design-merchant-adapter`
+
+- **Reviewed against:**
+  - Release tag `v2026-08-25` (`docs/specification/overview/index.md` §Profile Hosting / §Profile Fetching / §Error Handling / §Payment Architecture, `docs/specification/signatures.md`, `docs/specification/shopping/checkout/rest.md`, `docs/specification/shopping/checkout/mcp.md`, `docs/specification/shopping/order/index.md`, `source/services/shopping/rest.openapi.json`, `source/schemas/common/types/token_credential.json`, `source/schemas/shopping/checkout.json`, `docs/specification/payment/tokenization.md`, `docs/specification/payment/extensions/authentication.md`).
+  - Draft commit `Universal-Commerce-Protocol/ucp@6ebfda2aa3675c38a11c048cac85185eab9fbc3f` (`reference/README.md`, `reference/build.py`, `reference/business/app.py`, `reference/business/rest.py`, `reference/business/mcp.py`, `reference/business/negotiation.py`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`11 steps`, `short` ≤ 13 chars, `summary` 108 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names across 33 lessons (`1558` verified mentions).
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - None required.
+- **Spec & Numeric Verification:**
+  - Recomputed numeric expressions with `node -e`: `2 ** 6 === 64`, `1 + 6 === 7`.
+  - Verified `reference/README.md` + `reference/build.py` (`main@6ebfda2`): single `profile.json` input → `ucp-schema generate-openapi` / `generate-types` → `1 + N` validation layers (`generated/base/`, `generated/extensions/<name>/`, `generated/full/`), preventing `2^N` schema explosion while catching DTO leniency (boolean/null coercion) before Pydantic parsing.
+  - Verified `Business.call` (`reference/business/app.py`) + `rest.py` + `mcp.py`: single transport-agnostic core running capability intersection, orphan pruning, `negotiation.relevant` response trimming, REST `201` on creates / `200` on `ucp.status: "error"`, MCP `tools/call` (`meta["ucp-agent"]`, `structuredContent`), and `requires_escalation` → `continue_url` / Embedded Protocol (`ec.ready` → `ec.complete`).
+  - Verified `reference/README.md` §What it leaves out and hardened edge rules (`overview/index.md`, `signatures.md`): HTTPS-only, zero `3xx` redirects, RFC 6890 special-use IP blocking (`169.254.169.254`) with socket IP pinning, body limit `≥ 128 KiB`, `max-age >= 60`, raw-byte `Content-Digest` (RFC 9530) + RFC 9421 `ES256`, idempotency digest retention `≥ 24` hours, `409` on payload mismatch, fail-closed `503` + `Retry-After` on storage outage.
+  - Verified `ClearSettle` tokenization (`POST /detokenize`, `binding` check, `ucp_request` vs `ucp_response: "omit"` on `token_credential.json`, 3DS2 `actions{}`/`continue_url`) and `dev.ucp.shopping.order` full-snapshot webhooks (`Webhook-Id`, `Webhook-Timestamp`, `UCP-Agent`, RFC 9421, `≥ 7`-day JWK overlap, `GET /orders/{id}` backstop).
+- **Edits made:**
+  - `#1` (`body`), `#6` (`body`), `#7` (`body`), `#10` (`body`): Marked reliability (`72%`, `64%`, `99%`) and coverage (`20%`, `76%`, `98%`) figures explicitly as illustrative per `docs/AUTHORING.md` / `AGENTS.md`.
+  - `#5` (`body`): Clarified `meta` profile reference to `<code>meta["ucp-agent"]</code> profile URI, result in <code>structuredContent</code>`.
+  - `#6` (`changes`), `#7` (`changes`): Added `~ Business Engine exposed (double charge / tampered)` (`#6`) and `~ Business Engine restored (99% reliable)` (`#7`) to reflect `engineCore` state transitions cleanly.
+  - `#7` (`body`): Changed `"caps bodies at ≥ 128 KiB"` to `"sets a body limit ≥ 128 KiB"` so readers do not misread the minimum configurable guard (`overview/index.md` §Profile Fetching) as a minimum payload size.
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`validation layering`, `transactional outbox`, `conformance suite`) have zero duplicates across Lessons 1–33 and first appear at their definition steps.
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Whole System: Building a Multi-Merchant AI Platform`).
+  - 4 scenario-grounded quiz questions; answer positions `[2, 0, 3, 1]`; balanced option lengths (`[98,92,97,92]`, `[96,98,93,94]`, `[96,94,96,100]`, `[104,111,110,108]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–11`, re-checked `5, 6, 7, 10`) and mobile dark (`7 --dark --size 390x844`). Cast icons/tones match `notes/ucp/plan.md`, zero overlaps. Deleted all generated `shots/ucp--*.png`.

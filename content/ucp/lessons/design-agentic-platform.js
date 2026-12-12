@@ -45,15 +45,15 @@ export default {
       why: 'Authority Binding checks that reversed <code>schema</code> hostname labels match or prefix the entity name on a label boundary, so <code>cdn.example.com</code> (<code>com.example.cdn</code>) fails for <code>com.example.pay</code>. For version fallback, Compass fetches the matched <code>supported_versions</code> leaf profile, verifies its <code>ucp.version</code> matches the key, and negotiates within that profile.',
     },
     {
-      q: 'Compass builds a checkout update for Hearth &amp; Roam whole-bean coffee (<code>unit: "KGM"</code>, <code>scale: 3</code>, <code>increment: 50</code>, <code>quantity: 250</code> at <code>7200</code>¢/kg). The prior response included <code>ucp.request_constraints</code> requiring buyer email and a <code>totals[]</code> field marked <code>ucp_response</code>. How should Compass build the update?',
+      q: 'Compass builds a checkout update for Hearth &amp; Roam whole-bean coffee (<code>unit: "KGM"</code>, <code>scale: 3</code>, <code>increment: 50</code>, <code>quantity: 250</code> at <code>7200</code>¢/kg). The prior response carried <code>ucp.request_constraints</code> requiring buyer email and <code>totals[]</code> (<code>ucp_request: "omit"</code>). How should Compass build the update?',
       options: [
         'Convert quantity to 0.250 float kg, copy totals[] back on PUT, and skip request_constraints preflight',
         'Send scale: 0 with unit C62 for weight, and keep prior request_constraints even when later omitted',
         'Include server totals[] on PUT, compute price via binary64 floats, and negotiate attribution first',
-        'Omit ucp_response fields, preflight buyer email via request_constraints, and send integer quantity 250',
+        'Omit ucp_request: "omit" fields, preflight buyer email via request_constraints, and send integer quantity 250',
       ],
       answer: 3,
-      why: 'UCP forbids floats on the wire: Compass sends integer <code>quantity: 250</code> (a 50-step multiple) and computes <code>7200 × 250 × 10^-3 = 1800</code> cents in exact integer math. Compass omits <code>ucp_response</code> fields on outbound calls and runs optional preflight against the latest response’s <code>ucp.request_constraints</code>.',
+      why: 'UCP forbids floats on the wire: Compass sends integer <code>quantity: 250</code> (a 50-step multiple) and computes <code>7200 × 250 × 10^-3 = 1800</code> cents in exact integer math. Compass omits fields marked <code>ucp_request: "omit"</code> (such as <code>totals[]</code>) on outbound calls and runs optional preflight against the latest response’s <code>ucp.request_constraints</code>.',
     },
     {
       q: 'Compass calls Hearth &amp; Roam over MCP Streamable HTTP with <code>meta["idempotency-key"]</code> and receives <code>requires_escalation</code> plus a <code>continue_url</code>. Which handling works cleanly across both Compass’s web app and an SMS-only assistant?',
@@ -170,7 +170,7 @@ export default {
           }),
           probPanel: panel(400, 422, 'Why naive scaling fails', [
             '! 5 custom wrappers stall at scale',
-            '! 302 & DNS rebind hit 169.254/10',
+            '! 302 & DNS rebind hit 169.254/16',
             '! Spoofed schema bypasses regex',
             '! Version skew -> 422 unsupported',
           ]),
@@ -194,7 +194,7 @@ export default {
       title: 'A hardened Discovery Engine onboards 250 merchants with zero adapters',
       body: [
         'Compass deploys a Discovery Engine and retires all <code>5</code> custom adapters. Its <code>Platform Profile</code> hosts <code>keys[]</code> with rotating <code>ES256</code> and <code>EdDSA</code> keys for <code>UCP-Agent</code> and Web Bot Auth <code>Signature-Agent</code> interop.',
-        'Outbound fetches to <code>/.well-known/ucp</code> run behind a socket-pinned RFC 6890 SSRF guard (HTTPS only, zero redirects, <code>>= 128 KiB</code> cap). An HTTP <code>Cache-Control</code> and <code>ETag</code> cache enforces a 60-second TTL floor.',
+        'Outbound fetches to <code>/.well-known/ucp</code> run behind a socket-pinned RFC 6890 SSRF guard (HTTPS only, zero redirects, body limit <code>>= 128 KiB</code>). An HTTP <code>Cache-Control</code> and <code>ETag</code> cache enforces a 60-second TTL floor.',
         'Authority Binding checks label-aligned hostnames on every <code>schema</code> URL pre-fetch, while version selection falls back to <code>supported_versions</code> leaf profiles. Live stores jump to <code>250</code> and latency drops to <code>180 ms</code>.',
       ],
       callout: {
@@ -245,7 +245,7 @@ export default {
             sub: 'supported_versions leaf',
           }),
           discPanel: panel(400, 422, 'Hardened discovery pipeline', [
-            '+ HTTPS only, 0 3xx, >=128 KiB cap',
+            '+ HTTPS, 0 3xx, limit >= 128 KiB',
             '+ RFC 6890 socket IP pin + ETag',
             '+ Label-aligned schema host check',
             '+ WBA: Signature-Agent + EdDSA',
@@ -272,7 +272,7 @@ export default {
       body: [
         'Each store enables different extensions like <code>dev.ucp.shopping.fulfillment</code> or <code>dev.ucp.shopping.discount</code>. Instead of compiling <code>2^N</code> DTOs, Compass builds a dynamic Schema Runtime.',
         'It computes capability intersection by name and exact version, then runs orphan pruning until stable. Next, it checks extension <code>requires</code> bounds and composes base schemas with active <code>$defs[root_capability]</code> via <code>allOf</code>.',
-        'Outbound payloads honor <code>ucp_request</code> and strip server-owned <code>ucp_response</code> fields, bringing <code>450</code> stores live at <code>165 ms</code>.',
+        'Outbound payloads honor <code>ucp_request</code> by omitting server-owned fields like <code>totals[]</code>, bringing <code>450</code> stores live at <code>165 ms</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -317,7 +317,7 @@ export default {
             '+ Intersect caps -> prune orphans',
             '+ Check requires min/max bounds',
             '+ Compose base + $defs via allOf',
-            '+ Strip ucp_response on requests',
+            '+ Omit ucp_request: "omit" fields',
           ]),
         },
         {
@@ -335,7 +335,7 @@ export default {
       chapter: 'technique',
       title: 'Constraints preflight, integer sale-basis units, signals, and attribution',
       body: [
-        'Composed schemas define legal shapes, while responses carry session rules. Compass runs preflight over <code>ucp.request_constraints</code> (<code>anyOf</code> plus JSONPath) to prevent wasted <code>422</code> retries.',
+        'Composed schemas define legal shapes, while responses carry session rules. Compass runs preflight over <code>ucp.request_constraints</code> (<code>anyOf</code> plus JSONPath) to prevent wasted retries.',
         'Maya buys whole-bean coffee at Hearth &amp; Roam (<code>unit: "KGM"</code>, <code>scale: 3</code>, <code>increment: 50</code>, <code>quantity: 250</code>). Compass sends integer steps and computes <code>7200 × 250 × 10^-3 = 1800</code> cents in exact <code>BigInt</code> math.',
         'It also attaches un-negotiated <code>attribution</code> and minimal directly-observed <code>signals</code>, raising live stores to <code>550</code> and cutting latency to <code>150 ms</code>.',
       ],
@@ -377,7 +377,7 @@ export default {
           }),
           hearth: hearth(688, 204, {
             sub: '0 drift · 150 ms',
-            tags: [tag('0 422 retries', 'green')],
+            tags: [tag('0 wasted retries', 'green')],
           }),
           runtimePanel: panel(400, 422, 'Runtime payload invariants', [
             '> constraints: anyOf + JSONPath',
@@ -461,8 +461,8 @@ export default {
       chapter: 'solution',
       title: 'Embedded Protocol and permalinks recover checkout escalations',
       body: [
-        'Headless APIs hit limits when Hearth &amp; Roam asks for engraving or a 3DS2 challenge. The merchant returns <code>requires_escalation</code> (or <code>requires_buyer_input</code>) plus a <code>continue_url</code>.',
-        'On web and app hosts, Compass mounts <code>continue_url</code> in a sandboxed Embedded Protocol frame. It runs JSON-RPC 2.0 handshakes via <code>ec.ready</code>, <code>ec.start</code>, <code>ec.complete</code>, or <code>action.ready</code> and <code>action.done</code>.',
+        'Headless APIs hit limits when Hearth &amp; Roam asks for engraving or a 3DS2 challenge. The merchant returns status <code>requires_escalation</code> (such as for <code>requires_buyer_input</code> errors) with <code>continue_url</code>, or a 3DS2 challenge inside <code>actions{}</code>.',
+        'On web and app hosts, Compass mounts a sandboxed EP frame (<code>ec.ready</code>, <code>ec.start</code>, <code>ec.complete</code>) for <code>continue_url</code>, or <code>action.ready</code> and <code>action.done</code> for <code>actions{}</code>.',
         'On SMS or voice surfaces without an EP host, Compass opens external <code>continue_url</code> or pre-session <code>dev.ucp.shopping.permalink</code>. Illustrative escalation save jumps from <code>45%</code> to <code>88%</code>.',
       ],
       callout: {
@@ -697,7 +697,7 @@ export default {
           }),
           rotDuty: box(672, 244, 'JWK Key Rotation', {
             icon: 'key',
-            tone: 'red',
+            tone: 'amber',
             sub: 'overlap kids > cache TTL',
             tags: [tag('avoid 401 key_not_found', 'red')],
           }),
@@ -725,7 +725,7 @@ export default {
       chapter: 'recap',
       title: 'Recap: Compass end-to-end platform architecture',
       body: [
-        '<ul class="takeaways"><li><b>Hardened discovery:</b> Fetch <code>/.well-known/ucp</code> via socket-pinned SSRF guards and <code>ETag</code> caches, enforce Authority Binding, and fall back with <code>supported_versions</code>.</li><li><b>Dynamic schemas:</b> Run intersection with orphan pruning, compose <code>1 + N</code> <code>allOf</code> layers, strip <code>ucp_response</code> fields, preflight <code>request_constraints</code>, and compute integer sale-basis units.</li><li><b>Transport and escalation router:</b> Dispatch via MCP or signed REST with <code>Idempotency-Key</code>. Mount Embedded Protocol when hosted, or fall back to <code>continue_url</code> or <code>dev.ucp.shopping.permalink</code>.</li><li><b>Payments and multi-vertical scale:</b> Combine <code>identity_linking</code>, VaultPay <code>POST /tokenize</code>, and AP2 mandates across <code>v2026-08-25</code> and gated <b>Draft (<code>main@6ebfda2</code>)</b> verticals. Reconcile via RFC 9421 webhooks and <code>GET /orders/{id}</code>.</li><li><b>Operational ownership:</b> Teams still govern schema caches, EP/3DS CSP sandboxes, idempotency scoping, and staged key rotation.</li></ul>',
+        '<ul class="takeaways"><li><b>Hardened discovery:</b> Fetch <code>/.well-known/ucp</code> via socket-pinned SSRF guards and <code>ETag</code> caches, enforce Authority Binding, and fall back with <code>supported_versions</code>.</li><li><b>Dynamic schemas:</b> Run intersection with orphan pruning, compose <code>1 + N</code> <code>allOf</code> layers, omit <code>ucp_request: "omit"</code> fields, preflight <code>request_constraints</code>, and compute integer sale-basis units.</li><li><b>Transport and escalation router:</b> Dispatch via MCP or signed REST with <code>Idempotency-Key</code>. Mount Embedded Protocol when hosted, or fall back to <code>continue_url</code> or <code>dev.ucp.shopping.permalink</code>.</li><li><b>Payments and multi-vertical scale:</b> Combine <code>identity_linking</code>, VaultPay <code>POST /tokenize</code>, and AP2 mandates across <code>v2026-08-25</code> and gated <b>Draft (<code>main@6ebfda2</code>)</b> verticals. Reconcile via RFC 9421 webhooks and <code>GET /orders/{id}</code>.</li><li><b>Operational ownership:</b> Teams still govern schema caches, EP/3DS CSP sandboxes, idempotency scoping, and staged key rotation.</li></ul>',
       ],
       callout: {
         kind: 'next',
@@ -766,7 +766,7 @@ export default {
           }),
           hearth: hearth(694, 136, { sub: 'Shopping · v2026-08-25' }),
           multiVert: box(694, 248, 'Food & Lodging', {
-            icon: 'layers',
+            icon: 'service',
             tone: 'pink',
             sub: 'Draft (main@6ebfda2)',
           }),
