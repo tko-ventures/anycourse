@@ -98,10 +98,10 @@ export const modules = [
     tone: 'pink',
     blurb: 'KV prefix trees (RadixAttention), distributed KV offloading (LMCache & Mooncake), semantic vector caching, and RAG/agent caching.',
     lessons: [
-      { id: 'llm-kv-prefix-caching', title: 'LLM KV Cache & Prefix Caching (RadixAttention)', planned: true },
-      { id: 'distributed-kv-offloading', title: 'Distributed KV Pools, LMCache & Disaggregated Serving', planned: true },
-      { id: 'semantic-caching', title: 'Semantic Caching with Embeddings & Vector Search', planned: true },
-      { id: 'agentic-rag-caching', title: 'Caching for RAG Pipelines & Multi-Step AI Agents', planned: true },
+      { id: 'llm-kv-prefix-caching', title: 'LLM KV Cache & Prefix Caching (RadixAttention)' },
+      { id: 'distributed-kv-offloading', title: 'Distributed KV Pools, LMCache & Disaggregated Serving' },
+      { id: 'semantic-caching', title: 'Semantic Caching with Embeddings & Vector Search' },
+      { id: 'agentic-rag-caching', title: 'Caching for RAG Pipelines & Multi-Step AI Agents' },
     ],
   },
   {
