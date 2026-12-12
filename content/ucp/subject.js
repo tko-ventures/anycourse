@@ -42,8 +42,8 @@ export const modules = [
     lessons: [
       { id: 'capability-negotiation', title: 'Capability Intersection & Orphan Pruning' },
       { id: 'schema-composition', title: 'Dynamic Schema Composition & Extensions' },
-      { id: 'versioning-snapshots', title: 'Release Snapshots, Versioning & requires', planned: true },
-      { id: 'constraints-actions-policies', title: 'Primitives: Constraints, Actions, Policies & Units', planned: true },
+      { id: 'versioning-snapshots', title: 'Release Snapshots, Versioning & requires' },
+      { id: 'constraints-actions-policies', title: 'Primitives: Constraints, Actions, Policies & Units' },
     ],
   },
   {
