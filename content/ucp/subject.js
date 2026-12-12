@@ -123,9 +123,9 @@ export const modules = [
     tone: 'red',
     blurb: 'End-to-end production designs for a UCP Business adapter and a multi-merchant AI platform, plus knowing when not to use UCP.',
     lessons: [
-      { id: 'design-merchant-adapter', title: 'Whole System: Building a Production UCP Business', planned: true },
-      { id: 'design-agentic-platform', title: 'Whole System: Building a Multi-Merchant AI Platform', planned: true },
-      { id: 'when-not-ucp', title: 'When Not to Use UCP', planned: true },
+      { id: 'design-merchant-adapter', title: 'Whole System: Building a Production UCP Business' },
+      { id: 'design-agentic-platform', title: 'Whole System: Building a Multi-Merchant AI Platform' },
+      { id: 'when-not-ucp', title: 'When Not to Use UCP' },
     ],
   },
 ];
