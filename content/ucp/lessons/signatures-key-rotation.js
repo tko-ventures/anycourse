@@ -66,12 +66,12 @@ export default {
         'Remove the old JWK first so Hearth &amp; Roam triggers an unlimited per-request profile refresh until it learns the new kid',
       ],
       answer: 0,
-      why: 'Staged key rotation publishes both old and new JWKs in <code>keys[]</code> before switching signers, keeping the retired key through cache expiry (and UCP’s recommended 7-day grace window). Verifiers also cap <code>kid</code>-miss force-refreshes at once per 60-second TTL floor per origin, and <code>no-store</code> is forbidden.',
+      why: 'Staged key rotation publishes both old and new JWKs in <code>keys[]</code> before switching signers, keeping the retired key through cache expiry (and UCP’s minimum 7-day grace window). Verifiers also cap <code>kid</code>-miss force-refreshes at once per 60-second TTL floor per origin, and <code>no-store</code> is forbidden.',
     },
     {
       q: 'A Web Bot Auth crawler sends a minimal WBA request with <code>Signature-Agent</code>, <code>tag="web-bot-auth"</code>, and <code>Signature-Input</code> covering only <code>@authority</code> and <code>signature-agent</code> on a JSON <code>POST /checkout-sessions</code> call. What happens at Hearth &amp; Roam?',
       options: [
-        'Hearth &amp; Roam accepts the request automatically because tag="web-bot-auth" exempts bodies from digest checks',
+        'Hearth &amp; Roam accepts the request automatically because <code>tag="web-bot-auth"</code> exempts bodies from digest checks',
         'Hearth &amp; Roam downgrades the session to X-API-Key mode because UCP-Agent and Signature-Agent cannot coexist',
         'Hearth &amp; Roam rejects the request because UCP always enforces method, path, body digest, and UCP-Agent coverage',
         'Hearth &amp; Roam verifies only @authority and computes Content-Digest locally without checking Signature-Input',
@@ -238,7 +238,7 @@ export default {
       body: [
         'How does Hearth &amp; Roam know which public key verifies Compass’s request? It runs UCP’s Identity Resolution Algorithm without any pre-shared database row.',
         'First, Hearth &amp; Roam extracts the profile URL from <code>UCP-Agent</code>, fetches and caches Compass’s HTTPS profile (never following 3xx redirects), and reads <code>keys[]</code>.',
-        'It filters signature-capable keys (skipping <code>use: "enc"</code>), matches <code>Signature-Input</code> <code>keyid</code> to <code>keys[].kid</code>, derives <code>ES256</code> from JWK <code>kty</code>/<code>crv</code>, checks covered components, and verifies the signature (<code>verified</code>).',
+        'It filters signature-capable keys (skipping <code>use: "enc"</code>) and matches <code>Signature-Input</code> <code>keyid</code> to <code>keys[].kid</code>. Next, it derives <code>ES256</code> from JWK <code>kty</code>/<code>crv</code>, checks covered components, and verifies the signature (<code>verified</code>).',
       ],
       callout: {
         kind: 'insight',
@@ -394,12 +394,12 @@ export default {
       title: 'Abrupt key replacement breaks cached verifiers with 401 key_not_found',
       body: [
         'Compass decides to upgrade from <code>compass-es256-2026-08</code> (<code>ES256</code>) to <code>compass-ed25519-2026-09</code> (<code>EdDSA</code>). It swaps the single entry in its Platform Profile <code>keys[]</code> immediately.',
-        'Meanwhile, Hearth &amp; Roam’s cache still holds the prior profile under <code>Cache-Control: public, max-age=3600</code>, which still lists only <code>compass-es256-2026-08</code>.',
+        'Meanwhile, Hearth &amp; Roam’s cache (or a shared CDN edge) still holds the prior profile under <code>Cache-Control: public, max-age=3600</code>, which lists only <code>compass-es256-2026-08</code>.',
         'Every new request signed with <code>keyid="compass-ed25519-2026-09"</code> misses the cached <code>keys[]</code> set. Production checkout calls fail with HTTP <code>401 key_not_found</code>!',
       ],
       callout: {
         kind: 'warn',
-        text: 'Never overwrite a single live JWK in place: cached verifiers will reject every request until their <code>max-age</code> expires.',
+        text: 'Never overwrite a single live JWK in place: cached verifiers without force-refresh (or inside a cooldown window) reject requests until <code>max-age</code> clears.',
       },
       changes: [
         '+ Platform Profile, Business Cache & Abrupt swap outage',
@@ -506,8 +506,8 @@ export default {
       title: 'Web Bot Auth interop via Ed25519 and Signature-Agent',
       body: [
         'To let Web Bot Auth (WBA) gateways verify the same request, Compass emits a dual-audience <code>EdDSA</code> (<code>OKP</code> / <code>Ed25519</code>) signature. Compass adds <span class="term">Signature-Agent</span>: an optional WBA key-directory header sent alongside <code>UCP-Agent</code>.',
-        'With <code>type=jwks_uri</code>, <code>Signature-Agent</code> reuses Compass’s profile <code>keys[]</code> (or resolves via <code>cimd</code> or <code>directory</code>). Compass signs <code>signature-agent;key="sig1"</code>, sets <code>keyid</code> and <code>kid</code> to the RFC 7638 thumbprint, and adds <code>created</code>, <code>expires</code>, <code>tag="web-bot-auth"</code>, plus an anti-replay <code>nonce</code>.',
-        'Interop is one-way: WBA verifiers accept UCP’s full component set, and some emit <code>Accept-Signature</code> challenges. However, minimal WBA signatures covering only <code>@authority</code> fail UCP’s stricter coverage check.',
+        'With <code>type=jwks_uri</code>, <code>Signature-Agent</code> reuses Compass’s profile <code>keys[]</code> (or resolves via <code>cimd</code> or <code>directory</code>). Compass signs <code>signature-agent;key="sig1"</code> and sets <code>keyid</code> and <code>kid</code> to the RFC 7638 thumbprint. It also adds <code>created</code>, <code>expires</code>, <code>tag="web-bot-auth"</code>, and an anti-replay <code>nonce</code>.',
+        'Interop is one-way: WBA verifiers accept UCP’s full component set, and WBA origins may reject missing or replayed <code>nonce</code> values with HTTP <code>429</code>. However, minimal WBA signatures covering only <code>@authority</code> fail UCP’s stricter coverage check.',
       ],
       callout: {
         kind: 'insight',
@@ -549,7 +549,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Crypto verification latency and strict raw-byte preservation',
       body: [
-        'Permissionless signing eliminates shared-secret setup, yet adds small runtime costs. In our local Node lab, checking <code>Content-Digest</code>, assembling the signature base, and verifying <code>ES256</code> or <code>Ed25519</code> adds about <code>2</code> ms with cached keys.',
+        'Permissionless signing eliminates shared-secret setup, yet adds small runtime costs. In our local Node HTTP lab, digest and <code>ES256</code> or <code>Ed25519</code> checks add ~<code>2</code> ms end-to-end with cached keys. Pure crypto verification takes under a millisecond.',
         'The sharper operational trap sits in proxies and API gateways. Any intermediary that parses and re-serializes JSON changes whitespace or key order, breaking <code>Content-Digest</code> and yielding <code>400 digest_mismatch</code>.',
         'Teams also must run reliable HTTPS profile hosting with <code>Cache-Control</code> and treat key compromise as urgent, deleting compromised <code>kid</code>s immediately.',
       ],
@@ -606,11 +606,11 @@ export default {
       title: 'Recap: permissionless RFC 9421 signing and zero-downtime key rotation',
       body: [
         '<ul class="takeaways">'
-          + '<li><b>Permissionless identity:</b> <b>HTTP Message Signatures</b> (RFC 9421) verify requests, <code>@status</code> responses, MCP calls, and <code>order</code> webhooks without API keys or OAuth client registration.</li>'
-          + '<li><b>Body &amp; header binding:</b> <b>Content-Digest</b> (RFC 9530 <code>sha-256=:...:</code>) hashes raw body bytes, signed with <code>@method</code>, <code>@authority</code>, <code>@path</code>, and <code>ucp-agent</code> via <code>ES256</code> or <code>EdDSA</code>.</li>'
-          + '<li><b>Key discovery &amp; errors:</b> Verifiers fetch <code>UCP-Agent</code> <code>keys[]</code>, match <code>kid</code>, and return <code>401</code> (<code>signature_missing</code>, <code>signature_invalid</code>, <code>key_not_found</code>) or <code>400</code> (<code>digest_mismatch</code>, <code>algorithm_unsupported</code>).</li>'
-          + '<li><b>Zero-downtime key rotation:</b> Overlap old and new JWKs in <code>keys[]</code> past cache expiry, capping <code>kid</code>-miss refreshes at once per <code>60</code> s.</li>'
-          + '<li><b>WBA &amp; raw bytes:</b> Add <b>Signature-Agent</b>, RFC 7638 thumbprints, and <code>tag="web-bot-auth"</code> for WBA interop, keeping proxy body bytes untouched.</li>'
+          + '<li><b>Permissionless identity:</b> <b>HTTP Message Signatures</b> (RFC 9421) verify requests, <code>@status</code> responses, MCP calls, and <code>order</code> webhooks with zero API keys or client secrets.</li>'
+          + '<li><b>Body &amp; header binding:</b> <b>Content-Digest</b> (RFC 9530 <code>sha-256=:...:</code>) hashes raw body bytes. Signers cover <code>@method</code>, <code>@authority</code>, <code>@path</code>, and <code>ucp-agent</code> via <code>ES256</code> or <code>EdDSA</code>.</li>'
+          + '<li><b>Discovery &amp; errors:</b> Verifiers check <code>UCP-Agent</code> <code>keys[]</code> by <code>kid</code>, returning <code>401</code> (<code>signature_missing</code>, <code>signature_invalid</code>, <code>key_not_found</code>) or <code>400</code> (<code>digest_mismatch</code>, <code>algorithm_unsupported</code>).</li>'
+          + '<li><b>Zero-downtime key rotation:</b> Overlap old and new JWKs in <code>keys[]</code> ≥ 7 days, capping <code>kid</code>-miss refreshes at 1 per <code>60</code> s.</li>'
+          + '<li><b>WBA &amp; raw bytes:</b> Add <b>Signature-Agent</b>, RFC 7638 thumbprints, and <code>tag="web-bot-auth"</code> for WBA interop without re-serializing proxy JSON.</li>'
           + '</ul>',
       ],
       callout: {

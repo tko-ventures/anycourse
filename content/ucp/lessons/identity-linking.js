@@ -114,10 +114,10 @@ export default {
         'Echoing saved payment card numbers in buyer responses while ignoring client_id and azp claims',
         'Populating stored user state whenever context.eligibility names a loyalty program',
         'Matching only the email claim inside the payload while skipping UCP-Agent header checks',
-        'Confirming client_id/azp matches UCP-Agent, validating iss/aud/exp, and binding sub to the session',
+        'Confirming client_id/azp fits UCP-Agent, validating iss/aud/exp, and scoping to sub',
       ],
       answer: 3,
-      why: 'Identity Binding verifies the authenticated principal is authorized for the claimed <code>UCP-Agent</code> profile, alongside validating <code>iss</code>, <code>aud</code>, <code>exp</code>, and user <code>sub</code> (and tokenization <code>identity</code>) before returning user-specific state.',
+      why: 'Identity Binding verifies the authenticated principal is authorized for the claimed <code>UCP-Agent</code> profile, alongside validating <code>iss</code>, <code>aud</code>, <code>exp</code>, and user <code>sub</code> before returning user-specific state.',
     },
   ],
   steps: [
@@ -272,7 +272,7 @@ export default {
             '+ issuer: https://hearthandroam...',
             '+ authorization_endpoint + token',
             '+ scopes_supported: order:read...',
-            '+ code_challenge_methods: ["S256"]',
+            '+ code_challenge_methods_supported',
           ]),
         },
         {
@@ -321,7 +321,7 @@ export default {
         'Compass initiates Authorization Code flow with a registered <code>client_id</code>, unique <code>state</code>, exact <code>redirect_uri</code>, and PKCE <code>S256</code> (plain is forbidden).',
         'Maya signs in directly at Hearth &amp; Roam’s authorization endpoint, passes MFA natively, and approves <code>2</code> requested scopes.',
         'The callback carries <code>code</code>, <code>state</code>, and RFC 9207 <code>iss</code>, which Compass matches byte-for-byte against <code>issuer</code> to stop Mix-Up Attacks.',
-        'At <code>token_endpoint</code>, server platforms authenticate via <code>private_key_jwt</code> or <code>tls_client_auth</code>, while public agents use <code>none</code> plus PKCE. Compass submits <code>code_verifier</code> to obtain an <span class="term">access token</span>: a short-lived Bearer credential carrying Maya’s consented scopes.',
+        'At <code>token_endpoint</code>, server platforms prefer <code>private_key_jwt</code> or <code>tls_client_auth</code>, while public agents use <code>none</code> plus PKCE. Compass submits <code>code_verifier</code> to obtain an <span class="term">access token</span>: a short-lived Bearer credential carrying Maya’s consented scopes.',
       ],
       callout: {
         kind: 'tip',
@@ -390,7 +390,7 @@ export default {
       body: [
         'When Maya already holds a session with a <span class="term">delegated IdP</span>, a trusted external provider declared in <code>config.providers</code>, Compass skips browser redirects.',
         'Hearth &amp; Roam maps reverse-domain IdP keys to mechanism arrays (<code>type: "oauth2"</code>, <code>auth_url</code>, optional <code>required_claims</code>) and never lists itself.',
-        'Compass calls RFC 8693 <code>token-exchange</code> at the IdP (targeting Hearth &amp; Roam’s issuer) for a <code>60</code>-second JWT grant carrying single <code>aud</code> and unique <code>jti</code>.',
+        'Compass calls RFC 8693 <code>token-exchange</code> at the IdP targeting Hearth &amp; Roam’s issuer. It receives a ≤<code>60</code>-second JWT grant carrying single <code>aud</code> and unique <code>jti</code>.',
         'It submits that grant via RFC 7523 <code>jwt-bearer</code>, never the raw IdP token, receiving a Business-issued token without a <code>refresh_token</code>.',
       ],
       callout: {
@@ -534,8 +534,8 @@ export default {
       body: [
         'With <code>2</code> active scopes approved, Compass sends <code>Authorization: Bearer</code> and <code>UCP-Agent</code> on checkout requests.',
         'Hearth &amp; Roam enforces <span class="term">Identity Binding</span>: confirming the authenticated client principal (<code>client_id</code> or <code>azp</code>) is authorized for the claimed <code>UCP-Agent</code> profile.',
-        'It also validates <code>iss</code>, <code>aud</code>, <code>exp</code>, and binds Maya’s user <code>sub</code> to the session and payment tokenization <code>identity</code> against hijacking.',
-        'Only then does Hearth &amp; Roam inject stored state (even <code>ucp_request: "omit"</code> fields): Gold <code>loyalty</code> perks (<code>provisional: false</code>), saved <code>buyer</code> addresses, and opaque <code>payment.instruments[]</code>.',
+        'It also validates <code>iss</code>, <code>aud</code>, <code>exp</code>, and binds Maya’s user <code>sub</code> strictly to her own stored account state.',
+        'Only then does Hearth &amp; Roam populate user state: <code>ucp_request: "omit"</code> Gold <code>loyalty</code> perks (<code>provisional: false</code>), saved <code>buyer</code> addresses, and opaque <code>payment.instruments[]</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -572,7 +572,7 @@ export default {
           hearth: hearth({ sub: 'populates Gold + addrs' }),
           bindPanel: panel(400, 424, 'Business-populated & bound', [
             '+ Bind: client_id matches UCP-Agent',
-            '+ Bind: token sub -> session + tok',
+            '+ Bind: token sub -> Maya state',
             '+ loyalty: Gold (provisional: false)',
             '+ buyer + opaque instruments[]',
           ]),
@@ -636,7 +636,7 @@ export default {
           memberDb: memberDb({ state: 'dim', tags: [tag('locked', 'slate')] }),
           hearth: hearth({ tone: 'red', sub: '401 challenge' }),
           hearthAs: hearthAs({ sub: 'RFC 7009 + RISC' }),
-          revokePanel: panel(400, 424, '401 identity_required & fallback', [
+          revokePanel: panel(400, 434, '401 identity_required & fallback', [
             '! POST /revoke kills refresh + access',
             '! 401 WWW-Auth: error=invalid_token',
             '+ continue_url: onboarding only',
@@ -651,9 +651,10 @@ export default {
             label: 'POST /revoke',
             fromSide: 'b',
             toSide: 'l',
+            toShift: -12,
             style: 'dashed',
             tone: 'amber',
-            labelAt: 0.42,
+            labelAt: 0.36,
           }),
           dbLock: link('hearth', 'memberDb', {
             label: 'locked',

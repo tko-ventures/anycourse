@@ -246,7 +246,7 @@ export default {
       chapter: 'problem',
       title: 'Blind fraud engines block agents while ad-hoc tracking leaks PII',
       body: [
-        'With fetching safe, automated Compass sessions hit Hearth &amp; Roam’s fraud pipeline without browser session context. Hearth &amp; Roam flags valid AI checkouts like carding bots, pushing the fraud score to <code>85</code>.',
+        'With fetching safe, automated Compass sessions hit Hearth &amp; Roam’s fraud pipeline without browser session context. Hearth &amp; Roam flags valid AI checkouts like carding bots, pushing its illustrative fraud score to <code>85</code>.',
         'At the same time, marketing teams lose referral credit when browser cookies vanish.',
         'Ad-hoc workarounds dump raw browser cookies, full buyer addresses, and unmasked identifiers into every API call, causing <code>2</code> classes of PII over-sharing.',
       ],
@@ -355,7 +355,7 @@ export default {
         {
           ask: link('maya', 'compass', { label: 'session', fromSide: 'b', toSide: 't', tone: 'slate' }),
           sendSig: link('compass', 'sigBox', { label: 'observed + sig', fromSide: 'r', toSide: 'l', tone: 'pink' }),
-          toRiskBiz: link('sigBox', 'hearth', { label: 'signals[]', fromSide: 'r', toSide: 'l', toShift: -12, tone: 'pink' }),
+          toRiskBiz: link('sigBox', 'hearth', { label: 'signals{}', fromSide: 'r', toSide: 'l', toShift: -12, tone: 'pink' }),
           evalRisk: link('hearth', 'riskBox', { label: 'risk 12 · ok', fromSide: 'l', toSide: 'r', fromShift: 12, heads: 'both', tone: 'green' }),
           askMore: link('riskBox', 'compass', { label: 'code: "signal"', fromSide: 'l', toSide: 'r', toShift: 14, style: 'dashed', tone: 'amber' }),
         },
@@ -493,7 +493,7 @@ export default {
       chapter: 'technique',
       title: 'HTTP Cache-Control, ETag, and AP2 keep discovery fresh and orders bound',
       body: [
-        'To keep keys fresh without origin floods, published profiles MUST send <code>Cache-Control: public</code> with <code>max-age</code> ≥ <code>60</code> seconds and forbid <code>private</code>, <code>no-store</code>, or <code>no-cache</code>. Profiles should also include an <code>ETag</code> or <code>Last-Modified</code> validator.',
+        'To keep keys fresh without origin floods, published profiles MUST send <code>Cache-Control: public</code> with <code>max-age</code> ≥ <code>60</code> s. They forbid <code>private</code>, <code>no-store</code>, or <code>no-cache</code>, and should include <code>ETag</code> or <code>Last-Modified</code>.',
         'Fetchers enforce a <code>60</code>-second TTL floor, support <code>stale-while-revalidate</code>, and force-refresh once per TTL floor on an unknown <code>kid</code> (<code>cacheOk: "fresh"</code>).',
         'For high-value orders, RFC 9421 signatures and <code>dev.ucp.common.payment.ap2_mandate</code> bind terms and buyer authorization into non-repudiable order records.',
       ],
@@ -504,7 +504,7 @@ export default {
       changes: [
         '+ Profile Cache, /.well-known/ucp, Integrity Verifier & Order Record',
         '+ Cache freshness & non-repudiation panel',
-        '− VaultPay / PSP, Consent Gate, Actor Isolation & Shipping Carrier',
+        '− VaultPay / PSP, Consent Gate, Actor Isolation, Shipping Carrier & Actor-scoped data minimization panel',
         '~ Cache fresh cold → fresh',
       ],
       metrics: { ssrfBlk: { v: 'blocked', tone: 'good' }, piiLeak: { v: 0, tone: 'good' }, cacheOk: { v: 'fresh', tone: 'good' }, risk: { v: 12, tone: 'good' } },
@@ -529,7 +529,7 @@ export default {
             sub: 'RFC 9421 + AP2 VDC',
             tags: [tag('non-repudiable', 'green')],
           }),
-          hearth: hearth({ y: 204, sub: 'verifies sig + ETag' }),
+          hearth: hearth({ y: 204, sub: 'verifies AP2 + sig' }),
           orderRec: box(690, 332, 'Order Record', {
             icon: 'registry',
             tone: 'orange',
@@ -618,10 +618,10 @@ export default {
       title: 'Recap: safe fetching, signals, attribution, and buyer privacy',
       body: [
         '<ul class="takeaways">'
-          + '<li><b>SSRF &amp; DNS rebinding:</b> Enforce HTTPS, refuse <code>3xx</code> redirects, pin RFC 6890-checked socket IPs (blocking <code>169.254.169.254</code>), and cap bodies at <code>≥ 128 KiB</code>.</li>'
-          + '<li><b>Fraud signals:</b> Send reverse-domain observations (<code>buyer_ip</code>, <code>user_agent</code> under <code>dev.ucp</code>) or signed attestations, never buyer claims, using <code>code: "signal"</code> feedback.</li>'
-          + '<li><b>Explicit attribution:</b> Pass optional URL-style string campaign and click IDs on catalog, cart, and checkout without negotiation, snapshotted read-only onto <code>dev.ucp.shopping.order</code>.</li>'
-          + '<li><b>Data minimization:</b> Keep shipping addresses with Business/carrier, payment tokens echo-free at CP/PSP over TLS 1.3, analytics under <code>buyer_consent</code>, and signals short-lived.</li>'
+          + '<li><b>SSRF &amp; DNS rebinding:</b> Enforce HTTPS, refuse <code>3xx</code> redirects, pin RFC 6890-checked socket IPs (blocking <code>169.254.169.254</code>), and cap bodies ≥ <code>128 KiB</code>.</li>'
+          + '<li><b>Fraud signals:</b> Send reverse-domain observations (<code>buyer_ip</code>, <code>user_agent</code> under <code>dev.ucp</code>) or signed attestations, never buyer claims, using <code>code: "signal"</code>.</li>'
+          + '<li><b>Explicit attribution:</b> Send optional string campaign/click IDs on catalog, cart, and checkout without negotiation, snapshotted read-only onto <code>dev.ucp.shopping.order</code>.</li>'
+          + '<li><b>Data minimization:</b> Limit addresses to Business/carrier, omit token echoes over TLS 1.3, gate analytics via <code>buyer_consent</code>, and purge signals.</li>'
           + '<li><b>Freshness &amp; integrity:</b> Pair <code>Cache-Control: public</code> (<code>≥ 60</code> s), <code>ETag</code>, and unknown-<code>kid</code> throttling with RFC 9421 signatures and AP2 mandates.</li>'
           + '</ul>',
       ],
