@@ -246,8 +246,8 @@ export default {
       title: 'POST /tokenize binds tokens to resource and identity',
       body: [
         'UCP defeats replay via <span class="term">token binding</span>: locking each issued token to one target capability resource and one recipient participant at creation.',
-        '<code>POST /tokenize</code> takes <code>credential</code>, polymorphic <code>binding</code> (<code>type</code> plus opaque <code>id</code>), and <code>identity</code> (<code>access_token</code> for Hearth & Roam when an agent calls).',
-        'Polymorphic <code>binding</code> accepts <code>dev.ucp.shopping.checkout</code>, <code>dev.ucp.shopping.cart</code>, or future verticals like Draft <code>dev.ucp.lodging.booking</code> without tokenizer changes, returning a single-use, 15-minute token.',
+        '<code>POST /tokenize</code> takes <code>credential</code>, polymorphic <code>binding</code> (<code>type</code> plus opaque <code>id</code>), and <code>identity</code> (<code>access_token</code> for Hearth &amp; Roam when an agent calls).',
+        'Polymorphic <code>binding</code> accepts <code>dev.ucp.shopping.checkout</code>, <code>dev.ucp.shopping.cart</code>, or Draft <code>dev.ucp.lodging.booking</code> without tokenizer changes. Calling external <code>/tokenize</code> sends the raw PAN once over TLS (<code>1</code> PAN exposure) for a single-use, 15-minute token.',
       ],
       callout: {
         kind: 'tip',
@@ -314,7 +314,7 @@ export default {
       title: 'Split credentials isolate raw PANs from network and checkout tokens',
       body: [
         'In <code>v2026-08-25</code>, UCP replaces deprecated <code>card_credential</code> with split source types selected by wire shape rather than provenance.',
-        '<code>pan_credential</code> (<code>type: "pan"</code>, FPAN plus <code>cvc</code>) MUST NOT enter checkout and requires PCI-DSS on both endpoints.',
+        '<code>pan_credential</code> (<code>type: "pan"</code>, FPAN and optional <code>cvc</code>) MUST NOT enter checkout and requires PCI-DSS on both endpoints.',
         '<code>network_token_credential</code> (<code>type: "network_token"</code>, wallet token plus discrete <code>cryptogram</code>) eliminates raw FPANs: handlers may tokenize it or accept it directly alongside <code>token_credential</code> (<code>ucp_response: "omit"</code>).',
       ],
       callout: {
@@ -474,7 +474,7 @@ export default {
       title: 'Archetype 1: Processor Tokenizer resolves tokens internally',
       body: [
         'A <span class="term">Processor Tokenizer</span> is a handler where the same entity that mints the token (a Business vault or its PSP) also processes the payment.',
-        'VaultPay collects Maya’s card and calls ClearSettle’s <code>POST /tokenize</code> with <code>binding</code> and Hearth & Roam’s <code>business_id</code>.',
+        'VaultPay collects Maya’s card and calls ClearSettle’s <code>POST /tokenize</code> with <code>binding</code> and Hearth &amp; Roam’s <code>identity</code> (from <code>config.business_id</code>).',
         'Compass submits the opaque <code>token_credential</code> to Hearth & Roam, and ClearSettle resolves it internally with zero external <code>/detokenize</code> calls (<code>2</code> hops, minimal Business lift).',
       ],
       callout: {
@@ -552,7 +552,7 @@ export default {
       title: 'Archetype 2: Platform Tokenizer powers cross-merchant wallets',
       body: [
         'A <span class="term">Platform Tokenizer</span> is a handler where the Platform’s compliant Credential Provider holds saved cards, mints tokens internally, and exposes <code>POST /detokenize</code>.',
-        'Wallet handlers like <code>dev.shopify.shop_pay</code> and <code>com.google.pay</code> follow this model so Maya checks out across shops without re-entering cards.',
+        'Wallet providers holding saved cards (like Maya’s VaultPay wallet) follow this model so shoppers check out across shops without re-entering cards.',
         'Hearth & Roam advertises its onboarded <code>business_id</code>, then forwards the token to ClearSettle, which calls VaultPay’s <code>/detokenize</code> with bilateral credentials (<code>3</code> hops).',
       ],
       callout: {
@@ -580,7 +580,7 @@ export default {
           compass: box(176, 224, 'Compass', {
             icon: 'globe',
             tone: 'blue',
-            sub: 'dev.shopify.shop_pay style',
+            sub: 'saved wallet · platform_tok',
           }),
           vaultpay: box(176, 356, 'VaultPay', {
             icon: 'key',

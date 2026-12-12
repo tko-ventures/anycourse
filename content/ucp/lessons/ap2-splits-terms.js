@@ -397,7 +397,7 @@ export default {
             '+ instrument_group: types, min, max',
             '+ [0] gift_card: open -> 5000c actual',
             '+ [1] card: remainder -> 35000c',
-            '+ 1-schedule total: 40000c settled',
+            '+ total: 40000c settled (split ok)',
           ]),
         },
         {
@@ -527,7 +527,7 @@ export default {
         {
           ask: link('maya', 'compass', { fromSide: 'b', toSide: 't', label: 'deposit plan', tone: 'slate' }),
           mint: link('vaultpay', 'compass', { fromSide: 't', toSide: 'b', label: '1 card VDC', tone: 'violet' }),
-          selTerm: link('compass', 'termBox', { fromSide: 'r', toSide: 'l', label: 'Update term_id', tone: 'blue' }),
+          selTerm: link('compass', 'termBox', { fromSide: 'r', toSide: 'l', label: 'PUT selected_term', tone: 'blue' }),
           termBiz: link('termBox', 'hearth', { fromSide: 'r', toSide: 'l', toShift: -12, label: 'selected_term_id', tone: 'teal' }),
           bizElig: link('hearth', 'eligBox', { fromSide: 'l', toSide: 'r', fromShift: 12, labelAt: 0.45, label: 'filter', tone: 'amber' }),
           eligPlat: link('eligBox', 'compass', { fromSide: 'l', toSide: 'r', toShift: 14, label: 'card only (1)', tone: 'orange' }),
@@ -553,7 +553,7 @@ export default {
       },
       changes: [
         '+ Disclosure Warning, Order accepted_term & Disclosures & Order projection panel',
-        '− pt_deposit_ship, Handler Eligibility Filter & Payment terms & eligibility panel',
+        '− pt_deposit_ship, Eligibility Filter & Payment terms & eligibility panel',
         '~ ClearSettle settles 15000¢ immediate deposit',
       ],
       metrics: { mandateOk: { v: 'VDC verified', tone: 'good' }, insts: 1, dueCents: 15000, defCents: 25000 },

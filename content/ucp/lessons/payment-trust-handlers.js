@@ -93,7 +93,7 @@ export default {
       options: [
         'Echoing token breaks RFC 9421 because Content-Digest cannot hash strings containing underscores',
         'Echoing token forces VaultPay to re-run 3DS2 device data collection before ClearSettle captures',
-        'Credentials flow Platform → Business only (ucp_response: "omit"); echoing leaks credentials and widens PCI-DSS scope',
+        'Credentials are one-way (ucp_response: "omit"); echoing leaks them and widens PCI-DSS scope',
         'The token must be returned inside ucp.map_order instead of payment.instruments[] on completion',
       ],
       answer: 2,
@@ -300,7 +300,7 @@ export default {
       body: [
         'Hearth &amp; Roam’s <code>/.well-known/ucp</code> profile only declares the static superset of <code>3</code> payment handlers it supports storewide.',
         'When Compass creates checkout session <code>chk_91</code>, Hearth &amp; Roam inspects the <code>$83</code> cart, currency, and shipping region. It then dynamically filters <code>ucp.payment_handlers</code> in the checkout response.',
-        'Suppose cart rules exclude <code>com.clearsettle.bnpl</code> on this order. Hearth &amp; Roam drops it and offers <code>2</code> handlers (<code>com.google.pay</code> and <code>dev.shopify.shop_pay</code>) with runtime <code>config</code> under <code>response_schema</code>.',
+        'Suppose cart rules exclude <code>com.clearsettle.bnpl</code> on this order. Hearth &amp; Roam drops it and offers <code>2</code> handlers (<code>com.google.pay</code> and <code>dev.shopify.shop_pay</code>) using <code>response_schema</code> with runtime <code>config</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -428,7 +428,7 @@ export default {
           vaultpay: vaultpay({ sub: 'mints tok_visa_91' }),
           clearsettle: clearsettle({ sub: 'captures 8300¢' }),
           lifePanel: panel(400, 444, '3-step payment lifecycle', [
-            '+ 1. Negotiate: Biz -> ucp.handlers',
+            '+ 1. Negotiate: payment_handlers',
             '+ 2. Acquire: Plat <-> VaultPay',
             '+ 3. Complete: POST -> Biz -> PSP',
             '! Response still lacks omit rule',

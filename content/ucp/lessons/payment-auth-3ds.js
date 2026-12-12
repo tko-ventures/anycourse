@@ -27,8 +27,8 @@ export default {
   minutes: 11,
   level: 'intermediate',
   checks: {
-    // Steps 1, 3, and 11 name the 37-char capability ID `dev.ucp.common.payment.authentication`.
-    ignore: ['long-text@step 1', 'long-text@step 3', 'long-text@step 11'],
+    // Steps 1 and 11 name the 37-char capability ID `dev.ucp.common.payment.authentication`.
+    ignore: ['long-text@step 1', 'long-text@step 11'],
   },
   metrics: [
     { key: 'sca', label: 'SCA compliance' },
@@ -41,7 +41,7 @@ export default {
     { text: 'Why headless tokens fail Strong Customer Authentication without 3D Secure', step: 2 },
     { text: 'How actions{} emits Device Data Collection before payment authorization', step: 3 },
     { text: 'How hidden surfaces run action.ready and action.done before completion', step: 4 },
-    { text: 'How three_ds_challenge handles step-up verification with continue_url fallback', step: 5 },
+    { text: 'How ...payment.three_ds_challenge handles step-up verification with continue_url fallback', step: 5 },
     { text: 'How action.done and bounded GET polling confirm completed orders', step: 7 },
     { text: 'How buyer dismissal and bank payment_failed recover back to incomplete', step: 9 },
   ],
@@ -74,10 +74,10 @@ export default {
         'Attach raw threeDSMethodData and ACS form fields directly onto payment.instruments[0]',
         'Return status: "requires_escalation" with an ec.ready Embedded Checkout frame for telemetry',
         'Reuse the same ddc-1 ID later to render Maya’s visible bank OTP challenge in that iframe',
-        'Emit device_data_collection in actions{} with config.payment_instrument_id and HTTPS url',
+        'Emit ...payment.device_data_collection in actions{} with payment_instrument_id and url',
       ],
       answer: 3,
-      why: 'UCP keeps EMVCo payloads inside the provider- or Business-operated <code>config.url</code> surface rather than checkout JSON, and uses <code>action.ready</code> instead of <code>ec.ready</code>. Hidden DDC must also never become visible under the same ID: challenges use a distinct <code>three_ds_challenge</code> ID.',
+      why: 'UCP keeps EMVCo payloads inside the provider- or Business-operated <code>config.url</code> surface rather than checkout JSON, and uses <code>action.ready</code> instead of <code>ec.ready</code>. Hidden DDC must also never become visible under the same ID: challenges use the distinct <code>...payment.three_ds_challenge</code> type with a new <code>id</code>.',
     },
     {
       q: 'ClearSettle declines Maya’s 3DS attempt after bad OTP entries, returning <code>chk_240</code> to <code>incomplete</code> with <code>payment_failed</code>. Separately, a rogue redirect fires <code>action.ready</code> from an unlisted origin. How must Compass respond to both?',
@@ -99,7 +99,7 @@ export default {
       body: [
         'Maya uses Compass to buy a <code>$240</code> (<code>24000</code> cents) espresso grinder and beans from Hearth &amp; Roam with her European debit card in VaultPay.',
         'European PSD2 rules mandate <span class="term">Strong Customer Authentication</span> (SCA): multi-factor payer verification on remote card payments above €30.',
-        'During profile negotiation, Compass and Hearth &amp; Roam intersect <code>dev.ucp.common.payment.authentication</code> (extending <code>dev.ucp.shopping.checkout</code>). Checkout <code>chk_240</code> includes <code>payment_handlers</code> and treats the raw token as ready to submit.',
+        'During profile negotiation, Compass and Hearth &amp; Roam intersect <code>dev.ucp.common.payment.authentication</code> (extending <code>dev.ucp.shopping.checkout</code>). Checkout <code>chk_240</code> includes <code>payment_handlers</code> and treats Maya’s card token as ready to submit.',
       ],
       callout: {
         kind: 'insight',
@@ -146,7 +146,7 @@ export default {
       body: [
         'Suppose Compass ignores SCA signals and sends a headless <code>POST /checkout-sessions/chk_240/complete</code> carrying only VaultPay’s <code>token_credential</code>.',
         'ClearSettle submits the authorization with zero <span class="term">3D Secure</span> (3DS2) evidence, the EMVCo card-network protocol carrying browser telemetry and issuer verification proofs.',
-        'Maya’s European issuer soft-declines the <code>$240</code> charge for missing SCA proof. Fraud risk climbs to <code>12%</code>, and Hearth &amp; Roam returns <code>status: "incomplete"</code> with a <code>recoverable</code> <code>payment_failed</code> error.',
+        'Maya’s European issuer soft-declines the <code>$240</code> charge for missing SCA proof. Illustrative fraud risk climbs to <code>12%</code>, and Hearth &amp; Roam returns <code>status: "incomplete"</code> with a <code>recoverable</code> <code>payment_failed</code> error.',
       ],
       callout: {
         kind: 'warn',
@@ -178,7 +178,7 @@ export default {
             sub: 'payment_failed · no 3DS2',
             tags: [tag('SCA required', 'red'), tag('recoverable', 'amber')],
           }),
-          issuerAcs: issuerAcs({ x: 696, state: 'down', tone: 'red', sub: 'rejects raw token' }),
+          issuerAcs: issuerAcs({ state: 'down', tone: 'red', sub: 'rejects raw token' }),
           hearth: hearth({ y: 204, sub: 'returns incomplete' }),
           clearsettle: clearsettle({ y: 344, sub: 'no 3DS proof' }),
           failPanel: panel(400, 412, 'Headless 3DS2 gap', [
@@ -194,7 +194,7 @@ export default {
           blindPost: link('compass', 'headlessFail', { label: 'POST /complete', tone: 'blue' }),
           toBiz: link('headlessFail', 'hearth', { label: 'no telemetry', tone: 'orange' }),
           toPsp: link('hearth', 'clearsettle', { label: 'auth $240', fromSide: 'b', toSide: 't', tone: 'green' }),
-          acsDeny: link('hearth', 'issuerAcs', { label: '402 SCA deny', fromSide: 't', toSide: 'b', style: 'fail' }),
+          acsDeny: link('clearsettle', 'issuerAcs', { label: 'SCA soft-decline', fromSide: 'l', toSide: 'b', toShift: -32, labelAt: 0.26, style: 'fail' }),
         },
         [
           { path: ['cardTok', 'blindPost', 'toBiz'], kind: 'token', rate: 0.75 },
@@ -208,7 +208,7 @@ export default {
       title: 'Hearth & Roam emits Device Data Collection inside actions{}',
       body: [
         'Instead of inventing bespoke 3DS checkout fields, Hearth &amp; Roam populates response-only <code>actions</code> (<code>ucp_request: "omit"</code>) right after Compass attaches Maya’s EU card.',
-        'It emits a <span class="term">Device Data Collection</span> (DDC) Action under key <code>device_data_collection</code> (<code>id: "ddc-1"</code>): an invisible background step letting the 3DS server gather browser telemetry before authorization.',
+        'It emits a <span class="term">Device Data Collection</span> (DDC) Action under reverse-domain key <code>...payment.device_data_collection</code> (<code>id: "ddc-1"</code>). This invisible surface gathers browser telemetry before authorization.',
         'In <code>incomplete</code>, <code>ddc-1</code> blocks reaching <code>ready_for_complete</code> without halting unrelated updates. Any premature <code>POST /complete</code> gets <code>status: "incomplete"</code> with a <code>recoverable</code> error pointing to <code>ddc-1</code>.',
       ],
       callout: {
@@ -237,14 +237,14 @@ export default {
           actionsBox: box(400, 204, 'actions{}: DDC', {
             icon: 'layers',
             tone: 'teal',
-            sub: 'device_data_collection · ddc-1',
+            sub: '...device_data_collection · ddc-1',
             tags: [tag('response-only', 'teal'), tag('gates ready', 'amber')],
           }),
           issuerAcs: issuerAcs({ x: 696, sub: 'awaits method POST' }),
           hearth: hearth({ y: 204, sub: 'emits ddc-1' }),
           clearsettle: clearsettle({ y: 344, sub: 'hosts DDC URL' }),
           ddcPanel: panel(400, 412, 'Device Data Collection config', [
-            '+ actions[...ddc][0].id: "ddc-1"',
+            '+ ...device_data_collection: ddc-1',
             '> config.payment_instrument_id',
             '> config.url: https://...ddc/123',
             '# no EMVCo blobs in checkout JSON',
@@ -332,10 +332,10 @@ export default {
     {
       short: '3DS challenge',
       chapter: 'technique',
-      title: 'Step-up risk emits three_ds_challenge during complete_in_progress',
+      title: 'Step-up risk emits ...payment.three_ds_challenge during complete_in_progress',
       body: [
         'With <code>chk_240</code> at <code>ready_for_complete</code>, Compass sends <code>POST /checkout-sessions/chk_240/complete</code>. ClearSettle runs 3DS risk scoring and the ACS demands interactive step-up verification for the <code>$240</code> debit.',
-        'Hearth &amp; Roam accepts completion, sets <code>status: "complete_in_progress"</code>, and emits a <span class="term">3DS challenge</span> Action under <code>three_ds_challenge</code> (<code>id: "3ds-1"</code>): a buyer-facing bank prompt inside <code>config.url</code>.',
+        'Hearth &amp; Roam accepts completion with <code>status: "complete_in_progress"</code> and emits a <span class="term">3DS challenge</span> Action under <code>...payment.three_ds_challenge</code> (<code>id: "3ds-1"</code>). This buyer-facing bank prompt runs inside <code>config.url</code>.',
         'While <code>complete_in_progress</code>, <code>PUT</code> and new <code>POST /complete</code> calls are forbidden. If Compass cannot mount the frame, it falls back to <code>continue_url</code>.',
       ],
       callout: {
@@ -363,7 +363,7 @@ export default {
           chalAction: box(368, 134, 'actions{}: 3DS', {
             icon: 'shield',
             tone: 'amber',
-            sub: 'three_ds_challenge · 3ds-1',
+            sub: '...three_ds_challenge · 3ds-1',
             tags: [tag('complete_in_progress', 'amber'), tag('continue_url fallback', 'slate')],
           }),
           issuerAcs: issuerAcs({ sub: 'ARes: Challenge (C)' }),
@@ -371,7 +371,7 @@ export default {
           clearsettle: clearsettle({ sub: 'ACS CReq ready' }),
           chalPanel: panel(400, 416, 'Challenge escalation rules', [
             '> status: "complete_in_progress"',
-            '+ actions[...3ds][0].id: "3ds-1"',
+            '+ ...three_ds_challenge: "3ds-1"',
             '! PUT & new /complete forbidden',
             '# config.url owns EMV CReq/CRes',
           ]),
@@ -617,7 +617,7 @@ export default {
             sub: 'status: incomplete · PUT open',
             tags: [tag('payment_failed', 'amber'), tag('3ds-1 dropped', 'green')],
           }),
-          issuerAcs: issuerAcs({ x: 696, state: 'down', tone: 'red', sub: '3x bad OTP -> fail' }),
+          issuerAcs: issuerAcs({ state: 'down', tone: 'red', sub: '3x bad OTP -> fail' }),
           hearth: hearth({ y: 204, sub: 'drops 3ds-1' }),
           clearsettle: clearsettle({ y: 344, sub: 'retries inst_2' }),
           recoverPanel: panel(400, 412, 'Recoverable vs unrecoverable', [
@@ -628,7 +628,7 @@ export default {
           ]),
         },
         {
-          acsFail: link('issuerAcs', 'hearth', { label: 'auth failed', fromSide: 'b', toSide: 't', style: 'fail' }),
+          acsFail: link('issuerAcs', 'clearsettle', { label: '3DS failed', fromSide: 'b', fromShift: -32, toSide: 'l', labelAt: 0.74, style: 'fail' }),
           swapPick: link('maya', 'compass', { label: 'card 2', fromSide: 'b', toSide: 't', tone: 'slate' }),
           card2: link('vaultpay', 'compass', { label: 'inst_2', fromSide: 't', toSide: 'b', tone: 'violet' }),
           putNew: link('compass', 'retryBox', { label: 'PUT inst_2', tone: 'blue' }),
@@ -647,7 +647,7 @@ export default {
       title: 'Interactive 3DS2 breaks unattended agents and demands CSP hygiene',
       body: [
         'Vendor-agnostic Actions keep 3DS2 protocol noise out of Checkout JSON, yet carry two real costs.',
-        'First, interactive <code>three_ds_challenge</code> prompts halt unattended AI agents whenever Maya is offline. Headless platforms must escalate via <code>continue_url</code> or rely on signed AP2 mandates.',
+        'First, interactive <code>...payment.three_ds_challenge</code> prompts halt unattended AI agents whenever Maya is offline. Headless platforms must escalate via <code>continue_url</code> or rely on signed AP2 mandates.',
         'Second, embedding external ACS URLs widens browser risk. Platforms must parse strict <code>https</code> URLs without userinfo, enforce allowed origins, strip referrers, and lock <code>frame-src</code> CSP against redirects.',
       ],
       callout: {
@@ -708,7 +708,7 @@ export default {
       chapter: 'recap',
       title: 'Payment authentication via Actions keeps 3DS2 clean and isolated',
       body: [
-        '<ul class="takeaways"><li>Negotiate <code>dev.ucp.common.payment.authentication</code> alongside <code>dev.ucp.shopping.checkout</code> before emitting 3DS2 Actions; raw tokens alone soft-decline under PSD2 SCA.</li><li><code>actions{}</code> isolates <code>device_data_collection</code> and <code>three_ds_challenge</code> with only <code>payment_instrument_id</code> and HTTPS <code>url</code>, keeping EMVCo payloads inside the surface.</li><li>Isolated frames execute JSON-RPC <code>action.ready</code> → <code>{}</code> → <code>action.done</code> or <code>action.error</code> with strict origin, source, and <code>frame-src</code> CSP checks.</li><li>Every Action ID is single-use and advisory: reconcile via bounded <code>GET</code> polling in <code>complete_in_progress</code>, or fall back to <code>continue_url</code> and <code>incomplete</code> instrument swaps.</li><li>Interactive 3DS challenges block unattended AI agents, motivating cryptographic AP2 mandates for autonomous commerce.</li></ul>',
+        '<ul class="takeaways"><li>Negotiate <code>dev.ucp.common.payment.authentication</code> alongside <code>dev.ucp.shopping.checkout</code> before emitting 3DS2 Actions; raw tokens alone soft-decline under PSD2 SCA.</li><li><code>actions{}</code> isolates reverse-domain <code>...payment.device_data_collection</code> and <code>...payment.three_ds_challenge</code> with only <code>payment_instrument_id</code> and HTTPS <code>url</code>, keeping EMVCo payloads inside the surface.</li><li>Isolated frames execute JSON-RPC <code>action.ready</code> → <code>{}</code> → <code>action.done</code> or <code>action.error</code> with strict origin, source, and <code>frame-src</code> CSP checks.</li><li>Every Action ID is single-use and advisory: reconcile via bounded <code>GET</code> polling in <code>complete_in_progress</code>, or fall back to <code>continue_url</code> and <code>incomplete</code> instrument swaps.</li><li>Interactive 3DS challenges block unattended AI agents, motivating cryptographic AP2 mandates for autonomous commerce.</li></ul>',
       ],
       callout: {
         kind: 'next',

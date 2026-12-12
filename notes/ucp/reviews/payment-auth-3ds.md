@@ -1,0 +1,23 @@
+# Review: `ucp/payment-auth-3ds`
+
+- **Reviewed against:** `Universal-Commerce-Protocol/ucp` release tag `v2026-08-25` (`docs/specification/payment/extensions/authentication.md`, `docs/specification/payment/extensions/actions/device-data-collection.md`, `docs/specification/payment/extensions/actions/three-ds-challenge.md`, `docs/specification/overview/index.md`, `docs/specification/shopping/checkout/index.md`, `source/schemas/common/payment_authentication.json`, `source/schemas/common/types/actions.json`, `source/services/payment-actions/embedded.openrpc.json`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`11 steps`, `short` ≤ 13 chars, `summary` 107 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names (`1108` total verified mentions in `ucp`).
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - `long-text@step 1`, `long-text@step 11`: justified because both steps cite the literal 37-char capability ID `dev.ucp.common.payment.authentication` (>36-char token threshold); every sentence in both steps is ≤ 24 words. Removed `long-text@step 3` after splitting Step 3's 26-word sentence into two shorter sentences.
+- **Arithmetic & Protocol Verification:**
+  - Verified `$240` = `24000` cents (`240 * 100 = 24000`) via `node -e`.
+  - Verified `dev.ucp.common.payment.authentication` extends `dev.ucp.shopping.checkout`, `actions{}` keys must be reverse-domain Action types (`dev.ucp.common.payment.device_data_collection`, `dev.ucp.common.payment.three_ds_challenge` per `actions.json` and `payment_authentication.json`), `config` requires `{ payment_instrument_id, url }`, JSON-RPC `action.ready` (`{ id, version }` → `{}`) / `action.done` / `action.error` (`action_unavailable`, `action_expired`, `action_failed`), native bridge names (`EmbeddedActionProtocolConsumer`, `EmbeddedActionProtocol.postMessage()`), single-use Action IDs, bounded `GET` reconciliation (≤30s, capped by `expires_at`), `continue_url` fallback, EMVCo 5s method / 10m ACS timers, and `incomplete` instrument replacement superseding stale Actions.
+- **Edits made:**
+  - `goals[3]`, `quiz[2]`, `#3`, `#5`, `#10`, `#11`: Fixed Action key phrasing from bare `device_data_collection` / `three_ds_challenge` to explicit reverse-domain Action keys `...payment.device_data_collection` and `...payment.three_ds_challenge` (and fixed `quiz[2].why` calling `three_ds_challenge` an "ID" instead of a reverse-domain Action type with a distinct `id`) per `actions.json`, `device-data-collection.md`, and `three-ds-challenge.md` while keeping `npm run facts -- ucp` green (`ucp-v2026-08-25.json` dumps capability names rather than Action type keys).
+  - `#1`: `raw token` → `Maya’s card token` (the submitted `token_credential` is opaque, not a raw PAN).
+  - `#2`: Marked synthetic fraud score explicitly (`Illustrative fraud risk climbs to 12%`) per `AGENTS.md` / `docs/AUTHORING.md`.
+  - `#2`, `#9`: Replaced invented `402 SCA deny` (`hearth -> issuerAcs`) and direct `issuerAcs -> hearth` links with ClearSettle-mediated flows `clearsettle -> issuerAcs` (`SCA soft-decline`) and `issuerAcs -> clearsettle` (`3DS failed`), positioned via `fromShift`/`toShift: -32` and `labelAt: 0.26` / `0.74` to avoid colliding with `hearth`.
+  - `#3`, `#5`: Split >25-word sentences into concise sentences ≤ 25 words (`long-text@step 3` removed from `checks.ignore`).
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`Strong Customer Authentication`, `3D Secure`, `Device Data Collection`, `3DS challenge`) are unique across Lessons 1–24 and introduced on first appearance.
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`AP2 Mandates, Split Payments & Payment Terms`).
+  - 4 scenario-grounded quiz questions; answer positions varied (`2, 0, 3, 1`); balanced distractors (`[83,82,79,86]`, `[85,80,88,75]`, `[85,91,88,87]`, `[82,81,83,89]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`2–11`) and mobile dark (`6 --dark --size 390x844`). Clean spacing, zero overlaps after fixing `acsDeny`/`acsFail`, cast icons/tones match `notes/ucp/plan.md`. All `shots/ucp--*.png` deleted after verification.
