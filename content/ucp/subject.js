@@ -64,8 +64,8 @@ export const modules = [
     tone: 'green',
     blurb: 'Searching and looking up products with fractional sale-basis units, store locations, draft feeds/recommendations/Ask, and pre-checkout carts.',
     lessons: [
-      { id: 'catalog-search-lookup', title: 'Catalog Search, Lookup & Sale-Basis Pricing', planned: true },
-      { id: 'location-omnichannel', title: 'Store Locations, Operating Hours & Context', planned: true },
+      { id: 'catalog-search-lookup', title: 'Catalog Search, Lookup & Sale-Basis Pricing' },
+      { id: 'location-omnichannel', title: 'Store Locations, Operating Hours & Context' },
       { id: 'feeds-recommendations-ask', title: 'Catalog Feeds, Recommendations & Ask (Draft)', planned: true },
       { id: 'cart-lifecycle', title: 'Shopping Carts & Cart-to-Checkout Conversion', planned: true },
     ],
