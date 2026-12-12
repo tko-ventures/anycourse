@@ -7,13 +7,13 @@ const hearth = (o = {}) => box(675, 205, 'Hearth & Roam', { icon: 'cart', tone: 
 const wellKnown = (o = {}) => box(675, 80, '/.well-known/ucp', { icon: 'file', tone: 'teal', sub: 'Business Profile', ...o });
 const pProfile = (y = 315, o = {}) => box(125, y, 'Platform Profile', { icon: 'file', tone: 'teal', sub: '/agent.json', ...o });
 const cCache = (o = {}) => box(385, 80, 'Compass cache', { icon: 'layers', tone: 'teal', sub: 'LRU · ≥ 60s TTL', ...o });
-const bCache = (y = 315, o = {}) => box(425, y, 'Business cache', { icon: 'layers', tone: 'teal', sub: 'LRU · ≥ 60s TTL', ...o });
+const bCache = (y = 315, o = {}) => box(400, y, 'Business cache', { icon: 'layers', tone: 'teal', sub: 'LRU · ≥ 60s TTL', ...o });
 const guard = (o = {}) =>
-  box(425, 435, 'Fetch Guard', {
+  box(400, 435, 'Fetch Guard', {
     icon: 'shield',
     tone: 'amber',
     sub: 'HTTPS · no 3xx · IP check',
-    tags: [tag('timeout · ≥ 128 KiB', 'amber')],
+    tags: [tag('timeout · cap ≥ 128 KiB', 'amber')],
     ...o,
   });
 
@@ -211,7 +211,7 @@ export default {
         },
         {
           getBiz: getBiz({ style: 'off' }),
-          call: link('compass', 'hearth', { label: 'POST /checkout-sessions', style: 'fail', tone: 'red' }),
+          call: link('compass', 'hearth', { label: 'POST /checkout-sessions', style: 'fail', tone: 'red', labelAt: 0.32 }),
         },
         [{ path: ['call'], kind: 'fail', rate: 1.2 }],
       ),
@@ -279,7 +279,7 @@ export default {
         {
           getBiz: getBiz({ style: 'off' }),
           call: callLink({ style: 'dashed' }),
-          getPlat: getPlat({ label: 'fetch failed', style: 'fail', tone: 'red' }),
+          getPlat: getPlat({ label: 'fetch failed', style: 'fail', tone: 'red', labelAt: 0.35 }),
         },
         [
           { path: ['call'], kind: 'ucp', rate: 0.7 },
@@ -327,8 +327,8 @@ export default {
       chapter: 'solution',
       title: 'HTTP Cache-Control cuts warm RTTs to zero',
       body: [
-        'UCP profiles are stable manifests, not per-session data. Servers must return <code>Cache-Control: public</code> with <code>max-age</code> of at least 60 seconds (never <code>private</code> or <code>no-store</code>), plus an <code>ETag</code> validator.',
-        'Fetchers enforce a 60-second minimum TTL floor in a bounded LRU cache. In this warm deployment, cache hit reaches 98% and discovery RTTs drop to 0.',
+        'UCP profiles are stable manifests, not per-session data. Servers must return <code>Cache-Control: public</code> with <code>max-age</code> of at least 60 seconds (never <code>private</code>, <code>no-store</code>, or <code>no-cache</code>), and should include an <code>ETag</code> or <code>Last-Modified</code> validator.',
+        'Fetchers enforce a 60-second minimum TTL floor in a bounded LRU cache. In this illustrative deployment, warm cache hits reach 98% and warm discovery RTTs drop to 0.',
       ],
       callout: { kind: 'tip', text: 'On a signature check with an unknown <code>kid</code>, force-refresh the cached profile once, at most once per 60-second TTL floor per origin.' },
       changes: ['+ Compass cache & Business cache', '+ Hosting & caching rules', '~ Discovery RTTs 2 → 0', '~ Cache hit 0% → 98%', '~ Discovery state → warm cache', '− Cold discovery overhead'],
@@ -356,7 +356,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Guarding fetchers against SSRF and abuse',
       body: [
-        'Because <code>UCP-Agent</code> comes from untrusted callers, a naive fetcher invites server-side request forgery (SSRF). An attacker could pass <code>http://169.254.169.254</code> or stream 100 MB.',
+        'Because <code>UCP-Agent</code> comes from untrusted callers, a naive fetcher invites server-side request forgery (SSRF). An attacker could pass <code>http://169.254.169.254</code>, point DNS at it, or stream 100 MB.',
         'Hardened fetchers require HTTPS, refuse <code>3xx</code> redirects, and check DNS-resolved IPs against RFC 6890 private/metadata ranges to stop DNS rebinding. They also enforce timeouts and bound response bodies (at least a 128 KiB limit).',
       ],
       callout: { kind: 'warn', text: 'For unknown platforms, bound discovery load with global rate limits, backoff, or async <code>503</code> + <code>Retry-After</code>.' },
@@ -370,14 +370,14 @@ export default {
           hearth: hearth(),
           bCache: bCache(315),
           pProfile: pProfile(315, { load: 0.05, tags: [tag('max-age=3600', 'green')] }),
-          attacker: box(95, 435, 'Rogue caller', { icon: 'alert', tone: 'red', sub: 'spoofed URL' }),
+          attacker: box(85, 435, 'Rogue caller', { icon: 'alert', tone: 'red', sub: 'spoofed URL' }),
           guard: guard(),
-          metaSvc: box(705, 435, 'Metadata IP', { icon: 'lock', tone: 'red', state: 'down', sub: '169.254.169.254' }),
+          metaSvc: box(720, 435, 'Metadata IP', { icon: 'lock', tone: 'red', state: 'down', sub: '169.254.169.254' }),
         },
         {
           ...warmLinks,
           atkReq: link('attacker', 'guard', { label: 'bad UCP-Agent', tone: 'red' }),
-          blkLink: link('guard', 'metaSvc', { label: 'SSRF drop', style: 'fail', tone: 'red' }),
+          blkLink: link('guard', 'metaSvc', { label: 'SSRF drop', style: 'fail', tone: 'red', labelAt: 0.76 }),
         },
         [
           ...warmFlows,

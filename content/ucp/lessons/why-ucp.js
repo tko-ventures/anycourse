@@ -59,7 +59,7 @@ const step9Scene = scene(
       clearsettle: { tags: [tag('needs PSP keys', 'amber')] },
     }),
     bounds: panel(485, 285, 'Protocol boundaries', [
-      '! Unshared caps are rejected',
+      '! Unshared caps are excluded',
       '# Missing input -> continue_url',
       '> Business <-> PSP: own contract',
       '> Auth & keys still required',
@@ -104,7 +104,7 @@ const recapScene = scene(
   },
   {
     ...fourActorLinks({
-      toHearth: { label: 'one-way token ->' },
+      toHearth: { label: 'one-way token →' },
       toPsp: { heads: 'both', tone: 'green', label: 'charge & settle' },
     }),
   },
@@ -528,7 +528,7 @@ export default {
           ]),
         },
         fourActorLinks({
-          toHearth: { label: 'one-way token ->' },
+          toHearth: { label: 'one-way token →' },
         }),
         [
           { path: ['ask'], kind: 'ucp', rate: 0.7 },
@@ -553,7 +553,7 @@ export default {
       },
       changes: [
         '+ Protocol boundaries panel',
-        '+ Unshared extension probe rejected cleanly',
+        '+ Unshared extension excluded cleanly',
         '− MoR & credential rules panel',
       ],
       metrics: { links: 1, breaks: 0, okPct: 100, mor: { v: 'Hearth & Roam', tone: 'good' } },

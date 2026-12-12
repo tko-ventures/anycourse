@@ -4,7 +4,7 @@ import { box, panel, link, tag, scene } from '../../../engine/kit.js';
 // a temporary Central Registry, ucp.dev (official schemas), Authority Binding
 // verifier, evil.example (attacker), and a separate docs host for spec URLs.
 const compass = (o = {}) => box(95, 185, 'Compass', { icon: 'globe', tone: 'blue', sub: 'platform', ...o });
-const verifier = (o = {}) => box(365, 185, 'Authority Binding', { icon: 'shield', tone: 'amber', sub: 'schema check', ...o });
+const verifier = (o = {}) => box(340, 185, 'Authority Binding', { icon: 'shield', tone: 'amber', sub: 'schema check', ...o });
 const registry = (o = {}) => box(370, 185, 'Central Registry', { icon: 'registry', tone: 'violet', sub: 'gatekeeper', ...o });
 
 const hearth = (y = 185, o = {}) => box(665, y, 'Hearth & Roam', { icon: 'cart', tone: 'orange', sub: 'merchant', ...o });
@@ -26,6 +26,30 @@ const step9Scene = scene(
       '+ spec:   HTTPS on any docs host',
       '# does NOT prove safety or trust',
       '# still blocks 3xx + SSRF IPs',
+    ]),
+  },
+  {
+    toVer: link('compass', 'verifier', { label: 'check URL', tone: 'amber' }),
+    toUcp: link('verifier', 'ucpOrg', { label: 'schema (bound)', tone: 'teal', fromSide: 'r', fromShift: -10 }),
+    toSpec: link('verifier', 'specHost', { label: 'spec (HTTPS)', style: 'dashed', fromSide: 'r', fromShift: 10 }),
+  },
+  [
+    { path: ['toVer', 'toUcp'], kind: 'profile', bounce: true, back: 'sig', rate: 0.8 },
+    { path: ['toVer', 'toSpec'], kind: 'ucp', bounce: true, back: 'profile', rate: 0.45 },
+  ],
+);
+
+const recapScene = scene(
+  {
+    compass: compass({ tags: [tag('sets trust policy', 'blue')] }),
+    verifier: verifier({ sub: '4-step derivation', tags: [tag('provenance only', 'amber')] }),
+    ucpOrg: ucpOrg(105, { sub: 'schema host (bound)', tags: [tag('owner verified', 'green')] }),
+    specHost: specHost(255, { tags: [tag('HTTPS only', 'slate')] }),
+    detail: detail('Reverse-DNS & binding', [
+      '+ domain-owned IDs, zero registry',
+      '+ exact or dot-aligned prefix',
+      '+ schema bound pre-fetch (HTTPS)',
+      '# trust, 3xx, SSRF stay separate',
     ]),
   },
   {
@@ -199,7 +223,7 @@ export default {
       title: 'Reverse-domain naming removes the registry',
       body: [
         'UCP replaces the central registry with <span class="term">reverse-domain naming</span>: encoding domain ownership directly into capability and service identifiers.',
-        'Names join three dot-separated parts: <code>{reverse-domain}</code>, <code>{service}</code>, and <code>{capability}</code>. Core checkout becomes <code>dev.ucp.shopping.checkout</code>, while vendors use their own domains (<code>com.hearthandroam.giftwrap</code>, <code>com.example.giftwrap</code>) with zero central lookups.',
+        'Canonical names join three parts: <code>{reverse-domain}</code>, <code>{service}</code>, and <code>{capability}</code>. Core checkout is <code>dev.ucp.shopping.checkout</code>, while vendors scope extensions under their own domain (<code>com.hearthandroam.giftwrap</code>, <code>com.example.giftwrap</code>) with zero central lookups.',
       ],
       callout: { kind: 'tip', text: 'The <code>dev.ucp.*</code> namespace is reserved for the UCP governing body. Vendors must use their own domain (<code>com.{vendor}.*</code> or <code>org.{org}.*</code>).' },
       changes: ['+ ucp.dev core namespace', '− Central Registry gatekeeper', '~ Registry lookups 1 → 0', '~ Provenance registry → claimed'],
@@ -284,7 +308,7 @@ export default {
         {
           toVer: link('compass', 'verifier', { label: 'check URL', tone: 'amber' }),
           toUcp: link('verifier', 'ucpOrg', { label: 'GET schema', tone: 'teal', fromSide: 'r', fromShift: -10 }),
-          toEvil: link('verifier', 'evil', { label: 'MUST NOT fetch', style: 'fail', fromSide: 'r', fromShift: 10 }),
+          toEvil: link('verifier', 'evil', { label: 'MUST NOT fetch', style: 'fail', fromSide: 'r', fromShift: 10, labelAt: 0.24 }),
         },
         [
           { path: ['toVer', 'toUcp'], kind: 'profile', bounce: true, back: 'sig', rate: 0.8 },
@@ -342,7 +366,7 @@ export default {
         {
           compass: compass(),
           verifier: verifier({ sub: '4-step derivation', tags: [tag('exact or . prefix', 'green')] }),
-          ucpOrg: ucpOrg(105, { sub: 'ucp.dev / example' }),
+          ucpOrg: ucpOrg(105, { sub: '& example.com' }),
           evil: evil(255, { state: 'down', tags: [tag('all tricks blocked', 'red')] }),
           detail: detail('4-step derivation algorithm', [
             '+ pay.example.com  (exact match)',
@@ -356,7 +380,7 @@ export default {
         {
           toVer: link('compass', 'verifier', { label: 'check URL', tone: 'amber' }),
           toUcp: link('verifier', 'ucpOrg', { label: 'exact / prefix', tone: 'teal', fromSide: 'r', fromShift: -10 }),
-          toEvil: link('verifier', 'evil', { label: 'rejected', style: 'fail', fromSide: 'r', fromShift: 10 }),
+          toEvil: link('verifier', 'evil', { label: 'rejected', style: 'fail', fromSide: 'r', fromShift: 10, labelAt: 0.76 }),
         },
         [
           { path: ['toVer', 'toUcp'], kind: 'profile', bounce: true, back: 'sig', rate: 0.8 },
@@ -382,14 +406,15 @@ export default {
       chapter: 'recap',
       title: 'Recap',
       body: [
-        '<ul class="takeaways"><li>Short names collide across merchants, while a central registry introduces gatekeeping bottlenecks and extra lookups.</li><li><b>Reverse-domain naming</b> joins <code>{reverse-domain}</code>, <code>{service}</code>, and <code>{capability}</code> with dots so names like <code>dev.ucp.shopping.checkout</code> and <code>com.hearthandroam.giftwrap</code> encode ownership.</li><li><b>Authority Binding</b> matches a remote <code>schema</code> URL host to the entity name before any HTTP fetch occurs.</li><li>The 4-step derivation algorithm requires <code>https</code>, no userinfo, ≥2 domain labels (no IPs), and an exact match or dot-aligned prefix.</li><li>Binding guarantees <b>provenance, not trust</b>: <code>spec</code> URLs only require HTTPS, and client trust, redirect bans, and SSRF checks stay separate.</li></ul>',
+        '<ul class="takeaways"><li>Short names collide across merchants, while a central registry introduces gatekeeping bottlenecks and extra lookups.</li><li><b>Reverse-domain naming</b> encodes domain ownership directly in IDs: canonical <code>dev.ucp.shopping.checkout</code> (<code>{reverse-domain}</code>, <code>{service}</code>, <code>{capability}</code>) and vendor extensions like <code>com.hearthandroam.giftwrap</code>.</li><li><b>Authority Binding</b> matches a remote <code>schema</code> URL host to the entity name before any HTTP fetch occurs.</li><li>The 4-step derivation algorithm requires <code>https</code>, no userinfo, ≥2 domain labels (no IPs), and an exact match or dot-aligned prefix.</li><li>Binding guarantees <b>provenance, not trust</b>: <code>spec</code> URLs only require HTTPS, and client trust, redirect bans, and SSRF checks stay separate.</li></ul>',
       ],
       callout: {
         kind: 'next',
         text: 'Next up: <b>Discovery Profiles (/.well-known/ucp &amp; UCP-Agent)</b>. How Compass fetches Hearth &amp; Roam’s capabilities and signing keys and advertises its own profile.',
       },
+      changes: ['+ Reverse-DNS & binding summary', '− Provenance, not trust panel'],
       metrics: { regCalls: 0, clash: 0, spoof: { v: 'blocked', tone: 'good' }, prov: { v: 'domain only', tone: 'good' } },
-      scene: step9Scene,
+      scene: recapScene,
     },
   ],
 };
