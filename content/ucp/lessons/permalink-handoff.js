@@ -66,7 +66,7 @@ export default {
       options: [
         'Both are stateless 0-RTT links built by Compass from /.well-known/ucp before any server checkout exists',
         'A permalink holds live server inventory before Maya clicks, whereas continue_url discards the REST session',
-        'The continue_url comes from Hearth &amp; Roam after an API call and resumes the saved server session, unlike a cold 0-RTT permalink',
+        'Hearth &amp; Roam returns continue_url after an API call to resume the saved server session, unlike a cold 0-RTT permalink',
         'A continue_url always uses GET /{items} compact syntax, whereas a permalink only handles 422 version_unsupported',
       ],
       answer: 2,
@@ -447,7 +447,7 @@ export default {
       ],
       callout: {
         kind: 'warn',
-        text: 'A Business must accept at least 2,048 octets, yet oversized carts or secrets belong in a server session, not a URL.',
+        text: 'A Business should accept at least 2,048 octets, yet oversized carts or secrets belong in a server session, not a URL.',
       },
       changes: [
         '+ Link-Preview Bot, URL Length Budget & Permalink limits & security panel',

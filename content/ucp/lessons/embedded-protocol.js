@@ -21,6 +21,10 @@ export default {
   summary: 'Keeping buyers in-context inside sandboxed iframes or WebViews via JSON-RPC 2.0 and delegated actions.',
   minutes: 10,
   level: 'intermediate',
+  checks: {
+    // Step 6 uses the literal 37-char OpenRPC method name `ec.payment.instruments_change_request`.
+    ignore: ['long-text@step 6'],
+  },
   metrics: [
     { key: 'dropPct', label: 'Escalation dropoff', unit: '%', better: 'lower' },
     { key: 'isolated', label: 'Host isolation' },
@@ -75,7 +79,7 @@ export default {
       options: [
         'Emit ec.error for the unknown method, ignore continue_url on ec.error, and render an invisible iframe for SMS',
         'Return JSON-RPC error -32601 on the Host side, tear down the frame on ec.error, and skip continue_url on SMS',
-        'Reply with JSON-RPC error -32601 for the unknown method, tear down and hand off to continue_url on ec.error, and use external continue_url on SMS',
+        'Return JSON-RPC error -32601 for unknown methods, tear down to continue_url on ec.error, and open external continue_url on SMS',
         'Use result.ucp.status: "error" for the unknown method, keep the frame open after ec.error, and open a MessageChannel for SMS',
       ],
       answer: 2,
@@ -90,7 +94,7 @@ export default {
       body: [
         'Maya asks Compass to buy a $65 pour-over kettle from Hearth &amp; Roam over REST. She also wants a 24-character laser engraving note and custom gift-age terms.',
         'Headless REST fields cannot collect that bespoke merchant UI cleanly. Hearth &amp; Roam replies with <code>status: "requires_escalation"</code> and a <code>continue_url</code>.',
-        'In <code>ucp.services["dev.ucp.shopping"]</code>, the response also includes an <code>embedded</code> entry whose <code>embedded_config</code> <code>delegate[]</code> lists allowed host delegations.',
+        'In <code>ucp.services["dev.ucp.shopping"]</code>, the response also includes an <code>embedded</code> entry whose <code>config.delegate[]</code> lists allowed host delegations.',
       ],
       callout: {
         kind: 'insight',
@@ -412,8 +416,8 @@ export default {
             toSide: 'r',
             fromShift: -12,
             toShift: -14,
-            mid: 0.24,
-            labelAt: 0.78,
+            mid: 0.65,
+            labelAt: 0.35,
             tone: 'teal',
           }),
           resDel: link('compass', 'epBridge', {

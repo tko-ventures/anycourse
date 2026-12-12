@@ -19,7 +19,7 @@ const mcpEdge = (y = 174, o = {}) =>
 const a2aEdge = (y = 264, o = {}) =>
   box(394, y, 'A2A Edge', { icon: 'connector', tone: 'teal', sub: 'agent-card.json', ...o });
 const core = (y = 174, o = {}) =>
-  box(656, y, 'Shared UCP Core', { icon: 'service', tone: 'orange', sub: 'totals · caps · 7470¢', ...o });
+  box(656, y, 'Shared UCP Core', { icon: 'service', tone: 'orange', sub: 'caps · 7470¢', ...o });
 
 export default {
   id: 'mcp-a2a-transports',
@@ -508,7 +508,8 @@ export default {
         text: 'Never let an A2A natural-language turn settle payment without verified AP2 mandates or interactive buyer consent via <code>continue_url</code>.',
       },
       changes: [
-        '+ Edge overhead tags on MCP and A2A edges & Edge Cost panel',
+        '+ Multi-Transport Edge Trade-Offs panel',
+        '~ MCP/A2A edges & core tag warn on adapter/trust costs',
         '− DataPart Parity panel',
         '~ Active binding all 3 active → edge tax',
       ],
