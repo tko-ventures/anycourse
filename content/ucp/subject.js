@@ -40,8 +40,8 @@ export const modules = [
     tone: 'blue',
     blurb: 'Intersecting capabilities, pruning orphan extensions, dynamic allOf schema composition, date-based release snapshots, and cross-cutting primitives.',
     lessons: [
-      { id: 'capability-negotiation', title: 'Capability Intersection & Orphan Pruning', planned: true },
-      { id: 'schema-composition', title: 'Dynamic Schema Composition & Extensions', planned: true },
+      { id: 'capability-negotiation', title: 'Capability Intersection & Orphan Pruning' },
+      { id: 'schema-composition', title: 'Dynamic Schema Composition & Extensions' },
       { id: 'versioning-snapshots', title: 'Release Snapshots, Versioning & requires', planned: true },
       { id: 'constraints-actions-policies', title: 'Primitives: Constraints, Actions, Policies & Units', planned: true },
     ],
