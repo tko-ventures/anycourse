@@ -112,9 +112,9 @@ export const modules = [
     tone: 'pink',
     blurb: 'How UCP’s shared core powers Food checkout and Lodging booking drafts, and how to author and validate custom reverse-domain extensions.',
     lessons: [
-      { id: 'food-checkout', title: 'Food Checkout: Dish Modifications, Fulfillment & Tips (Draft)', planned: true },
-      { id: 'lodging-booking', title: 'Lodging Booking: Stays, Rate Plans & Cancellations (Draft)', planned: true },
-      { id: 'extending-new-verticals', title: 'Authoring Custom Extensions & New Verticals', planned: true },
+      { id: 'food-checkout', title: 'Food Checkout: Dish Modifications, Fulfillment & Tips (Draft)' },
+      { id: 'lodging-booking', title: 'Lodging Booking: Stays, Rate Plans & Cancellations (Draft)' },
+      { id: 'extending-new-verticals', title: 'Authoring Custom Extensions & New Verticals' },
     ],
   },
   {
