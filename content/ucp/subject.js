@@ -78,9 +78,9 @@ export const modules = [
     lessons: [
       { id: 'checkout-state-machine', title: 'The Checkout State Machine & Error Severities' },
       { id: 'fulfillment-extension', title: 'Fulfillment: Shipping, BOPIS & Multi-Group Delivery' },
-      { id: 'discounts-loyalty-consent', title: 'Discounts, Loyalty & Buyer Consent', planned: true },
-      { id: 'purchase-options-returns', title: 'Purchase Options, Subscriptions & Return Policies (Draft)', planned: true },
-      { id: 'order-webhooks', title: 'Orders, Signed Webhooks & Adjustments', planned: true },
+      { id: 'discounts-loyalty-consent', title: 'Discounts, Loyalty & Buyer Consent' },
+      { id: 'purchase-options-returns', title: 'Purchase Options, Subscriptions & Return Policies (Draft)' },
+      { id: 'order-webhooks', title: 'Orders, Signed Webhooks & Adjustments' },
     ],
   },
   {
