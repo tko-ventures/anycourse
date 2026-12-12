@@ -8,7 +8,7 @@
   - Draft capabilities added after `v2026-08-25` (`dev.ucp.food.checkout`, `dev.ucp.food.fulfillment`, `dev.ucp.food.tip`, `dev.ucp.lodging.booking`, `dev.ucp.lodging.policy.cancellation`, `dev.ucp.common.ask`, `dev.ucp.common.feed`, `dev.ucp.shopping.catalog.feed`, `dev.ucp.shopping.catalog.recommendations`, `dev.ucp.shopping.policy.return`, `dev.ucp.shopping.purchase_options`) are explicitly scoped to dedicated clearly-badged **`(Draft)`** lessons (`feeds-recommendations-ask`, `purchase-options-returns`, `food-checkout`, `lodging-booking`) plus forward-looking notes in `extending-new-verticals`, citing `draft (main@6ebfda2)` in their setup step so readers never confuse draft contracts with `v2026-08-25`.
 - **Empirical Ground Truth (`content/ucp/facts/` & `content/ucp/lab/`):**
   - `content/ucp/facts/dump-facts.mjs` fetches JSON Schemas (`source/schemas/**/*.json`), OpenAPI/OpenRPC service specs (`source/services/**`), and tokenization handler specs (`source/handlers/tokenization/openapi.json`) from both `v2026-08-25` and `main@6ebfda2`, outputting `content/ucp/facts/ucp-v2026-08-25.json`.
-  - `content/ucp/lab/run-experiments.mjs` runs reproducible local protocol verifications (Authority Binding derivation, Capability Intersection + orphan pruning, REST vs MCP checkout lifecycle equivalence + minor-unit totals + `$requestConstraints`, RFC 9421 Ed25519/ES256 request/webhook signatures + JWK key rotation + tamper rejection, and sale-basis integer step arithmetic).
+  - `content/ucp/lab/run-experiments.mjs` runs reproducible local protocol verifications (Authority Binding derivation, Capability Intersection + orphan pruning, REST vs MCP checkout lifecycle equivalence + minor-unit totals + `request_constraints`, RFC 9421 Ed25519/ES256 request/webhook signatures + JWK key rotation + tamper rejection, and sale-basis integer step arithmetic).
 - **Audience:** Backend, payments, and AI-platform engineers familiar with HTTP/JSON, OAuth 2.0 basics, and API design who want wire-level mastery of building UCP Businesses, Platforms, or Payment Handlers.
 - **Structure:** 9 modules, 33 lessons (10–12 steps each, 4–5 quiz questions each), interactive Cheatsheet (`content/ucp/pages/cheatsheet.js`), auto-generated Glossary (`#/ucp/glossary`), ground-truth dump (`content/ucp/facts/`), and executable local lab (`content/ucp/lab/`).
 
@@ -61,7 +61,7 @@ Red is reserved strictly for failures, blocked transitions, tampered signatures,
 
 1. **`content/ucp/facts/dump-facts.mjs` → `content/ucp/facts/ucp-v2026-08-25.json`:**
    - Pulls authoritative schemas & service files from `Universal-Commerce-Protocol/ucp` tag `v2026-08-25` plus draft additions from `main@6ebfda2aa3675c38a11c048cac85185eab9fbc3f`.
-   - Records every `dev.ucp.*` capability/extension/service name, `extends` targets, transport bindings, status enums, error severity enums, normative headers, and key protocol tokens (`continue_url`, `$requestConstraints`, `map_order`, `supported_versions`, `payment_handlers`, `ucp_request`, `ucp_response`, `com.google.pay`, `dev.shopify.shop_pay`).
+   - Records every `dev.ucp.*` capability/extension/service name, `extends` targets, transport bindings, status enums, error severity enums, normative headers, and key protocol tokens (`continue_url`, `request_constraints`, `map_order`, `supported_versions`, `payment_handlers`, `ucp_request`, `ucp_response`, `com.google.pay`, `dev.shopify.shop_pay`).
 2. **`content/ucp/lab/run-experiments.mjs` & `README.md`:**
    - Pure Node 18+ local test harness (no external SaaS credentials, ephemeral localhost HTTP server) running 5 verified protocol experiments recorded in `notes/ucp/lab.md`.
 3. **`content/ucp/pages/cheatsheet.js`:**
@@ -93,7 +93,7 @@ Red is reserved strictly for failures, blocked transitions, tampered signatures,
    - *Why here:* Explains UCP’s date-based `YYYY-MM-DD` release snapshots (`v2026-08-25`), `supported_versions` leaf profiles for older dates, safe backwards-compatible backports vs breaking changes, and third-party extension `requires` range constraints.
    - *Metrics:* Active UCP date (`ver`), Skew errors (`skew`, `better: 'lower'`), Backport break (`breaks`, `better: 'lower'`), Extensions valid (`extOk`).
 7. `constraints-actions-policies` — **Primitives: Constraints, Actions, Policies & Units** (`intermediate` · 11 steps · 4 quiz)
-   - *Why here:* Covers the cross-cutting building blocks baked into `v2026-08-25` across shopping, cart, and catalog before diving into transports: response-carried `$requestConstraints` (`anyOf` + JSONPath), horizontal `actions[]`, declarative `policies[]`, minor-unit integer cents, and sale-basis `scale` steps.
+   - *Why here:* Covers the cross-cutting building blocks baked into `v2026-08-25` across shopping, cart, and catalog before diving into transports: response-carried `ucp.request_constraints` (`anyOf` + JSONPath), horizontal `actions{}` maps, declarative `policies[]`, minor-unit integer cents, and sale-basis `scale` steps.
    - *Metrics:* Wasted retries (`retries`, `better: 'lower'`), Rounding error (`centErr`, ¢, `better: 'lower'`), Pending actions (`actions`), Policy clear (`policyOk`).
 
 ### Module 03 · Transports & Handoffs (`transports` · `teal`)
@@ -132,7 +132,7 @@ Red is reserved strictly for failures, blocked transitions, tampered signatures,
     - *Why here:* Adds `dev.ucp.shopping.fulfillment` onto checkout: destinations, available methods (shipping vs pickup at Hearth & Roam Mission café), merchant-computed fulfillment groups, option selection, expectations, and multi-shipment splitting.
     - *Metrics:* Fulfillment groups (`groups`), Shipping cents (`shipCents`), ETA days (`etaDays`, days, `better: 'lower'`), Ready (`ready`).
 18. `discounts-loyalty-consent` — **Discounts, Loyalty & Buyer Consent** (`intermediate` · 11 steps · 4 quiz)
-    - *Why here:* Layers three real-world checkout extensions together: promo codes & `$requestConstraints`-locked discounts (`dev.ucp.shopping.discount`), member points/tiers (`dev.ucp.common.loyalty`), and reverse-DNS GDPR/CCPA consent signals (`dev.ucp.shopping.buyer_consent`).
+    - *Why here:* Layers three real-world checkout extensions together: promo codes & `request_constraints`-locked discounts (`dev.ucp.shopping.discount`), member points/tiers (`dev.ucp.common.loyalty`), and reverse-DNS GDPR/CCPA consent signals (`dev.ucp.shopping.buyer_consent`).
     - *Metrics:* Applied discount (`discCents`, ¢, `better: 'higher'`), Loyalty pts (`pts`, `better: 'higher'`), Consent gaps (`gaps`, `better: 'lower'`), Checkout total (`totalCents`, ¢).
 19. `purchase-options-returns` — **Purchase Options, Subscriptions & Return Policies (Draft)** (`intermediate` · 10 steps · 4 quiz)
     - *Why here:* Explicitly badged **`Draft (main@6ebfda2)`**. Covers recurring coffee bean subscriptions / rent-vs-buy options (`dev.ucp.shopping.purchase_options`) and machine-readable return windows & restocking fees (`dev.ucp.shopping.policy.return`) surfaced across catalog, cart, checkout, and order.

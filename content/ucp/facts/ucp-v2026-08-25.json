@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-12T14:04:58.852Z",
+  "generatedAt": "2026-12-12T14:44:21.253Z",
   "sourceRepo": "https://github.com/Universal-Commerce-Protocol/ucp",
   "release": "v2026-08-25",
   "draftSha": "6ebfda2aa3675c38a11c048cac85185eab9fbc3f",
@@ -527,12 +527,6 @@
       "scope": "protocol-field",
       "default": "escalation web URL",
       "description": "merchant handoff URL on requires_escalation",
-      "release": "v2026-08-25"
-    },
-    "$requestConstraints": {
-      "scope": "protocol-field",
-      "default": "JSONPath + anyOf",
-      "description": "response constraint hints (JSONPath + anyOf)",
       "release": "v2026-08-25"
     },
     "map_order": {

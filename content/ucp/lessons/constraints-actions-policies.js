@@ -8,7 +8,7 @@ const hearth = (o = {}) => box(710, 175, 'Hearth & Roam', { icon: 'cart', tone: 
 export default {
   id: 'constraints-actions-policies',
   title: 'Primitives: Constraints, Actions, Policies & Units',
-  summary: 'Cross-cutting UCP primitives: sale-basis units, $requestConstraints, actions[], and declarative policies[].',
+  summary: 'Cross-cutting UCP primitives: sale-basis units, request_constraints, actions{}, and declarative policies[].',
   minutes: 11,
   level: 'intermediate',
   metrics: [
@@ -20,7 +20,7 @@ export default {
   legend: ['ucp', 'profile', 'sig', 'fail'],
   goals: [
     { text: 'Why integer cents and sale basis units prevent rounding drift', step: 3 },
-    { text: 'How $requestConstraints lets Platforms preflight rules locally', step: 5 },
+    { text: 'How request_constraints lets Platforms preflight rules locally', step: 5 },
     { text: 'How horizontal actions isolate extension work with trust boundaries', step: 7 },
     { text: 'How declarative policies resolve precedence and disclosures', step: 9 },
     { text: 'Why preflight and policies stay advisory under Business authority', step: 10 },
@@ -46,7 +46,7 @@ export default {
         'Request constraints are advisory hints; only the Business’s runtime evaluation is authoritative',
       ],
       answer: 3,
-      why: '<code>$requestConstraints</code> is an optional preflight optimization that narrows the next request shape locally. Hearth & Roam remains authoritative for both schema validation and live runtime rules like promo expiration or inventory, and each response replaces any earlier constraint set.',
+      why: '<code>ucp.request_constraints</code> is an optional preflight optimization that narrows the next request shape locally. Hearth &amp; Roam remains authoritative for both schema validation and live runtime rules like promo expiration or inventory, and each response replaces any earlier constraint set.',
     },
     {
       q: 'Hearth & Roam returns <code>actions["com.hearthandroam.verify"][0]</code> with <code>id: "ver-1"</code> and a verification URL inside <code>config</code>. Maya completes the verification pop-up in Compass. When may Compass treat verification as finished?',
@@ -168,7 +168,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'Machine identity uses (unit, effective scale) only. display_text and increment are excluded from mismatch comparison, and Rec21 X-package codes are banned.',
+        text: 'Machine identity uses (<code>unit</code>, effective <code>scale</code>) only. <code>display_text</code> and <code>increment</code> are excluded from mismatch comparison, and Rec21 X-package codes are banned.',
       },
       changes: [
         '+ Sale-Basis Units box & quantity_unit panel',
@@ -250,15 +250,15 @@ export default {
     {
       short: 'Constraints',
       chapter: 'solution',
-      title: 'Response-carried $requestConstraints stops wasted retries',
+      title: 'Response-carried request_constraints stops wasted retries',
       body: [
-        'Hearth & Roam embeds <span class="term">$requestConstraints</span> under <code>ucp.request_constraints</code>, carrying response-level JSON Schema and JSONPath input rules for the next request. Each rule pairs <code>required</code>, <code>properties</code>, <code>anyOf</code>, <code>enum</code>, or <code>const</code> with a target <code>path</code>.',
+        'Hearth & Roam embeds <span class="term">request_constraints</span> inside <code>ucp</code>, carrying response-level JSON Schema and JSONPath input rules for the next request. Each rule pairs a target <code>path</code> with <code>required</code>, <code>properties</code>, or <code>anyOf</code> (plus nested <code>enum</code> or <code>const</code>).',
         'Omitting <code>path</code> defaults to that object’s Normalized Path (<code>$</code> at root), locking <code>discounts.codes</code> to <code>["ROAST10"]</code>.',
-        'Using <code>anyOf</code> branches, a rule can also require <code>cvc</code> for PAN cards or <code>cryptogram</code> for network tokens. Compass preflights locally, dropping wasted retries to 0.',
+        'An instrument-scoped rule can also use <code>anyOf</code> branches to require <code>cvc</code> for PAN cards or <code>cryptogram</code> and <code>eci_value</code> for network tokens. Compass preflights locally, dropping wasted retries to 0.',
       ],
       callout: {
         kind: 'tip',
-        text: 'Each authoritative response replaces the previous constraint set; omitting request_constraints clears it. Server validation remains authoritative.',
+        text: 'Each authoritative response replaces the previous constraint set; omitting <code>request_constraints</code> clears it. Server validation remains authoritative.',
       },
       changes: [
         '+ request_constraints spec, Preflight Evaluator & constraints panel',
@@ -347,17 +347,17 @@ export default {
       ),
     },
     {
-      short: 'actions[]',
+      short: 'actions{}',
       chapter: 'technique',
       title: 'Horizontal actions isolate extension work with trust boundaries',
       body: [
         'UCP solves flag sprawl with an <span class="term">Action</span>, an outstanding unit of extension-defined work gating an effect. Businesses emit entries in a response-only <code>actions</code> map, keyed by reverse-domain Action type.',
         'Each instance carries an immutable <code>id</code> and optional <code>config</code>. A diagnostic <code>messages[]</code> item links to it via JSONPath, keeping the same <code>id</code> until resolved.',
-        'Trust boundaries protect Platforms: Compass reads only declared <code>config</code> keys and never executes arbitrary code. Hearth & Roam’s next response remains authoritative.',
+        'Trust boundaries protect Platforms: Compass reads only declared <code>config</code> keys and never executes arbitrary code. Hearth &amp; Roam’s next response remains authoritative.',
       ],
       callout: {
         kind: 'tip',
-        text: 'Cart, Checkout, and Catalog adopt actions[]. When no Actions remain outstanding on a fresh response, the Business must omit actions.',
+        text: 'Cart, Checkout, and Catalog adopt <code>actions</code>. When no Actions remain outstanding on a fresh response, the Business must omit <code>actions</code>.',
       },
       changes: [
         '+ actions{} Map, Trust Boundary & actions panel',
@@ -388,7 +388,7 @@ export default {
           ]),
         },
         {
-          emitAct: link('hearth', 'actionQueue', { label: 'actions[] + msg', tone: 'orange' }),
+          emitAct: link('hearth', 'actionQueue', { label: 'actions{} + msg', tone: 'orange' }),
           checkTrust: link('actionQueue', 'trustGuard', { label: 'trust check', fromSide: 't', toSide: 'b', tone: 'amber' }),
           execAct: link('trustGuard', 'compass', { label: 'safe config', fromSide: 'l', toSide: 't', tone: 'blue' }),
           pollAuth: link('compass', 'actionQueue', { label: 're-fetch state', fromSide: 'r', toSide: 'l', style: 'dashed', tone: 'teal' }),
@@ -406,7 +406,7 @@ export default {
       body: [
         'Verification clears, so Hearth & Roam omits <code>actions</code>. Now Compass needs structured return and shipping terms instead of raw HTML pages.',
         'UCP provides a top-level <code>policies[]</code> array. Each <span class="term">policy</span> is a machine-readable business rule with a reverse-domain <code>type</code> and required <code>description</code>.',
-        'Well-known <code>dev.ucp.shopping.policy.return</code> pairs with custom types like <code>com.hearthandroam.policy.terms</code>. Platforms render unknown types via <code>description</code> and fall back to <code>links[]</code> when <code>policies[]</code> is absent.',
+        'Well-known policy type <code>dev.ucp.shopping.policy.return</code> pairs with custom types like <code>com.hearthandroam.policy.terms</code>. Platforms render unknown types via <code>description</code> and fall back to <code>links[]</code> when <code>policies[]</code> is absent.',
       ],
       callout: {
         kind: 'insight',
@@ -496,7 +496,7 @@ export default {
       title: 'Client evaluators add complexity while Business rules stay authoritative',
       body: [
         'Evaluating JSONPath constraints, sandboxing Actions, and resolving policy precedence add real client engineering work inside Compass.',
-        'Even when local preflight passes, <code>$requestConstraints</code> stays strictly advisory. If promo stock expires between turns, Hearth & Roam still rejects the update server-side.',
+        'Even when local preflight passes, <code>ucp.request_constraints</code> stays strictly advisory. If promo stock expires between turns, Hearth &amp; Roam still rejects the update server-side.',
         'Platforms skip malformed or resource-heavy constraints during preflight rather than failing, letting the Business enforce every authoritative rule.',
       ],
       callout: {
@@ -553,8 +553,8 @@ export default {
       body: [
         '<ul class="takeaways">'
           + '<li><b>Minor-unit cents &amp; sale basis:</b> Money uses minor-unit cents and quantities count integer <code>10^-scale</code> steps (<code>C62</code>/<code>0</code> for <code>each</code>; max <code>scale</code> 15).</li>'
-          + '<li><b>$requestConstraints:</b> Responses emit <code>ucp.request_constraints</code> with JSONPath and <code>anyOf</code> rules so Platforms preflight locally.</li>'
-          + '<li><b>Horizontal actions[]:</b> Extensions put gated work (<code>id</code>, <code>config</code>) in response-only <code>actions</code> under Platform trust boundaries.</li>'
+          + '<li><b>Request Constraints:</b> Responses emit <code>ucp.request_constraints</code> with JSONPath and <code>anyOf</code> rules so Platforms preflight locally.</li>'
+          + '<li><b>Horizontal actions{}:</b> Extensions put gated work (<code>id</code>, <code>config</code>) in response-only <code>actions</code> under Platform trust boundaries.</li>'
           + '<li><b>Declarative policies[]:</b> Typed <code>policies[]</code> resolve overrides by <code>(depth, precision)</code> without merging and pair with <code>disclosure</code> warnings.</li>'
           + '<li><b>Advisory vs authoritative:</b> Client evaluators add complexity, and constraints stay advisory hints never replacing server checks.</li>'
           + '</ul>',
@@ -582,7 +582,7 @@ export default {
           hearth: hearth({ y: 175, tags: [tag('authoritative MoR', 'orange')] }),
           recapPanel: panel(400, 380, 'v2026-08-25 primitives checklist', [
             '+ units:    integer steps + cents',
-            '+ $requestConstraints: preflight',
+            '+ request_constraints: preflight',
             '+ actions:  trust-bounded map',
             '+ policies: (depth,prec) + links',
             '# Business evaluation stays final',

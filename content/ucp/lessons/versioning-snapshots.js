@@ -36,7 +36,7 @@ export default {
   ],
   quiz: [
     {
-      q: 'Compass runs UCP <code>2026-04-08</code> and fetches Hearth &amp; Roam’s <code>/.well-known/ucp</code>, which sets <code>ucp.version</code> to <code>"2026-08-25"</code> and maps <code>supported_versions["2026-04-08"]</code> to <code>/ucp/2026-04-08</code>. That fetched leaf profile declares <code>ucp.version: "2026-08-25"</code> by mistake. What must Compass do?',
+      q: 'Compass runs UCP <code>2026-04-08</code> and fetches Hearth &amp; Roam’s <code>/.well-known/ucp</code>, which sets <code>ucp.version</code> to <code>"2026-08-25"</code> and maps <code>supported_versions["2026-04-08"]</code> to an HTTPS leaf URI. That fetched leaf profile declares <code>ucp.version: "2026-08-25"</code> by mistake. What must Compass do?',
       options: [
         'Use the leaf anyway because the root profile key already promised 2026-04-08',
         'Merge capabilities from the root 2026-08-25 profile and the 2026-04-08 leaf',
@@ -196,8 +196,8 @@ export default {
           hearth: hearth(690, 210, { sub: 'runs 2026-04-08', tags: [tag('verified leaf', 'green')] }),
           leafPanel: panel(400, 415, 'Root supported_versions -> leaf', [
             '> root: "2026-08-25" + map:',
-            '  "2026-04-08": "/ucp/2026-04-08"',
-            '  "2026-01-23": "/ucp/2026-01-23"',
+            '  "2026-04-08": "https://.../04-08"',
+            '  "2026-01-23": "https://.../01-23"',
             '+ leaf ucp.version == "2026-04-08"',
             '! leaf omits supported_versions',
           ]),
@@ -274,7 +274,7 @@ export default {
       ],
       callout: {
         kind: 'warn',
-        text: 'Once <code>release/2026-08-25</code> enters code freeze, breaking PRs require <code>!</code> in the title and 2-week notice in Discussions.',
+        text: 'Frozen <code>release/2026-08-25</code> takes only approved backports; breaking PRs target <code>main</code> with <code>!</code> in the title and 2-week notice in Discussions.',
       },
       changes: [
         '+ release/2026-08-25, Breaking changes, and Backwards-compatible panels',

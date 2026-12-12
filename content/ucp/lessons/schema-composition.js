@@ -283,7 +283,7 @@ export default {
       body: [
         'On the server, Hearth & Roam avoids 64 static builds by generating 7 validation layers (1 + 6). It builds one base layer plus six isolated extension layers.',
         'On each call, Hearth & Roam validates against the base layer first, then runs only the active negotiated extension layers.',
-        'Compass negotiated discount and <code>com.hearthandroam.giftwrap</code>. Hearth & Roam runs 3 of its 7 layers and ignores unnegotiated fields.',
+        'Compass negotiated <code>discount</code> and <code>dev.ucp.shopping.fulfillment</code>. Hearth & Roam runs 3 of its 7 layers and ignores unnegotiated fields.',
       ],
       callout: {
         kind: 'tip',
@@ -303,7 +303,7 @@ export default {
           subPanel: panel(165, 375, 'Negotiated session (3 of 7)', [
             '+ dev.ucp.shopping.checkout',
             '+ dev.ucp.shopping.discount',
-            '+ com.hearthandroam.giftwrap',
+            '+ dev.ucp.shopping.fulfillment',
             '# 4 unnegotiated layers skipped',
           ]),
           bizZone: zone(575, 250, 410, 445, 'Hearth & Roam · 1 + 6 = 7 layers', { tone: 'orange', sub: 'linear scaling' }),
@@ -313,7 +313,7 @@ export default {
           srvPanel: panel(575, 375, '1 + N validation pipeline', [
             '+ layer[base]:     validate core',
             '+ layer[discount]: validate codes',
-            '+ layer[giftwrap]: validate note',
+            '+ layer[fulfill]:  validate ship',
             '# 64 combinations -> 7 layers',
           ]),
         },

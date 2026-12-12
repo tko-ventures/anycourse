@@ -189,7 +189,6 @@ for (const [hdr, [shortDef, desc]] of Object.entries(HEADER_DEFS)) {
 // 5. Core protocol fields, directives & JSON-RPC Embedded methods
 const CORE_TOKENS = {
   continue_url: { scope: 'protocol-field', default: 'escalation web URL', description: 'merchant handoff URL on requires_escalation' },
-  $requestConstraints: { scope: 'protocol-field', default: 'JSONPath + anyOf', description: 'response constraint hints (JSONPath + anyOf)' },
   map_order: { scope: 'protocol-field', default: 'ucp key order', description: 'preferred key traversal order inside ucp metadata' },
   supported_versions: { scope: 'protocol-field', default: 'older YYYY-MM-DD map', description: 'older YYYY-MM-DD leaf profiles in Business profile' },
   payment_handlers: { scope: 'protocol-field', default: 'handler registry', description: 'payment handler registry on profile & checkout' },

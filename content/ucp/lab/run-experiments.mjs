@@ -2,7 +2,7 @@
 // Tests and records empirical UCP behaviors on Hearth & Roam's shared-world data:
 //   1. Authority Binding Derivation (exact vs prefix vs label-boundary / userinfo / IP spoofing)
 //   2. Capability Intersection & Orphan Pruning (exact version selection + transitive pruning)
-//   3. REST & MCP Checkout Equivalence (state transitions, minor-unit totals, $requestConstraints, idempotency)
+//   3. REST & MCP Checkout Equivalence (state transitions, minor-unit totals, request_constraints, idempotency)
 //   4. RFC 9421 HTTP Message Signatures (ES256 + Ed25519, JWK /.well-known/ucp discovery, key rotation, tamper failure)
 //   5. Sale-Basis Quantities & Integer Step Math (gram steps vs floating-point drift)
 //
@@ -111,7 +111,7 @@ assert.deepEqual(Object.keys(negB.active), []);
 assert.deepEqual(negB.pruned.sort(), ['com.hearthandroam.giftwrap', 'dev.ucp.shopping.fulfillment']);
 console.log('  Case B active: (none) | transitively pruned:', negB.pruned.join(', '));
 
-// ── 3. REST & MCP Checkout Equivalence + Idempotency + $requestConstraints ───────
+// ── 3. REST & MCP Checkout Equivalence + Idempotency + request_constraints ────────
 class HearthAndRoamEngine {
   constructor(baseUrl) {
     this.baseUrl = baseUrl;

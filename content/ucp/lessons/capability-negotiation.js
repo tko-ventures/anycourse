@@ -53,7 +53,7 @@ const step2Scene = scene(
       '! checkout:    unknown to client',
       '! loyalty:     unknown to client',
       '! ap2_mandate: unknown to client',
-      '# 3 unshared extension blocks',
+      '# 3 unshared capability blocks',
     ]),
   },
   {
@@ -148,7 +148,7 @@ const step5Scene = scene(
   {
     cToCart: link('compass', 'capCart', { label: 'active root', tone: 'blue', fromSide: 'r', toSide: 'l', toShift: -10 }),
     hToCart: link('hearth', 'capCart', { tone: 'orange', fromSide: 'r', fromShift: -10, toSide: 'l', toShift: 10 }),
-    hToChk: link('hearth', 'capCheckout', { label: 'absent', style: 'fail', fromSide: 'r', fromShift: 10, labelAt: 0.24 }),
+    hToChk: link('hearth', 'capCheckout', { label: 'unshared', style: 'fail', fromSide: 'r', fromShift: 10, labelAt: 0.24 }),
     cartToDisc: link('capCart', 'capDiscount', { label: 'cart alive', tone: 'teal', fromSide: 'r', toSide: 'l', toShift: -10 }),
     chkToDisc: link('capCheckout', 'capDiscount', { style: 'off', fromSide: 'r', fromShift: -10, toSide: 'l', toShift: 10 }),
     chkToFul: link('capCheckout', 'capFulfillment', { label: 'orphan', style: 'fail', fromSide: 'r', fromShift: 10, labelAt: 0.24 }),
@@ -376,10 +376,10 @@ export default {
         'HTTP 424 profile_unreachable with an empty JSON body and no continue_url',
         'HTTP 422 profile_malformed because no checkout extensions could be composed',
         'HTTP 400 invalid_profile_url so the platform caches a corrected agent profile',
-        'HTTP 200 with ucp.status "error", capabilities_incompatible, severity "unrecoverable", and optional continue_url',
+        'HTTP 200 with <code>ucp.status</code> error, <code>capabilities_incompatible</code>, and optional <code>continue_url</code>',
       ],
       answer: 3,
-      why: 'Because the platform profile was reachable and valid, an empty intersection is a business negotiation outcome rather than a discovery failure. REST returns HTTP 200 with ucp.status "error", code "capabilities_incompatible", severity "unrecoverable", and optional continue_url.',
+      why: 'Because the platform profile was reachable and valid, an empty intersection is a business negotiation outcome rather than a discovery failure. REST returns HTTP 200 with <code>ucp.status: "error"</code>, code <code>capabilities_incompatible</code>, severity <code>unrecoverable</code>, and optional <code>continue_url</code>.',
     },
   ],
   steps: [
@@ -463,7 +463,7 @@ export default {
       title: 'Algorithm Step 3: Prune orphans while keeping multi-parent caps',
       body: [
         'Next, check every extension’s <code>extends</code> field. When an extension loses every parent listed in <code>extends</code>, <span class="term">orphan pruning</span> drops it because it has no surviving root schema to augment.',
-        'Single-parent <code>dev.ucp.shopping.fulfillment</code> specifies <code>extends: "dev.ucp.shopping.checkout"</code>, which is missing. So Step 3 prunes <code>fulfillment</code>.',
+        'Here, <code>dev.ucp.shopping.fulfillment</code> specifies single-parent <code>extends: "dev.ucp.shopping.checkout"</code>, which is missing. So Step 3 prunes <code>fulfillment</code>.',
         'Multi-parent <code>dev.ucp.shopping.discount</code> specifies <code>extends: ["dev.ucp.shopping.cart", "dev.ucp.shopping.checkout"]</code>. It stays active because at least one parent (<code>cart</code>) survived.',
       ],
       changes: [
@@ -506,7 +506,7 @@ export default {
       body: [
         'Suppose Compass upgrades its profile to include <code>checkout</code> too (5 advertised caps), so all 5 intersect cleanly with zero orphans.',
         'Even then, Hearth &amp; Roam must not echo all five in every payload. Under Response Capability Selection, <code>ucp.capabilities</code> includes only active capabilities relevant to that operation.',
-        'On a <code>POST /carts</code> (<code>create_cart</code>) response, Hearth &amp; Roam echoes only <code>cart</code> and <code>discount</code>, omitting <code>checkout</code>, <code>fulfillment</code>, and <code>giftwrap</code>.',
+        'On a <code>POST /carts</code> (<code>create_cart</code>) response, Hearth &amp; Roam echoes only <code>cart</code> and <code>discount</code> (2 active in response), omitting <code>checkout</code>, <code>fulfillment</code>, and <code>giftwrap</code>.',
       ],
       callout: {
         kind: 'insight',
@@ -528,7 +528,7 @@ export default {
       title: 'map_order declares key order without acting as an allowlist',
       body: [
         'On <code>POST /checkout-sessions</code>, the response echoes the four checkout-relevant capabilities (<code>checkout</code>, <code>fulfillment</code>, <code>discount</code>, <code>giftwrap</code>) and <code>payment_handlers</code>.',
-        'JSON object keys are unordered, and RFC 8785 canonicalization sorts map keys alphabetically before signing. To declare key order, Hearth &amp; Roam adds <span class="term">map_order</span> inside <code>ucp</code>: an array of keys whose sequence survives RFC 8785 signing.',
+        'JSON object keys are unordered, and RFC 8785 canonicalization sorts map keys alphabetically before signing. To declare key order, Hearth &amp; Roam adds <span class="term">map_order</span> inside <code>ucp</code>. Each entry maps a target field name to an array of keys that survives RFC 8785 signing.',
         'Crucially, <code>map_order</code> is never an allowlist and never appears on requests. Unlisted keys stay active after listed ones.',
       ],
       callout: {
@@ -577,7 +577,7 @@ export default {
           + '<li><b>Capability intersection</b> runs in four steps: match reverse-domain <code>name</code>, pick the highest exact mutual <code>version</code>, prune orphaned <b>extensions</b>, and repeat to a fixed point.</li>'
           + '<li>Single-parent extensions drop when their parent disappears, whereas multi-parent extensions survive as long as at least one parent remains active.</li>'
           + '<li>Responses must echo in <code>ucp.capabilities</code> only negotiated capabilities relevant to that operation (a cart response omits <code>checkout</code> and <code>fulfillment</code>).</li>'
-          + '<li><code>map_order</code> inside <code>ucp</code> carries preferred key-traversal order as an array that survives RFC 8785 signing, never acting as an allowlist.</li>'
+          + '<li><code>map_order</code> inside <code>ucp</code> maps each target field to an ordered key array that survives RFC 8785 signing, never acting as an allowlist.</li>'
           + '<li>An empty intersection returns HTTP 200 with <code>ucp.status: "error"</code>, <code>capabilities_incompatible</code>, severity <code>unrecoverable</code>, and optional <code>continue_url</code>.</li>'
           + '</ul>',
       ],
