@@ -87,9 +87,9 @@ export const modules = [
     tone: 'slate',
     blurb: 'Buffer pools vs incremental SQL caches, multi-region invalidation buses, and immutable content-addressed artifacts.',
     lessons: [
-      { id: 'db-internals-query-caching', title: 'DB Buffer Pools, OS Page Cache & Incremental SQL Caches', planned: true },
-      { id: 'multi-region-caching', title: 'Multi-Region Caching, Invalidation Buses & Failover', planned: true },
-      { id: 'content-addressed-caching', title: 'Content-Addressed & Immutable Artifact Caching', planned: true },
+      { id: 'db-internals-query-caching', title: 'DB Buffer Pools, OS Page Cache & Incremental SQL Caches' },
+      { id: 'multi-region-caching', title: 'Multi-Region Caching, Invalidation Buses & Failover' },
+      { id: 'content-addressed-caching', title: 'Content-Addressed & Immutable Artifact Caching' },
     ],
   },
   {
