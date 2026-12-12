@@ -36,10 +36,10 @@ export default {
     {
       q: 'Maya orders two identical Pour-Over Coffees with double Oat Milk (<code>+100</code> cents per unit) and puts <code>"extra oat milk, warm croissant"</code> in <code>line_items[0].note</code> while omitting <code>modifications[]</code>. Under <code>dev.ucp.food.checkout</code> (<b>Draft main@6ebfda2</b>), what must happen?',
       options: [
-        'Mission Roastery adds 200 cents per coffee from the note text and sends one merged kitchen ticket',
-        'Compass repeats mod_oat_milk twice inside modifications[] to express double oat milk cleanly',
-        'Mission Roastery keeps the base price unchanged, warns note_contains_modification, and expects one mod_oat_milk with quantity: 2',
-        'Compass merges the coffee and croissant into one line_item because both belong to Mission Roastery',
+        'Mission Roastery parses the note text, adds 200 cents per coffee, and merges both items into one ticket',
+        'Compass repeats mod_oat_milk twice inside modifications[] to express double oat milk cleanly on one line',
+        'Mission Roastery leaves price unchanged, warns note_contains_modification, and expects quantity: 2',
+        'Compass merges the coffee and croissant into one line_item because both dishes come from one café',
       ],
       answer: 2,
       why: 'Under <code>dev.ucp.food.checkout</code>, <code>line_items[].note</code> passes verbatim to the kitchen and <b>MUST NOT</b> alter price; the Business warns with <code>note_contains_modification</code>. Repeated modifiers must use <code>quantity: 2</code> on one entry rather than duplicating IDs, and distinct configured dishes stay separate line items.',
@@ -48,20 +48,20 @@ export default {
       q: 'Compass switches Maya’s Mission Roastery order to pickup and sends <code>fulfillment.methods[0]</code> with <code>type: "pickup"</code>, a full <code>destination: { type: "business_location" }</code> object, and both Counter Pickup and paused Curbside Pickup in <code>selected_preference_option_ids[]</code>. What is conformant?',
       options: [
         'Mission Roastery validates the Platform-written destination object and blocks ready_for_complete until Curbside is removed',
-        'Pickup destination is ucp_request: "omit"; Compass sends type: "pickup" only, and Mission Roastery fills location_destination and drops paused preferences with a warning',
-        'Compass partitions coffee and croissant into separate fulfillment groups[] so each dish carries its own pickup slot',
-        'Mission Roastery ignores requested_fulfillment_time when present and locks the café to ASAP pickup windows only',
+        'Compass omits destination on pickup (ucp_request: "omit"); Mission Roastery populates business_location and warns on Curbside',
+        'Compass splits coffee and croissant into separate fulfillment groups[] so each item carries its own store pickup window',
+        'Mission Roastery ignores requested_fulfillment_time when sent and forces every pickup café order into an ASAP slot only',
       ],
       answer: 1,
-      why: 'In <code>dev.ucp.food.fulfillment</code>, pickup <code>destination</code> is response-only (<code>ucp_request: "omit"</code>): Platforms omit it and send <code>type: "pickup"</code> so the Business populates <code>location_destination</code>. Food fulfillment is order-wide (no <code>groups[]</code>), and unavailable handoff preferences drop with a warning without blocking checkout.',
+      why: 'In <code>dev.ucp.food.fulfillment</code>, pickup <code>destination</code> is response-only (<code>ucp_request: "omit"</code>): Platforms omit it and send <code>type: "pickup"</code> so the Business populates <code>business_location</code>. Food fulfillment is order-wide (no <code>groups[]</code>), and unavailable handoff preferences drop with a warning without blocking checkout.',
     },
     {
-      q: 'Mission Roastery returns <code>tip.options[]</code> with <code>tip_15</code> (<code>percentage: 15</code>) and <code>tip_200</code> (<code>absolute: 200</code>) on a <code>1050</code>-cent pre-discount subtotal (<code>200</code> cents off promo active). Maya wants a <code>200</code>-cent tip. Which request satisfies <code>tip.json</code>, and how do percentage tips resolve?',
+      q: 'Mission Roastery returns <code>tip.options[]</code> with <code>tip_15</code> (<code>unit: "percentage"</code>, <code>amount: 15</code>) and <code>tip_200</code> (<code>unit: "absolute"</code>, <code>amount: 200</code>) on a <code>1050</code>-cent pre-discount subtotal (<code>200</code> cents off promo active). Maya wants a <code>200</code>-cent tip. Which request satisfies <code>tip.json</code>, and how do percentage tips resolve?',
       options: [
         'Send both selected_option_id: "tip_200" and custom_amount: 200 together; percentage options calculate against the post-tax grand total',
         'Send selected_option_id: "tip_200" on POST create_checkout; percentage options compute against the 850-cent discounted subtotal',
-        'Omit display_text on the totals[] tip entry because tip is a built-in common total type across all UCP verticals',
-        'Send either selected_option_id: "tip_200" (on update) or custom_amount: 200, never both; percentage options compute against the 1050-cent pre-discount subtotal',
+        'Omit display_text on the totals[] tip entry because tip is a built-in common total type shared across every UCP vertical',
+        'Send selected_option_id (on update) or custom_amount: 200, never both; percentage tips compute on the 1050-cent subtotal',
       ],
       answer: 3,
       why: '<code>tip.json</code> enforces <code>oneOf</code> between <code>selected_option_id</code> (update-only), <code>custom_amount</code>, and unset, so sending both fails validation. Businesses compute percentage options against the pre-discount <code>subtotal</code> (<code>1050</code> cents) and must include <code>display_text</code> on <code>type: "tip"</code> in <code>totals[]</code>.',
@@ -69,13 +69,13 @@ export default {
     {
       q: 'Maya asks Compass over MCP to order a croissant from Mission Roastery and an espresso from Hearth &amp; Roam’s Embarcadero café in one checkout, then retry <code>complete_checkout</code> after a timeout. What does <b>Draft (main@6ebfda2)</b> specify?',
       options: [
-        'Single-establishment scoping requires one food_establishment per session (two checkouts needed), while complete_checkout uses meta["idempotency-key"] and returns order.label plus tracking_url',
+        'Two checkouts are required (one venue each); complete_checkout needs meta["idempotency-key"] and returns tracking_url',
         'Food checkout automatically creates two fulfillment groups[] inside one session and skips meta["idempotency-key"] on MCP',
-        'Both locations combine under dev.ucp.food.checkout because dev.ucp.food shipped frozen inside v2026-08-25',
-        'The Platform places checkout.id inside params.arguments.checkout and writes order.label before kitchen acceptance',
+        'Both café locations combine under dev.ucp.food.checkout because dev.ucp.food already shipped frozen inside v2026-08-25',
+        'The Platform places checkout.id inside params.arguments.checkout and writes order.label before kitchen ticket acceptance',
       ],
       answer: 0,
-      why: '<code>dev.ucp.food.checkout</code> is a <b>Draft (main@6ebfda2)</b> capability with single-establishment scoping, so dishes from two cafés require two separate checkout sessions. On MCP, <code>complete_checkout</code> takes top-level <code>id</code> (outside <code>checkout</code>) plus <code>meta["idempotency-key"]</code> for safe retries and returns Business-authored <code>order.label</code> and <code>order.tracking_url</code>.',
+      why: '<code>dev.ucp.food.checkout</code> is a <b>Draft (main@6ebfda2)</b> capability with single-establishment scoping, so dishes from two cafés require two separate checkout sessions. On MCP, <code>complete_checkout</code> takes top-level <code>id</code> (outside <code>checkout</code>) plus <code>meta["idempotency-key"]</code> for safe retries and returns required <code>order.tracking_url</code> (and optional <code>order.label</code>).',
     },
   ],
   steps: [
@@ -131,7 +131,7 @@ export default {
       ],
       callout: {
         kind: 'warn',
-        text: 'Never put priced add-ons or menu-modeled allergies in free-text <code>note</code> fields: Platforms cannot present notes as verified modifications.',
+        text: 'Never put priced add-ons or menu-modeled modifiers (even $0 swaps) in free-text <code>note</code> fields: Platforms cannot present notes as verified modifications.',
       },
       changes: [
         '+ Free-Text Note Trap & Why free-text notes fail panel',
@@ -143,7 +143,7 @@ export default {
         {
           maya: maya({ state: 'dim', sub: 'wants oat + hot' }),
           compass: compass({ sub: 'stuffs note text' }),
-          noteTrap: box(394, 178, 'Free-Text Note Trap', {
+          noteTrap: box(364, 178, 'Free-Text Note Trap', {
             icon: 'alert',
             tone: 'red',
             state: 'hot',
@@ -161,7 +161,7 @@ export default {
         {
           mToC: link('maya', 'compass', { label: 'custom drink', fromSide: 'b', toSide: 't', tone: 'slate' }),
           cToTrap: link('compass', 'noteTrap', { label: 'POST note', tone: 'blue' }),
-          trapFail: link('noteTrap', 'roastery', { label: '+100¢ lost', style: 'fail' }),
+          trapFail: link('noteTrap', 'roastery', { label: '+100¢ lost', style: 'fail', labelAt: 0.72 }),
         },
         [
           { path: ['mToC', 'cToTrap'], kind: 'ucp', rate: 0.9 },
@@ -236,7 +236,7 @@ export default {
       title: 'Order-wide food fulfillment flattens delivery vs pickup destinations',
       body: [
         'In <code>incomplete</code> state, Mission Roastery’s <code>available_methods[]</code> offers delivery and pickup. Unlike retail’s item-level <code>groups[]</code>, <code>dev.ucp.food.fulfillment</code> applies one order-wide method to the whole order.',
-        'Its <code>destination</code> discriminates by type: delivery uses Platform-authored <code>delivery_destination</code> (<code>delivery_address</code> via <code>address</code> or <code>geo</code>), whereas pickup uses response-only <code>location_destination</code> (<code>business_location</code>, <code>ucp_request: "omit"</code>).',
+        'Its <code>destination</code> discriminates by type. Delivery uses Platform-authored <code>delivery_destination</code> (<code>delivery_address</code> via <code>address</code> or <code>geo</code>). Pickup uses response-only <code>location_destination</code> (<code>business_location</code>, <code>ucp_request: "omit"</code>).',
         'Maya picks café pickup, so Compass sends <code>{ type: "pickup" }</code>. Mission Roastery echoes its storefront location, <code>0</code>-cent fee, and a <code>15</code>-minute prep window.',
       ],
       callout: {
@@ -294,7 +294,7 @@ export default {
       title: 'ASAP vs scheduled timing and handoff preferences manage kitchen slots',
       body: [
         'Omitting <code>requested_fulfillment_time</code> requests ASAP prep, returning Mission Roastery’s <code>15</code>-minute option via <code>earliest_fulfillment_time</code> and <code>latest_fulfillment_time</code>.',
-        'Sending an RFC 3339 timestamp requests a scheduled slot. If the café’s slot is full or closed, Mission Roastery keeps prior state and returns recoverable <code>fulfillment_time_unavailable</code> plus nearest <code>options[]</code>.',
+        'Sending an RFC 3339 timestamp requests a scheduled slot. If the café’s slot is full or closed, Mission Roastery keeps the session recoverable and returns <code>fulfillment_time_unavailable</code> plus nearest <code>options[]</code>.',
         'Methods also advertise handoff <code>preference_options[]</code> and courier or pickup <code>notes</code>. Compass selects Counter Pickup (<code>pref_counter</code>); if Curbside is paused, it drops with <code>preference_option_unavailable</code> without blocking <code>ready_for_complete</code>.',
       ],
       callout: {
@@ -531,7 +531,7 @@ export default {
       body: [
         'Three practical trade-offs govern <code>dev.ucp.food.*</code>. First, <b>Draft (main@6ebfda2)</b> models are not frozen in a dated release and may change incompatibly.',
         'Second, single-establishment scoping blocks combining items from Mission Roastery and Hearth &amp; Roam’s Embarcadero café in one checkout, requiring separate sessions.',
-        'Third, live prep windows expire fast: sold-out items (<code>out_of_stock</code>) and paused intake (<code>location_closed</code>) surface mid-service. Tip resets or <code>totals_changed</code> notices also force Platforms to re-confirm updated <code>totals[]</code>.',
+        'Third, live prep windows expire fast: sold-out items (<code>out_of_stock</code>) and paused intake (<code>location_closed</code>) surface mid-service. Tip resets or <code>totals_changed</code> disclosures also force Platforms to re-confirm updated <code>totals[]</code>.',
       ],
       callout: {
         kind: 'warn',
@@ -571,7 +571,7 @@ export default {
         {
           mToC: link('maya', 'compass', { label: 'add pastry', fromSide: 'b', toSide: 't', tone: 'slate' }),
           cToGuard: link('compass', 'draftWarn', { label: 'reprice check', fromSide: 'r', fromShift: -10, toSide: 'l', style: 'dashed', tone: 'amber' }),
-          cToSec: link('compass', 'secondCafe', { label: '2nd café', fromSide: 'r', fromShift: 10, toSide: 'l', style: 'fail' }),
+          cToSec: link('compass', 'secondCafe', { label: '2nd café', fromSide: 'r', fromShift: 10, toSide: 'l', style: 'fail', labelAt: 0.74 }),
           guardToR: link('draftWarn', 'roastery', { label: 'live state', fromSide: 'r', toSide: 'l', tone: 'orange', heads: 'both' }),
         },
         [
@@ -586,11 +586,11 @@ export default {
       title: 'Recap: Draft food checkout, dish modifiers, fulfillment, and tips',
       body: [
         '<ul class="takeaways">'
-          + '<li><b>Draft status (main@6ebfda2):</b> Service <code>dev.ucp.food</code>, <code>dev.ucp.food.checkout</code>, <code>dev.ucp.food.fulfillment</code>, and <code>dev.ucp.food.tip</code> are post-<code>v2026-08-25</code> working drafts.</li>'
-          + '<li><b>Single-establishment &amp; modifiers:</b> One session binds to one <code>food_establishment</code>. Priced and <code>$0</code> items live in <code>modifications[]</code>, while verbatim <code>note</code> text never alters prices.</li>'
-          + '<li><b>Order-wide fulfillment:</b> One method covers the whole order without <code>groups[]</code>, pairing <code>delivery_address</code> vs response-only <code>business_location</code>, ASAP vs scheduled slots, and handoff preferences.</li>'
-          + '<li><b>Tip &amp; MoR pricing:</b> Presets use percentage or minor units under a <code>oneOf</code> constraint against <code>custom_amount</code>, with Mission Roastery pricing <code>totals[]</code> and required <code>display_text</code>.</li>'
-          + '<li><b>Shared core &amp; trade-offs:</b> REST and MCP reuse <code>payment_handlers</code>, <code>Idempotency-Key</code>, <code>UCP-Agent</code>, <code>order.label</code>, and <code>order.tracking_url</code> while Draft schemas evolve.</li>'
+          + '<li><b>Draft (main@6ebfda2):</b> <code>dev.ucp.food</code>, <code>checkout</code>, <code>fulfillment</code>, and <code>tip</code> are post-<code>v2026-08-25</code> working drafts.</li>'
+          + '<li><b>One venue &amp; modifiers:</b> Sessions bind to one <code>food_establishment</code>. Priced and <code>$0</code> options live in <code>modifications[]</code>; <code>note</code> never alters price.</li>'
+          + '<li><b>Order-wide fulfillment:</b> One method omits <code>groups[]</code>, pairing <code>delivery_address</code> vs response-only <code>business_location</code>, ASAP or scheduled slots, and handoff preferences.</li>'
+          + '<li><b>Tip &amp; MoR pricing:</b> Presets use percentage or minor units via <code>oneOf</code> against <code>custom_amount</code>; Mission Roastery prices <code>totals[]</code> with <code>display_text</code>.</li>'
+          + '<li><b>Shared core &amp; trade-offs:</b> REST and MCP share <code>payment_handlers</code>, <code>Idempotency-Key</code>, <code>UCP-Agent</code>, <code>order.label</code>, and <code>order.tracking_url</code> as drafts evolve.</li>'
           + '</ul>',
       ],
       callout: {

@@ -94,7 +94,7 @@ export default {
       ],
       callout: {
         kind: 'insight',
-        text: 'Capabilities in <b>Draft (<code>main@6ebfda2</code>)</b> preview upcoming verticals and authoring guidance; never advertise <code>"draft"</code> in public discovery profiles.',
+        text: 'Capabilities in <b>Draft (<code>main@6ebfda2</code>)</b> preview upcoming verticals and authoring guidance; never advertise <code>"draft"</code> as a version in public discovery profiles.',
       },
       metrics: { breaks: 0, checks: 0, authOk: 'pending', extFields: 0 },
       scene: scene(
@@ -159,7 +159,7 @@ export default {
           badPanel: panel(400, 395, 'Why Authority Binding rejects', [
             '! dev.ucp.* reserved for ucp.dev',
             '! cdn.thirdparty.example != vendor',
-            '! cdn.example.com != com.example',
+            '! cdn.hearthandroam.com: bad host',
             '# MUST NOT fetch or activate',
           ]),
         },
@@ -179,9 +179,9 @@ export default {
       chapter: 'solution',
       title: 'Host under your domain with extends, $defs, and requires',
       body: [
-        'Hearth &amp; Roam hosts <code>giftwrap.json</code> under its own domain (<code>https://hearthandroam.example</code> at <code>/schemas/giftwrap.json</code>). Top-level <code>name</code> is <code>com.hearthandroam.giftwrap</code> with an independent author <code>version</code> (<code>"2026-05-01"</code>).',
-        'Authority Binding reverses DNS labels strictly: production <code>com.hearthandroam.*</code> binds to <code>hearthandroam.com</code>, while doc host <code>hearthandroam.example</code> reverses to <code>example.hearthandroam</code>.',
-        'To extend checkout (and <code>dev.ucp.shopping.fulfillment</code>), it declares <code>extends</code> and wraps <code>checkout.json</code> inside <code>$defs["dev.ucp.shopping.checkout"]</code> via <code>allOf</code>. A <span class="term">version range</span> in <code>requires</code> sets inclusive <code>min</code> and optional <code>max</code> dates on <code>protocol</code> and <code>capabilities</code>.',
+        'Hearth &amp; Roam hosts <code>giftwrap.json</code> on its own domain (<code>https://hearthandroam.com</code> at <code>/schemas/giftwrap.json</code>). Top-level <code>name</code> is <code>com.hearthandroam.giftwrap</code> with an independent author <code>version</code> (<code>"2026-05-01"</code>).',
+        'Authority Binding reverses DNS labels strictly: <code>hearthandroam.com</code> reverses to <code>com.hearthandroam</code> (matching <code>com.hearthandroam.giftwrap</code>), whereas doc host <code>hearthandroam.example</code> reverses to <code>example.hearthandroam</code>.',
+        'To extend <code>dev.ucp.shopping.checkout</code>, it declares <code>extends</code> and wraps <code>checkout.json</code> inside <code>$defs["dev.ucp.shopping.checkout"]</code> via <code>allOf</code>. A <span class="term">version range</span> in <code>requires</code> sets inclusive <code>min</code> and optional <code>max</code> dates on <code>protocol</code> and <code>capabilities</code>.',
       ],
       callout: {
         kind: 'tip',
@@ -203,7 +203,7 @@ export default {
           extSchema: extSchema(665, 115, { sub: 'v2026-05-01 · 3 fields', tags: [tag('bound', 'green')] }),
           hearth: hearth(665, 248, { sub: 'com.hearthandroam.*' }),
           boundPanel: panel(400, 405, 'giftwrap.json (bound + requires)', [
-            '+ host: hearthandroam.example',
+            '+ host: hearthandroam.com',
             '+ name: com.hearthandroam.giftwrap',
             '+ version: "2026-05-01" (author)',
             '+ $defs[dev.ucp.shopping.checkout]',
@@ -343,7 +343,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'For Business-authored entities with no Platform write path (such as <code>order.json</code>), omit <code>ucp_request</code> entirely: its <code>required</code> array defines the response contract.',
+        text: 'Under <b>Draft (<code>main@6ebfda2</code>)</b> guidance, omit <code>ucp_request</code> entirely for Business-authored entities with no Platform write path (such as <code>order.json</code>): their <code>required</code> array defines the response contract.',
       },
       changes: [
         '+ Hearth & Roam and Open Draft 2020-12 schema hygiene panel',
@@ -370,7 +370,7 @@ export default {
           hygienePanel: panel(400, 392, 'Open Draft 2020-12 schema hygiene', [
             '+ root: "type": "object" (open)',
             '+ style: string + examples (no enum)',
-            '+ fee_cents: integer minor units',
+            '+ fee_amount: integer minor units',
             '+ ucp_request: create/update opt',
             '+ allOf injects giftwrap cleanly',
           ]),
@@ -388,7 +388,7 @@ export default {
       title: 'New verticals reuse common types, binding, actions, and policies',
       body: [
         'New UCP verticals never reinvent payments, signatures, locations, or state machines. Every vertical capability composes over shared <code>common/</code> schemas rather than duplicating plumbing.',
-        'Shopping (<code>v2026-08-25</code>), Food (<code>dev.ucp.food.checkout</code>), and Lodging (<code>dev.ucp.lodging.booking</code>) on <b>Draft (<code>main@6ebfda2</code>)</b> reuse <code>common/</code> types (<code>totals.json</code>, <code>payment.json</code>, <code>link.json</code>). Chartered B2B Procurement and Local Services TCs follow the same rule.',
+        'Shopping (<code>v2026-08-25</code>), plus <b>Draft (<code>main@6ebfda2</code>)</b> Food and Lodging capabilities, reuse <code>common/</code> types (<code>totals.json</code>, <code>payment.json</code>, <code>link.json</code>). Chartered B2B Procurement and Local Services TCs follow the same rule.',
         'They also share polymorphic token <code>binding</code> (<code>type</code> + <code>id</code>), horizontal <code>actions{}</code> maps, and declarative <code>policies[]</code>. The 6-state lifecycle (<code>incomplete</code> → <code>requires_escalation</code> → <code>ready_for_complete</code> → <code>complete_in_progress</code> → <code>completed</code> / <code>canceled</code>) stays uniform too.',
       ],
       callout: {
@@ -437,7 +437,7 @@ export default {
       title: 'Resolve and validate profiles and payloads with ucp-schema',
       body: [
         'Before publishing, Hearth &amp; Roam validates <code>giftwrap.json</code> with UCP’s <code>ucp-schema</code> resolver (installed via <code>cargo install ucp-schema</code>) and validation scripts.',
-        'First, the tool checks self-describing metadata (<code>name</code>, <code>version</code>, <code>$defs</code> keys matching <code>extends</code>) and validates discovery snippets against the three entity variants: <code>platform_schema</code>, <code>business_schema</code>, and <code>response_schema</code>.',
+        'First, it checks self-describing metadata (<code>name</code>, <code>version</code>, <code>$defs</code> keys matching <code>extends</code>). It also validates profile snippets against the three entity variants: <code>platform_schema</code>, <code>business_schema</code>, and <code>response_schema</code>.',
         'Next, it resolves <code>checkout.json</code> plus <code>$defs["dev.ucp.shopping.checkout"]</code> via <code>allOf</code>, validating create, update, read, and complete payloads under <code>ucp_request</code> and <code>ucp_response</code> rules.',
       ],
       callout: {
@@ -575,7 +575,7 @@ export default {
       chapter: 'recap',
       title: 'Checklist for authoring extensions and new verticals',
       body: [
-        '<ul class="takeaways"><li><b>Own namespace and host:</b> Publish under <code>com.{vendor}.*</code> (never <code>dev.ucp.*</code>) on an aligned HTTPS origin passing Authority Binding.</li><li><b>Compose with <code>extends</code>, <code>$defs</code>, and <code>requires</code>:</b> Mirror parents in <code>$defs</code> via <code>allOf</code>, version independently (<code>2026-05-01</code>), and bound <code>requires</code> ranges.</li><li><b>Keep schemas open:</b> Avoid the <b>root-array anti-pattern</b> (<b>Draft <code>main@6ebfda2</code></b>), <code>additionalProperties: false</code>, and closed <code>enum</code>/<code>oneOf</code>; annotate <code>ucp_request</code>/<code>ucp_response</code> and integer cents.</li><li><b>Reuse core primitives:</b> Build new verticals (Food/Lodging, B2B &amp; Local TCs) on <code>common/</code> types, token <code>binding</code>, <code>actions{}</code>, <code>policies[]</code>, and 6 states.</li><li><b>Test and weigh opt-in:</b> Validate with <code>ucp-schema</code> and fixtures; use Embedded Protocol or <code>continue_url</code> when Platforms skip custom extensions.</li></ul>',
+        '<ul class="takeaways"><li><b>Own namespace and host:</b> Publish <code>com.{vendor}.*</code> (never <code>dev.ucp.*</code>) on an aligned HTTPS origin passing Authority Binding.</li><li><b>Compose via <code>extends</code>, <code>$defs</code>, and <code>requires</code>:</b> Mirror parents in <code>$defs</code> with <code>allOf</code>, version independently (<code>2026-05-01</code>), and bound <code>requires</code>.</li><li><b>Keep schemas open:</b> Avoid the <b>root-array anti-pattern</b> (<b>Draft <code>main@6ebfda2</code></b>), <code>additionalProperties: false</code>, and closed <code>enum</code>/<code>oneOf</code>. Annotate <code>ucp_request</code>/<code>ucp_response</code> and integer minor units.</li><li><b>Reuse core:</b> Build Food, Lodging, and B2B/Local TCs on <code>common/</code> types, token <code>binding</code>, <code>actions{}</code>, <code>policies[]</code>, and 6 states.</li><li><b>Test and weigh opt-in:</b> Run <code>ucp-schema</code> and fixtures; fall back to Embedded Protocol or <code>continue_url</code> when unopted.</li></ul>',
       ],
       callout: {
         kind: 'next',

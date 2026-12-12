@@ -160,7 +160,7 @@ export default {
         {
           maya: maya({ state: 'dim', sub: 'wants 2 nights' }),
           compass: compass({ sub: 'tries line_items[]' }),
-          mismatch: box(398, 204, 'Retail Mismatch', {
+          mismatch: box(366, 204, 'Retail Mismatch', {
             icon: 'alert',
             tone: 'red',
             state: 'hot',
@@ -177,7 +177,7 @@ export default {
         },
         {
           tryRetail: link('compass', 'mismatch', { label: 'quantity: 2', tone: 'blue' }),
-          rejectRetail: link('mismatch', 'pinecrest', { label: 'mismatch', style: 'fail' }),
+          rejectRetail: link('mismatch', 'pinecrest', { label: 'mismatch', style: 'fail', labelAt: 0.72 }),
         },
         [
           { path: ['tryRetail'], kind: 'ucp', rate: 0.9 },
@@ -196,7 +196,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: '<code>stays[].totals</code> sums the full <code>stay_dates</code> window, never one night; optional per-night lines live inside root <code>subtotal.lines[]</code>.',
+        text: '<code>stays[].totals</code> sums the full <code>stay_dates</code> window, never one night; optional per-night lines live inside the root <code>subtotal</code> entry’s <code>lines[]</code>.',
       },
       changes: [
         '+ Stay Binding · Draft zone, stays[0]: Timber Cabin, rate_plan & totals[] & Compound stay bks_pine_01 panel',
@@ -255,7 +255,7 @@ export default {
       title: 'Decoupled booker, guest pool, and guest assignments advance lifecycle',
       body: [
         'Lodging separates the legal <code>booker</code> from cabin occupants (<code>guests[]</code>) for proxy, corporate, or multi-stay bookings. Platforms mint opaque, session-scoped <code>guest.id</code> values without PII or cross-merchant tracking.',
-        'Compass avoids sending occupant identity fields before readiness, then sends full-replacement <code>PUT /booking-sessions/bks_pine_01</code> adding <code>booker</code>, <code>guests[]</code> (<code>gst_01</code>, <code>gst_02</code>), and a <span class="term">guest assignment</span> per stay.',
+        'Compass avoids sending occupant identity fields before readiness. It then sends full-replacement <code>PUT /booking-sessions/bks_pine_01</code> adding <code>booker</code>, <code>guests[]</code> (<code>gst_01</code>, <code>gst_02</code>), and a <span class="term">guest assignment</span> per stay.',
         'Each guest assignment links a stay to a root guest via <code>guest_id</code> and <code>role</code> (<code>primary</code> or <code>accompanying</code>). Valid capacity moves along the 6-state lifecycle to <code>ready_for_complete</code>.',
       ],
       callout: {
@@ -310,7 +310,7 @@ export default {
       chapter: 'technique',
       title: 'Payment terms and polymorphic token binding split deposit dues',
       body: [
-        'Maya selects Pinecrest Lodge’s deposit plan via <code>PUT</code> (<code>selected_term_id: "pt_deposit_checkin"</code>). Reusing <code>dev.ucp.common.payment.terms</code>, Pinecrest splits <code>45000</code>¢ into <code>15000</code>¢ <code>immediate</code> plus <code>30000</code>¢ <code>deferred</code> at check-in.',
+        'Maya selects Pinecrest Lodge’s deposit plan via <code>PUT</code> (<code>selected_term_id: "pt_deposit_checkin"</code>). Reusing <code>dev.ucp.common.payment.terms</code> (extended to lodging in <code>main@6ebfda2</code>), Pinecrest splits <code>45000</code>¢ into <code>15000</code>¢ <code>immediate</code> plus <code>30000</code>¢ <code>deferred</code> at check-in.',
         'Schedule amounts sum strictly to the <code>45000</code>¢ all-in total, and any property-collected dues carry a <code>presentation: "disclosure"</code> warning targeting <code>$.payment.terms[0].schedules[1]</code>.',
         'Next, VaultPay calls <code>POST /tokenize</code> with polymorphic <code>binding</code> set to <code>dev.ucp.lodging.booking</code> and ID <code>bks_pine_01</code>, locking the single-use card token to this cabin session.',
       ],
@@ -374,7 +374,7 @@ export default {
       title: 'Cancellation policies classify refundability and rate-plan overrides',
       body: [
         'Before paying her <code>15000</code>¢ deposit, Maya asks whether she can cancel. Pinecrest Lodge enables Draft extension <code>dev.ucp.lodging.policy.cancellation</code> to publish machine-readable rules inside core <code>policies[]</code>.',
-        'A <span class="term">cancellation policy</span> is a response-only business rule stating tri-state <code>refundability</code> (<code>refundable</code>, <code>partially_refundable</code>, or <code>non_refundable</code>) alongside cutoff schedules in <code>description</code> and optional <code>url</code>.',
+        'A <span class="term">cancellation policy</span> is a response-only business rule stating tri-state <code>refundability</code> (<code>refundable</code>, <code>partially_refundable</code>, or <code>non_refundable</code>). Cutoff schedules appear in <code>description</code> alongside an optional <code>url</code>.',
         'Pinecrest defines tiered windows: free cancel <code>>= 7</code> days out (<code>refundable</code>), <code>50%</code> penalty <code>2–6</code> days out, and non-refundable under <code>48</code> hours. Narrowest <code>applies_to</code> JSONPath wins for non-refundable rate overrides plus a <code>disclosure</code> warning.',
       ],
       callout: {
@@ -405,7 +405,7 @@ export default {
           overBox: box(398, 232, 'applies_to Precedence', {
             icon: 'filter',
             tone: 'amber',
-            sub: '$.stays[0] replaces default',
+            sub: '$.stays[0] wins if present',
             tags: [tag('refundable (>=7d)', 'green')],
           }),
           pinecrest: pinecrest({ sub: 'policies[] response-only' }),
@@ -433,7 +433,7 @@ export default {
       body: [
         'Maya approves the <code>15000</code>¢ deposit and tiered cancellation terms. Compass sends <code>POST /booking-sessions/{id}/complete</code> with <code>Idempotency-Key</code> and her bound token, omitting <code>selected_term_id</code>.',
         'Because Maya’s bank requires 3DS2 step-up, Pinecrest Lodge reuses <code>dev.ucp.common.payment.authentication</code> (extended to lodging in <code>main@6ebfda2</code>). It returns <code>status: "complete_in_progress"</code> with <code>...payment.three_ds_challenge</code> inside response-only <code>actions{}</code>.',
-        'Compass mounts ClearSettle’s ACS surface, completes <code>action.ready</code> → <code>action.done</code> (falling back to <code>continue_url</code> on dismissal), and polls <code>GET</code>. While <code>complete_in_progress</code>, <code>PUT</code> is forbidden and <code>confirmation</code> is omitted.',
+        'Compass mounts the issuer’s ACS challenge URL, completes <code>action.ready</code> → <code>action.done</code> (falling back to <code>continue_url</code> on dismissal), and polls <code>GET</code>. While <code>complete_in_progress</code>, <code>PUT</code> is forbidden and <code>confirmation</code> is omitted.',
       ],
       callout: {
         kind: 'warn',
@@ -496,8 +496,8 @@ export default {
       title: 'Completed booking returns an immutable confirmation snapshot',
       body: [
         'ClearSettle settles the <code>15000</code>¢ immediate deposit, and Compass’s bounded <code>GET</code> poll receives <code>status: "completed"</code>.',
-        'Pinecrest Lodge populates the mandatory <code>confirmation</code> object (<code>id</code>, confirmation <code>label</code>, <code>pincode</code>, and <code>permalink_url</code>), omits <code>continue_url</code>, and sends Maya’s confirmation email.',
-        'The completed booking freezes the <code>2</code>-night stay, <code>45000</code>¢ pricing, <code>15000</code>¢ + <code>30000</code>¢ payment schedule, and governing <code>refundable</code> (<code>&gt;=7d</code>) policy as an immutable reservation snapshot.',
+        'Pinecrest Lodge populates the mandatory <code>confirmation</code> object (required <code>id</code>, plus optional <code>label</code>, <code>pincode</code>, and <code>permalink_url</code>). It omits <code>continue_url</code> and sends Maya’s confirmation email.',
+        'The completed booking freezes the <code>2</code>-night stay, <code>45000</code>¢ pricing, and <code>15000</code>¢ + <code>30000</code>¢ schedule. The governing <code>refundable</code> (<code>&gt;=7d</code>) policy locks as an immutable snapshot.',
       ],
       callout: {
         kind: 'tip',
@@ -575,17 +575,17 @@ export default {
         {
           maya: maya({ sub: 'may abandon/edit' }),
           compass: compass({ sub: 'watches expires_at' }),
-          driftBox: box(398, 76, 'Draft Schema Drift', {
+          driftBox: box(374, 76, 'Draft Schema Drift', {
             icon: 'alert',
             tone: 'amber',
             sub: 'main@6ebfda2 pre-release',
           }),
-          raceBox: box(398, 184, 'Inventory Hold Races', {
+          raceBox: box(374, 184, 'Inventory Hold Races', {
             icon: 'clock',
             tone: 'red',
             sub: 'expires_at · stock races',
           }),
-          scopeBox: box(398, 292, 'Post-Booking & GDS', {
+          scopeBox: box(374, 292, 'Post-Booking & GDS', {
             icon: 'layers',
             tone: 'pink',
             sub: 'edits/groups out of scope',
@@ -603,7 +603,7 @@ export default {
           c1: link('compass', 'driftBox', { fromSide: 'r', toSide: 'l', fromShift: -12, mid: 0.36, label: 'schema pin', tone: 'amber' }),
           h1: link('pinecrest', 'driftBox', { fromSide: 'l', toSide: 'r', fromShift: -12, mid: 0.36, label: 'draft edits', tone: 'amber' }),
           c2: link('compass', 'raceBox', { fromSide: 'r', toSide: 'l', label: '/cancel', tone: 'red' }),
-          h2: link('pinecrest', 'raceBox', { fromSide: 'l', toSide: 'r', label: 'sold out', style: 'fail' }),
+          h2: link('pinecrest', 'raceBox', { fromSide: 'l', toSide: 'r', label: 'sold out', style: 'fail', labelAt: 0.28 }),
           c3: link('compass', 'scopeBox', { fromSide: 'r', toSide: 'l', fromShift: 12, mid: 0.36, label: 'permalink', tone: 'pink' }),
           h3: link('pinecrest', 'scopeBox', { fromSide: 'l', toSide: 'r', fromShift: 12, mid: 0.36, label: 'direct edits', tone: 'pink' }),
         },
@@ -621,7 +621,7 @@ export default {
       body: [
         '<ul class="takeaways">'
           + '<li><b>Draft (main@6ebfda2) scope:</b> <code>dev.ucp.lodging</code> (<code>/booking-sessions</code>, <code>create_booking_session</code>) and <code>dev.ucp.lodging.booking</code> are pre-release drafts outside <code>v2026-08-25</code>.</li>'
-          + '<li><b>Compound stays &amp; roles:</b> <code>stays[]</code> binds <code>accommodation_type</code>, <code>stay_dates</code>, <code>occupancy</code>, and <b>rate plan</b>; <code>booker</code> stays decoupled from <code>guests[]</code> and <b>guest assignment</b> rows across the 6-state lifecycle.</li>'
+          + '<li><b>Compound stays &amp; roles:</b> <code>stays[]</code> binds <code>accommodation_type</code>, <code>stay_dates</code>, <code>occupancy</code>, and <b>rate plan</b>. Decoupled <code>booker</code>, <code>guests[]</code>, and <b>guest assignment</b> rows advance the 6-state lifecycle.</li>'
           + '<li><b>Cross-vertical payments:</b> <code>dev.ucp.common.payment.terms</code> splits <code>15000</code>¢ immediate plus <code>30000</code>¢ check-in dues summing to <code>45000</code>¢, paired with polymorphic token <code>binding</code> and 3DS2 <code>actions{}</code>.</li>'
           + '<li><b>Structured cancellations:</b> <code>dev.ucp.lodging.policy.cancellation</code> adds <code>refundability</code> tiers onto <code>policies[]</code> with longest-prefix <code>applies_to</code> precedence before freezing <code>confirmation</code>.</li>'
           + '<li><b>Draft trade-offs:</b> Isolate evolving <code>main@6ebfda2</code> schemas, honor <code>expires_at</code> holds and <code>totals_changed</code> notices, and handle post-booking edits outside initial flows.</li>'
