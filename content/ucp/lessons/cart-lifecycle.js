@@ -193,7 +193,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'Cart state is binary (exists or not_found). If every item on create_cart is out of stock, the Business may return ucp.status: "error" with no id.',
+        text: 'Cart state is binary (exists or <code>not_found</code>). If every item on <code>create_cart</code> is out of stock, the Business may return <code>ucp.status: "error"</code> with no <code>id</code>.',
       },
       changes: [
         '+ Cart Service & Cart REST & MCP operations panel',
@@ -248,13 +248,13 @@ export default {
       chapter: 'technique',
       title: 'Line items, estimated totals, actions, and extensions compose cleanly',
       body: [
-        'Inside <code>cart_hr_42</code>, <code>line_items[]</code> reuses checkout’s shape: kettle (<code>1</code>) and filters (<code>1</code>) default to <code>each</code>. Coffee sends integer <code>quantity: 250</code> with <code>quantity_unit</code> (<code>KGM</code>, <code>scale: 3</code>) for <code>1800</code> cents.',
+        'Inside <code>cart_hr_42</code>, <code>line_items[]</code> reuses checkout’s shape: kettle (<code>1</code>) and filters (<code>1</code>) default to <code>each</code>. Coffee sends integer <code>quantity: 250</code> with <code>item.quantity_unit</code> (<code>KGM</code>, <code>scale: 3</code>) for <code>1800</code> cents.',
         '<code>totals[]</code> gives an estimated <code>9500</code>-cent subtotal before final tax, alongside <code>context</code>, <code>continue_url</code>, <code>messages[]</code>, and response-only <code>actions{}</code>.',
         'Three multi-parent extensions augment both Cart and Checkout via <code>allOf</code>: <code>dev.ucp.shopping.discount</code>, <code>dev.ucp.common.loyalty</code>, and <code>dev.ucp.shopping.buyer_consent</code>.',
       ],
       callout: {
         kind: 'insight',
-        text: 'An outstanding Action in actions{} gates only its own effect: because carts have no status lifecycle, Compass can keep editing items.',
+        text: 'An outstanding Action in <code>actions{}</code> gates only its own effect: because carts have no status lifecycle, Compass can keep editing items.',
       },
       changes: [
         '+ Cart Payload zone, Core Cart, Multi-Parent Ext & Cart fields & extensions panel',
@@ -313,7 +313,7 @@ export default {
       ],
       callout: {
         kind: 'warn',
-        text: 'Never treat PUT /carts/{id} as a partial patch. Sending only the updated filter pack removes Maya’s kettle and beans.',
+        text: 'Never treat <code>PUT /carts/{id}</code> as a partial patch. Sending only the updated filter pack removes Maya’s kettle and beans.',
       },
       changes: [
         '+ Edit & Retry Guard & PUT replacement vs cancel rules panel',
@@ -358,7 +358,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'ECaP follows Embedded Protocol’s pattern: notifications omit id, carry the full cart object, and fall back to external continue_url if unsupported.',
+        text: 'ECaP follows Embedded Protocol’s pattern: notifications omit <code>id</code>, carry the full <code>cart</code> object, and fall back to external <code>continue_url</code> if unsupported.',
       },
       changes: [
         '+ ECaP Bridge, Sandboxed Frame zone & ep.cart.* JSON-RPC 2.0 flow panel',
@@ -411,7 +411,7 @@ export default {
       ],
       callout: {
         kind: 'insight',
-        text: 'While checkout is active, edits reflect back to cart_hr_42 for storefront recovery; after completion, the Business may clear the cart to return not_found.',
+        text: 'While checkout is active, edits reflect back to <code>cart_hr_42</code> for storefront recovery; after completion, the Business may clear the cart to return <code>not_found</code>.',
       },
       changes: [
         '+ Cart Store, Checkout Engine, ClearSettle / Tax & Cart-to-checkout conversion panel',

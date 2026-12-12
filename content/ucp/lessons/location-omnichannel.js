@@ -151,7 +151,7 @@ export default {
         '+ Warehouse Stock, Scraped Directory & Why blind lookup fails panel',
         '− Maya’s pickup request panel',
         '~ Closed hits 0 → 1',
-        '~ Nearest km — → 0.5',
+        '~ Nearest km unset → 0.5',
       ],
       metrics: { stores: 0, closedErr: { v: 1, tone: 'bad' }, km: 0.5, ctxOk: 'none' },
       scene: scene(
@@ -268,7 +268,7 @@ export default {
       title: 'Explicit distance and serves relations replace vague text queries',
       body: [
         'Compass sends an explicit <code>distance</code> predicate (<code>center</code> in WGS 84 degrees and inclusive <code>max: 2000</code> meters). Hearth &amp; Roam evaluates unrounded shortest WGS 84 geodesic distance and excludes <code>Marina Bar</code> (<code>4.3 km</code>).',
-        'Businesses must reject an unhonorably large <code>max</code> rather than clamping it, and must never derive <code>distance.center</code> from <code>context</code> or IP.',
+        'Businesses must reject a <code>max</code> it cannot honor rather than clamping it, and must never derive <code>distance.center</code> from <code>context</code> or IP.',
         'For serviceability, <code>serves</code> takes a one-entry map (<code>point</code> or coarse <code>address</code>) without exposing coverage geometry, and free-text <code>query</code> never relaxes explicit constraints.',
       ],
       callout: {
@@ -362,7 +362,7 @@ export default {
             '> [opens, closes): open at opens',
             '+ closes < opens: overnight',
             '+ 00:00-23:59: full local day',
-            '! no hours[] = unknown, not open',
+            '! no hours[] = unknown schedule',
           ]),
         },
         {
@@ -486,7 +486,7 @@ export default {
           marina: marina({ state: 'dim', sub: '4.3 km · excluded' }),
           amenPanel: panel(275, 422, 'Amenities + lookup response', [
             '+ inputs: [{ id: "loc_mission" }]',
-            '+ amenity.shopping.in_store_pickup',
+            '+ ...amenity.shopping.in_store_pickup',
             '+ com.hearthandroam.amenity.brew',
             '  "description" required per key',
             '# over max -> batch_limit_applied',
@@ -506,7 +506,7 @@ export default {
       title: 'Threading context.location into catalog, cart, and checkout',
       body: [
         'With <code>loc_mission</code> confirmed, Compass passes <code>context.location: "loc_mission"</code> into <code>dev.ucp.shopping.catalog.search</code>, <code>dev.ucp.shopping.catalog.lookup</code>, and Cart creation.',
-        'When <code>dev.ucp.shopping.fulfillment</code> extends Catalog, <code>context.location</code> scopes provisional pickup availability and pricing to Mission Roastery (while an explicit <code>filters.fulfills_to.location</code> takes precedence over <code>context</code>). Cart-to-checkout conversion carries that <code>context</code> forward.',
+        'When <code>dev.ucp.shopping.fulfillment</code> extends Catalog, <code>context.location</code> scopes provisional pickup availability and pricing to Mission Roastery (while an explicit <code>filters.fulfills_to.location</code> takes precedence over <code>context</code>). Converting a cart to checkout carries that <code>context</code> forward.',
         'On Checkout, Compass submits <code>"loc_mission"</code> as <code>selected_destination_id</code> on the pickup method, promoting the hint into an authoritative binding.',
       ],
       callout: {

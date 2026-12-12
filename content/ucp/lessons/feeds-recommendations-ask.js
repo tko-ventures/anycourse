@@ -179,7 +179,7 @@ export default {
       body: [
         'Hearth &amp; Roam enables <code>dev.ucp.common.feed</code> (<code>config.endpoint</code>) plus <code>dev.ucp.shopping.catalog.feed</code>. Compass polls one small HTTPS feed list (authenticated via <code>UCP-Agent</code>) instead of <code>500</code> search calls.',
         'Each feed entry points to a <span class="term">feed manifest</span>: an immutable snapshot document at its own HTTPS URL listing <code>generated_at</code>, retention <code>expires_at</code>, and sharded <code>files[]</code>.',
-        'Those sharded files use reverse-domain <code>format</code> profiles for gzipped JSONL (<code>*.catalog.jsonl</code>) or nested Parquet (<code>*.catalog.parquet</code>). Sync catalog search calls drop to <code>0</code>.',
+        'Those sharded files use reverse-domain <code>format</code> profiles for gzipped JSONL (<code>...catalog.jsonl</code>) or nested Parquet (<code>...catalog.parquet</code>). Sync catalog search calls drop to <code>0</code>.',
       ],
       callout: {
         kind: 'insight',
