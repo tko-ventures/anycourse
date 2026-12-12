@@ -290,7 +290,7 @@ export default {
       body: [
         '<ul class="takeaways"><li>A TTL bounds how long a copy can be wrong: at most the TTL after it was stored.</li><li>Redis never serves an expired key: it removes it on access, or in a background sweep.</li><li>Short TTLs are fresh but reload everything: the database pays for changes that never happened.</li><li>Invalidate on write: update the database, then delete the key. Delete, do not overwrite.</li><li>A slow reader or a crash can still leave a stale copy, so keep a TTL as the backstop.</li><li>Eviction makes room and expiry removes old copies. In Redis, choose a <code>maxmemory-policy</code>.</li></ul>',
       ],
-      callout: { kind: 'next', text: 'Next up: <b>Consistent Hashing</b>. When one cache server is not enough, which server holds which key?' },
+      callout: { kind: 'next', text: 'Next up: <b>Read-Through, Write-Behind &amp; Refresh-Ahead</b>. Who owns talking to the database when cache-aside is not enough?' },
       metrics: { ttl: 60, window: { v: '< 1 s', tone: 'good' }, stale: 0, db: 33, hit: 94.4 },
       scene: scene(
         base({

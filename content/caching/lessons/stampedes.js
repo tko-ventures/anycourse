@@ -356,7 +356,7 @@ export default {
       body: [
         '<ul class="takeaways"><li>When a popular key expires, every request in the rebuild window misses: a stampede of rate × rebuild time.</li><li>Single-flight makes it one rebuild per app server; a lock in the cache makes it one for the fleet.</li><li>Serving the old copy while one refresh runs means nobody waits; XFetch refreshes early, at random, with no lock.</li><li>Keys written together expire together: add jitter to their TTLs.</li><li>A hot key overloads the one server that owns it: keep it in app memory for a moment, or split it into copies.</li></ul>',
       ],
-      callout: { kind: 'insight', text: 'That is the course. A cache works because reads are skewed, and it needs a plan for stale copies. Spread over servers, it needs a way to place keys that survives adding one: a hash ring or fixed slots. And its most popular keys need protecting, from expiry and from their own popularity.' },
+      callout: { kind: 'next', text: 'Next up: <b>2026 Engines: Valkey, Redis 8, Memcached, Dragonfly &amp; Garnet</b>. How modern cache engines scale across today’s multi-core CPUs and licenses.' },
       metrics: { traffic: 150000, burst: 11, held: 0, slowest: 0.2, busiest: { v: 50, tone: 'good' } },
       scene: replicaScene,
     },
