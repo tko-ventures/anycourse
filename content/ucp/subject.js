@@ -29,9 +29,9 @@ export const modules = [
     tone: 'slate',
     blurb: 'Why N×M agentic integrations fail, how reverse-domain namespaces bind authority, and how /.well-known/ucp discovery works.',
     lessons: [
-      { id: 'why-ucp', title: 'Why UCP Exists: Solving N×M Agentic Commerce', planned: true },
-      { id: 'namespaces-authority', title: 'Reverse-Domain Namespaces & Authority Binding', planned: true },
-      { id: 'profiles-discovery', title: 'Discovery Profiles (/.well-known/ucp & UCP-Agent)', planned: true },
+      { id: 'why-ucp', title: 'Why UCP Exists: Solving N×M Agentic Commerce' },
+      { id: 'namespaces-authority', title: 'Reverse-Domain Namespaces & Authority Binding' },
+      { id: 'profiles-discovery', title: 'Discovery Profiles (/.well-known/ucp & UCP-Agent)' },
     ],
   },
   {
