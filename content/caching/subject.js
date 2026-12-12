@@ -42,9 +42,9 @@ export const modules = [
     tone: 'blue',
     blurb: 'Beyond LRU with W-TinyLFU, S3-FIFO, SIEVE and LRM, memory layout, HEXPIRE, and Miss Ratio Curves.',
     lessons: [
-      { id: 'eviction-algorithms', title: 'Beyond LRU: W-TinyLFU, S3-FIFO, SIEVE & LRM', planned: true },
-      { id: 'memory-layout-fragmentation', title: 'Memory Layout, Slabs, Fragmentation & HEXPIRE', planned: true },
-      { id: 'working-set-mrc', title: 'Working Set Sizing, Cache Cliffs & Miss Ratio Curves', planned: true },
+      { id: 'eviction-algorithms', title: 'Beyond LRU: W-TinyLFU, S3-FIFO, SIEVE & LRM' },
+      { id: 'memory-layout-fragmentation', title: 'Memory Layout, Slabs, Fragmentation & HEXPIRE' },
+      { id: 'working-set-mrc', title: 'Working Set Sizing, Cache Cliffs & Miss Ratio Curves' },
     ],
   },
   {

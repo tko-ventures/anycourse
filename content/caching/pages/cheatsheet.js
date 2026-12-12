@@ -132,7 +132,7 @@ export const useCases = [
 export const MATRICES = {
   eviction: [
     ['LRU (Doubly-linked list)', 'Pointer move under lock per hit', 'Vulnerable to scan pollution; high multi-core lock contention.'],
-    ['W-TinyLFU (Caffeine / Moka)', 'Window + 4-bit Count-Min Sketch', 'Admits only if candidate frequency beats victim; strong scan resistance.'],
+    ['W-TinyLFU (Caffeine / Otter)', 'Window + 4-bit Count-Min Sketch', 'Admits only if candidate frequency beats victim; strong scan resistance.'],
     ['S3-FIFO (SOSP ’23)', 'Small + Main + Ghost FIFO + 2-bit counter', 'Filters one-hit wonders early; lock-free hit path (~6× LRU scaling).'],
     ['SIEVE (NSDI ’24)', '1 FIFO queue + hand + 1 visited bit', 'Simpler than LRU; zero list move on hit (only sets 1 bit).'],
     ['LRM (Redis 8.6+ allkeys-lrm)', 'Timestamp updated on writes only', 'Evicts oldest written/modified entries regardless of read frequency.'],
