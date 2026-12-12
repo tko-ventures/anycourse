@@ -132,6 +132,15 @@ export const modules = [
 
 /** Extra pages of this subject, in the top bar and on its map: #/ucp/<id>. */
 export const pages = [
+  {
+    id: 'cheatsheet',
+    title: 'Cheatsheet',
+    icon: 'table',
+    blurb: 'Failure diagnostics, v2026-08-25 & draft@6ebfda2 capability matrix, transport/handler pickers, and RFC 9421 verification checklist.',
+    nav: true,
+    card: true,
+    load: () => import('./pages/cheatsheet.js'),
+  },
   { builtin: 'glossary' },
 ];
 
@@ -144,8 +153,18 @@ export const kinds = {
   hook: { shape: 'sq', tone: 'pink', label: 'webhook / event' },
 };
 
-/** Optional ground truth for `npm run facts` (docs/GROUND-TRUTH.md); wired in Step 2. */
-export const facts = null;
+/** Ground truth for `npm run facts` and `npm run content`, dumped from Universal-Commerce-Protocol/ucp. */
+export const facts = {
+  source: 'facts/ucp-v2026-08-25.json',
+  pattern: 'dev\\.ucp\\.[a-z0-9_]+(?:\\.[a-z0-9_]+)*|UCP-Agent|Signature-Input|Content-Digest|Idempotency-Key|Request-Id|X-API-Key|Signature-Agent|requires_escalation|ready_for_complete|complete_in_progress|requires_buyer_input|requires_buyer_review|continue_url|\\$requestConstraints|map_order|supported_versions|payment_handlers|available_instruments|ucp_request|ucp_response|request_constraints|(?:ec|action)\\.(?:ready|start|complete|auth|error|done)|invalid_profile_url|profile_unreachable|profile_malformed|version_unsupported|capabilities_incompatible|signature_missing|signature_invalid|key_not_found|digest_mismatch|algorithm_unsupported|com\\.google\\.pay|dev\\.shopify\\.shop_pay',
+  allow: [],
+  ignore: '',
+};
 
-/** Optional canonical claims for `npm run content`; wired in Step 2. */
-export const claims = [];
+/** Canonical claims across lessons so verified protocol facts cannot drift apart (npm run content). */
+export const claims = [
+  { id: 'checkout-statuses', pattern: 'checkout\\s+status(?:es)?[^.\\n]{0,35}?(\\d+)\\s+(?:values|states|statuses)', value: '6' },
+  { id: 'sig-rfc', pattern: 'HTTP\\s+Message\\s+Signatures[^.\\n]{0,35}?RFC\\s+(\\d+)', value: '9421' },
+  { id: 'digest-rfc', pattern: 'Content-Digest[^.\\n]{0,35}?RFC\\s+(\\d+)', value: '9530' },
+  { id: 'well-known-path', pattern: 'well-known\\s+(?:URI|path)[^.\\n]{0,35}?(/.well-known/ucp)', value: '/.well-known/ucp' },
+];
