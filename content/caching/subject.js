@@ -110,9 +110,9 @@ export const modules = [
     tone: 'amber',
     blurb: 'Stopping cache poisoning and cache deception, safe hot-key detection and warming, and surviving cache avalanches.',
     lessons: [
-      { id: 'cache-security', title: 'Web Cache Poisoning, Cache Deception & Tenant Isolation', planned: true },
-      { id: 'observability-sizing-ops', title: 'Observability, Hot-Key Detection & Safe Warming', planned: true },
-      { id: 'failure-modes-resilience', title: 'Cache Avalanches, Circuit Breakers & Origin Protection', planned: true },
+      { id: 'cache-security', title: 'Web Cache Poisoning, Cache Deception & Tenant Isolation' },
+      { id: 'observability-sizing-ops', title: 'Observability, Hot-Key Detection & Safe Warming' },
+      { id: 'failure-modes-resilience', title: 'Cache Avalanches, Circuit Breakers & Origin Protection' },
     ],
   },
   {
