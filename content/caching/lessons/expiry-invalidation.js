@@ -16,7 +16,7 @@ const req = link('shoppers', 'app', { label: 'GET' });
 const toDb = (o = {}) => link('app', 'db', { label: 'on a miss', ...o });
 const toCache = link('app', 'cache', { label: 'look up', fromSide: 't', toSide: 'b', fromShift: -30, toShift: -60 });
 const edit = link('admin', 'app', { label: 'new price', toSide: 'b' });
-const inval = (label, o = {}) => link('app', 'cache', { label, fromSide: 't', toSide: 'b', fromShift: 30, toShift: 40, mid: 0.3, tone: 'amber', ...o });
+const inval = (label, o = {}) => link('app', 'cache', { label, fromSide: 't', toSide: 'b', fromShift: 30, toShift: 40, mid: 0.3, labelAt: 0.7, tone: 'amber', ...o });
 
 // cache-aside reads, as in Why Cache: hits return from the cache, misses go on to the database
 const hit = { path: ['req', 'toCache'], weight: 0.95 };
@@ -57,7 +57,8 @@ export default {
     ['meta', 'delete'],
     ['repl', 'new value'],
   ],
-  // Deliberate: TTL and staleness show 'none', 'forever' or '< 1 s' as text in some steps.
+  // Deliberate: TTL and staleness show 'none', 'forever' or '< 1 s' as text; step 9 replaces
+  // evicted slot 4 (E) with H; recap keeps the settled delete-on-write state.
   checks: { ignore: ['metric-shape@metrics', 'continuity@step 9', 'step-changes-something@recap'] },
   goals: [
     { text: 'TTL: how expiry bounds how long a copy can be wrong', step: 2 },
@@ -88,12 +89,12 @@ export default {
     },
     {
       q: 'The app deletes A from the cache after every price change. Why keep a TTL on the entries as well?',
-      options: ['Redis refuses to store a key that has no TTL', 'A stale copy can slip back in; the TTL limits its life', 'The TTL makes each delete reach the cache sooner'],
+      options: ['Valkey and Redis refuse to store a key with no TTL', 'A stale copy can slip back in; the TTL limits its life', 'The TTL makes each delete reach the cache sooner'],
       answer: 1,
       why: 'Invalidation can fail: the app crashes between the two writes, or a slow reader stores an old value after the delete. Without a TTL that copy stays wrong until it is evicted, which may be never.',
     },
     {
-      q: 'Redis runs with <code>maxmemory</code> set and the default <code>maxmemory-policy</code>. The cache fills up. What happens to the next SET?',
+      q: 'Valkey or Redis runs with <code>maxmemory</code> set and the default <code>maxmemory-policy</code>. The cache fills up. What happens to the next SET?',
       options: ['It fails with an out-of-memory error', 'The least recently used key is evicted to make room', 'The key closest to expiring is removed first'],
       answer: 0,
       why: 'The default policy is <code>noeviction</code>: reads still work, but writes that add data are refused. A cache should choose an eviction policy such as <code>allkeys-lru</code>.',
@@ -121,10 +122,11 @@ export default {
       chapter: 'solution',
       title: 'Every copy gets a time to live',
       body: [
-        'The app now stores each product with a <span class="term">TTL</span> (time to live): how long the copy may be served. In Redis that is <code>SET product:A 24.90 EX 60</code>. When the 60 s run out, the entry <span class="term">expires</span> and is gone.',
+        'The app now stores each product with a <span class="term">TTL</span> (time to live): how long the copy may be served. In Valkey and Redis that is <code>SET product:A 24.90 EX 60</code>, or <code>EXPIRE</code> on an existing key. When the 60 s run out, the entry <span class="term">expires</span> and is gone.',
         'The next read of A misses, reads 19.90 from the database and stores it with a new 60 s TTL.',
         'A copy can still be wrong, but only until it expires: at most 60 s after it was stored.',
       ],
+      callout: { kind: 'tip', text: '<code>SET … EX</code> and <code>EXPIRE</code> set a TTL on a whole key. Per-field hash TTLs (<code>HEXPIRE</code>, covered in Module 02) now let Valkey 9 and Redis 8 expire individual fields inside a hash.' },
       changes: ['~ Entries stored with a 60 s TTL', '~ A expired and reloaded at 19.90', '~ Stale entries 1 → 0', '~ Database 30 → 33 q/s, hit rate 95 → 94.4%'],
       metrics: { ttl: 60, window: 60, stale: 0, db: 33, hit: 94.4 },
       scene: scene(
@@ -138,8 +140,8 @@ export default {
       chapter: 'technique',
       title: 'An expired entry is never served',
       body: [
-        'Expiry does not need a timer per key. Redis removes expired keys in two ways.',
-        '<b>On access</b>: when a read finds a key past its time, Redis deletes it and answers as a miss. <b>In the background</b>: it periodically tests a few random keys that have a TTL and deletes the expired ones. Keys nobody reads again do not pile up.',
+        'Expiry does not need a timer per key. Valkey and Redis remove expired keys in two ways.',
+        '<b>On access</b>: when a read finds a key past its time, Valkey or Redis deletes it and answers as a miss. <b>In the background</b>: it periodically tests a few random keys that have a TTL and deletes the expired ones. Keys nobody reads again do not pile up.',
         'Here C and F are past their TTL. F was already swept; C goes on the next read or sweep. Neither is ever returned.',
       ],
       changes: ['~ C expired, not yet removed', '− F removed by the background sweep', '~ Panel: how expired keys are removed'],
@@ -147,7 +149,7 @@ export default {
       scene: scene(
         base({
           entries: entries('ABCDEFG', { cells: { 2: 'dim', 4: 'gone', 5: 'gone' } }),
-          panel: info('Redis: removing expired keys', ['  read finds it expired → delete', '  sweep: sample keys with a TTL', '+ expired keys are never served', '# TTL product:A → seconds left']),
+          panel: info('Valkey & Redis: removing expired keys', ['  read finds it expired → delete', '  sweep: sample keys with a TTL', '+ expired keys are never served', '# TTL product:A → seconds left']),
         }),
         readLinks,
         [reads()],
@@ -160,7 +162,7 @@ export default {
       body: [
         'Marketing wants price changes live within seconds, so the team tries a 5 s TTL.',
         'Expiry cannot tell a changed price from an unchanged one. Each of the 200 popular products is now reloaded every 5 s, whether it changed or not: 40 extra reads a second. Database load more than doubles, from 33 to 70.',
-        'Long TTLs save the database and serve old data longer. No TTL gives both.',
+        'Long TTLs save the database, but serve old data longer. No TTL setting gives both freshness and low load.',
       ],
       callout: { kind: 'insight', text: 'All numbers here are illustrative: 600 req/s, 200 popular products, each reloaded once per TTL, on top of 30 q/s of ordinary misses.' },
       changes: ['~ TTL 60 → 5 s', '~ Panel: TTL against load', '~ Database 33 → 70 q/s, hit rate 94.4 → 88.3%'],
@@ -256,7 +258,7 @@ export default {
           entries: entries('ABCDEFG', { cells: { 0: 'hot', 4: 'gone' } }),
           panel: info('Write-through', ['  1. UPDATE products … 19.90', '  2. SET product:A 19.90 EX 60', '+ next read of A: hit, 19.90', '# every write costs a cache write']),
         }),
-        { req, toCache, toDb: toDb({ label: 'write' }), edit, inval: inval('SET A') },
+        { req, toCache, toDb: toDb({ label: 'write, miss' }), edit, inval: inval('SET A') },
         [reads(), write, tell('repl')],
       ),
     },
@@ -266,18 +268,18 @@ export default {
       title: 'Eviction is not expiry',
       body: [
         'Memory still runs out. To store H, the full cache <em>evicts</em> its least recently used entry, D: a copy that was still correct, removed only to make room. Expiry removes a copy because it is too old.',
-        'In Redis, <code>maxmemory</code> caps memory and <code>maxmemory-policy</code> picks the victim: <code>allkeys-lru</code> or <code>allkeys-lfu</code>, for example. The <code>volatile-</code> policies only evict keys that have a TTL.',
+        'In Valkey and Redis, <code>maxmemory</code> caps memory and <code>maxmemory-policy</code> picks the victim: <code>allkeys-lru</code> or <code>allkeys-lfu</code>. Any <code>volatile-*</code> policy evicts only keys with a TTL. Redis 8.6+ also adds <code>allkeys-lrm</code> and <code>volatile-lrm</code> (Least Recently Modified), evicting oldest-written keys regardless of reads.',
         'The default is <code>noeviction</code>: when memory is full, writes fail with an out-of-memory error. Set a policy for a cache.',
       ],
-      callout: { kind: 'tip', text: '<code>INFO stats</code> counts them apart: <code>expired_keys</code> and <code>evicted_keys</code>. Many evictions mean the cache is too small, not that the TTL is too short.' },
-      changes: ['+ H cached', '− D evicted to make room', '~ Panel: Redis memory settings', '− Write-through flow'],
+      callout: { kind: 'tip', text: 'In both Valkey and Redis, <code>INFO stats</code> counts them apart: <code>expired_keys</code> and <code>evicted_keys</code>. Many evictions mean the cache is too small, not that the TTL is too short.' },
+      changes: ['+ H cached', '− D evicted to make room', '~ Panel: Valkey & Redis memory settings', '− Write-through flow'],
       metrics: { ttl: 60, window: { v: '< 1 s', tone: 'good' }, stale: 0, db: 33, hit: 94.4 },
       scene: scene(
         base({
           admin: admin(),
           cache: cache({ sub: 'full' }),
           entries: entries('ABCDHFG', { cells: { 3: 'gone', 4: 'hot' } }),
-          panel: info('Redis memory settings', ['  maxmemory 100mb', '+ maxmemory-policy allkeys-lru', '# default policy: noeviction', '# → full cache refuses writes']),
+          panel: info('Valkey & Redis memory settings', ['  maxmemory 100mb', '+ maxmemory-policy allkeys-lru', '# default policy: noeviction', '# → full cache refuses writes']),
         }),
         { req, toCache, toDb: toDb(), edit },
         [reads()],
@@ -288,7 +290,7 @@ export default {
       chapter: 'recap',
       title: 'Keeping copies right',
       body: [
-        '<ul class="takeaways"><li>A TTL bounds how long a copy can be wrong: at most the TTL after it was stored.</li><li>Redis never serves an expired key: it removes it on access, or in a background sweep.</li><li>Short TTLs are fresh but reload everything: the database pays for changes that never happened.</li><li>Invalidate on write: update the database, then delete the key. Delete, do not overwrite.</li><li>A slow reader or a crash can still leave a stale copy, so keep a TTL as the backstop.</li><li>Eviction makes room and expiry removes old copies. In Redis, choose a <code>maxmemory-policy</code>.</li></ul>',
+        '<ul class="takeaways"><li>A TTL bounds how long a copy can be wrong: at most the TTL after it was stored.</li><li>Valkey and Redis never serve an expired key: they remove it on access, or in a background sweep.</li><li>Short TTLs are fresh but reload everything: the database pays for changes that never happened.</li><li>Invalidate on write: update the database, then delete the key. Delete, do not overwrite.</li><li>A slow reader or a crash can still leave a stale copy, so keep a TTL as the backstop.</li><li>Eviction makes room and expiry removes old copies. In Valkey and Redis, choose a <code>maxmemory-policy</code>.</li></ul>',
       ],
       callout: { kind: 'next', text: 'Next up: <b>Read-Through, Write-Behind &amp; Refresh-Ahead</b>. Who owns talking to the database when cache-aside is not enough?' },
       metrics: { ttl: 60, window: { v: '< 1 s', tone: 'good' }, stale: 0, db: 33, hit: 94.4 },

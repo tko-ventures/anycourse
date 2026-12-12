@@ -32,8 +32,8 @@ export const modules = [
     lessons: [
       { id: 'why-cache', title: 'Why Cache' },
       { id: 'expiry-invalidation', title: 'Expiry & Invalidation' },
-      { id: 'caching-patterns', title: 'Read-Through, Write-Behind & Refresh-Ahead', planned: true },
-      { id: 'negative-caching-filters', title: 'Penetration, Negative Caching & Bloom Filters', planned: true },
+      { id: 'caching-patterns', title: 'Read-Through, Write-Behind & Refresh-Ahead' },
+      { id: 'negative-caching-filters', title: 'Penetration, Negative Caching & Bloom Filters' },
     ],
   },
   {
