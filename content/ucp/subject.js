@@ -76,8 +76,8 @@ export const modules = [
     tone: 'orange',
     blurb: 'Driving the six-state checkout lifecycle, fulfillment, discounts, loyalty, consent, draft return policies, and post-purchase signed order webhooks.',
     lessons: [
-      { id: 'checkout-state-machine', title: 'The Checkout State Machine & Error Severities', planned: true },
-      { id: 'fulfillment-extension', title: 'Fulfillment: Shipping, BOPIS & Multi-Group Delivery', planned: true },
+      { id: 'checkout-state-machine', title: 'The Checkout State Machine & Error Severities' },
+      { id: 'fulfillment-extension', title: 'Fulfillment: Shipping, BOPIS & Multi-Group Delivery' },
       { id: 'discounts-loyalty-consent', title: 'Discounts, Loyalty & Buyer Consent', planned: true },
       { id: 'purchase-options-returns', title: 'Purchase Options, Subscriptions & Return Policies (Draft)', planned: true },
       { id: 'order-webhooks', title: 'Orders, Signed Webhooks & Adjustments', planned: true },
