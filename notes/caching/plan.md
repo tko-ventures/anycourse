@@ -24,7 +24,7 @@ Icons and tones stay fixed across all 30 lessons (using ONLY valid glyphs from `
 | Shoppers / browsers / API clients | `icon: 'users'` or `'user'`, `tone: 'orange'` |
 | Product page / App servers / API workers | `icon: 'service'`, `tone: 'blue'` |
 | Admin / price editor / policy / security guard | `icon: 'gear'` or `'shield'`, `tone: 'amber'` |
-| Cache / L1 / L2 / KV Pool / CDN Edge / Shield | `zone(...)` or `log(...)` or `box(..., { icon: 'layers' \| 'globe' \| 'cloud' \| 'disk' \| 'server', tone: 'teal' })` |
+| Cache / L1 / L2 / KV Pool / CDN Edge / Shield | `zone(...)` or `log(...)` or `box(..., { icon: 'layers' \| 'globe' \| 'cloud' \| 'disk' \| 'broker', tone: 'teal' })` |
 | Database / Origin store / Vector index / GPU HBM | `icon: 'db'` or `'table'`, `tone: 'violet'` |
 | CDC stream / Debezium / Outbox / Invalidation bus | `icon: 'stream'` or `'bell'`, `tone: 'pink'` |
 | AI Assistant / LLM Router / Prefill / Decode / Filter | `icon: 'zap'` or `'split'` or `'search'` or `'filter'`, `tone: 'blue'` |

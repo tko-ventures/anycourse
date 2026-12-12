@@ -1,0 +1,2622 @@
+{
+  "version": "Valkey 9.2.2 · Redis 8.12.2 · Memcached 1.6.46 · HTTP RFC 9111/9211/9213/9875",
+  "source": "Docker images valkey/valkey:9 (9.2.2), redis:8 (8.12.2), memcached:1.6-alpine (1.6.46)",
+  "generatedAt": "2026-12-12",
+  "names": {
+    "acl-pubsub-default": {
+      "scope": "valkey-redis-config",
+      "default": "resetchannels",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aclfile": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "acllog-max-len": {
+      "scope": "valkey-redis-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-defrag-cycle-max": {
+      "scope": "valkey-redis-config",
+      "default": "25",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-defrag-cycle-min": {
+      "scope": "valkey-redis-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-defrag-cycle-us": {
+      "scope": "valkey-config",
+      "default": "500",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "active-defrag-ignore-bytes": {
+      "scope": "valkey-redis-config",
+      "default": "104857600",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-defrag-max-scan-fields": {
+      "scope": "valkey-redis-config",
+      "default": "1000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-defrag-threshold-lower": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-defrag-threshold-upper": {
+      "scope": "valkey-redis-config",
+      "default": "100",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "active-expire-effort": {
+      "scope": "valkey-redis-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "activedefrag": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "activerehashing": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "always-show-logo": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aof-load-truncated": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aof-rewrite-cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aof-rewrite-incremental-fsync": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aof-timestamp-enabled": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aof-use-rdb-preamble": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "aof_rewrite_cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "appenddirname": {
+      "scope": "valkey-redis-config",
+      "default": "appendonlydir",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "appendfilename": {
+      "scope": "valkey-redis-config",
+      "default": "appendonly.aof",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "appendfsync": {
+      "scope": "valkey-redis-config",
+      "default": "everysec",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "appendonly": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "auto-aof-rewrite-min-size": {
+      "scope": "valkey-redis-config",
+      "default": "67108864",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "auto-aof-rewrite-percentage": {
+      "scope": "valkey-redis-config",
+      "default": "100",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "availability-zone": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "bgsave-cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "bgsave_cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "bind": {
+      "scope": "valkey-redis-config",
+      "default": "* -::*",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "bind-source-addr": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "bio-cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "bio_cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "busy-reply-threshold": {
+      "scope": "valkey-redis-config",
+      "default": "5000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "client-output-buffer-limit": {
+      "scope": "valkey-redis-config",
+      "default": "normal 0 0 0 slave 268435456 67108864 60 pubsub 33554432 8388608 60",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "client-query-buffer-limit": {
+      "scope": "valkey-redis-config",
+      "default": "1073741824",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-allow-pubsubshard-when-down": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-allow-reads-when-down": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-allow-replica-migration": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-announce-bus-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-announce-client-ipv4": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-announce-client-ipv6": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-announce-client-port": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-announce-client-tls-port": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-announce-hostname": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-announce-human-nodename": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-announce-ip": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-announce-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-announce-tls-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-blacklist-ttl": {
+      "scope": "valkey-config",
+      "default": "60",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-config-file": {
+      "scope": "valkey-redis-config",
+      "default": "nodes.conf",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-config-save-behavior": {
+      "scope": "valkey-config",
+      "default": "sync",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-databases": {
+      "scope": "valkey-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-enabled": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-link-sendbuf-limit": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-manual-failover-timeout": {
+      "scope": "valkey-config",
+      "default": "5000",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-migration-barrier": {
+      "scope": "valkey-redis-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-node-timeout": {
+      "scope": "valkey-redis-config",
+      "default": "15000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-preferred-endpoint-type": {
+      "scope": "valkey-redis-config",
+      "default": "ip",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-replica-no-failover": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-replica-priority": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-replica-validity-factor": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-require-full-coverage": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-slave-no-failover": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-slave-validity-factor": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "cluster-slot-migration-log-max-len": {
+      "scope": "valkey-config",
+      "default": "1000",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "cluster-slot-stats-enabled": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "commandlog-execution-slower-than": {
+      "scope": "valkey-config",
+      "default": "10000",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "commandlog-large-reply-max-len": {
+      "scope": "valkey-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "commandlog-large-request-max-len": {
+      "scope": "valkey-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "commandlog-reply-larger-than": {
+      "scope": "valkey-config",
+      "default": "1048576",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "commandlog-request-larger-than": {
+      "scope": "valkey-config",
+      "default": "1048576",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "commandlog-slow-execution-max-len": {
+      "scope": "valkey-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "crash-log-enabled": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "crash-memcheck-enabled": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "daemonize": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "databases": {
+      "scope": "valkey-redis-config",
+      "default": "16",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "dbfilename": {
+      "scope": "valkey-redis-config",
+      "default": "dump.rdb",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "dir": {
+      "scope": "valkey-redis-config",
+      "default": "/data",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "disable-thp": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "dual-channel-replication-enabled": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "enable-debug-command": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "enable-module-command": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "enable-protected-configs": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "extended-redis-compatibility": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "forkless-infrastructure-enabled": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "forkless-policy": {
+      "scope": "valkey-config",
+      "default": "require-fork",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "hash-max-listpack-entries": {
+      "scope": "valkey-redis-config",
+      "default": "512",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "hash-max-listpack-value": {
+      "scope": "valkey-redis-config",
+      "default": "64",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "hash-max-ziplist-entries": {
+      "scope": "valkey-redis-config",
+      "default": "512",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "hash-max-ziplist-value": {
+      "scope": "valkey-redis-config",
+      "default": "64",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "hash-seed": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "hide-user-data-from-log": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "hll-sparse-max-bytes": {
+      "scope": "valkey-redis-config",
+      "default": "3000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "hotkeys-sampling-percentage": {
+      "scope": "valkey-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "hotkeys-top-k": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "hotkeys-window-seconds": {
+      "scope": "valkey-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "hz": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "ignore-warnings": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "import-mode": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "io-threads": {
+      "scope": "valkey-redis-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "jemalloc-bg-thread": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "latency-monitor-threshold": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "latency-tracking": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "latency-tracking-info-percentiles": {
+      "scope": "valkey-redis-config",
+      "default": "50 99 99.9",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lazyfree-lazy-eviction": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lazyfree-lazy-expire": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lazyfree-lazy-server-del": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lazyfree-lazy-user-del": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lazyfree-lazy-user-flush": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lfu-decay-time": {
+      "scope": "valkey-redis-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lfu-log-factor": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "list-compress-depth": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "list-max-listpack-size": {
+      "scope": "valkey-redis-config",
+      "default": "-2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "list-max-ziplist-size": {
+      "scope": "valkey-redis-config",
+      "default": "-2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "locale-collate": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "log-format": {
+      "scope": "valkey-config",
+      "default": "legacy",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "log-timestamp-format": {
+      "scope": "valkey-config",
+      "default": "legacy",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "logfile": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "loglevel": {
+      "scope": "valkey-redis-config",
+      "default": "notice",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "lua-time-limit": {
+      "scope": "valkey-redis-config",
+      "default": "5000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "masterauth": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "masteruser": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "max-new-connections-per-cycle": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "max-new-tls-connections-per-cycle": {
+      "scope": "valkey-redis-config",
+      "default": "1",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxclients": {
+      "scope": "valkey-redis-config",
+      "default": "10000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxclients-reserved": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "maxmemory": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxmemory-clients": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxmemory-eviction-tenacity": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxmemory-policy": {
+      "scope": "valkey-redis-config",
+      "default": "noeviction",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxmemory-samples": {
+      "scope": "valkey-redis-config",
+      "default": "5",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "maxmemory-scripts": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "min-replicas-max-lag": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "min-replicas-to-write": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "min-slaves-max-lag": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "min-slaves-to-write": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "mptcp": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "no-appendfsync-on-rewrite": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "notify-keyspace-events": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "oom-score-adj": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "oom-score-adj-values": {
+      "scope": "valkey-redis-config",
+      "default": "0 200 800",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "pidfile": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "port": {
+      "scope": "valkey-redis-config",
+      "default": "6379",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "prefetch-batch-max-size": {
+      "scope": "valkey-config",
+      "default": "16",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "primaryauth": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "primaryuser": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "priority-preemptive-poll-interval-us": {
+      "scope": "valkey-config",
+      "default": "2000",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "priority-subnets": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "proc-title-template": {
+      "scope": "valkey-redis-config",
+      "default": "{title} {listen-addr} {server-mode}",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "propagation-error-behavior": {
+      "scope": "valkey-redis-config",
+      "default": "ignore",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "protected-mode": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "proto-max-bulk-len": {
+      "scope": "valkey-redis-config",
+      "default": "536870912",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "rdb-del-sync-files": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "rdb-save-incremental-fsync": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "rdb-version-check": {
+      "scope": "valkey-config",
+      "default": "strict",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "rdbchecksum": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "rdbcompression": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "rdma-bind": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "rdma-completion-vector": {
+      "scope": "valkey-config",
+      "default": "-1",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "rdma-port": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "rdma-rx-size": {
+      "scope": "valkey-config",
+      "default": "1048576",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "repl-backlog-size": {
+      "scope": "valkey-redis-config",
+      "default": "10485760",
+      "redisDefault": "1048576",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-backlog-ttl": {
+      "scope": "valkey-redis-config",
+      "default": "3600",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-compression": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "redisDefault": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-disable-tcp-nodelay": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-diskless-load": {
+      "scope": "valkey-redis-config",
+      "default": "disabled",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-diskless-sync": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-diskless-sync-delay": {
+      "scope": "valkey-redis-config",
+      "default": "5",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-diskless-sync-max-replicas": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-mptcp": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "repl-ping-replica-period": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-ping-slave-period": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "repl-throttling-enabled": {
+      "scope": "valkey-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "repl-timeout": {
+      "scope": "valkey-redis-config",
+      "default": "60",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-announce-ip": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-announce-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-announced": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-ignore-disk-write-errors": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-ignore-maxmemory": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-lazy-flush": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-priority": {
+      "scope": "valkey-redis-config",
+      "default": "100",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-read-only": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replica-serve-stale-data": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "replicaof": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "requirepass": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "save": {
+      "scope": "valkey-redis-config",
+      "default": "3600 1 300 100 60 10000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "server-cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "server_cpulist": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "set-max-intset-entries": {
+      "scope": "valkey-redis-config",
+      "default": "512",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "set-max-listpack-entries": {
+      "scope": "valkey-redis-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "set-max-listpack-value": {
+      "scope": "valkey-redis-config",
+      "default": "64",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "set-proc-title": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "shutdown-on-sigint": {
+      "scope": "valkey-redis-config",
+      "default": "default",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "shutdown-on-sigterm": {
+      "scope": "valkey-redis-config",
+      "default": "default",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "shutdown-timeout": {
+      "scope": "valkey-redis-config",
+      "default": "10",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-announce-ip": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-announce-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-ignore-maxmemory": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-lazy-flush": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "redisDefault": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-priority": {
+      "scope": "valkey-redis-config",
+      "default": "100",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-read-only": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slave-serve-stale-data": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slaveof": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slot-migration-max-failover-repl-bytes": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "slowlog-log-slower-than": {
+      "scope": "valkey-redis-config",
+      "default": "10000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "slowlog-max-len": {
+      "scope": "valkey-redis-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "socket-mark-id": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "stop-writes-on-bgsave-error": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "stream-node-max-bytes": {
+      "scope": "valkey-redis-config",
+      "default": "4096",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "stream-node-max-entries": {
+      "scope": "valkey-redis-config",
+      "default": "100",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "supervised": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "syslog-enabled": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "syslog-facility": {
+      "scope": "valkey-redis-config",
+      "default": "local0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "syslog-ident": {
+      "scope": "valkey-redis-config",
+      "default": "valkey",
+      "redisDefault": "redis",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tcp-backlog": {
+      "scope": "valkey-redis-config",
+      "default": "511",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tcp-keepalive": {
+      "scope": "valkey-redis-config",
+      "default": "300",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "timeout": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-alt-cert-file": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "tls-alt-key-file": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "tls-alt-key-file-pass": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "tls-auth-clients": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-auth-clients-user": {
+      "scope": "valkey-redis-config",
+      "default": "off",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-auto-reload-interval": {
+      "scope": "valkey-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "tls-ca-cert-dir": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-ca-cert-file": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-cert-file": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-ciphers": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-ciphersuites": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-client-cert-file": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-client-key-file": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-client-key-file-pass": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-cluster": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-dh-params-file": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-groups": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-key-file": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-key-file-pass": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-port": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-prefer-server-ciphers": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-protocols": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-replication": {
+      "scope": "valkey-redis-config",
+      "default": "no",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-session-cache-size": {
+      "scope": "valkey-redis-config",
+      "default": "20480",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-session-cache-timeout": {
+      "scope": "valkey-redis-config",
+      "default": "300",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tls-session-caching": {
+      "scope": "valkey-redis-config",
+      "default": "yes",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tracking-table-max-keys": {
+      "scope": "valkey-redis-config",
+      "default": "1000000",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "unixsocket": {
+      "scope": "valkey-redis-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "unixsocketgroup": {
+      "scope": "valkey-config",
+      "default": "(empty)",
+      "provenance": "live-valkey-9.2.2"
+    },
+    "unixsocketperm": {
+      "scope": "valkey-redis-config",
+      "default": "0",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "zset-max-listpack-entries": {
+      "scope": "valkey-redis-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "zset-max-listpack-value": {
+      "scope": "valkey-redis-config",
+      "default": "64",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "zset-max-ziplist-entries": {
+      "scope": "valkey-redis-config",
+      "default": "128",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "zset-max-ziplist-value": {
+      "scope": "valkey-redis-config",
+      "default": "64",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "search-_trimming-state-check-delay-ms": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-raw-docid-encoding": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_max-foreground-timeout-limit": {
+      "scope": "redis-config",
+      "default": "60000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_bg-index-mem-pct-thr": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "backupdirname": {
+      "scope": "redis-config",
+      "default": "backupdir",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-cursor-max-idle": {
+      "scope": "redis-config",
+      "default": "300000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-num-threads": {
+      "scope": "redis-config",
+      "default": "3",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-ignore-max-val-diff": {
+      "scope": "redis-config",
+      "default": "0.000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-indexer-yield-every-ops": {
+      "scope": "redis-config",
+      "default": "1000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-union-iterator-heap": {
+      "scope": "redis-config",
+      "default": "20",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-tiered-hnsw-buffer-limit": {
+      "scope": "redis-config",
+      "default": "1024",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-max-iterations": {
+      "scope": "redis-config",
+      "default": "20",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-on-timeout": {
+      "scope": "redis-config",
+      "default": "return",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-vss-max-resize": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-multi-text-slop": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_bg-index-oom-pause-time": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "aof-load-corrupt-tail-max-size": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-bg-index-sleep-duration-us": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-initial-size": {
+      "scope": "redis-config",
+      "default": "1024",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-rdb-load-min-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-optimize-partial-update": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-stem-len": {
+      "scope": "redis-config",
+      "default": "4",
+      "provenance": "live-redis-8.12.2"
+    },
+    "stream-idmp-maxsize": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-rdb-load-template-disassembly-threshold": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-clean-threshold": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-libmr-protocol": {
+      "scope": "redis-config",
+      "default": "INTERNAL",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-expansion-factor": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-prefix-expansions": {
+      "scope": "redis-config",
+      "default": "200",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-ext-load": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "array-slice-size": {
+      "scope": "redis-config",
+      "default": "4096",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_min-trim-delay-ms": {
+      "scope": "redis-config",
+      "default": "2000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-on-oom": {
+      "scope": "redis-config",
+      "default": "return",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_simulate-in-flex": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "io-threads-client-types": {
+      "scope": "redis-config",
+      "default": "all",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-partial-indexed-docs": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "array-sparse-kmin": {
+      "scope": "redis-config",
+      "default": "5",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_disk-async-read-queue-factor": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-bm25std-tanh-factor": {
+      "scope": "redis-config",
+      "default": "4",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-search-results": {
+      "scope": "redis-config",
+      "default": "1000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-disk-drop-read-cache": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "json-legacy-rdb-depth-limit": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "dynamic-hz": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "backup-sealed-ttl": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "json-auto-create-deep-paths": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-timeout": {
+      "scope": "redis-config",
+      "default": "500",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-topology-events": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-maintenance-workers": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "tls-expected-peer-name": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cluster-slot-migration-handoff-max-lag-bytes": {
+      "scope": "redis-config",
+      "default": "1048576",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_max-trim-delay-ms": {
+      "scope": "redis-config",
+      "default": "5000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-max-expansions": {
+      "scope": "redis-config",
+      "default": "32",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_print-profile-clock": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-gc-scan-size": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "stream-stats": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_prioritize-intersect-union-children": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cluster-slot-migration-write-pause-timeout": {
+      "scope": "redis-config",
+      "default": "10000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-encoding": {
+      "scope": "redis-config",
+      "default": "compressed",
+      "provenance": "live-redis-8.12.2"
+    },
+    "off-cpu-tracking": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_free-resource-on-thread": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-bg-index-sleep-gap": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-doctablesize": {
+      "scope": "redis-config",
+      "default": "1000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-min-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-default-scorer": {
+      "scope": "redis-config",
+      "default": "BM25STD",
+      "provenance": "live-redis-8.12.2"
+    },
+    "repl-compression-max-latency": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-operation-workers": {
+      "scope": "redis-config",
+      "default": "4",
+      "provenance": "live-redis-8.12.2"
+    },
+    "lookahead": {
+      "scope": "redis-config",
+      "default": "16",
+      "provenance": "live-redis-8.12.2"
+    },
+    "array-sparse-kmax": {
+      "scope": "redis-config",
+      "default": "10",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cluster-compatibility-sample-ratio": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_info-on-zero-indexes": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_numeric-ranges-parents": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-bucket-size": {
+      "scope": "redis-config",
+      "default": "2",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-disk-use-direct-reads": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-aggregate-results": {
+      "scope": "redis-config",
+      "default": "2147483648",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_fallback-to-main-thread-when-block-client-unavailable": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-retry-interval": {
+      "scope": "redis-config",
+      "default": "5",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-index-cursor-limit": {
+      "scope": "redis-config",
+      "default": "128",
+      "provenance": "live-redis-8.12.2"
+    },
+    "slowlog-entry-max-string-len": {
+      "scope": "redis-config",
+      "default": "128",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-ignore-max-time-diff": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bf-initial-size": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-no-gc": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-phonetic-term-len": {
+      "scope": "redis-config",
+      "default": "3",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-chunk-size-bytes": {
+      "scope": "redis-config",
+      "default": "4096",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-no-mem-pools": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-run-interval": {
+      "scope": "redis-config",
+      "default": "30",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-retention-policy": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bitmap-default-roaring": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-aggregate-groups": {
+      "scope": "redis-config",
+      "default": "1000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bf-error-rate": {
+      "scope": "redis-config",
+      "default": "0.01",
+      "provenance": "live-redis-8.12.2"
+    },
+    "sanitize-dump-payload": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-workers-priority-bias-threshold": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-sleep-before-exit": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-default-dialect": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-compaction-policy": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-monitor-expiration": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-internal-resp-schema": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-prefix": {
+      "scope": "redis-config",
+      "default": "2",
+      "provenance": "live-redis-8.12.2"
+    },
+    "replica-full-sync-buffer-limit": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bf-expansion-factor": {
+      "scope": "redis-config",
+      "default": "2",
+      "provenance": "live-redis-8.12.2"
+    },
+    "vset-force-single-threaded-execution": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "key-memory-histograms": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "preload-file": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_numeric-compress": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-enable-unstable-features": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cluster-bus-port-protected-mode": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-rdb-load-max-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-workers": {
+      "scope": "redis-config",
+      "default": "10",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-duplicate-policy": {
+      "scope": "redis-config",
+      "default": "block",
+      "provenance": "live-redis-8.12.2"
+    },
+    "stream-idmp-duration": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "slowlog-entry-max-argc": {
+      "scope": "redis-config",
+      "default": "32",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-friso-ini": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_disk-async-read-pool-size": {
+      "scope": "redis-config",
+      "default": "16",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-max-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "noeviction": {
+      "scope": "eviction-policy",
+      "default": "default (OOM on full)",
+      "desc": "refuses writes when maxmemory is reached",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "allkeys-lru": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "volatile-lru": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "allkeys-lfu": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "volatile-lfu": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "allkeys-random": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "volatile-random": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "volatile-ttl": {
+      "scope": "eviction-policy",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "valid eviction policy in Valkey 9.2.2 & Redis 8.12.2",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "allkeys-lrm": {
+      "scope": "eviction-policy-redis",
+      "default": "Redis 8.12.2 (LRM)",
+      "desc": "valid in Redis 8.12.2 (Least Recently Modified; not in Valkey 9.2.2)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "volatile-lrm": {
+      "scope": "eviction-policy-redis",
+      "default": "Redis 8.12.2 (LRM)",
+      "desc": "valid in Redis 8.12.2 (Least Recently Modified; not in Valkey 9.2.2)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "expired_keys": {
+      "scope": "info-metric",
+      "default": "0",
+      "desc": "cumulative keys removed on expiry",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "evicted_keys": {
+      "scope": "info-metric",
+      "default": "0",
+      "desc": "cumulative keys evicted for maxmemory",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "keyspace_hits": {
+      "scope": "info-metric",
+      "default": "0",
+      "desc": "successful key lookups in main dict",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "keyspace_misses": {
+      "scope": "info-metric",
+      "default": "0",
+      "desc": "failed key lookups in main dict",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "mem_fragmentation_ratio": {
+      "scope": "info-metric",
+      "default": "17.29",
+      "desc": "used_memory_rss / used_memory",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "mem_allocator": {
+      "scope": "info-metric",
+      "default": "jemalloc-5.3.0",
+      "desc": "memory allocator reported by INFO memory (e.g. jemalloc-5.3.0)",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "tracking_total_keys": {
+      "scope": "info-metric",
+      "default": "0",
+      "desc": "keys currently tracked for client-side caching",
+      "provenance": "live-valkey-9.2.2-redis-8.12.2"
+    },
+    "SET": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "set string key with optional EX/PX/NX/KEEPTTL",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "GET": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "fetch string key value",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "DEL": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "delete one or more keys",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "TTL": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "remaining lifetime in seconds (-1 none, -2 missing)",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "EXPIRE": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "set timeout on existing key",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "SCAN": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "cursor-based non-blocking key iteration",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "KEYS": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "blocking O(N) scan of all keys (unsafe in prod)",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "HEXPIRE": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "set per-field TTL in seconds on hash fields",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "HTTL": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "inspect remaining TTL on hash fields",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "DELEX": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "conditional delete (IFEQ/IFNE) without Lua",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "HELLO": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "switch wire protocol (HELLO 3 selects RESP3)",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "CLIENT TRACKING": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "enable server-assisted client-side invalidation (OPTIN/OPTOUT/BCAST)",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "HOTKEYS": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "native hot-key tracking (GET/RESET in Valkey 9.2; START/STOP/GET in Redis 8)",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "ACL SETROLE": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "define reusable ACL role in Valkey 9.2+",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "CLUSTER MIGRATESLOTS": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "atomic slot migration in Valkey 9.0+",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "PHSET": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 only",
+      "desc": "set path entry in Valkey 9.2 Path Hash",
+      "provenance": "Valkey 9.2.2 only"
+    },
+    "PHPATHSCAN": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 only",
+      "desc": "longest-prefix / path match in Valkey 9.2 Path Hash",
+      "provenance": "Valkey 9.2.2 only"
+    },
+    "VADD": {
+      "scope": "cache-command",
+      "default": "Redis 8.12.2 only",
+      "desc": "add item to Redis 8 Vector Set",
+      "provenance": "Redis 8.12.2 only"
+    },
+    "VSIM": {
+      "scope": "cache-command",
+      "default": "Redis 8.12.2 only",
+      "desc": "similarity search in Redis 8 Vector Set",
+      "provenance": "Redis 8.12.2 only"
+    },
+    "FT.HYBRID": {
+      "scope": "cache-command",
+      "default": "Redis 8.12.2 only",
+      "desc": "hybrid text + vector search (Redis 8 Search / Valkey Search)",
+      "provenance": "Redis 8.12.2 only"
+    },
+    "BF.RESERVE": {
+      "scope": "cache-command",
+      "default": "Redis 8.12.2 only",
+      "desc": "allocate Bloom filter in RedisBloom / Redis 8",
+      "provenance": "Redis 8.12.2 only"
+    },
+    "BF.ADD": {
+      "scope": "cache-command",
+      "default": "Redis 8.12.2 only",
+      "desc": "insert key into Bloom filter in Redis 8",
+      "provenance": "Redis 8.12.2 only"
+    },
+    "BF.EXISTS": {
+      "scope": "cache-command",
+      "default": "Redis 8.12.2 only",
+      "desc": "test key membership in Bloom filter in Redis 8",
+      "provenance": "Redis 8.12.2 only"
+    },
+    "BGSAVE": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "background RDB snapshot",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "INFO": {
+      "scope": "cache-command",
+      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "desc": "server, memory, stats and replication counters",
+      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+    },
+    "maxbytes": {
+      "scope": "memcached-setting",
+      "default": "67108864",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "maxconns": {
+      "scope": "memcached-setting",
+      "default": "1024",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "tcpport": {
+      "scope": "memcached-setting",
+      "default": "11211",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "udpport": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "inter": {
+      "scope": "memcached-setting",
+      "default": "NULL",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "verbosity": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "oldest": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "evictions": {
+      "scope": "memcached-setting",
+      "default": "on",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "domain_socket": {
+      "scope": "memcached-setting",
+      "default": "NULL",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "umask": {
+      "scope": "memcached-setting",
+      "default": "700",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "shutdown_command": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "growth_factor": {
+      "scope": "memcached-setting",
+      "default": "1.25",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "chunk_size": {
+      "scope": "memcached-setting",
+      "default": "48",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "num_threads": {
+      "scope": "memcached-setting",
+      "default": "4",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "num_threads_per_udp": {
+      "scope": "memcached-setting",
+      "default": "4",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "stat_key_prefix": {
+      "scope": "memcached-setting",
+      "default": ":",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "detail_enabled": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "reqs_per_event": {
+      "scope": "memcached-setting",
+      "default": "20",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "cas_enabled": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "tcp_backlog": {
+      "scope": "memcached-setting",
+      "default": "1024",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "binding_protocol": {
+      "scope": "memcached-setting",
+      "default": "auto-negotiate",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "auth_enabled_sasl": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "auth_enabled_ascii": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "item_size_max": {
+      "scope": "memcached-setting",
+      "default": "1048576",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "maxconns_fast": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "hashpower_init": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "slab_reassign": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "slab_automove": {
+      "scope": "memcached-setting",
+      "default": "1",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "slab_automove_ratio": {
+      "scope": "memcached-setting",
+      "default": "0.80",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "slab_automove_window": {
+      "scope": "memcached-setting",
+      "default": "10",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "slab_chunk_max": {
+      "scope": "memcached-setting",
+      "default": "524288",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "lru_crawler": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "lru_crawler_sleep": {
+      "scope": "memcached-setting",
+      "default": "100",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "lru_crawler_tocrawl": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "tail_repair_time": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "flush_enabled": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "dump_enabled": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "hash_algorithm": {
+      "scope": "memcached-setting",
+      "default": "murmur3",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "lru_maintainer_thread": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "lru_segmented": {
+      "scope": "memcached-setting",
+      "default": "yes",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "hot_lru_pct": {
+      "scope": "memcached-setting",
+      "default": "20",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "warm_lru_pct": {
+      "scope": "memcached-setting",
+      "default": "40",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "hot_max_factor": {
+      "scope": "memcached-setting",
+      "default": "0.20",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "warm_max_factor": {
+      "scope": "memcached-setting",
+      "default": "2.00",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "temp_lru": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "temporary_ttl": {
+      "scope": "memcached-setting",
+      "default": "61",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "idle_timeout": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "watcher_logbuf_size": {
+      "scope": "memcached-setting",
+      "default": "262144",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "worker_logbuf_size": {
+      "scope": "memcached-setting",
+      "default": "65536",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "read_buf_mem_limit": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "track_sizes": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "inline_ascii_response": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_item_size": {
+      "scope": "memcached-setting",
+      "default": "512",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_item_age": {
+      "scope": "memcached-setting",
+      "default": "4294967295",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_low_ttl": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_recache_rate": {
+      "scope": "memcached-setting",
+      "default": "2000",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_wbuf_size": {
+      "scope": "memcached-setting",
+      "default": "4194304",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_compact_under": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_drop_under": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_max_sleep": {
+      "scope": "memcached-setting",
+      "default": "1000000",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_max_frag": {
+      "scope": "memcached-setting",
+      "default": "0.80",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "slab_automove_freeratio": {
+      "scope": "memcached-setting",
+      "default": "0.010",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ext_drop_unread": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_enabled": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_chain_cert": {
+      "scope": "memcached-setting",
+      "default": "(null)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_key": {
+      "scope": "memcached-setting",
+      "default": "(null)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_verify_mode": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_keyformat": {
+      "scope": "memcached-setting",
+      "default": "1",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_ciphers": {
+      "scope": "memcached-setting",
+      "default": "NULL",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_ca_cert": {
+      "scope": "memcached-setting",
+      "default": "NULL",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_wbuf_size": {
+      "scope": "memcached-setting",
+      "default": "16384",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_session_cache": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_kernel_tls": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ssl_min_version": {
+      "scope": "memcached-setting",
+      "default": "tlsv1.2",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "proxy_enabled": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "proxy_uring_enabled": {
+      "scope": "memcached-setting",
+      "default": "no",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "num_napi_ids": {
+      "scope": "memcached-setting",
+      "default": "0",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "memory_file": {
+      "scope": "memcached-setting",
+      "default": "(null)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "client_flags_size": {
+      "scope": "memcached-setting",
+      "default": "4",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "mg": {
+      "scope": "memcached-meta",
+      "default": "Memcached 1.6.46",
+      "desc": "Memcached meta get (flags: v value, t TTL, c CAS, h hit-before)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "ms": {
+      "scope": "memcached-meta",
+      "default": "Memcached 1.6.46",
+      "desc": "Memcached meta set (flags: T TTL, C CAS, M mode)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "md": {
+      "scope": "memcached-meta",
+      "default": "Memcached 1.6.46",
+      "desc": "Memcached meta delete (invalidates or marks stale)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "mn": {
+      "scope": "memcached-meta",
+      "default": "Memcached 1.6.46",
+      "desc": "Memcached meta no-op (pipeline delimiter)",
+      "provenance": "live-memcached-1.6.46"
+    },
+    "Cache-Control": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "primary freshness and storage directives for browsers and shared caches",
+      "provenance": "RFC 9111"
+    },
+    "CDN-Cache-Control": {
+      "scope": "http-standard",
+      "default": "RFC 9213",
+      "desc": "targeted cache-control header read only by CDNs/edge caches",
+      "provenance": "RFC 9213"
+    },
+    "Cache-Status": {
+      "scope": "http-standard",
+      "default": "RFC 9211",
+      "desc": "structured response header reporting hit/miss/ttl/fwd per cache hop",
+      "provenance": "RFC 9211"
+    },
+    "Cache-Groups": {
+      "scope": "http-standard",
+      "default": "RFC 9875",
+      "desc": "associates a stored HTTP response with logical string group tags",
+      "provenance": "RFC 9875"
+    },
+    "Cache-Group-Invalidation": {
+      "scope": "http-standard",
+      "default": "RFC 9875",
+      "desc": "response header on unsafe methods invalidating listed group tags",
+      "provenance": "RFC 9875"
+    },
+    "No-Vary-Search": {
+      "scope": "http-standard",
+      "default": "httpbis / Chromium",
+      "desc": "controls which URL query parameters/order affect HTTP cache keys",
+      "provenance": "httpbis / Chromium"
+    },
+    "ETag": {
+      "scope": "http-standard",
+      "default": "RFC 9110 / 9111",
+      "desc": "opaque validator tag for conditional requests",
+      "provenance": "RFC 9110 / 9111"
+    },
+    "If-None-Match": {
+      "scope": "http-standard",
+      "default": "RFC 9110 / 9111",
+      "desc": "conditional GET header returning 304 Not Modified when ETag matches",
+      "provenance": "RFC 9110 / 9111"
+    },
+    "Vary": {
+      "scope": "http-standard",
+      "default": "RFC 9110 / 9111",
+      "desc": "lists request headers included as secondary cache key dimensions",
+      "provenance": "RFC 9110 / 9111"
+    },
+    "Age": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "estimated seconds since response was generated/validated at origin",
+      "provenance": "RFC 9111"
+    },
+    "max-age": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "freshness lifetime in seconds (shared and private unless overridden)",
+      "provenance": "RFC 9111"
+    },
+    "s-maxage": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "overrides max-age in shared caches only",
+      "provenance": "RFC 9111"
+    },
+    "stale-while-revalidate": {
+      "scope": "http-standard",
+      "default": "RFC 5861",
+      "desc": "seconds a stale response may be served while refreshing asynchronously",
+      "provenance": "RFC 5861"
+    },
+    "stale-if-error": {
+      "scope": "http-standard",
+      "default": "RFC 5861",
+      "desc": "seconds a stale response may be served when origin returns 5xx/fails",
+      "provenance": "RFC 5861"
+    },
+    "must-revalidate": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "forbids serving stale copy without revalidating with origin",
+      "provenance": "RFC 9111"
+    },
+    "no-cache": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "allows storage, requires origin revalidation before every reuse",
+      "provenance": "RFC 9111"
+    },
+    "no-store": {
+      "scope": "http-standard",
+      "default": "RFC 9111",
+      "desc": "forbids storing any part of request or response in any cache",
+      "provenance": "RFC 9111"
+    },
+    "immutable": {
+      "scope": "http-standard",
+      "default": "RFC 8246",
+      "desc": "signals static response will never change during freshness lifetime",
+      "provenance": "RFC 8246"
+    }
+  }
+}

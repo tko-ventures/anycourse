@@ -1,0 +1,44 @@
+services:
+  valkey:
+    image: valkey/valkey:9
+    container_name: anycourse-cache-valkey
+    ports:
+      - "127.0.0.1:16379:6379"
+    networks:
+      - anycourse-cache-lab
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:8
+    container_name: anycourse-cache-redis
+    ports:
+      - "127.0.0.1:16380:6379"
+    networks:
+      - anycourse-cache-lab
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+  memcached:
+    image: memcached:1.6-alpine
+    container_name: anycourse-cache-mc
+    command: ["memcached", "-m", "64"]
+    ports:
+      - "127.0.0.1:16211:11211"
+    networks:
+      - anycourse-cache-lab
+    healthcheck:
+      test: ["CMD-SHELL", "echo version | nc -w 1 127.0.0.1 11211 | grep -q VERSION"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
+networks:
+  anycourse-cache-lab:
+    name: anycourse-cache-lab

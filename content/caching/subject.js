@@ -130,8 +130,16 @@ export const modules = [
 
 /** Extra pages of this subject, in the top bar and on its map: #/caching/<id>. */
 export const pages = [
+  {
+    id: 'cheatsheet',
+    title: 'Cheatsheet',
+    icon: 'table',
+    blurb: '2026+ caching stacks, eviction/engine/HTTP/AI decision matrices, and verified Valkey 9.2.2, Redis 8.12.2 & Memcached 1.6.46 defaults.',
+    nav: true,
+    card: true,
+    load: () => import('./pages/cheatsheet.js'),
+  },
   { builtin: 'glossary' },
-  // Cheatsheet page will be enabled in Step 4 after content/caching/pages/cheatsheet.js is written.
 ];
 
 /** Packet kinds this subject adds to (or relabels in) engine/kinds.js. */
@@ -144,10 +152,23 @@ export const kinds = {
 };
 
 /**
- * Optional ground truth for `npm run facts`: configured in Step 2 after running
- * the Valkey/Redis/Memcached lab and dump script.
+ * Ground truth for `npm run facts` and `npm run content`, dumped from live Valkey 9.2.2,
+ * Redis 8.12.2, and Memcached 1.6.46 Docker containers plus HTTP caching RFCs
+ * (content/caching/facts/dump-facts.mjs).
  */
-export const facts = null;
+export const facts = {
+  source: 'facts/caching-2026.json',
+  pattern: 'maxmemory(?:-[a-z-]+)?|allkeys-[a-z-]+|volatile-[a-z-]+|noeviction|activedefrag|active-defrag-[a-z-]+|io-threads|tracking-table-[a-z-]+|cluster-node-[a-z-]+|replica-read-only|hash-max-[a-z-]+|forkless-[a-z-]+|hotkeys-[a-z-]+|repl-compression|expired_keys|evicted_keys|keyspace_[a-z_]+|mem_fragmentation_ratio|mem_allocator|tracking_total_keys|slab_automove|growth_factor|ext_item_size|ext_max_frag|hash_algorithm|maxbytes|HEXPIRE|HTTL|DELEX|CLIENT TRACKING|HOTKEYS|ACL SETROLE|CLUSTER MIGRATESLOTS|PHSET|PHPATHSCAN|VADD|VSIM|FT\\.HYBRID|BF\\.(?:RESERVE|ADD|EXISTS)|CDN-Cache-Control|Cache-Control|Cache-Status|Cache-Groups|Cache-Group-Invalidation|No-Vary-Search|If-None-Match|stale-[a-z-]+|s-maxage|must-revalidate|no-store|no-cache',
+  allow: [],
+  ignore: '^(?:volatile-)$',
+};
 
-/** Optional canonical claims for `npm run content`, configured in Step 2. */
-export const claims = [];
+/** Canonical claims across lessons so verified facts cannot drift apart (npm run content). */
+export const claims = [
+  { id: 'default-eviction-policy', pattern: 'maxmemory-policy[^.\\n]{0,40}(?:default(?:s| is)?|:)\\s+(noeviction)\\b', value: 'noeviction' },
+  { id: 'cluster-hash-slots', pattern: '(\\d+)\\s+(?:fixed\\s+)?hash\\s+slots', value: '16384' },
+  { id: 'http-caching-rfc', pattern: 'HTTP\\s+Caching[^.\\n]{0,30}RFC\\s+(\\d+)', value: '9111' },
+  { id: 'cache-status-rfc', pattern: 'Cache-Status[^.\\n]{0,30}RFC\\s+(\\d+)', value: '9211' },
+  { id: 'cdn-cache-control-rfc', pattern: 'CDN-Cache-Control[^.\\n]{0,30}RFC\\s+(\\d+)', value: '9213' },
+  { id: 'cache-groups-rfc', pattern: 'Cache-Groups[^.\\n]{0,30}RFC\\s+(\\d+)', value: '9875' },
+];
