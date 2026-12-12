@@ -52,8 +52,8 @@ export const modules = [
     tone: 'teal',
     blurb: 'Carrying identical commerce semantics over REST, MCP, A2A, the JSON-RPC Embedded Protocol, and stateless Permalinks.',
     lessons: [
-      { id: 'rest-transport', title: 'REST Binding: Semantics, Headers & Idempotency', planned: true },
-      { id: 'mcp-a2a-transports', title: 'AI-Native Transports: MCP & A2A Bindings', planned: true },
+      { id: 'rest-transport', title: 'REST Binding: Semantics, Headers & Idempotency' },
+      { id: 'mcp-a2a-transports', title: 'AI-Native Transports: MCP & A2A Bindings' },
       { id: 'embedded-protocol', title: 'Embedded Protocol (EP): Delegated Checkout UI', planned: true },
       { id: 'permalink-handoff', title: 'Stateless Handoffs: continue_url & Permalinks', planned: true },
     ],
