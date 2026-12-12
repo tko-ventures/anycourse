@@ -65,9 +65,9 @@ export const modules = [
     tone: 'green',
     blurb: 'Combining in-process L1 caches with L2 stores, RESP3 server-assisted tracking, and CDC invalidation.',
     lessons: [
-      { id: 'in-process-l1-l2', title: 'Multi-Tier L1 + L2 (HybridCache, Caffeine & Moka)', planned: true },
-      { id: 'client-side-tracking', title: 'RESP3 Client-Side Caching (CLIENT TRACKING & BCAST)', planned: true },
-      { id: 'cdc-invalidation', title: 'Event-Driven Invalidation with CDC, Outbox & Leases', planned: true },
+      { id: 'in-process-l1-l2', title: 'Multi-Tier L1 + L2 (HybridCache, Caffeine & Moka)' },
+      { id: 'client-side-tracking', title: 'RESP3 Client-Side Caching (CLIENT TRACKING & BCAST)' },
+      { id: 'cdc-invalidation', title: 'Event-Driven Invalidation with CDC, Outbox & Leases' },
     ],
   },
   {
