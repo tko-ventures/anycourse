@@ -89,8 +89,8 @@ export const modules = [
     tone: 'violet',
     blurb: 'Decoupling payment handlers from PCI scope, tokenization archetypes, 3DS2 authentication actions, AP2 mandates, split payments, and payment terms.',
     lessons: [
-      { id: 'payment-trust-handlers', title: 'The Payment Trust Triangle & Payment Handlers', planned: true },
-      { id: 'tokenization-archetypes', title: 'Tokenization & The Three Handler Archetypes', planned: true },
+      { id: 'payment-trust-handlers', title: 'The Payment Trust Triangle & Payment Handlers' },
+      { id: 'tokenization-archetypes', title: 'Tokenization & The Three Handler Archetypes' },
       { id: 'payment-auth-3ds', title: 'Payment Authentication (3DS2 / SCA) via Actions', planned: true },
       { id: 'ap2-splits-terms', title: 'AP2 Mandates, Split Payments & Payment Terms', planned: true },
     ],
