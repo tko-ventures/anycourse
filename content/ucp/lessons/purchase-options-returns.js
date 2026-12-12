@@ -55,7 +55,7 @@ export default {
       why: 'A checkout carrying a subscription policy must include a payment instrument the Business can charge after completion (submitted without an <code>amount</code> under Split Payments), even if today’s total is covered by a gift card or is <code>0</code>. Omitting <code>ends_at</code> on the final schedule means orders continue until cancelled, and the Business owns calendar dates.',
     },
     {
-      q: 'Hearth &amp; Roam sets a 30-day default return policy on Maya’s checkout (free <code>in_store</code> via untyped <code>amount: 0</code>, <code>1500</code> <code>basis_points</code> opened restocking, <code>500</code> cents <code>by_mail</code>), adds a mug override with <code>applies_to</code> and 14 days omitting <code>fees[]</code>, and marks coffee final sale. How do they resolve?',
+      q: 'Hearth &amp; Roam sets a 30-day default return policy on Maya’s checkout (free <code>in_store</code> via channel-scoped untyped <code>amount: 0</code>, <code>1500</code> <code>basis_points</code> opened restocking, <code>500</code> cents <code>by_mail</code>), adds a mug override with <code>applies_to</code> and 14 days omitting <code>fees[]</code>, and marks coffee final sale. How do they resolve?',
       options: [
         'Mugs inherit the default 15% restocking fee, and coffee beans carry empty methods: [] and fees: []',
         'Mugs merge both 30-day and 14-day windows together, and coffee beans remain returnable for store credit',
@@ -63,7 +63,7 @@ export default {
         'Mugs get a 14-day window with unstated fees (no inheritance), while coffee uses not_accepted with no fees or methods',
       ],
       answer: 3,
-      why: 'Under <code>dev.ucp.shopping.policy.return</code>, an <code>applies_to</code> override replaces the default completely and inherits nothing (so omitted <code>fees[]</code> means fees are unstated, never free: only untyped <code>amount: 0</code> states zero fee). Coffee beans use <code>eligibility: { type: "not_accepted" }</code>, where the schema forbids <code>methods</code>, <code>supported_resolutions</code>, and <code>fees</code>.',
+      why: 'Under <code>dev.ucp.shopping.policy.return</code>, an <code>applies_to</code> override replaces the default completely and inherits nothing (so omitted <code>fees[]</code> means fees are unstated, never free: only an untyped <code>amount: 0</code> entry states zero fee, scoped to <code>methods</code> when overriding global fees). Coffee beans use <code>eligibility: { type: "not_accepted" }</code>, where the schema forbids <code>methods</code>, <code>supported_resolutions</code>, and <code>fees</code>.',
     },
     {
       q: 'Two days after Maya’s <code>6500</code>-cent kettle is delivered, Hearth &amp; Roam raises coffee subscription prices to <code>1650</code> cents in its catalog and resolves Maya’s kettle return deadline. What appears on Maya’s Order under <b>Draft (main@6ebfda2)</b>?',
@@ -390,11 +390,11 @@ export default {
       body: [
         'Next, Hearth &amp; Roam adds an item-scoped override using <code>applies_to: ["$.line_items[0]"]</code> to mark Whole-Bean Coffee <code>not_accepted</code>, paired with a mandatory final-sale <code>disclosure</code> warning.',
         'Because <code>not_accepted</code> forbids return terms, the schema rejects <code>supported_resolutions</code>, <code>methods</code>, or <code>fees</code> on that entry. Overrides replace defaults completely without inheriting omitted fields.',
-        'On the Kettle’s <code>30</code>-day policy, <code>fees[]</code> sets <code>1500</code> <code>basis_points</code> (<code>15%</code>, capped by <code>max_amount</code>) for opened restocking. It adds <code>500</code> cents return shipping <code>by_mail</code>, while an untyped <code>amount: 0</code> entry guarantees free <code>in_store</code> drop-off.',
+        'On the Kettle’s <code>30</code>-day policy, <code>fees[]</code> sets <code>1500</code> <code>basis_points</code> (<code>15%</code>, capped by <code>max_amount</code>) for opened restocking. It adds <code>500</code> cents return shipping <code>by_mail</code>, while a channel-scoped untyped <code>{ methods: ["in_store"], amount: 0 }</code> guarantees free drop-off.',
       ],
       callout: {
         kind: 'warn',
-        text: 'Only an untyped <code>amount: 0</code> entry guarantees zero fees on a channel; omitting <code>fees[]</code> means charges are unstated, not free. Percentages use <code>basis_points</code> (<code>1500</code> = 15%), never mixed with <code>amount</code>.',
+        text: 'Only an untyped <code>amount: 0</code> entry guarantees zero fees on a channel (scoped via <code>methods</code> when global fees exist); omitting <code>fees[]</code> means unstated, not free. Percentages use <code>basis_points</code> (<code>1500</code> = 15%), never mixed with <code>amount</code>.',
       },
       changes: [
         '+ Policy Targeting & Fees zone, Coffee Override, Kettle Default & applies_to & fees[] (Draft) panel',
@@ -426,7 +426,7 @@ export default {
             '+ line[0]: not_accepted + msg',
             '+ default: 30d from delivered',
             '+ ...fee.restocking: 1500 bps',
-            '+ by_mail ship: 500c | in_store: 0',
+            '+ by_mail: 500c | in_store: amt 0',
             '# override omits -> not inherited',
           ]),
         },
@@ -434,7 +434,7 @@ export default {
           hToBeans: link('hearth', 'coffeePol', { label: 'not_accepted', fromSide: 'l', fromShift: -10, toSide: 'r', tone: 'amber' }),
           hToKettle: link('hearth', 'kettlePol', { label: 'default + fees', fromSide: 'l', fromShift: 10, toSide: 'r', tone: 'orange' }),
           beansToC: link('coffeePol', 'compass', { label: 'final sale', fromSide: 'l', toSide: 'r', toShift: -10, tone: 'amber' }),
-          kettleToC: link('kettlePol', 'compass', { label: '975c / 0c', fromSide: 'l', toSide: 'r', toShift: 10, tone: 'teal' }),
+          kettleToC: link('kettlePol', 'compass', { label: 'max 1475c / 0c', fromSide: 'l', toSide: 'r', toShift: 10, tone: 'teal' }),
           cToM: link('compass', 'maya', { label: 'per-item view', fromSide: 't', toSide: 'b', tone: 'slate' }),
         },
         [

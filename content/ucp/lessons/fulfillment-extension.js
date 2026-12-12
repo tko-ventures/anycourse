@@ -24,6 +24,7 @@ export default {
   summary: 'Extending checkout with shipping, BOPIS, merchant fulfillment groups, option selection, and split delivery.',
   minutes: 11,
   level: 'intermediate',
+  checks: { ignore: ['long-text@step 5'] }, // $.fulfillment.methods[0].destinations[0] is a normative RFC 9535 JSONPath (>36 chars)
   metrics: [
     { key: 'groups', label: 'Fulfillment groups' },
     { key: 'shipCents', label: 'Shipping cents', unit: '¢' },
@@ -247,7 +248,7 @@ export default {
           extPanel: panel(385, 420, 'Fulfillment extension & config', [
             '+ extends: checkout + catalog',
             '+ method_combinations: ship+pickup',
-            '+ multi_destination: ["shipping"]',
+            '+ multi_dest: [{method:"shipping"}]',
             '+ available_methods: beans BOPIS',
           ]),
         },
@@ -335,7 +336,7 @@ export default {
       body: [
         'Suppose Maya mistypes her postal code as <code>"00000"</code> on the shipping update, or selects a store whose pickup stock just ran out.',
         'Hearth &amp; Roam revalidates reachability and live eligibility on every update. It must never silently substitute another address or swap pickup stores.',
-        'Instead, Hearth &amp; Roam keeps the prior checkout untouched and returns a <code>recoverable</code> <code>address_undeliverable</code> error. Its <code>path</code> targets <code>methods[0].destinations[0]</code>, or <code>selected_destination_id</code> for pickup.',
+        'Instead, Hearth &amp; Roam keeps the prior checkout untouched and returns a <code>recoverable</code> <code>address_undeliverable</code> error. Its <code>path</code> targets <code>$.fulfillment.methods[0].destinations[0]</code>, or <code>selected_destination_id</code> for pickup.',
       ],
       callout: {
         kind: 'warn',
@@ -373,7 +374,7 @@ export default {
           errPanel: panel(385, 420, 'Recoverable rejection contract', [
             '! code: "address_undeliverable"',
             '! severity: "recoverable"',
-            '! path: methods[0].destinations[0]',
+            '! path: $.fulfillment.methods[0]...',
             '+ Prior checkout stays unchanged',
           ]),
         },
@@ -738,7 +739,7 @@ export default {
           fallback: box(368, 266, 'continue_url Fallback', {
             icon: 'connector',
             tone: 'amber',
-            sub: 'or EP address_change_request',
+            sub: 'or EP fulfillment.address_change',
             tags: [tag('graceful handoff', 'amber')],
           }),
           guide: box(104, 344, 'Digital Brew Guide', {

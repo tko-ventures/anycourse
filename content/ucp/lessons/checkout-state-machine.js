@@ -123,7 +123,7 @@ export default {
             '+ id: "chk_91" (201 Created)',
             '+ status: "incomplete"',
             '+ totals: 8300c (kettle + beans)',
-            '+ links[]: tos, privacy_policy',
+            '+ links: terms_of_service, privacy',
             '+ ucp.payment_handlers: [card]',
           ]),
         },
@@ -641,13 +641,13 @@ export default {
         '~ Session chk_91 returns as server-authoritative',
         '~ Status canceled → ready_for_complete',
         '~ Blocking errors 1 → 0',
-        '~ Order state aborted → pending',
+        '~ Order state aborted → none',
       ],
       metrics: {
         status: 'ready_for_complete',
         errs: { v: 0, tone: 'good' },
         esc: 0,
-        order: 'pending',
+        order: 'none',
       },
       scene: scene(
         {
@@ -663,7 +663,7 @@ export default {
             sub: 'server-authoritative',
             tags: [tag('no half-orders', 'green')],
           }),
-          clearSettle: clearSettle({ sub: 'async PSP · poll' }),
+          clearSettle: clearSettle({ sub: 'async PSP · ready' }),
           hearth: hearth({ sub: 'Idempotency-Key' }),
           tradePanel: panel(400, 398, 'State-machine trade-offs', [
             '+ no silent half-placed orders',
@@ -707,7 +707,7 @@ export default {
         '− Severity Router, ClearSettle & State-machine trade-offs panel',
         '~ Session chk_91 summarizes 6 states and 4 severities',
         '~ Status ready_for_complete → completed',
-        '~ Order state pending → ord_91',
+        '~ Order state none → ord_91',
       ],
       metrics: {
         status: { v: 'completed', tone: 'good' },

@@ -187,7 +187,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'Rejected promo codes (such as <code>discount_code_expired</code> or <code>discount_code_combination_disallowed</code> ) stay in <code>codes[]</code> and use non-blocking <code>type: "warning"</code> messages.',
+        text: 'Rejected promo codes like <code>discount_code_expired</code> or <code>discount_code_combination_disallowed</code> stay in <code>codes[]</code> and use non-blocking <code>type: "warning"</code> messages.',
       },
       changes: [
         '+ Discount Ext, messages[] Warning & discounts + warning message panel',
@@ -386,14 +386,14 @@ export default {
           perkBox: box(398, 224, 'Member Benefit', {
             icon: 'card',
             tone: 'orange',
-            sub: 'Gold $5 perk -> -500¢',
+            sub: 'Gold $5 perk -> 500¢ off',
             tags: [tag('stored pts = payment', 'violet')],
           }),
           hearth: hearth({ sub: '6970¢ · +70 RPT' }),
           earnPanel: panel(400, 405, 'rewards[] & member discounts', [
             '+ rewards[0].currency: RPT (dp 0)',
             '+ earning_forecast: 70 (40 + 30)',
-            '+ applied[1]: -500c (eligibility)',
+            '+ applied[1]: 500c (eligibility)',
             '# point balance -> payment handler',
           ]),
         },
