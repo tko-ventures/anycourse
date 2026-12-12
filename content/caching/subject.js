@@ -76,9 +76,9 @@ export const modules = [
     tone: 'orange',
     blurb: 'Modern web caching from RFC 9111 to CDN-Cache-Control, Cache-Status, Cache-Groups, No-Vary-Search, and Origin Shield.',
     lessons: [
-      { id: 'http-caching-rfc9111', title: 'HTTP Caching (RFC 9111): Freshness, Validation & Vary', planned: true },
-      { id: 'modern-cdn-standards', title: 'Modern Edge Standards: Targeted Control, Cache-Groups & No-Vary-Search', planned: true },
-      { id: 'cdn-topology-shielding', title: 'CDN Topology: PoPs, Origin Shield & Collapsed Forwarding', planned: true },
+      { id: 'http-caching-rfc9111', title: 'HTTP Caching (RFC 9111): Freshness, Validation & Vary' },
+      { id: 'modern-cdn-standards', title: 'Modern Edge Standards: Targeted Control, Cache-Groups & No-Vary-Search' },
+      { id: 'cdn-topology-shielding', title: 'CDN Topology: PoPs, Origin Shield & Collapsed Forwarding' },
     ],
   },
   {
