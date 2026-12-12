@@ -1,0 +1,25 @@
+# Review: `ucp/signatures-key-rotation`
+
+- **Reviewed against:** `Universal-Commerce-Protocol/ucp` release tag `v2026-08-25` (`docs/specification/signatures.md`, `docs/specification/overview/index.md` §Identity & Authentication / §Profile Requirements / §Error Codes, `source/schemas/profile.json`), plus local protocol lab `content/ucp/lab/run-experiments.mjs`.
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`11 steps`, `short` ≤ 13 chars, `summary` 105 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - None required.
+- **Arithmetic, Lab & Spec Verification:**
+  - Ran `node content/ucp/lab/run-experiments.mjs` (all 5 experiments passed: dual-key `ES256` + `EdDSA` `/.well-known/ucp`, `400 digest_mismatch` on `ROAST10 → FREE100` body tamper, rotated `Ed25519` checkout completion, REST/MCP parity).
+  - Measured Node `v24.13.0` verification latency: pure `Content-Digest` SHA-256 + `ES256`/`Ed25519` crypto verify takes `0.06–0.09 ms` (warm server handler `0.08–0.17 ms`), while warm localhost HTTP end-to-end round-trip + verify is `~2 ms` (`verifyMs: 1` on digest check in `#3`, `2` on full verify in `#4–11`).
+  - Verified RFC 9530 `Content-Digest: sha-256=:...:`, raw-byte hashing without JSON canonicalization, fixed 64-byte `r||s` ECDSA (`ES256` universal baseline; `ES384` / `EdDSA` optional), omitting `alg` from `Signature-Input`, `use: "enc"` / `key_ops` filtering, symmetric `@status` response signing & mandatory signed `order` webhooks, Streamable HTTP MCP (`POST /mcp`), all 5 signature error codes (`signature_missing`, `signature_invalid`, `key_not_found` → `401` / `-32000`; `digest_mismatch`, `algorithm_unsupported` → `400` / `-32600`) plus `Idempotency-Key` `409`, 90-day rotation / minimum 7-day grace window / 1-per-60s `kid`-miss force-refresh, and one-way WBA interop (`Signature-Agent` `jwks_uri`/`cimd`/`directory`, `signature-agent;key="sig1"`, RFC 7638 thumbprint `kid`/`keyid`, `created`, `expires`, `tag="web-bot-auth"`, `nonce`).
+- **Edits made:**
+  - `Q3` (`why`): `recommended 7-day grace window` → `minimum 7-day grace window` (`signatures.md` specifies `minimum 7 days`).
+  - `Q4` (`options[0]`): wrapped `tag="web-bot-auth"` in `<code>` to match the question stem and remove straight quotes from prose.
+  - `#4`, `#9`, `#10`, `#11`: split >25-word sentences and tightened `#11` recap to 118 words (`0` `long-text` review items).
+  - `#7` (`body`, `callout`): clarified that `401 key_not_found` occurs when a cached verifier without `kid`-miss force-refresh (or inside a cooldown / CDN edge cache) holds `max-age=3600`, aligning seamlessly with `#8`'s 60s `kid`-miss refresh rule.
+  - `#9` (`body`): replaced `emit Accept-Signature challenges` (not cited in `signatures.md` v2026-08-25) with `WBA origins may reject missing or replayed nonce values with HTTP 429` (`signatures.md` §WBA Interop item 6).
+  - `#10` (`body`): clarified `~2 ms` is end-to-end in the local Node HTTP lab while pure crypto verification is sub-millisecond.
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`HTTP Message Signatures`, `Content-Digest`, `key rotation`, `Signature-Agent`) have zero duplicates across Lessons 1–27.
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Signals, Attribution, Privacy & Safe Profile Fetching`).
+  - 4 scenario-grounded quiz questions; answer positions varied (`1, 3, 0, 2`); balanced options (`[104,95,104,98]`, `[105,97,96,95]`, `[115,122,112,123]`, `[112,111,115,111]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–11`, re-checked `7, 9, 10, 11`) and mobile dark (`8 --dark --size 390x844`). Clean layout, cast icons/tones match `notes/ucp/plan.md`, zero node/label overlaps. All `shots/ucp--*.png` deleted after verification.

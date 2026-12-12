@@ -1,0 +1,21 @@
+# Review: `ucp/ap2-splits-terms`
+
+- **Reviewed against:** `Universal-Commerce-Protocol/ucp` release tag `v2026-08-25` (`docs/specification/payment/extensions/ap2-mandates.md`, `docs/specification/payment/extensions/split-payments.md`, `docs/specification/payment/extensions/terms.md`, `docs/documentation/ucp-and-ap2.md`, `docs/specification/shopping/checkout/index.md`, `source/schemas/common/payment_ap2_mandate.json`, `source/schemas/common/payment_split_payments.json`, `source/schemas/common/payment_terms.json`, `source/schemas/common/types/instrument_group.json`, `source/schemas/common/types/business_split_payments_config.json`, `source/schemas/common/types/payment_term.json`, `source/schemas/common/types/payment_schedule.json`, `source/schemas/shopping/order.json`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`11 steps`, `short` ≤ 12 chars, `summary` 109 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - `long-text@step 6`, `long-text@step 11`: justified because both steps cite the literal 37-char capability ID `dev.ucp.common.payment.split_payments` (>36-char token threshold); all sentences in Steps 6 and 11 are ≤ 22 words.
+- **Arithmetic & Protocol Verification:**
+  - Recomputed all amounts via `node -e`: `$400` = `40000`¢ (`400 * 100`), `$50` = `5000`¢ (`50 * 100`), split `5000 + 35000 = 40000`¢, payment terms `15000 + 25000 = 40000`¢, callout counterexample `5000 + 10000 + 25000 = 40000`¢.
+  - Verified AP2 session locking, RFC 8785 JCS canonicalization (excluding only `ap2`), detached JWS `ap2.merchant_authorization` (`ES256` + `kid` via `/.well-known/ucp` `keys[]`), nested SD-JWT+kb `ap2.checkout_mandate` + `payment_mandate` in `credential.token` (`mandate_required` if missing), `split_payments` `allowed_combinations` + `instrument_group` + allocation priority order + atomic reversal (`amount` omitted on voided/failed instruments, `recoverable` `payment_failed` + fresh `Idempotency-Key`), and `payment.terms` (`immediate` vs non-immediate `deferred`, omitting `due_at` for event-dependent due dates, single-instrument invariant on >1 schedule terms filtering out split payments and immediate-only gift cards, `presentation: "disclosure"` proximity/`continue_url` contract, omitting `selected_term_id` on `POST /complete`, and Order `payment.accepted_term` + `adjustments[]`).
+- **Edits made:**
+  - `#6` (`splitPanel`): `+ 1-schedule total: 40000c settled` → `+ total: 40000c settled (split ok)` to avoid forward-referencing payment term "schedules" before `#8` introduces `payment.terms`.
+  - `#8` (`selTerm` link): `Update term_id` → `PUT selected_term` so the diagram label does not imply a schema field named `term_id` instead of `selected_term_id`.
+  - `#9` (`changes`): `Handler Eligibility Filter` → `Eligibility Filter` to match the exact node label removed from `#8`.
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`AP2 mandate`, `JCS canonicalization`, `split payments`, `payment terms`) have zero duplicates across Lessons 1–24 (`split payments` was referenced generically without formal definition in Lesson 19).
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Identity Linking & Delegated OAuth 2.0`).
+  - 4 scenario-grounded quiz questions; answer positions varied (`1, 3, 0, 2`); tightly balanced option lengths (`[88,89,89,89]`, `[90,90,93,93]`, `[94,91,95,95]`, `[91,95,91,95]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–11`) and mobile dark (`8 --dark --size 390x844`). Clean layout, cast icons/tones match `notes/ucp/plan.md`, zero node/label overlaps. All `shots/ucp--*.png` deleted after verification.

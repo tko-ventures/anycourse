@@ -1,0 +1,21 @@
+# Review: `ucp/payment-trust-handlers`
+
+- **Reviewed against:** `Universal-Commerce-Protocol/ucp` release tag `v2026-08-25` (`docs/specification/overview/index.md`, `docs/documentation/core-concepts.md`, `docs/specification/payment/guide.md`, `docs/specification/shopping/checkout/index.md`, `source/schemas/payment_handler.json`, `source/schemas/common/types/available_payment_instrument.json`, `source/schemas/common/types/pan_credential.json`, `source/schemas/common/types/token_credential.json`, `source/schemas/shopping/checkout.json`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`10 steps`, `short` ≤ 13 chars, `summary` 108 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - `long-text@step 6`: justified because Step 6 cites the normative 37-char capability ID `dev.ucp.common.payment.split_payments` (>36-char token threshold); every sentence in Step 6 is ≤ 25 words.
+- **Arithmetic & Protocol Verification:**
+  - Verified `$83` = `8300` cents (`83 * 100 = 8300`) via `node -e`.
+  - Verified the 3 bilateral Trust Triangle edges (Business ↔ CP/PSP, Platform ↔ CP, Platform ↔ Business), actor vs specification distinction (`com.google.pay`, `dev.shopify.shop_pay`), per-checkout `ucp.payment_handlers` dynamic filtering, `available_instruments` intersection + `map_order.payment_handlers` suggestive order, 3-step lifecycle (Negotiation, Acquisition, Completion), single-instrument default unless `dev.ucp.common.payment.split_payments` is active, and unidirectional `ucp_response: "omit"` on `token_credential.json` (`payment` uses `ucp_request: { complete: "required" }` in `checkout.json`).
+- **Edits made:**
+  - `#5`: `under <code>response_schema</code>` → `using <code>response_schema</code> with runtime <code>config</code>` (`payment_handler.json` defines `response_schema` as a schema variant, not a wrapper key in the JSON response).
+  - `#7` (`lifePanel`): `+ 1. Negotiate: Biz -> ucp.handlers` → `+ 1. Negotiate: payment_handlers` (exact JSON member name `ucp.payment_handlers`, matching `payment_handler.json` and `overview/index.md`).
+  - `quiz[3]` (`options[2]`): tightened length from 116 chars to 92 chars (`Credentials are one-way (ucp_response: "omit"); echoing leaks them and widens PCI-DSS scope`) for option length parity (`[95, 95, 92, 94]`).
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`PCI-DSS`, `Trust Triangle`, `Payment Handler`, `available_instruments`) have zero duplicates across Lessons 1–24 (`Trust Triangle` only appeared forward in Lesson 20's `next` callout; `Payment Handler` was referenced generically without formal definition in Lesson 2).
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Tokenization & The Three Handler Archetypes`).
+  - 4 scenario-grounded quiz questions; answer positions varied (`1, 3, 0, 2`); balanced distractors; accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–10`) and mobile dark (`6 --dark --size 390x844`). Clean layout, cast icons/tones match `notes/ucp/plan.md`, zero node/label overlaps. All `shots/ucp--*.png` deleted after verification.

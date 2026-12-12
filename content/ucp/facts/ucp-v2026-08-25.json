@@ -1,0 +1,693 @@
+{
+  "generatedAt": "2026-12-12T14:44:21.253Z",
+  "sourceRepo": "https://github.com/Universal-Commerce-Protocol/ucp",
+  "release": "v2026-08-25",
+  "draftSha": "6ebfda2aa3675c38a11c048cac85185eab9fbc3f",
+  "tokenizationPaths": [
+    "/tokenize",
+    "/detokenize"
+  ],
+  "embeddedCheckoutMethods": [
+    "ec.ready",
+    "ec.auth",
+    "ec.error",
+    "ec.start",
+    "ec.complete",
+    "ec.messages.change",
+    "ec.line_items.change",
+    "ec.buyer.change",
+    "ec.totals.change",
+    "ec.payment.change",
+    "ec.payment.instruments_change_request",
+    "ec.payment.credential_request",
+    "ec.window.open_request",
+    "ep.cart.ready",
+    "ep.cart.auth",
+    "ep.cart.error",
+    "ep.cart.start",
+    "ep.cart.complete",
+    "ep.cart.line_items.change",
+    "ep.cart.buyer.change",
+    "ep.cart.messages.change"
+  ],
+  "paymentActionMethods": [
+    "action.ready",
+    "action.done",
+    "action.error"
+  ],
+  "ucpMetaDefs": [
+    "version",
+    "version_constraint",
+    "requires",
+    "map_order",
+    "members",
+    "entity",
+    "base",
+    "success",
+    "error",
+    "platform_schema",
+    "business_schema",
+    "response_checkout_schema",
+    "response_order_schema",
+    "response_cart_schema",
+    "response_catalog_schema",
+    "response_location_schema"
+  ],
+  "checkoutStatuses": [
+    "incomplete",
+    "requires_escalation",
+    "ready_for_complete",
+    "complete_in_progress",
+    "completed",
+    "canceled"
+  ],
+  "errorSeverities": [
+    "recoverable",
+    "requires_buyer_input",
+    "requires_buyer_review",
+    "unrecoverable"
+  ],
+  "names": {
+    "dev.ucp.shopping.checkout": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/checkout.json"
+    },
+    "dev.ucp.shopping.cart": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/cart.json"
+    },
+    "dev.ucp.shopping.order": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/order.json"
+    },
+    "dev.ucp.shopping.catalog.search": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/catalog_search.json"
+    },
+    "dev.ucp.shopping.catalog.lookup": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/catalog_lookup.json"
+    },
+    "dev.ucp.shopping.permalink": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/permalink.json"
+    },
+    "dev.ucp.shopping.fulfillment": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.catalog.search, dev.ucp.shopping.catalog.lookup, dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/fulfillment.json",
+      "extends": [
+        "dev.ucp.shopping.catalog.search",
+        "dev.ucp.shopping.catalog.lookup",
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.shopping.discount": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.cart, dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/discount.json",
+      "extends": [
+        "dev.ucp.shopping.cart",
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.shopping.buyer_consent": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.cart, dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.shopping",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/shopping/buyer_consent.json",
+      "extends": [
+        "dev.ucp.shopping.cart",
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.common.identity_linking": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/identity_linking.json"
+    },
+    "dev.ucp.common.loyalty": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.catalog.search, dev.ucp.shopping.catalog.lookup, dev.ucp.shopping.cart, dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/loyalty.json",
+      "extends": [
+        "dev.ucp.shopping.catalog.search",
+        "dev.ucp.shopping.catalog.lookup",
+        "dev.ucp.shopping.cart",
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.common.location.search": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/location_search.json"
+    },
+    "dev.ucp.common.location.lookup": {
+      "scope": "ucp-capability",
+      "default": "capability · v2026-08-25",
+      "description": "capability · v2026-08-25",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/location_lookup.json"
+    },
+    "dev.ucp.common.payment.ap2_mandate": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/payment_ap2_mandate.json",
+      "extends": [
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.common.payment.authentication": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/payment_authentication.json",
+      "extends": [
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.common.payment.split_payments": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.checkout)",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/payment_split_payments.json",
+      "extends": [
+        "dev.ucp.shopping.checkout"
+      ]
+    },
+    "dev.ucp.common.payment.terms": {
+      "scope": "ucp-extension",
+      "default": "extension · v2026-08-25",
+      "description": "extension · v2026-08-25 (extends dev.ucp.shopping.checkout, dev.ucp.shopping.order)",
+      "service": "dev.ucp.common",
+      "release": "v2026-08-25",
+      "schemaPath": "source/schemas/common/payment_terms.json",
+      "extends": [
+        "dev.ucp.shopping.checkout",
+        "dev.ucp.shopping.order"
+      ]
+    },
+    "dev.ucp.common.ask": {
+      "scope": "ucp-capability",
+      "default": "capability · draft@6ebfda2",
+      "description": "capability · draft@6ebfda2",
+      "service": "dev.ucp.common",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/common/ask.json"
+    },
+    "dev.ucp.common.feed": {
+      "scope": "ucp-capability",
+      "default": "capability · draft@6ebfda2",
+      "description": "capability · draft@6ebfda2",
+      "service": "dev.ucp.common",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/common/feed.json"
+    },
+    "dev.ucp.shopping.catalog.feed": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.common.feed)",
+      "service": "dev.ucp.shopping",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/shopping/catalog_feed.json",
+      "extends": [
+        "dev.ucp.common.feed"
+      ]
+    },
+    "dev.ucp.shopping.catalog.recommendations": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.shopping.catalog.search)",
+      "service": "dev.ucp.shopping",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/shopping/catalog_recommendations.json",
+      "extends": [
+        "dev.ucp.shopping.catalog.search"
+      ]
+    },
+    "dev.ucp.shopping.policy.return": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.shopping.cart, dev.ucp.shopping.checkout, dev.ucp.shopping.order, dev.ucp.shopping.catalog.search, dev.ucp.shopping.catalog.lookup)",
+      "service": "dev.ucp.shopping",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/shopping/policy_return.json",
+      "extends": [
+        "dev.ucp.shopping.cart",
+        "dev.ucp.shopping.checkout",
+        "dev.ucp.shopping.order",
+        "dev.ucp.shopping.catalog.search",
+        "dev.ucp.shopping.catalog.lookup"
+      ]
+    },
+    "dev.ucp.shopping.purchase_options": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.shopping.catalog.search, dev.ucp.shopping.catalog.lookup, dev.ucp.shopping.cart, dev.ucp.shopping.checkout, dev.ucp.shopping.order)",
+      "service": "dev.ucp.shopping",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/shopping/purchase_options.json",
+      "extends": [
+        "dev.ucp.shopping.catalog.search",
+        "dev.ucp.shopping.catalog.lookup",
+        "dev.ucp.shopping.cart",
+        "dev.ucp.shopping.checkout",
+        "dev.ucp.shopping.order"
+      ]
+    },
+    "dev.ucp.food.checkout": {
+      "scope": "ucp-capability",
+      "default": "capability · draft@6ebfda2",
+      "description": "capability · draft@6ebfda2",
+      "service": "dev.ucp.food",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/food/checkout.json"
+    },
+    "dev.ucp.food.fulfillment": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.food.checkout)",
+      "service": "dev.ucp.food",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/food/fulfillment.json",
+      "extends": [
+        "dev.ucp.food.checkout"
+      ]
+    },
+    "dev.ucp.food.tip": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.food.checkout)",
+      "service": "dev.ucp.food",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/food/tip.json",
+      "extends": [
+        "dev.ucp.food.checkout"
+      ]
+    },
+    "dev.ucp.lodging.booking": {
+      "scope": "ucp-capability",
+      "default": "capability · draft@6ebfda2",
+      "description": "capability · draft@6ebfda2",
+      "service": "dev.ucp.lodging",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/lodging/booking.json"
+    },
+    "dev.ucp.lodging.policy.cancellation": {
+      "scope": "ucp-extension",
+      "default": "extension · draft@6ebfda2",
+      "description": "extension · draft@6ebfda2 (extends dev.ucp.lodging.booking)",
+      "service": "dev.ucp.lodging",
+      "release": "draft@6ebfda2",
+      "schemaPath": "source/schemas/lodging/policy_cancellation.json",
+      "extends": [
+        "dev.ucp.lodging.booking"
+      ]
+    },
+    "dev.ucp.shopping": {
+      "scope": "ucp-service",
+      "default": "service · v2026-08-25 (rest, mcp, a2a, embedded)",
+      "transports": [
+        "rest",
+        "mcp",
+        "a2a",
+        "embedded"
+      ],
+      "restPaths": [
+        "/checkout-sessions",
+        "/checkout-sessions/{id}",
+        "/checkout-sessions/{id}/complete",
+        "/checkout-sessions/{id}/cancel",
+        "/carts",
+        "/carts/{id}",
+        "/carts/{id}/cancel",
+        "/catalog/search",
+        "/catalog/lookup",
+        "/orders/{id}",
+        "/catalog/product"
+      ],
+      "mcpMethods": [
+        "create_checkout",
+        "get_checkout",
+        "update_checkout",
+        "complete_checkout",
+        "cancel_checkout",
+        "create_cart",
+        "get_cart",
+        "update_cart",
+        "cancel_cart",
+        "search_catalog",
+        "lookup_catalog",
+        "get_order",
+        "get_product"
+      ],
+      "release": "v2026-08-25"
+    },
+    "dev.ucp.common": {
+      "scope": "ucp-service",
+      "default": "service · v2026-08-25 (location; +ask/feed in draft)",
+      "restPaths": [
+        "/locations/search",
+        "/locations/lookup"
+      ],
+      "mcpMethods": [
+        "search_locations",
+        "lookup_locations"
+      ],
+      "release": "v2026-08-25"
+    },
+    "dev.ucp.food": {
+      "scope": "ucp-service",
+      "default": "service · draft@6ebfda2 (rest, mcp)",
+      "release": "draft@6ebfda2"
+    },
+    "dev.ucp.lodging": {
+      "scope": "ucp-service",
+      "default": "service · draft@6ebfda2 (rest, mcp)",
+      "release": "draft@6ebfda2"
+    },
+    "incomplete": {
+      "scope": "checkout-status",
+      "default": "status · v2026-08-25",
+      "description": "missing inputs / recoverable",
+      "release": "v2026-08-25"
+    },
+    "requires_escalation": {
+      "scope": "checkout-status",
+      "default": "status · v2026-08-25",
+      "description": "buyer input via continue_url",
+      "release": "v2026-08-25"
+    },
+    "ready_for_complete": {
+      "scope": "checkout-status",
+      "default": "status · v2026-08-25",
+      "description": "ready for POST /complete",
+      "release": "v2026-08-25"
+    },
+    "complete_in_progress": {
+      "scope": "checkout-status",
+      "default": "status · v2026-08-25",
+      "description": "async completion underway",
+      "release": "v2026-08-25"
+    },
+    "completed": {
+      "scope": "checkout-status",
+      "default": "status · v2026-08-25",
+      "description": "order placed & confirmed",
+      "release": "v2026-08-25"
+    },
+    "canceled": {
+      "scope": "checkout-status",
+      "default": "status · v2026-08-25",
+      "description": "session terminated",
+      "release": "v2026-08-25"
+    },
+    "recoverable": {
+      "scope": "error-severity",
+      "default": "severity · v2026-08-25",
+      "description": "fixable via API update/retry",
+      "release": "v2026-08-25"
+    },
+    "requires_buyer_input": {
+      "scope": "error-severity",
+      "default": "severity · v2026-08-25",
+      "description": "escalate for user input",
+      "release": "v2026-08-25"
+    },
+    "requires_buyer_review": {
+      "scope": "error-severity",
+      "default": "severity · v2026-08-25",
+      "description": "escalate for buyer confirmation",
+      "release": "v2026-08-25"
+    },
+    "unrecoverable": {
+      "scope": "error-severity",
+      "default": "severity · v2026-08-25",
+      "description": "terminal; start new session",
+      "release": "v2026-08-25"
+    },
+    "UCP-Agent": {
+      "scope": "http-header",
+      "default": "profile=\"…\" header",
+      "description": "Identifies the UCP agent making the call",
+      "release": "v2026-08-25"
+    },
+    "Signature-Input": {
+      "scope": "http-header",
+      "default": "RFC 9421 header",
+      "description": "RFC 9421 Signature-Input header",
+      "release": "v2026-08-25"
+    },
+    "Signature": {
+      "scope": "http-header",
+      "default": "RFC 9421 header",
+      "description": "RFC 9421 HTTP Message Signature",
+      "release": "v2026-08-25"
+    },
+    "Content-Digest": {
+      "scope": "http-header",
+      "default": "RFC 9530 digest",
+      "description": "Body digest per RFC 9530",
+      "release": "v2026-08-25"
+    },
+    "Idempotency-Key": {
+      "scope": "http-header",
+      "default": "UUID retry key",
+      "description": "Ensures duplicate operations don't happen during retries",
+      "release": "v2026-08-25"
+    },
+    "Request-Id": {
+      "scope": "http-header",
+      "default": "trace UUID",
+      "description": "For tracing the requests across network layers and components",
+      "release": "v2026-08-25"
+    },
+    "X-API-Key": {
+      "scope": "http-header",
+      "default": "API key header",
+      "description": "Authenticates the platform with a reusable api key allocated to the platform by the business",
+      "release": "v2026-08-25"
+    },
+    "Signature-Agent": {
+      "scope": "http-header",
+      "default": "WBA key header",
+      "description": "WBA interop key-directory agent header",
+      "release": "v2026-08-25"
+    },
+    "continue_url": {
+      "scope": "protocol-field",
+      "default": "escalation web URL",
+      "description": "merchant handoff URL on requires_escalation",
+      "release": "v2026-08-25"
+    },
+    "map_order": {
+      "scope": "protocol-field",
+      "default": "ucp key order",
+      "description": "preferred key traversal order inside ucp metadata",
+      "release": "v2026-08-25"
+    },
+    "supported_versions": {
+      "scope": "protocol-field",
+      "default": "older YYYY-MM-DD map",
+      "description": "older YYYY-MM-DD leaf profiles in Business profile",
+      "release": "v2026-08-25"
+    },
+    "payment_handlers": {
+      "scope": "protocol-field",
+      "default": "handler registry",
+      "description": "payment handler registry on profile & checkout",
+      "release": "v2026-08-25"
+    },
+    "available_instruments": {
+      "scope": "protocol-field",
+      "default": "instrument types[]",
+      "description": "instrument types offered by a payment handler",
+      "release": "v2026-08-25"
+    },
+    "ucp_request": {
+      "scope": "schema-annotation",
+      "default": "request-only hint",
+      "description": "directional visibility hint on request fields",
+      "release": "v2026-08-25"
+    },
+    "ucp_response": {
+      "scope": "schema-annotation",
+      "default": "response-only hint",
+      "description": "directional visibility hint on response fields",
+      "release": "v2026-08-25"
+    },
+    "request_constraints": {
+      "scope": "protocol-field",
+      "default": "ucp constraints[]",
+      "description": "ucp metadata member holding active constraints",
+      "release": "v2026-08-25"
+    },
+    "ec.ready": {
+      "scope": "embedded-rpc",
+      "default": "EP handshake",
+      "description": "Embedded Protocol iframe-ready handshake",
+      "release": "v2026-08-25"
+    },
+    "ec.start": {
+      "scope": "embedded-rpc",
+      "default": "EP start",
+      "description": "Embedded Protocol session start request",
+      "release": "v2026-08-25"
+    },
+    "ec.complete": {
+      "scope": "embedded-rpc",
+      "default": "EP complete",
+      "description": "Embedded Protocol completion notification",
+      "release": "v2026-08-25"
+    },
+    "ec.auth": {
+      "scope": "embedded-rpc",
+      "default": "EP auth sync",
+      "description": "Embedded Protocol auth token sync",
+      "release": "v2026-08-25"
+    },
+    "ec.error": {
+      "scope": "embedded-rpc",
+      "default": "EP error",
+      "description": "Embedded Protocol error notification",
+      "release": "v2026-08-25"
+    },
+    "action.ready": {
+      "scope": "embedded-rpc",
+      "default": "action handshake",
+      "description": "payment-actions ready handshake",
+      "release": "v2026-08-25"
+    },
+    "action.done": {
+      "scope": "embedded-rpc",
+      "default": "action complete",
+      "description": "payment-actions completion signal",
+      "release": "v2026-08-25"
+    },
+    "action.error": {
+      "scope": "embedded-rpc",
+      "default": "action error",
+      "description": "payment-actions error signal",
+      "release": "v2026-08-25"
+    },
+    "invalid_profile_url": {
+      "scope": "protocol-error",
+      "default": "HTTP 400 / -32001",
+      "description": "profile URL malformed or missing",
+      "release": "v2026-08-25"
+    },
+    "profile_unreachable": {
+      "scope": "protocol-error",
+      "default": "HTTP 424 / -32001",
+      "description": "profile fetch failed or timed out",
+      "release": "v2026-08-25"
+    },
+    "profile_malformed": {
+      "scope": "protocol-error",
+      "default": "HTTP 422 / -32001",
+      "description": "profile invalid JSON or schema error",
+      "release": "v2026-08-25"
+    },
+    "version_unsupported": {
+      "scope": "protocol-error",
+      "default": "HTTP 422 / -32001",
+      "description": "requested ucp.version not offered",
+      "release": "v2026-08-25"
+    },
+    "capabilities_incompatible": {
+      "scope": "protocol-error",
+      "default": "HTTP 200 / error",
+      "description": "empty capability intersection",
+      "release": "v2026-08-25"
+    },
+    "signature_missing": {
+      "scope": "protocol-error",
+      "default": "HTTP 401 / -32000",
+      "description": "required signature header absent",
+      "release": "v2026-08-25"
+    },
+    "signature_invalid": {
+      "scope": "protocol-error",
+      "default": "HTTP 401 / -32000",
+      "description": "signature verification failed",
+      "release": "v2026-08-25"
+    },
+    "key_not_found": {
+      "scope": "protocol-error",
+      "default": "HTTP 401 / -32000",
+      "description": "kid missing in /.well-known/ucp keys[]",
+      "release": "v2026-08-25"
+    },
+    "digest_mismatch": {
+      "scope": "protocol-error",
+      "default": "HTTP 400 / -32600",
+      "description": "body fails Content-Digest check",
+      "release": "v2026-08-25"
+    },
+    "algorithm_unsupported": {
+      "scope": "protocol-error",
+      "default": "HTTP 400 / -32600",
+      "description": "unknown signature algorithm",
+      "release": "v2026-08-25"
+    },
+    "com.google.pay": {
+      "scope": "example-handler",
+      "default": "documented payment handler specification ID",
+      "release": "v2026-08-25"
+    },
+    "dev.shopify.shop_pay": {
+      "scope": "example-handler",
+      "default": "documented payment handler specification ID",
+      "release": "v2026-08-25"
+    }
+  }
+}

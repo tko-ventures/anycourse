@@ -1,0 +1,27 @@
+# Review: `ucp/extending-new-verticals`
+
+- **Reviewed against:**
+  - Release tag `v2026-08-25` (`docs/documentation/schema-authoring.md`, `docs/specification/overview/index.md` §Namespace Governance / §Authority Binding / §Schema Composition / §Protocol Version, `docs/documentation/announcements.md`, `source/schemas/capability.json`, `source/schemas/ucp.json`, `source/schemas/common/types/amount.json`, `source/schemas/shopping/checkout.json`, `source/schemas/shopping/order.json`).
+  - Draft commit `Universal-Commerce-Protocol/ucp@6ebfda2aa3675c38a11c048cac85185eab9fbc3f` (`docs/documentation/schema-authoring.md` §Root Arrays and §Capability Schemas / Business-authored entities, `docs/documentation/announcements.md` Nov 13, 2026 B2B Procurement TC & Local Services TC charter approvals/nominations, `scripts/validate_examples.py`, `source/schemas/shopping/order.json`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`11 steps`, `short` ≤ 13 chars, `summary` 108 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **Protocol & Factual Verification:**
+  - Verified Authority Binding rules (`overview/index.md`): `schema` URL host reversed DNS labels must exact-match or dot-prefix capability `name`, `dev.ucp.*` reserved for UCP governing body, `spec` URLs require HTTPS only (not authority-bound), and `requires` verifies selected versions only after negotiation.
+  - Verified `schema-authoring.md` (`v2026-08-25` vs `main@6ebfda2`): self-describing `name` / `version` (`YYYY-MM-DD`), three entity variants (`platform_schema`, `business_schema`, `response_schema`), `$defs[{parent}]` `allOf` composition, `requires` inclusive `min`/optional `max` bounds, open string vocabularies + `examples` over closed `enum`/`oneOf`, open objects (omitting `additionalProperties: false`), `Root Arrays` prohibition added in `main@6ebfda2` (reserving standalone arrays like `totals.json` for shared `contains` rules), Business-authored no-`ucp_request` rule added in `main@6ebfda2` (`order.json` diff confirmed `ucp_request: "omit"` was removed post-`v2026-08-25`), and `ucp-schema` + `scripts/validate_examples.py` validation.
+  - Verified `announcements.md` (`main@6ebfda2`): Food Checkout Draft (Nov 12, 2026), Lodging Booking Draft (Sep 25, 2026), and approved charters / open nominations for B2B Procurement TC and Local Services TC (Nov 13, 2026).
+- **Edits made:**
+  - `#1` (`callout`): Tightened `"never advertise \"draft\" in public discovery profiles"` → `"never advertise \"draft\" as a version in public discovery profiles"`, matching `overview/index.md` §Protocol Version (`"Businesses MUST NOT advertise a non-date version string (e.g. 'draft') in their profile version field or in supported_versions"`).
+  - `#2` (`badPanel`): Updated `'! cdn.example.com != com.example'` → `'! cdn.hearthandroam.com: bad host'` to match Step 2’s callout and avoid implying `com.example.cdn` is compared to `com.example` rather than failing to prefix the capability name.
+  - `#3` (`body`, `boundPanel`): Fixed strict Authority Binding mismatch! Previously `#3` claimed `giftwrap.json` was hosted at `https://hearthandroam.example` with `name: com.hearthandroam.giftwrap` (marked green `bound`), even though strict label reversal turns `hearthandroam.example` into `example.hearthandroam`. Changed the `schema` host to `https://hearthandroam.com` at `/schemas/giftwrap.json` (`+ host: hearthandroam.com` in `boundPanel`), while explicitly contrasting `hearthandroam.example` → `example.hearthandroam`. Also removed the stray `(and dev.ucp.shopping.fulfillment)` parenthetical in `body` so `extends` aligns with `$defs["dev.ucp.shopping.checkout"]`, the callout (`Every parent in extends needs a matching $defs key`), and Quiz Q1.
+  - `#6` (`callout`, `hygienePanel`): Explicitly badged the Business-authored no-`ucp_request` rule (`order.json`) as **`Draft (main@6ebfda2)`** since `v2026-08-25` `order.json` still carried `ucp_request: "omit"` on three fields. Changed `+ fee_cents` → `+ fee_amount: integer minor units` in `hygienePanel` for currency neutrality (`amount.json`).
+  - `#7` (`body`): Shortened the 28-word second sentence to ≤ 25 words.
+  - `#8` (`body`): Split the 32-word second sentence into two sentences ≤ 25 words.
+  - `#11` (`body` recap): Tightened recap from 113 words to ≤ 110 words and split the 27-word third bullet into two crisp sentences ≤ 25 words.
+- **Cross-lesson & Quiz checks:**
+  - Draft (`main@6ebfda2`) additions (root-array anti-pattern, Business-authored `order.json` rule, Food/Lodging drafts, B2B/Local Services TCs) are clearly separated from `v2026-08-25` core authoring rules.
+  - `<span class="term">` definitions (`vertical capability`, `version range`, `root-array anti-pattern`) have zero duplicates across Lessons 1–30.
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Whole System: Building a Production UCP Business`).
+  - 4 scenario-grounded quiz questions; varied answer positions (`2, 0, 3, 1`); balanced option lengths (`[80,75,84,75]`, `[98,84,89,84]`, `[93,92,90,99]`, `[90,95,93,92]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–11`, re-checked `3, 6`) and mobile dark (`3 --dark --size 390x844`). Clean spacing, cast icons/tones match `notes/ucp/plan.md`, zero overlaps. All generated `shots/ucp--*.png` deleted after verification.
