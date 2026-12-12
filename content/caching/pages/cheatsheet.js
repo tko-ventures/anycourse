@@ -141,7 +141,7 @@ export const MATRICES = {
     ['Valkey 9.2.2 (BSD-3)', 'Linux Foundation open source', 'Forkless snapshots, B+Tree ZSETs, Path Hash, atomic slot migration, HOTKEYS GET.'],
     ['Redis 8.12.2 (AGPLv3 / RSALv2 / SSPLv1)', 'Tri-licensed core + stack modules', 'Built-in JSON, Search/FT.HYBRID, Vector Sets (VADD/VSIM), Bloom, allkeys-lrm.'],
     ['Memcached 1.6.46 (BSD-3)', 'Multi-threaded pure slab cache', 'Meta protocol (mg/ms/md), extstore NVMe flash tiering, optional Lua --enable-proxy.'],
-    ['Dragonfly (BSL 1.1)', 'Shared-nothing per-core threads', 'Vertical multi-core throughput via partitioned Dash tables and forkless snapshots.'],
+    ['Dragonfly (BSL 1.1 / DSAL)', 'Shared-nothing per-core threads', 'Vertical multi-core throughput via partitioned Dash tables and forkless snapshots.'],
     ['Garnet (MIT)', 'Microsoft .NET / Tsavorite engine', 'Lock-free epoch concurrency with integrated RAM + SSD storage tiers.'],
   ],
   http: [

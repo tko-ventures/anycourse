@@ -1,60 +1,50 @@
 # caching/consistent-hashing: review
 
-Reviewer: a different agent from the writer, 2026-12-05. Status: passes after the fixes below.
-`npm run validate -- caching/consistent-hashing` 0/0; `npm run content -- caching/consistent-hashing`
-0 likely mistakes, 0 to review.
+Reviewer: independent 2026+ review against `docs/REVIEW.md`, `docs/GROUND-TRUTH.md`, `docs/AUTHORING.md`, `content/caching/facts/caching-2026.json`, `notes/caching/lab.md`, and `content/caching/subject.js` (following the initial 2026-12-05 review).
 
-## Facts checked
+## Checks after final edit
 
-- Simulation re-run (`node notes/caching/lab/consistent-hashing-sim.mjs`): identical to the
-  writer's table. mod 3→4 75.2%, 4→3 75.2%, 10→11 90.8%; ring 1 point add-4th mean 23.9%
-  (median 18.2%, range 0.1–78.2%); busiest/least of 4: 1 pt 52.8/6.2%, 10 pts 33.5/17.5%,
-  160 pts 27.1/22.9%; biggest receiver of a lost server's keys: 1 pt 100%, 160 pts 39.5%.
-- Diagram recomputed with `node -e` from HASH and the point maps, using the engine's mark
-  semantics (`mark.at` = the boundary in front of cell `at`, so a key at position p goes to
-  the first mark with at > p, wrapping):
-  mod 3 = ABF / CEG / DH; mod 4 = BGH / F / CDE / A, moved A C E F G H = 6 of 8 (step 4 hot
-  cells right). Ring3 = ABD / EFG / CH; ring4 moves E, G to C3; minus C2 → C, H to C0 (5 of 8);
-  vnodes = DF / BG / EH / AC; minus C2 → E to C1, H to C3. All match rows, text and changes.
-- Hit/DB numbers: 95×0.25 = 23.75 → 24, 600×0.76 = 456; 95×0.75 = 71.25 → 71, 600×0.29 = 174;
-  600×0.2 = 120 (4× 30). 600 req/s and the ~400 reads/s limit match why-cache.
-- Redis Cluster spec (redis.io cluster-spec, fetched 2026-12-05): "key space is split into
-  16384 slots", `HASH_SLOT = CRC16(key) mod 16384`, `-MOVED 3999 127.0.0.1:6381`, "To add a
-  new node … some set of hash slots are moved from existing nodes to the new node". OK.
-- libmemcached (awesomized/libmemcached v1.x): defaults.h `MEMCACHED_POINTS_PER_SERVER 100`,
-  `MEMCACHED_POINTS_PER_SERVER_KETAMA 160`; hosts.cc picks 160 when `memcached_is_weighted_ketama`
-  (floor(pct·160/4·live)·4 = 160 for equal weights), else 100. "100 or 160 depending on its
-  settings" is right.
-- Ketama/Last.fm/2007: memcached list announcement 2007-04-11
-  (lists.danga.com/pipermail/memcached/2007-April/003853.html), metabrew article, github.com/RJ/ketama.
+- `npm run validate -- caching/consistent-hashing`: `1 lessons checked, 11 steps · 0 errors · 0 warnings`
+- `npm run content -- caching/consistent-hashing --all`: `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+- `npm run facts -- caching`: `270 mentions of known names · 0 names not in caching/facts/caching-2026.json`
+- Screenshots inspected (`read_file`) and deleted from `shots/`: desktop Steps `1–11` (post-edit `5, 10, 11`) and phone `--size 390x844` (`5, 10`, and sequential `9, 10`). Step 10 `slots` panel (`w: 300`, 5 lines, max 32 chars / 240 px, `y: 5.5..134.5`) renders without wrapping, clipping, or touching `Cache 0` (`y: 155+`); on sequential `9 → 10` phone transition it centres cleanly in frame.
 
-## Errors fixed
+## Facts & 2026+ updates verified
 
-- #4: "each moved key misses until it is read again" → "misses the next time it is read"
-  (it misses on that read, then is refilled).
-- #4, #6: hit rate / DB load come from the writer's illustrative model (hit = 95% × unmoved
-  share) but were stated as fact → prefixed "In this example … about 24% / about 71%".
-- Quiz Q1 why: "Only a ring limits the move…" → "A ring, or Redis Cluster's fixed slots,
-  limits…" (the lesson itself teaches slots as the other way).
+- **Step 10 & Recap (Valkey & Redis Cluster hash slots):**
+  - `16384` fixed hash slots, `HASH_SLOT = CRC16(key) mod 16384`, primary ownership, and `-MOVED <slot> <ip>` redirects match the Valkey Cluster and Redis Cluster specifications (`valkey.io`, `redis.io`) and `subject.js` `claims` (`cluster-hash-slots`).
+  - `CLUSTER MIGRATESLOTS` (Valkey 9.0+ Atomic Slot Migration) verified in `content/caching/facts/caching-2026.json` (`desc: "atomic slot migration in Valkey 9.0+"`), `notes/caching/lab.md` (live Valkey `9.2.2`), and Valkey 9.0 docs (`valkey.io`): streams whole slot ranges asynchronously with incremental updates and atomic ownership flip, avoiding key-by-key `MIGRATE` overhead and large/hot-key stalls. (Note: Redis 8.4+ separately introduced `CLUSTER MIGRATION`; `consistent-hashing.js` accurately scopes `CLUSTER MIGRATESLOTS` to Valkey 9.0+.)
+- **Step 10 (`memcached` & Ketama):**
+  - `memcached` servers remain unaware of one another by default (`proxy_enabled: no` in `caching-2026.json`); client libraries select the server. `libmemcached` uses `MEMCACHED_POINTS_PER_SERVER` (`100`) or `MEMCACHED_POINTS_PER_SERVER_KETAMA` (`160`), matching `"100 or 160 points per server, depending on its settings"`. Ketama (Last.fm, 2007) verified.
+- **Step 11 (`next` callout):** Matches `content/caching/subject.js` verbatim: `Stampedes & Hot Keys` (next lesson in Module 03).
+- **Cross-references & World:** Step 1 `600 req/s`, `95%` hits → `30 q/s`, and Step 4 `400` DB limit match `why-cache.js`; icons and tones match `notes/caching/plan.md`.
 
-## Layout (phone)
+## Arithmetic & simulations recomputed
 
-At 390×844 the ring (the subject of steps 5–9) and the mod table were never on screen: the
-pinned phone diagram is ~300 px tall and pans to the top-left of the changed span, which
-always started at the server rows / Product page, with the ring at y 430 below. Not
-acceptable, so the scene was re-laid: placement rule (ring, mod table, Redis panel) moved to
-the top-left (ring `log(420, 70)`, `labelAt: 'top'`; panels at `(420, 70)`), servers to
-y 170–380, Shoppers/Product page to y 275, Database to y 415. Phone now shows the ring
-positions 0–9 with the C0/C1 marks, or the whole mod table, plus Cache 0/1; the rest of the
-ring needs a swipe or "Whole". Desktop still reads well; steps 1–2 have empty space at the top.
+- Re-ran `node notes/caching/lab/consistent-hashing-sim.mjs`:
+  - `mod 3 -> mod 4`: `75.2%`; `mod 4 -> mod 3`: `75.2%`; `mod 10 -> mod 11`: `90.8%` (Quiz Q1).
+  - Ring, 1 pt/server (200 layouts): add 4th mean `23.9%` (median `18.2%`, `0.1%–78.2%`); busiest/least of 4: `52.8% / 6.2%`; lost server's keys biggest single receiver: `100.0%`.
+  - Ring, 10 pts/server: busiest/least `33.5% / 17.5%`.
+  - Ring, 160 pts/server: add 4th mean `25.1%`; busiest/least `27.1% / 22.9%`; lost server's keys biggest receiver: `39.5%`.
+- Recomputed via `node -e`:
+  - `HASH mod 16`: `{ A: 15, B: 4, C: 10, D: 2, E: 6, F: 9, G: 8, H: 12 }`.
+  - `mod 3`: `ABF / CEG / DH`; `mod 4`: `BGH / F / CDE / A` (`A, C, E, F, G, H` moved = 6 of 8).
+  - `ring3`: `ABD / EFG / CH`; `ring4`: `ABD / F / CH / EG`; `ring4less2`: `ABCDH / F / EG`; `vnodes`: `DF / BG / EH / AC`; `vnodesLess2`: `DF / BEG / ACH`.
+  - Illustrative hit/DB math: Step 1 `600 × 0.05 = 30`; Step 2 `600 × 0.20 = 120` (`4×` 30); Step 4 `95 × 0.25 = 23.75 → 24`, `600 × 0.76 = 456`; Step 6 `95 × 0.75 = 71.25 → 71`, `600 × 0.29 = 174`.
 
-## Quiz
+## Edits in this review
 
-Four questions, answers at 1/0/2/1, distractors plausible, similar lengths. Kept.
+- `#5`: `"Below, a ring of 16 positions…"` → `"Here, a ring of 16 positions…"` (the ring sits at the top of the diagram—left of text on desktop, above text on phone—never below).
+- `#10`: `"Valkey 9.0+ adds atomic slot migration (<code>CLUSTER MIGRATESLOTS</code>), streaming whole slots cleanly instead of stalling on large or hot keys key-by-key."` → `"Valkey 9.0+ adds atomic slot migration (<code>CLUSTER MIGRATESLOTS</code>). It streams whole slots cleanly instead of migrating key-by-key and stalling on large or hot keys."` (cleaner phrasing without `"keys key-by-key"` and two crisp sentences ≤ 17 w).
+
+## Deliberate ignores & learnability / quiz
+
+- `checks.ignore`: `continuity@step 3/5/7/9` (server `log` rows purposefully grow/shrink and reassign keys as the partitioning scheme changes) and `goal-step@goal 5` (word-overlap heuristic guesses step 1 because `"memcached"`/`"Valkey"`/`"Redis"` are absent from Step 10's title and `<span class="term">` spans, though Step 10 teaches the goal).
+- Body word counts 60–109 words across all 11 steps; max sentence 25 words; all `<span class="term">` definitions (`hash function`, `miss storm`, `hash ring`, `consistent hashing`, `virtual node`, `Ketama`, `hash slots`) defined at first use.
+- Quiz: 4 understanding questions, balanced option lengths (`[37, 42, 37]`, `[40, 37, 44]`, `[46, 43, 41]`, `[32, 42, 46]`), varied answers (`1, 0, 2, 1`), accurate `why` explanations.
 
 ## Open doubts
 
-- Step 8 resets hit rate to 95% right after switching to vnodes (that switch would itself move
-  keys); read as a fresh, warm layout. Left as is.
-- `npm test` has 4 failing engine property tests (B02b, B21, B22, G3c, all marked "open"),
-  unrelated to this lesson.
+- Step 8 resets `hit` to `95%` right after switching to virtual nodes (as a fresh warm layout rather than counting the scheme change itself as a migration); left as is.
+- Step 10 keeps the Step 9 `lostScene` servers/metrics (`3` servers, `Cache 2` down, `71%` hit) underneath the `Valkey & Redis Cluster: hash slots` panel so only the top rule panel swaps in; clear as an architectural contrast, though readers shouldn't read the 8-key rows below as literal 16,384-slot shards.
+- On `390×844` phone view, jumping directly from a far step (e.g. Step 5 → Step 10) widens `changedSpan` to the server rows and partially shifts the `slots` panel right; sequential navigation (`Step 9 → Step 10`) pans cleanly onto `slots`.

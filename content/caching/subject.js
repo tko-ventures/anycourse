@@ -55,8 +55,8 @@ export const modules = [
     lessons: [
       { id: 'consistent-hashing', title: 'Consistent Hashing' },
       { id: 'stampedes', title: 'Stampedes & Hot Keys' },
-      { id: 'modern-cache-engines', title: '2026 Engines: Valkey, Redis 8, Memcached, Dragonfly & Garnet', planned: true },
-      { id: 'replication-failover-tiering', title: 'Replication, Failover, Forkless Sync & NVMe Tiering', planned: true },
+      { id: 'modern-cache-engines', title: '2026 Engines: Valkey, Redis 8, Memcached, Dragonfly & Garnet' },
+      { id: 'replication-failover-tiering', title: 'Replication, Failover, Forkless Sync & NVMe Tiering' },
     ],
   },
   {

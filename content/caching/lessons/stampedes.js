@@ -180,8 +180,8 @@ export default {
       chapter: 'solution',
       title: 'A lock in the cache: one rebuild for the fleet',
       body: [
-        'For one rebuild, the app servers must agree, and the cache is what they share. On a miss, each first runs Redis’s <code>SET lock:A &lt;token&gt; NX PX 2000</code>. <code>NX</code> sets the key only if it does not exist, so exactly one gets <code>OK</code> and rebuilds A.',
-        'The others get nothing back, wait 50 ms and look again. <code>PX 2000</code> ends the lock after 2 s, in case its holder crashes. The token is a random value, so a finished holder deletes the lock only if it is still its own.',
+        'For one rebuild, the app servers must agree, and the cache is what they share. On a miss, each runs <code>SET lock:A &lt;token&gt; NX PX 2000</code> in Valkey or Redis. <code>NX</code> sets the key only if missing, so one gets <code>OK</code> and rebuilds A.',
+        'The others get nothing back, wait 50 ms and look again. <code>PX 2000</code> ends the lock after 2 s if its holder crashes. A random token ensures a holder deletes only its own lock. Valkey 9.2+ and Redis 8.4+ add <code>DELEX</code> (<code>DELEX lock:A IFEQ &lt;token&gt;</code>) to delete it conditionally in one command without a Lua script.',
       ],
       callout: { kind: 'insight', text: 'Facebook’s memcache does this with <b>leases</b>: one token per key every 10 s. On keys prone to thundering herds, peak database load fell from 17K to 1.3K queries a second (Nishtala et al., NSDI 2013).' },
       changes: ['+ Lock key in the cache', '~ Rebuilds 40 → 1', '~ App server 2 waits and retries', '~ Slowest read 1 → 0.2 s'],
@@ -233,7 +233,7 @@ export default {
         'In XFetch (Vattani, Chierichetti and Lowenstein, VLDB 2015) the chance grows as expiry nears and with the rebuild time. In a small simulation of this example, about 3 requests refreshed A, some 1.4 s before expiry, instead of 800 after it.',
       ],
       callout: { kind: 'insight', text: 'The test pretends “now” is a random moment later. <code>−Δ·β·ln(rand())</code> is a random gap that averages Δ·β, where Δ is the last rebuild time. β defaults to 1; larger refreshes earlier.' },
-      changes: ['− Lock and stale copy', '+ Each request may refresh A early', '~ A is never missing', '~ Rebuilds 1 → about 3'],
+      changes: ['− Lock and stale copy', '+ Each request may refresh A early', '~ A is never missing', '~ Rebuilds 1 → about 3', '~ Waiting on rebuild 0 → 3'],
       metrics: { traffic: 20000, burst: 3, held: 3, slowest: 0.2, busiest: 9 },
       scene: scene(
         world({
@@ -297,6 +297,7 @@ export default {
         'Nothing expires; the trouble is where A lives. Every request for A goes to cache 1, the one server that holds it. Cache 1 must answer 100,000 + 16,667 requests a second, 117% of what it can, while caches 2 and 3 sit at 17%. Requests to cache 1 queue and time out.',
         'A key that gets far more traffic than one server can serve is a <span class="term">hot key</span>. Adding servers does not help: A still lives on one.',
       ],
+      callout: { kind: 'tip', text: 'Spotting a hot key no longer relies only on LFU sampling (<code>--hotkeys</code>). Valkey 9.2+ and Redis 8.6+ add native <code>HOTKEYS</code> detection, covered deeply in Module 08.' },
       changes: ['~ Traffic 20,000 → 150,000 req/s', '~ Cache 1 overloaded', '+ Requests to cache 1 time out', '~ Slowest read 0.33 s → timeouts'],
       metrics: { traffic: 150000, burst: 11, held: 0, slowest: { v: 'timeouts', tone: 'bad' }, busiest: { v: 117, tone: 'bad' } },
       scene: scene(
@@ -356,7 +357,7 @@ export default {
       body: [
         '<ul class="takeaways"><li>When a popular key expires, every request in the rebuild window misses: a stampede of rate × rebuild time.</li><li>Single-flight makes it one rebuild per app server; a lock in the cache makes it one for the fleet.</li><li>Serving the old copy while one refresh runs means nobody waits; XFetch refreshes early, at random, with no lock.</li><li>Keys written together expire together: add jitter to their TTLs.</li><li>A hot key overloads the one server that owns it: keep it in app memory for a moment, or split it into copies.</li></ul>',
       ],
-      callout: { kind: 'next', text: 'Next up: <b>2026 Engines: Valkey, Redis 8, Memcached, Dragonfly &amp; Garnet</b>. How modern cache engines scale across today’s multi-core CPUs and licenses.' },
+      callout: { kind: 'next', text: 'Next up: <b>2026 Engines: Valkey, Redis 8, Memcached, Dragonfly &amp; Garnet</b>. How modern cache engines scale across multi-core CPUs, and where their architectures and licenses differ.' },
       metrics: { traffic: 150000, burst: 11, held: 0, slowest: 0.2, busiest: { v: 50, tone: 'good' } },
       scene: replicaScene,
     },
