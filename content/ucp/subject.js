@@ -66,8 +66,8 @@ export const modules = [
     lessons: [
       { id: 'catalog-search-lookup', title: 'Catalog Search, Lookup & Sale-Basis Pricing' },
       { id: 'location-omnichannel', title: 'Store Locations, Operating Hours & Context' },
-      { id: 'feeds-recommendations-ask', title: 'Catalog Feeds, Recommendations & Ask (Draft)', planned: true },
-      { id: 'cart-lifecycle', title: 'Shopping Carts & Cart-to-Checkout Conversion', planned: true },
+      { id: 'feeds-recommendations-ask', title: 'Catalog Feeds, Recommendations & Ask (Draft)' },
+      { id: 'cart-lifecycle', title: 'Shopping Carts & Cart-to-Checkout Conversion' },
     ],
   },
   {
