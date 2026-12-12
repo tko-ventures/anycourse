@@ -1,7 +1,7 @@
 // Universal Commerce Protocol (UCP), from reverse-domain discovery and capability
 // negotiation to REST/MCP/A2A/EP transports, shopping checkout, payment tokenization,
 // AP2 mandates, RFC 9421 signing, and multi-vertical Food/Lodging drafts:
-// 9 modules, 33 lessons (planned), grounded in UCP v2026-08-25 + draft main@6ebfda2.
+// 9 modules, 33 lessons, grounded in UCP v2026-08-25 + draft main@6ebfda2.
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -18,6 +18,7 @@ export const meta = {
   <path d="M14 8.5h4M9 13l4.5 6M23 13l-4.5 6" fill="none" stroke="var(--accent)" stroke-width="1.8" stroke-linecap="round"/>
   <circle cx="16" cy="8.5" r="1.4" fill="var(--accent)"/>
 </svg>`,
+  banner: { lesson: 'checkout-state-machine', step: 6 },
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are
