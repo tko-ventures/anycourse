@@ -121,9 +121,9 @@ export const modules = [
     tone: 'red',
     blurb: 'End-to-end 2026 architectures for global e-commerce and AI assistants, plus knowing when not to cache.',
     lessons: [
-      { id: 'design-ecommerce-platform', title: 'Whole System: Global E-Commerce Caching Stack', planned: true },
-      { id: 'design-ai-assistant-stack', title: 'Whole System: Production AI Assistant Caching Stack', planned: true },
-      { id: 'when-not-to-cache', title: 'When Not to Cache', planned: true },
+      { id: 'design-ecommerce-platform', title: 'Whole System: Global E-Commerce Caching Stack' },
+      { id: 'design-ai-assistant-stack', title: 'Whole System: Production AI Assistant Caching Stack' },
+      { id: 'when-not-to-cache', title: 'When Not to Cache' },
     ],
   },
 ];
