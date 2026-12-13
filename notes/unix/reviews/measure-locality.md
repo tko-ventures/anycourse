@@ -27,3 +27,21 @@ Independent review of `content/unix/lessons/measure-locality.js` against `docs/R
 - `npm run content -- unix/measure-locality --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `0 names not in unix/facts/unix-reference.json`
 - Inspected all 10 steps (`1440x900`), Step 4 (`--dark --size 390x844`), and re-verified Steps 3, 7, 8, 9 after edits; temporary PNGs deleted from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied all findings from `notes/unix/second-pass/m07.md`:
+
+- **#4, Q2, & #10 (`strace` overhead vs untraced time & mode-switch phrasing)**: Updated Step 4 body and Recap bullet 3 to distinguish `~0.12 s` untraced runtime (still roughly `1,000×` the 64 KiB run) from `3.30 s` reported under `strace -e trace=read -c`. Rewrote Q2 stem, option 0 (`Paying a user→kernel→user crossing for every single byte`), and `why` to describe syscalls as mode switches rather than context switches and note `strace` tracer inflation.
+- **#6 (Pipe capacity vs readahead default)**: Updated Step 6 body to state that `65,536 B` (`64 KiB`) matches Linux's default `64 KiB` pipe capacity, while noting that readahead defaults to `128 KiB`.
+- **#4 (`nonlocality` TAOUP scope)**: Clarified in Step 4 that TAOUP Ch. 12 (pp. 330–331) defines `nonlocality` across the memory hierarchy (CPU cache, RAM, disk), with the same penalty extending to kernel crossings and network round trips (p. 331).
+- **#3 (`gprof` citation & callout attribution)**: Updated Step 3 body to cite TAOUP Ch. 12 (p. 328) and Ch. 15 (p. 410, naming `gprof`) and frame `strace -c` and `perf` as modern Linux equivalents; updated Step 3 callout to reflect TAOUP Ch. 12 (p. 328) without attributing `"revert failed micro-tweaks"` to the book.
+- **Q3 (`2,300 ms` local stall arithmetic)**: Fixed Q3 stem from `2,900 ms` to `2,300 ms`, matching Step 7 (`3,200 ms - 900 ms RPCs = 2,300 ms`).
+- **#3 panel (`~8%` RPC breakdown)**: Rebalanced Step 3's `perf + strace breakdown` panel from `62/30/6/2` to `62/28/~8/2` (`900 / 12,000 = 7.5% ≈ 8%`).
+- **#7 & #8 (`off-CPU + perf` attribution)**: Retitled Step 7 and Step 8 profiler sublabels, link labels (`perf + strace`), and panels (`off-CPU + perf profile` and `off-CPU + perf (after locality fix)`), attributing disk seek and RPC waits to `strace -T` while keeping `cache misses (perf stat)` for on-CPU `perf`.
+- **#10 (`next` callout alignment)**: Updated Recap `next` callout to accurately summarize `throughput-latency`: `"How batching, overlap, and caching cut latency and raise throughput, and where each one bites."`
+- **Verification**:
+  - `npm run validate -- unix/measure-locality` → `10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `622 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/measure-locality --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+  - Visual inspection passed for desktop (`1440×900`) Steps 3, 4, 7, 8, 9 and phone (`390×844` dark) Step 7; temporary `shots/unix--measure-locality--*.png` files deleted.

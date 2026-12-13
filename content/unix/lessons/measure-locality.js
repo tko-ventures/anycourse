@@ -96,17 +96,17 @@ export default {
       why: 'Under TAOUP’s Rule of Optimization, prototype cleanly first and measure where runtime actually goes before optimizing. Optimizing cold code adds complexity without real speedups.',
     },
     {
-      q: 'Under <code>strace -e trace=read -c</code> on a 256 KiB file, <code>block_size=1</code> issues 262,146 <code>read(2)</code> calls (3.30 s traced), while <code>block_size=65536</code> issues 6 calls (0.000134 s). What caused the 3.30 s cost?',
+      q: 'On a 256 KiB file, <code>block_size=1</code> issues 262,146 <code>read(2)</code> calls while <code>block_size=65536</code> issues 6. What makes <code>block_size=1</code> so much slower?',
       options: [
-        'Kernel-user context switches on every 1-byte syscall dominated runtime',
+        'Paying a user→kernel→user crossing for every single byte',
         'The C compiler failed to unroll the inner loop at -O2 optimization',
         'The disk hardware had to spin down between every single byte read',
       ],
       answer: 0,
-      why: 'Each <code>read(2)</code> crosses from user space into the kernel and back. Calling it 262,146 times for one byte apiece pays massive <b>syscall overhead</b>, whereas 64 KiB reads drop calls to 6.',
+      why: 'Each <code>read(2)</code> crosses from user space into the kernel and back (a mode switch). Calling it 262,146 times pays massive <b>syscall overhead</b> even untraced (~0.12 s vs microseconds at 64 KiB), and <code>strace</code> inflates each call’s cost further.',
     },
     {
-      q: 'After buffering I/O to 64 KiB chunks, <code>press-build</code> still spends 2,900 ms jumping across pointer-chased structs and 400 scattered asset files. What is the remaining bottleneck?',
+      q: 'After buffering I/O to 64 KiB chunks, <code>press-build</code> still spends 2,300 ms jumping across pointer-chased structs and 400 scattered asset files. What is the remaining bottleneck?',
       options: [
         'Text streams are too verbose for buffered read(2) calls to help',
         'CPU cache misses and random disk seeks caused by spatial nonlocality',
@@ -198,10 +198,10 @@ export default {
       title: 'Profiling exposes where time actually goes',
       body: [
         'The team reverts the bit-twiddling back to Low complexity (12,000 ms). Next, they run <span class="term">profiling</span> to measure where CPU time, kernel calls, and cache stalls actually go.',
-        'In Unix (TAOUP Ch. 12, pp. 327–329; Ch. 15, p. 410), tools like <code>strace -c</code> and <code>perf</code> inspect a live run without guesswork.',
+        'TAOUP (Ch. 12, p. 328; Ch. 15, p. 410, naming <code>gprof</code>) says to profile first; modern Linux equivalents include <code>strace -c</code> and <code>perf</code>.',
         'The trace flips their assumptions: 98% of runtime sits in I/O, seeks, and network calls, not arithmetic.',
       ],
-      callout: { kind: 'tip', text: 'TAOUP Ch. 12 (p. 328) warns that intuition is a poor guide to bottlenecks, even in code you know well: run a profiler first and revert failed micro-tweaks.' },
+      callout: { kind: 'tip', text: 'TAOUP Ch. 12 (p. 328): intuition is a poor guide to bottlenecks, even in code you know intimately; use a profiler.' },
       changes: ['+ strace / perf profiler attached', '~ press-build reverted to clean code', '~ Runtime 11,880 → 12,000 ms', '~ Code complexity High → Low', '~ Speedup 1.01 → 1×'],
       metrics: { syscalls: 524292, timeMs: 12000, cplx: { v: 'Low', tone: 'good' }, speedup: 1 },
       scene: scene(
@@ -212,8 +212,8 @@ export default {
           disk: disk(),
           board: panel(400, 405, 'perf + strace breakdown', [
             '! 62% kernel syscall wait',
-            '! 30% disk seeks & cache misses',
-            '!  6% remote asset RPC waits',
+            '! 28% disk seeks & cache misses',
+            '! ~8% remote asset RPC waits',
             '#  2% string-escape arithmetic',
           ], { w: 350 }),
         },
@@ -233,9 +233,9 @@ export default {
       chapter: 'problem',
       title: 'The real culprit is nonlocality across four boundaries',
       body: [
-        'TAOUP Ch. 12 (pp. 329–331) names this <span class="term">nonlocality</span>: scattering work across distant memory, disk blocks, kernel boundaries, or network peers. Keeping related data close avoids those costly trips.',
+        'TAOUP Ch. 12 (pp. 330–331) warns against <span class="term">nonlocality</span>: placing related data far apart across the memory hierarchy (CPU cache, RAM, disk). The same penalty extends to kernel crossings and network round trips (p. 331).',
         'Profiling reveals four nonlocality traps in <code>press-build</code>: 1-byte syscalls, CPU cache misses, random disk seeks across 400 files, and chatty per-asset RPCs.',
-        'In our lab container, we read a 256 KiB file 1 byte at a time under <code>strace -e trace=read -c</code>. That single loop forces 262,146 <code>read(2)</code> calls taking 3.30 s traced.',
+        'In our lab container, reading a 256 KiB file 1 byte at a time forces 262,146 <code>read(2)</code> calls. That loop takes about 0.12 s untraced (roughly 1,000× the 64 KiB case), and 3.30 s reported under <code>strace -e trace=read -c</code>.',
       ],
       changes: ['+ Asset server (400 chatty RPCs)', '~ Runtime 12,000 ms marked bottlenecked'],
       metrics: { syscalls: { v: 524292, tone: 'bad' }, timeMs: { v: 12000, tone: 'bad' }, cplx: 'Low', speedup: 1 },
@@ -312,7 +312,7 @@ export default {
       chapter: 'technique',
       title: '64 KiB chunks cut read(2) calls to six',
       body: [
-        'Raising the read buffer from 4,096 B to 65,536 B (64 KiB) aligns with Linux’s pipe and readahead chunk sizes.',
+        'Raising the read buffer from 4,096 B to 65,536 B (64 KiB) matches Linux’s default 64 KiB pipe capacity (readahead defaults to 128 KiB).',
         'Under <code>strace -e trace=read -c</code> on 256 KiB, <code>read(2)</code> drops to 6 calls in 0.000134 s. That is 262,146 / 6 = 43,691× fewer reads than 1-byte I/O.',
         'Total syscalls in <code>press-build</code> drop to 2,800 and runtime improves to 3,200 ms (3.75× speedup).',
       ],
@@ -352,7 +352,7 @@ export default {
       chapter: 'problem',
       title: 'Re-profiling reveals CPU cache and disk seeks',
       body: [
-        'With syscalls tamed, why does <code>press-build</code> still take 3,200 ms instead of 300 ms? The team runs <code>perf</code> again instead of guessing.',
+        'With syscalls tamed, why does <code>press-build</code> still take 3,200 ms instead of 300 ms? The team runs <code>perf</code> and <code>strace -T</code> instead of guessing.',
         'The second profile finds two spatial nonlocality traps. Scattered linked-list records trigger CPU cache misses, while opening 400 tiny files forces random disk seeks.',
         'Every time you fix the top bottleneck, the next layer of the memory hierarchy becomes visible.',
       ],
@@ -362,22 +362,22 @@ export default {
       scene: scene(
         {
           memLayout: memLayout('ABC', { tone: 'red', cells: { 1: 'gone', 3: 'gone', 5: 'gone' }, sub: 'heap-scattered · cache miss' }),
-          profiler: profiler({ sub: 'perf: 72% cache + seek stall' }),
+          profiler: profiler({ sub: 'off-CPU + perf: 72% stall' }),
           net: net({ sub: '400 tiny RPCs · 900 ms' }),
           src: src({ sub: '400 scattered files' }),
           press: press({ sub: 'pointer-chasing structs', state: 'hot', load: 0.44, tags: [tag('L2 miss + seeks', 'amber')] }),
           disk: disk({ sub: '400 random opens' }),
-          board: panel(400, 405, 'perf report (after 64 KiB I/O)', [
-            '! 40% random disk seeks (400 files)',
-            '! 32% L1/L2 cache misses (pointers)',
-            '  28% 400 serial asset RPCs',
+          board: panel(400, 405, 'off-CPU + perf profile', [
+            '! 40% random disk seeks (strace -T)',
+            '! 32% cache misses (perf stat)',
+            '  28% 400 asset RPCs (strace -T)',
             '#  0% read(2) syscall overhead',
           ], { w: 360 }),
         },
         {
           inSrc: inSrc({ label: '400 opens', tone: 'red' }),
           toLayout: link('src', 'memLayout', { label: 'scattered', fromSide: 't', toSide: 'b', toShift: -40, style: 'dashed', tone: 'red' }),
-          toProf: toProf({ label: 'perf stat' }),
+          toProf: toProf({ label: 'perf + strace' }),
           toNet: toNet({ label: '400 RPCs' }),
           outDisk: outDisk({ label: '64 KiB write(2)' }),
         },
@@ -403,22 +403,22 @@ export default {
       scene: scene(
         {
           memLayout: memLayout('ABCDEF', { sub: 'contiguous · L1/L2 cache fit' }),
-          profiler: profiler({ sub: 'perf: cache & seeks fixed' }),
+          profiler: profiler({ sub: 'off-CPU + perf: local fixed' }),
           net: net({ sub: '400 tiny RPCs · 900 ms', state: 'hot' }),
           src: src({ sub: '1 sequential pack' }),
           press: press({ sub: 'linear array + stream', load: 0.24, tags: [tag('local cache + disk', 'green')] }),
           disk: disk({ sub: 'sequential write' }),
-          board: panel(400, 405, 'perf report (after locality fix)', [
-            '+ L1/L2 cache misses: < 2%',
+          board: panel(400, 405, 'off-CPU + perf (after locality fix)', [
+            '+ cache misses (perf stat): < 2%',
             '+ disk seeks: 400 -> 1 stream',
-            '! 75% time now in 400 asset RPCs',
+            '! 75% time in 400 RPCs (strace -T)',
             '# 400 x 2.25 ms = 900 ms on wire',
           ], { w: 360 }),
         },
         {
           inSrc: inSrc({ label: '64 KiB pack' }),
           toLayout: link('src', 'memLayout', { label: 'packed', fromSide: 't', toSide: 'b', toShift: -40 }),
-          toProf: toProf({ label: 'perf stat' }),
+          toProf: toProf({ label: 'perf + strace' }),
           toNet: toNet({ label: '400 RPCs', tone: 'red' }),
           outDisk: outDisk({ label: '64 KiB seq' }),
         },
@@ -452,12 +452,12 @@ export default {
         `<ul class="takeaways">
           <li><b>Rule of Optimization:</b> build clean working code first, and never tune blind guesses on cold loops.</li>
           <li><b>Profile before editing:</b> <code>strace -c</code> and <code>perf</code> reveal whether time sits in CPU, syscalls, cache, disk, or RPCs.</li>
-          <li><b>Cut syscall overhead:</b> reading 256 KiB drops from 262,146 <code>read(2)</code> calls (3.30 s) to 66 at 4 KiB and 6 at 64 KiB.</li>
+          <li><b>Cut syscall overhead:</b> 256 KiB drops from 262,146 <code>read(2)</code> calls (~0.12 s untraced, 3.30 s traced) to 66 (4 KiB) and 6 (64 KiB).</li>
           <li><b>Restore spatial locality:</b> contiguous arrays fit CPU cache lines, sequential packs avoid random disk seeks, and batched manifests kill chatty RPCs.</li>
           <li><b>Respect the knee:</b> stop once your target is met; oversized buffers waste RAM and add latency.</li>
         </ul>`,
       ],
-      callout: { kind: 'next', text: 'Next up: <b>Throughput vs Latency: Batching, Overlap &amp; Caching</b>. How batching, pipelined overlap, and caching trade single-item delay for system capacity.' },
+      callout: { kind: 'next', text: 'Next up: <b>Throughput vs Latency: Batching, Overlap &amp; Caching</b>. How batching, overlap, and caching cut latency and raise throughput, and where each one bites.' },
       metrics: { syscalls: 84, timeMs: 300, cplx: 'Low', speedup: 40 },
       scene: finalScene,
     },

@@ -26,3 +26,21 @@ Independent review of `content/unix/lessons/polyglot-glue.js` against `docs/REVI
 - `npm run facts -- unix` → `406 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/polyglot-glue --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected before and after edits; `shots/unix--polyglot-glue--*.png` deleted afterwards.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **#5, Q2 & Recap (`85% glue` vs lesson arithmetic)**:
+  - Replaced `"85% to 90%"` / `"85%"` / `"85%–90%"` in Step 5’s callout, Q2’s right answer, and Step 10’s recap bullet with `"Keep most of the program in readable glue; compile only the part profiling proves hot (here an illustrative 280 of 700 LOC)"` and `"Keep the CLI, JSON, and I/O in safe glue and compile only the measured hot loop"` so there is no contradiction with the lesson’s `420/700` (`60%`) and `460/740` (`62%`) splits and no invented percentage attributed to TAOUP Ch. 14.
+- **#6 (`sh` & `Java` claims against TAOUP Ch. 14)**:
+  - Dropped `"under 100 lines"` / `"<100 LOC"` for shell in Step 6’s body and panel (`sh small scripts & wrappers`, matching p. 370).
+  - Replaced `"Java trades pipe ergonomics for portable bytecode"` with `"Java scales to big projects but sits awkwardly with Unix (no signals, poll, or select in stock Java)"` (matching p. 380).
+- **#7 (pipe/slave-process citation)**:
+  - Fixed Step 7’s citation from `TAOUP Ch. 4, p. 124; Ch. 8, pp. 244–245` to `TAOUP Ch. 7, p. 199; Ch. 8, pp. 244–245` (*Slave Processes*, p. 199).
+- **Illustrative numbers & self-contained term definitions**:
+  - Explicitly marked invented scenario LOC counts, dev days, percentages, and ms timings as illustrative across Steps 1–9, box subtitles, panels, and `modernScene`.
+  - Split `TAOUP Ch. ...` citations and folded `<span class="term">glue language</span>` (Step 4) alongside `<span class="term">Rule of Economy</span>` (Step 3), `<span class="term">mixed strategy</span>` (Step 5), and `<span class="term">FFI</span>` (Step 7) so all glossary definitions extract as self-contained sentences.
+- **Verification**:
+  - `npm run validate -- unix/polyglot-glue` → `10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/polyglot-glue --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Inspected desktop (`1440x900`) screenshots for Steps 1–10 and dark phone (`390x844`) screenshots for Steps 6 and 9; deleted `shots/unix--polyglot-glue--*.png` afterward.

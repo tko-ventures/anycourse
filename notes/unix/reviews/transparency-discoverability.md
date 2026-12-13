@@ -28,3 +28,12 @@ Independent review of `content/unix/lessons/transparency-discoverability.js` aga
 - `npm run content -- unix/transparency-discoverability --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `0 unknown names`
 - All temporary `shots/unix--transparency-discoverability--*.png` files deleted after visual inspection.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **Ch. 6 definitions, Q1, & Ch. 11 bridge (`transparency-discoverability.js` Q1, Steps 3–5, Step 10):** Replaced the UI-ease framing of discoverability with TAOUP Ch. 6 definitions (pp. 159–160): **transparency** as the passive quality (forming a simple, predictive mental model) and **discoverability** as the active quality (docs, `fetchmail -v`, `gcc -E/-S/-v` that help build that model). Rewrote Q1 around TAOUP's Linux kernel (transparent, not discoverable) vs Emacs Lisp libraries (discoverable, not transparent) pair, updated Step 3 text/tags/panel to match, noted that `-v` is an active discoverability feature making behavior transparent, and added a one-sentence bridge explaining that Ch. 11 uses "discoverability" in a narrower UI-help sense and excludes it as a metric.
+- **Step 1 IMAP/SMTP accuracy:** Corrected Step 1 so `press-sync` pulls drafts over IMAP and sends notices over SMTP (since SMTP is push-only).
+- **Step 4 wire transcript panel:** Retitled the panel `press-sync -v transcript`, moved `< * OK IMAP ready` before client commands, redacted login credentials (`****`), and used valid `UID FETCH 412 (BODY.PEEK[])`.
+- **Step 6 Zen of Transparency & Recap:** Updated Step 6 body, callout, panel, and Recap bullet 4 to state TAOUP's Zen of Transparency (Ch. 6, p. 180: do not layer too much abstraction over what your code manipulates).
+- **Step 7 overprotectiveness:** Updated the definition of overprotectiveness (and Step 7 goal/title/callout/Q3 `why`/Recap) to distinguish hiding details by default from making internal state, OS errors, and manual overrides inaccessible (TAOUP Ch. 6, p. 182).
+- **Verification:** `npm run validate -- unix/transparency-discoverability` (`10 steps · 0 errors · 0 warnings`), `npm run facts -- unix` (`618 mentions · 0 names not in unix/facts/unix-reference.json`), and `npm run content -- unix/transparency-discoverability --all` (`0 likely mistakes (!) · 0 to review (·)`) all passed; inspected desktop (`1440×900`) screenshots for Steps 3, 4, 6, 7, and 10 and phone dark (`390×844`) screenshots for Steps 4 and 7, then removed temporary `shots/unix--transparency-discoverability--*.png` files.

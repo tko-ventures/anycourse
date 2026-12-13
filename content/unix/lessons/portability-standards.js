@@ -86,26 +86,26 @@ export default {
   ],
   quiz: [
     {
-      q: 'A new FreeBSD release adds <code>poll(2)</code>, yet <code>press-core</code> still rejects the host at compile time. What caused the failure?',
+      q: 'macOS 10.12 added <code>clock_gettime(2)</code>, yet <code>press-core</code> still compiles its <code>gettimeofday</code> fallback. Why?',
       options: [
-        'The code used <code>#ifdef __linux__</code> instead of testing capability',
-        'FreeBSD disables standard C headers when <code>TMPDIR</code> is unset',
-        'Single-source documentation omitted the FreeBSD compiler flag',
-        'Permissive MIT licensing prevents compiling on BSD kernels',
+        'The code tested <code>#ifdef __APPLE__</code> instead of <code>HAVE_CLOCK_GETTIME</code>',
+        'macOS disables <code>clock_gettime(2)</code> whenever <code>LC_ALL</code> uses UTF-8',
+        '<code>POSIX</code> mandates <code>gettimeofday</code> on Darwin kernels until BSD updates',
+        'The DocBook build omitted the macOS feature header from <code>man</code>',
       ],
       answer: 0,
-      why: 'Branching on OS names or release numbers freezes old assumptions into the code. Testing whether <code>poll(2)</code> actually exists picks up new OS capabilities automatically.',
+      why: 'Branching on OS names like <code>#ifdef __APPLE__</code> freezes old platform assumptions into the code. Probing <code>HAVE_CLOCK_GETTIME</code> at configure time picks up newly added OS features automatically.',
     },
     {
-      q: 'Why does TAOUP call IETF RFCs “Specifications as DNA, Code as RNA”?',
+      q: 'Why does TAOUP call open standards (IETF RFCs, ANSI C) “Specifications as DNA, Code as RNA”?',
       options: [
         'Every vendor must compile one shared binary from the same C source',
-        'Open wire specs let independent implementations interoperate freely',
-        'RFC documents generate executable machine code without a compiler',
-        'Network daemons must be licensed under GPL to send RFC headers',
+        'Open specs persist so teams can scrap, rewrite, and interoperate',
+        'Standard documents generate executable machine code without compiling',
+        'Network daemons must be licensed under GPL to implement open specs',
       ],
       answer: 1,
-      why: 'An open specification is the lasting blueprint (DNA) that many independent codebases (RNA) can implement cleanly without vendor lock-in.',
+      why: 'An open standard is the lasting blueprint (DNA), whereas codebases (RNA) are disposable. Programmers can scrap and rewrite implementations freely while keeping interoperability intact.',
     },
     {
       q: 'Pressroom’s <code>man</code> page lists <code>--format</code> while its HTML manual still documents <code>--fmt</code> after a release. How do you stop this drift?',
@@ -318,9 +318,9 @@ export default {
       title: 'Specifications as DNA, code as RNA',
       body: [
         'Pressroom now needs to exchange mail and feed payloads across hosts running different implementations. Rather than shipping one vendor’s binary parser, it relies on an <span class="term">open standard</span>: a public, vendor-neutral specification such as an IETF RFC.',
-        'TAOUP calls open specifications “DNA” and codebases “RNA”. Multiple independent tools survive and interoperate because the wire specification outlives any single program.',
+        'TAOUP Ch. 17 (p. 446) calls open specifications “DNA” and codebases “RNA”. Unix programmers scrap and rewrite code freely while standards like ANSI C, POSIX, and IETF RFCs carry continuity.',
       ],
-      callout: { kind: 'insight', text: 'Rule of Extensibility: open, documented wire standards let strangers replace any stage without breaking peers.' },
+      callout: { kind: 'insight', text: 'TAOUP’s standards-as-DNA attitude (Ch. 17, pp. 446–448): open, documented wire standards let strangers replace any stage without breaking peers.' },
       changes: ['+ IETF RFC spec contract', '~ Standard fit → POSIX + RFC'],
       metrics: { portBugs: 0, ifdefs: 0, conform: 'POSIX + RFC', blockers: 0 },
       scene: scene(
@@ -336,7 +336,7 @@ export default {
           info: panel(385, 415, 'Specifications as DNA', [
             '+ public, vendor-free RFC spec',
             '+ 3 independent host peers',
-            '# Rule of Extensibility',
+            '# standards-as-DNA (Ch. 17)',
           ]),
         },
         {
@@ -363,7 +363,7 @@ export default {
       title: 'Compile every manual from one doc source',
       body: [
         'Portable code still confuses users when <code>man</code> pages, HTML guides, and PDF manuals drift apart across releases.',
-        'Applying the SPOT Rule from TAOUP Ch. 18, Pressroom writes one canonical XML document (<code>docs.xml</code>) and generates <code>man</code>, HTML, and PDF builds from that single master. Every OS host receives matching documentation.',
+        'Applying the SPOT Rule (TAOUP Ch. 4) as Ch. 18’s DocBook toolchain does, Pressroom maintains one canonical <code>docs.xml</code>. From that single master, it builds matching <code>man</code>, HTML, and PDF docs for every host.',
       ],
       callout: { kind: 'tip', text: 'Never hand-edit two copies of the same reference. Generate every presentation format from one master.' },
       changes: ['+ docs.xml single source', '+ Doc generator for man, HTML, and PDF', '~ Standard fit → RFC + 1-doc'],
@@ -460,7 +460,7 @@ export default {
         'Licenses govern reuse boundaries. Permissive terms like MIT and BSD allow embedding almost anywhere with attribution. Under <span class="term">copyleft</span> (such as GPL), linked derived works must share the same license, while LGPL and MPL stay file- or library-scoped.',
         'Pressroom keeps its core MIT-licensed and runs the GPL converter as a separate child process over a pipe. All 3 reuse blockers drop to 0.',
       ],
-      callout: { kind: 'insight', text: 'A Unix pipe or CLI boundary isolates license scope as cleanly as it isolates process memory.' },
+      callout: { kind: 'insight', text: 'A process boundary is generally believed not to create a derivative work (TAOUP p. 429). That assumes the programs exchange ordinary data rather than intimate internal structures.' },
       changes: ['~ libpdf (GPL) isolated behind pipe / CLI exec', '~ License gate enforces process seam', '~ Reuse blockers 3 → 0', '~ Standard fit → POSIX + RFC'],
       metrics: { portBugs: 0, ifdefs: 0, conform: 'POSIX + RFC', blockers: 0 },
       scene: reuseSteadyScene,

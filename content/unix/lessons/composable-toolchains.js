@@ -30,7 +30,7 @@ const lsp = (o = {}) => box(115, 220, 'LSP server', {
 const vcs = (o = {}) => box(115, 330, 'diff / patch → git', {
   icon: 'merge',
   tone: 'blue',
-  sub: 'text diff history',
+  sub: 'diffs & commit DAG',
   w: 196,
   ...o,
 });
@@ -181,7 +181,7 @@ export default {
       why: 'Classic <code>make</code> tracks file modification times (<code>mtime</code>), not command-line flags. Modern build engines such as <code>Ninja</code> and <code>Bazel</code> hash inputs, flags, and tool versions to avoid stale artifacts.',
     },
     {
-      q: 'How does the Language Server Protocol (<code>LSP</code>) preserve the Unix “Like an IDE, Only Better” model in modern toolchains?',
+      q: 'TAOUP’s “Like an IDE, Only Better” model lets an editor drive external tools without vendor lock-in. How does <code>LSP</code> preserve that model?',
       options: [
         'It forces every editor to link directly against one vendor’s compiler GUI',
         'It replaces Makefiles and git history with a single binary project file',
@@ -189,7 +189,7 @@ export default {
         'It exposes symbol indexing over JSON-RPC so any editor stays decoupled',
       ],
       answer: 3,
-      why: '<code>LSP</code> separates language analysis into a standard protocol server. Editors such as <code>vi</code> or <code>Emacs</code> gain rich navigation and diagnostics without merging into a monolithic IDE.',
+      why: 'Like <code>Emacs</code> driving <code>make</code> and <code>gdb</code> through open interfaces, <code>LSP</code> keeps language analysis in a separate JSON-RPC server so any editor gains IDE features without merging into a monolith.',
     },
   ],
   steps: [
@@ -233,7 +233,7 @@ export default {
         'Pressroom adds a generated header (<code>defs.h</code>) and headless CI checks. The IDE plugin cannot express that custom edge and blocks automated CLI runs.',
         'Every edit forces a slow 12 s full rebuild, yet missed dependency edges still leave 2 stale targets on disk. Vendor lock stays at 100%.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP Ch. 15 warns that monolithic IDEs trap teams inside what one vendor foresaw: automation and custom build rules fail first.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 15 (p. 388) notes IDEs struggle to control an open-ended variety of tools such as code generators and custom configurators.' },
       changes: ['+ CI / Shell runner blocked by GUI', '~ IDE Builder forces 12 s rebuilds', '~ Stale targets 0 → 2'],
       metrics: { rebuildS: 12, stale: { v: 2, tone: 'bad' }, lockIn: 100, swaps: 0 },
       scene: scene(
@@ -400,7 +400,7 @@ export default {
       title: 'Version control composes via unified diffs',
       body: [
         'Instead of a private IDE history tab, Unix composes version control through plain text. <code>diff</code> emits a <span class="term">unified diff</span>: a line-oriented patch using <code>@@</code> hunk headers plus <code>-</code> and <code>+</code> lines with surrounding context.',
-        '<code>patch</code> applies diffs across trees, and modern <code>git</code> builds fast DAG history directly on the same text-diff seam. Swappable tools grow to 3.',
+        '<code>patch</code> applies diffs across trees. <code>git</code> stores snapshots in a commit DAG but speaks the same unified-diff format (<code>git diff</code>, <code>git apply</code>, <code>git format-patch</code>), so patches flow between tools. Swappable tools grow to 3.',
       ],
       changes: [
         '+ Editor, Source tree, make (DAG), and app binary pipeline view',
@@ -442,8 +442,8 @@ export default {
       chapter: 'technique',
       title: 'Debuggers and profilers attach to the output',
       body: [
-        'Runtime tools snap straight onto compiled artifacts without touching the editor. <code>gdb</code> reads DWARF symbols inside <code>app</code>, <code>strace</code> traces syscalls, and <code>perf</code> profiles hot loops.',
-        'Together, editor + <code>make</code> + <code>git</code> + debugger + profiler form TAOUP Ch. 15’s “Like an IDE, Only Better” (p. 413): 5 swappable specialist tools over open interfaces.',
+        'Runtime tools snap straight onto compiled artifacts without touching the editor. <code>gdb</code> reads DWARF symbols inside <code>app</code> (when built with <code>-g</code>), <code>strace</code> traces syscalls, and <code>perf</code> profiles hot loops.',
+        'TAOUP Ch. 15 (p. 413) argues an editor like <code>Emacs</code> that drives <code>make</code>, the debugger, and version control gives IDE capabilities, “only better”. You avoid one vendor’s limits, and 5 specialist tools stay swappable.',
       ],
       callout: { kind: 'insight', text: 'Because every stage reads files or standard streams, you can upgrade your profiler or swap <code>vi</code> for <code>Emacs</code> without rewriting the rest.' },
       changes: ['+ gdb / strace attached to app binary', '+ perf profiler samples hot spots', '− Unified diff: defs.h panel', '~ Swappable tools 3 → 5'],
@@ -529,7 +529,7 @@ export default {
     {
       short: 'Recap',
       chapter: 'recap',
-      title: 'Like an IDE, only better',
+      title: 'Composable tools beat closed IDEs',
       body: [
         '<ul class="takeaways"><li>Closed IDEs lock tools behind private state, blocking CI and custom rules.</li><li>A <b>composable toolchain</b> wires specialist editors, builders, VCS, debuggers, and profilers through files.</li><li><code>make</code> models targets as a <b>dependency graph</b>, skipping <code>b.o</code> and <code>main.o</code> when <code>defs.h</code> changes.</li><li><code>diff</code>, <code>patch</code>, and <code>git</code> share <b>unified diffs</b>, while <code>gdb</code>, <code>strace</code>, and <code>perf</code> inspect binaries directly.</li><li><code>Ninja</code>/<code>Bazel</code> hash caches and <code>LSP</code> preserve Unix composability while fixing <code>mtime</code> gaps.</li></ul>',
       ],

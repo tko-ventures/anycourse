@@ -24,3 +24,11 @@ Independent review of `content/unix/lessons/engine-interface.js` against `docs/R
 - `npm run content -- unix/engine-interface --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `0 names not in unix/facts/unix-reference.json`
 - Inspected all 10 steps (`1440x900`), Step 7 (`--dark --size 390x844`), and re-verified Steps 1 and 5 after edits; temporary PNGs deleted from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **Step 1 continuity bridge:** Replaced `"Pressroom starts as press-gui"` with a bridging sentence connecting `press-gui` to the Pressroom suite split out of `press-studio` in `interface-patterns`.
+- **Step 4 `mkisofs` accuracy:** Clarified that `cdrecord` burns discs and `mkisofs` builds ISO-9660 disc images (rather than claiming `mkisofs` burns).
+- **Q3 `fetchmailconf`/`fetchmail` decoupling:** Replaced the false `"only through a declarative config file"` option with `"The actor runs from its config file and needs no UI at runtime"`, noting in `why` that `fetchmailconf` can also launch `fetchmail` and invoke `fetchmail --configdump`.
+- **Spooler/daemon & driver/engine roles (Step 6, goal 5, Q4, Step 7 `changes`, Recap):** Separated TAOUP's spooler/daemon pair (pp. 312–313: `lpr`-style front-end spooler dropping jobs into a spool directory, `lpd`-style background daemon polling the queue) and driver/engine pair (p. 313: `gv`-style driver front-ending a `gs`-style engine). Updated Step 6 diagram flow (`CLI / Cron` & `press-gui` spoolers → `spool queue` → `press-spoold` `daemon (lpd-style)` → `press-render` `engine (gs-style)` ↔ `press-view` `driver (gv-style)`), panel, goal, Q4 option/`why`, Step 7 `changes`, and Recap bullet 4.
+- **Verification:** `npm run validate -- unix/engine-interface` (`10 steps · 0 errors · 0 warnings`), `npm run facts -- unix` (`620 mentions · 0 names not in unix/facts/unix-reference.json`), and `npm run content -- unix/engine-interface --all` (`0 likely mistakes (!) · 0 to review (·)`) all passed; inspected desktop (`1440×900`) screenshots for Steps 1, 4, 6, 7, and 10 and phone dark (`390×844`) screenshots for Steps 6 and 9 (plus re-shot Step 6 after geometry adjustments), then removed temporary `shots/unix--engine-interface--*.png` files.

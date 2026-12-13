@@ -31,9 +31,9 @@ const safeScene = scene(
     daemon: printDaemon(690, { y: 198, sub: 'VM · 10k steps', tags: [tag('bounded', 'green')] }),
     panel: infoPanel('Bounded wire execution', [
       '+ /box { ... } def   # verified',
-      '+ step limit = 10,000 ops',
+      '+ example cap = 10,000 steps',
       '+ file & socket ops disabled',
-      '# eBPF & SQL use same principle',
+      '# eBPF verifies; SQL sets timeouts',
     ]),
   },
   {
@@ -69,11 +69,11 @@ export default {
   ],
   quiz: [
     {
-      q: 'Pressroom defines <code>#define SCALE(x) x * 10</code> and an author writes <code>SCALE(2 + 3)</code>. Why does <code>press-render</code> compute <code>32</code> instead of <code>50</code>?',
+      q: 'Pressroom defines <code>define(`SCALE\', `$1 * 10\')</code> in <code>m4</code> and an author writes <code>SCALE(2 + 3)</code>. Why does <code>press-render</code> compute <code>32</code> instead of <code>50</code>?',
       options: [
         'The preprocessor evaluates <code>2 + 3</code> lazily after calling the layout engine',
         'Textual macro expansion splices raw characters (<code>2 + 3 * 10</code>) with no grouping',
-        'C macros cast integer expressions into floating-point registers during parsing',
+        'Macros cast integer expressions into floating-point registers during parsing',
       ],
       answer: 1,
       why: 'Macro processors like <code>m4</code> and the C preprocessor substitute text before parsing. Without syntax trees or parentheses around parameters, <code>*</code> binds tighter than <code>+</code> and turns <code>(2 + 3) * 10</code> into <code>2 + 3 * 10</code>.',
@@ -90,14 +90,14 @@ export default {
       why: 'Unix splits lexical scanning from syntax analysis. A <code>lex</code> specification maps regexes to tokens, and a <code>yacc</code> specification parses those token streams against formal grammar rules to build a structured tree.',
     },
     {
-      q: 'Over a high-latency link, Pressroom’s client currently sends 40 lockstep RPC commands (<code>MOVE</code>, <code>LINE</code>, <code>FILL</code>) to draw one page. Which design follows TAOUP’s <em>Language or Application Protocol?</em> guidance?',
+      q: 'Over a high-latency link, Pressroom’s client currently sends 40 lockstep RPC commands (<code>MOVE</code>, <code>LINE</code>, <code>FILL</code>) to draw one page. Which design follows TAOUP’s advice on avoiding protocol round trips (Ch. 12)?',
       options: [
         'Send one PostScript-style page program so the daemon runs all 40 steps in 1 RTT',
         'Keep all 40 lockstep calls but wrap each command inside a larger XML envelope',
         'Pre-expand the 40 drawing calls with <code>m4</code> before sending each one sequentially',
       ],
       answer: 0,
-      why: 'When operations are fine-grained and stateful, sending a compact domain program (like PostScript for printing or SQL for queries) cuts 40 network round trips down to 1 while running loops locally at the server.',
+      why: 'TAOUP Ch. 12 (p. 331) urges avoiding protocol round trips whenever possible, and Ch. 7 (p. 210) notes RPC latency hurts fine-grained loops. Sending a compact domain program (like PostScript or SQL) cuts 40 network round trips down to 1.',
     },
     {
       q: 'Pressroom switches to sending executable page programs over the network to its remote Print daemon. What new architectural cost must the team handle?',
@@ -118,9 +118,9 @@ export default {
       title: 'Textual macros promise fast template shortcuts',
       body: [
         'Pressroom authors want short layout helpers instead of repeating boilerplate width math and headers.',
-        'To skip writing a parser, an engineer puts <code>m4</code> ahead of <code>press-render</code>. This <span class="term">macro expansion</span> performs blind text substitution, rewriting names into replacement strings before the engine sees syntax. Simple calls like <code>WIDTH(4, 5)</code> render with 0 bugs.',
+        'To skip writing a parser, an engineer puts <code>m4</code> ahead of <code>press-render</code>. This <span class="term">macro expansion</span> performs blind text substitution, rewriting names into replacement strings before the engine sees syntax. In this illustrative pipeline, simple calls like <code>WIDTH(4, 5)</code> render with 0 bugs.',
       ],
-      callout: { kind: 'insight', text: 'TAOUP Ch. 8 (<em>Macros — Beware!</em>, pp. 246–247; <code>m4</code>, p. 227) notes why macros tempt teams: they add syntax in a few lines with zero parser setup.' },
+      callout: { kind: 'insight', text: 'TAOUP Ch. 8 (<em>Macros — Beware!</em>, pp. 246–247; <code>m4</code>, p. 227) notes why macros tempt teams: they add syntax in a few lines with zero parser setup. All bug counts, line numbers, step caps, and RTT counts here are illustrative.' },
       metrics: { macroBugs: 0, clarity: 'Ad-hoc', rtts: null, sandbox: null },
       scene: scene(
         {
@@ -145,8 +145,8 @@ export default {
       chapter: 'problem',
       title: 'Unparenthesized macros corrupt operator precedence',
       body: [
-        'An author passes <code>SCALE(2 + 3)</code> to <code>#define SCALE(x) x * 10</code>. Because text substitution ignores operator precedence, it emits raw characters: <code>2 + 3 * 10</code>.',
-        '<code>press-render</code> multiplies before adding and lays out <code>32</code> pixels instead of <code>50</code>. Macro bugs jump to 2 with zero warnings.',
+        'An author passes <code>SCALE(2 + 3)</code> to <code>define(`SCALE\', `$1 * 10\')</code> in <code>m4</code>. Because text substitution ignores operator precedence, it emits raw characters: <code>2 + 3 * 10</code>.',
+        '<code>press-render</code> multiplies before adding and lays out <code>32</code> pixels instead of <code>50</code>. Illustrative Macro bugs jump to 2 with zero warnings.',
       ],
       callout: { kind: 'warn', text: 'Macros splice characters, not trees. One missing pair of parentheses silently corrupts math across callers.' },
       changes: ['~ Macro bugs 0 → 2', '~ Precedence bug in SCALE(2 + 3)', '~ press-render evaluates 32 instead of 50'],
@@ -157,7 +157,7 @@ export default {
           macro: macroPass({ tone: 'red', tags: [tag('no AST', 'red')] }),
           engine: renderLocal({ tags: [tag('32 != 50', 'red')] }),
           panel: infoPanel('Operator precedence corruption', [
-            '! #define SCALE(x) x * 10',
+            '! define(`SCALE\', `$1 * 10\')',
             '! SCALE(2 + 3) -> 2 + 3 * 10',
             '! result: 32 (expected 50)',
             '# text splice ignores grouping',
@@ -178,10 +178,10 @@ export default {
       chapter: 'problem',
       title: 'Quoting leaks and re-expansion break macro hygiene',
       body: [
-        'Nested templates trigger three deeper traps. Unquoted commas in <code>m4</code> split one title into two arguments, while <code>MAX(i++, b)</code> bumps <code>i</code> twice.',
-        'Worse, an inner temporary name silently collides with a caller’s variable. Diagnostic errors point at expanded line 412 instead of source line 9. Macro bugs reach 5, and clarity turns Opaque.',
+        'Nested templates trigger three deeper traps. Unquoted commas in <code>m4</code> split one title into two arguments, while a C preprocessor macro <code>MAX(i++, b)</code> can bump <code>i</code> twice.',
+        'Worse, an inner temporary name silently collides with a caller’s variable. Diagnostic errors point at illustrative expanded line 412 instead of source line 9. Macro bugs reach 5, and clarity turns Opaque.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP warns that heavy macro processors like <code>m4</code> and <code>sendmail.cf</code> rules bypass lexical scope and turn small edits into quoting puzzles.' },
+      callout: { kind: 'warn', text: 'TAOUP (pp. 246–247) warns that macros cause precedence and double-evaluation surprises, and powerful ones like TeX get worse. Unlike CPP with <code>#line</code> directives, <code>m4</code> reports errors against the expanded text.' },
       changes: ['+ Trace / errors inspection', '~ Macro bugs 2 → 5', '~ Grammar clarity Ad-hoc → Opaque'],
       metrics: { macroBugs: { v: 5, tone: 'bad' }, clarity: { v: 'Opaque', tone: 'bad' }, rtts: null, sandbox: null },
       scene: scene(
@@ -192,9 +192,9 @@ export default {
           probe: traceProbe('points at line 412, not 9'),
           panel: infoPanel('Quoting, re-expansion & scope leaks', [
             '! m4: TITLE(News, May) -> 2 args',
-            '! CPP: MAX(i++, b) bumps i twice',
-            '! error at expanded line 412',
-            '# no lexical scope or hygiene',
+            '! CPP: MAX(i++,b) can bump i twice',
+            '! m4 error at expanded line 412',
+            '# no lexical scope or #line map',
           ]),
         },
         {
@@ -247,9 +247,9 @@ export default {
       title: 'Generate the scanner and parser with lex and yacc',
       body: [
         'Hand-rolling nested state machines takes hundreds of brittle lines. Under the Rule of Generation, Pressroom feeds its spec to a <span class="term">parser generator</span>: a tool compiling declarative rules into lexer or parser code.',
-        'Unix pairs <code>lex</code> (scanning regexes in <code>tokens.l</code>) with <code>yacc</code> (parsing <code>rules.y</code>), per TAOUP Ch. 15 (pp. 392–395). Clarity reaches Generated.',
+        'Unix pairs <code>lex</code> (scanning regexes in <code>tokens.l</code>) with <code>yacc</code> (parsing <code>rules.y</code>), per TAOUP Ch. 15 (pp. 392–395). In Pressroom’s illustrative build, 120 spec lines generate ~2 kLOC and Clarity reaches Generated.',
       ],
-      callout: { kind: 'insight', text: 'Modern <code>flex</code>, <code>bison</code>, and Tree-sitter follow this <code>lex</code>/<code>yacc</code> split: declare the grammar once, generate the parser.' },
+      callout: { kind: 'insight', text: 'Modern <code>flex</code> and <code>bison</code> keep the <code>lex</code>/<code>yacc</code> split; Tree-sitter generates scanner and parser together from one grammar file.' },
       changes: ['+ Frontend build', '+ lex', '+ yacc', '− Parser engine', '~ Grammar clarity Explicit → Generated'],
       metrics: { macroBugs: 0, clarity: 'Generated', rtts: null, sandbox: null },
       scene: scene(
@@ -263,7 +263,7 @@ export default {
           panel: infoPanel('Generated frontend (TAOUP Ch. 15)', [
             '+ tokens.l -> lex  -> scanner.c',
             '+ rules.y  -> yacc -> parser.c',
-            '# 120-line spec generates ~2 kLOC',
+            '# e.g. 120-line spec -> ~2 kLOC',
             '# clean split: tokens vs syntax',
           ]),
         },
@@ -282,9 +282,9 @@ export default {
       title: 'Lockstep application protocols choke on round trips',
       body: [
         'Next, Pressroom moves rendering to a remote Print daemon over a WAN. A lockstep protocol sends one RPC per primitive: <code>MOVE</code>, <code>LINE</code>, <code>FILL</code>, and <code>TEXT</code>.',
-        'Even a 6-step figure burns 6 round trips while the client stalls between replies. Wire RTTs hit 6.',
+        'Even an illustrative 6-step figure burns 6 round trips while the client stalls between replies. Wire RTTs hit 6.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP Ch. 8 (<em>Language or Application Protocol?</em>, pp. 247–248) warns that step-by-step protocols choke on tight loops.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 12 (p. 331) urges avoiding protocol round trips whenever possible. Ch. 7 (p. 210) warns that synchronous RPCs pay network latency on every loop turn.' },
       changes: ['− Template src', '− Grammar spec', '− Frontend build', '− lex', '− yacc', '− press-render', '+ Pressroom app', '+ wire', '+ Print daemon', '~ Wire RTTs → 6', '~ Sandbox cost → None'],
       metrics: { macroBugs: 0, clarity: 'Generated', rtts: { v: 6, tone: 'bad' }, sandbox: 'None' },
       scene: scene(
@@ -312,9 +312,9 @@ export default {
       title: 'Send a compact wire language program in one trip',
       body: [
         'Instead of 6 lockstep calls, Pressroom sends one script in a <span class="term">wire language</span>. This compact domain language crosses the network for local execution at the receiver.',
-        '<b>PostScript</b> sends a full drawing program to a printer; <b>SQL</b> sends a declarative query to a database. Wire RTTs drop from 6 to 1, while Sandbox cost becomes Needed.',
+        '<b>PostScript</b> sends a full drawing program to a printer; <b>SQL</b> sends a declarative query to a database. Illustrative Wire RTTs drop from 6 to 1 (TAOUP Ch. 12, p. 331), while Sandbox cost becomes Needed.',
       ],
-      callout: { kind: 'insight', text: 'Sending a small program runs loops and math next to the canvas or data, cutting 6 round trips to 1.' },
+      callout: { kind: 'insight', text: 'Sending a small program runs loops and math next to the canvas, avoiding protocol round trips (Ch. 12, p. 331; Ch. 7, p. 210).' },
       changes: ['~ Wire RTTs 6 → 1', '~ Sandbox cost None → Needed', '+ 1 compact wire program replaces 6 RPCs'],
       metrics: { macroBugs: 0, clarity: 'Generated', rtts: 1, sandbox: 'Needed' },
       scene: scene(
@@ -353,7 +353,7 @@ export default {
           wire: wireQueue(['F'], { cells: { 0: 'abort' }, tone: 'red', sub: 'hostile script' }),
           daemon: printDaemon(685, { state: 'hot', tone: 'red', sub: 'CPU 100% · leak', tags: [tag('DoS / RCE', 'red')] }),
           panel: infoPanel('Unsandboxed wire interpreter', [
-            '! /bomb { bomb } def bomb   % hang',
+            '! { } loop                  % hang',
             '! (/etc/passwd) (r) file    % read',
             '! daemon CPU hits 100%, hangs',
             '# raw interpreter trusts caller',
@@ -371,10 +371,10 @@ export default {
       chapter: 'tradeoff',
       title: 'Bound the wire language with a strict sandbox',
       body: [
-        'Pressroom locks the Print daemon inside a <b>Sandbox</b> behind a Verifier. It strips file and network primitives, caps memory, and aborts runs past 10,000 steps.',
-        '<b>eBPF</b> uses this exact model to verify kernel bytecode termination. The tradeoff is permanent Sandbox cost: maintaining a verifier and bounded runtime.',
+        'Pressroom locks the Print daemon inside a <b>Sandbox</b> behind a Verifier. It strips file and network primitives, caps memory, and aborts runs past an illustrative 10,000 steps.',
+        '<b>eBPF</b> goes further: its static verifier proves termination and memory safety before the kernel loads the bytecode. Maintaining a verifier and bounded runtime is permanent Sandbox cost.',
       ],
-      callout: { kind: 'tip', text: 'Keep wire languages as weak as possible. Non-Turing-complete queries (SQL, verified BPF) bound runtime upfront.' },
+      callout: { kind: 'tip', text: 'Keep wire languages as weak as possible. Verified eBPF proves termination before it runs; SQL needs statement timeouts, because recursive CTEs can loop forever.' },
       changes: ['+ Sandbox', '+ Verifier', '~ Print daemon bounded to 10k steps', '~ Sandbox cost Exposed → Bounded'],
       metrics: { macroBugs: 0, clarity: 'Generated', rtts: 1, sandbox: 'Bounded' },
       scene: safeScene,

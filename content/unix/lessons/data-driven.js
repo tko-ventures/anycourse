@@ -9,17 +9,17 @@ const routeOut = (label, sub, o = {}) => box(695, 212, label, { icon: 'box', ton
 
 const splitScene = scene(
   {
-    dataTbl: box(136, 95, 'Facts tables', { icon: 'table', tone: 'violet', sub: '40 rows · weights' }),
-    tblEng: box(400, 95, 'Table engine', { icon: 'gear', tone: 'teal', sub: '60 LOC loop' }),
-    dataOut: box(664, 95, 'Classified', { icon: 'filter', tone: 'green', sub: 'MIME & spam' }),
+    dataTbl: box(136, 95, 'Facts tables', { icon: 'table', tone: 'violet', sub: '2,580 rows · 3 tables' }),
+    tblEng: box(400, 95, 'Table engines', { icon: 'gear', tone: 'teal', sub: '255 LOC · 11 br (illus.)' }),
+    dataOut: box(664, 95, 'Classified', { icon: 'filter', tone: 'green', sub: 'MIME · spam · UI' }),
     flowIn: box(136, 232, 'Webhook trigger', { icon: 'service', tone: 'orange', sub: 'auth & retry' }),
-    flowCode: box(400, 232, 'Workflow code', { icon: 'code', tone: 'blue', sub: '80 LOC · 8 branches', tags: [tag('explicit flow', 'green')] }),
+    flowCode: box(400, 232, 'Workflow code', { icon: 'code', tone: 'blue', sub: '80 LOC · 8 br (illus.)', tags: [tag('explicit flow', 'green')] }),
     flowOut: box(664, 232, 'Delivered', { icon: 'box', tone: 'teal', sub: 'clear recovery' }),
     guide: panel(400, 392, 'Rule of Representation boundary', [
-      '+ Facts & weights -> tables (40 rows)',
-      '+ Schemas & UI    -> introspection',
-      '+ Branching flow  -> readable code',
-      '# 140 LOC total, 3 min typical edit',
+      '+ MIME, spam, config -> tables (2,580 rows)',
+      '+ Table engines      -> 255 LOC, 11 br',
+      '+ Complex recovery   -> readable code (80 LOC)',
+      '# Illustrative total: 335 LOC · 3 min edit',
     ]),
   },
   {
@@ -52,8 +52,8 @@ export default {
     { text: 'How data-driven programming folds knowledge into a lookup table', step: 3 },
     { text: 'How ascii replaces conditional checks with a 128-row table', step: 4 },
     { text: 'How statistical token weights adapt spam filters in data', step: 5 },
-    { text: 'How metaclass introspection builds UIs from one schema', step: 7 },
-    { text: 'When complex branching control flow fails in flat tables', step: 8 },
+    { text: 'How introspection and metaclass tricks avoid duplicating schemas', step: 7 },
+    { text: 'When flat tables turn into cryptic ad-hoc interpreters', step: 8 },
   ],
   quiz: [
     {
@@ -76,29 +76,29 @@ export default {
         'Both use runtime metaclass introspection to generate graphical dialog boxes',
       ],
       answer: 0,
-      why: 'Both separate volatile domain facts from invariant code: <code>ascii</code> keeps 128 character rows in a table, and spam filters store learned token weights in data rather than hardcoded rules.',
+      why: 'Both separate volatile domain facts from invariant code: <code>ascii</code> stores character name strings in a 128-row table while code computes radixes, and spam filters store learned token weights in data.',
     },
     {
-      q: 'Why does <code>fetchmailconf</code> use runtime introspection and a metaclass descriptor instead of hand-coding UI widgets for every option?',
+      q: 'Why did <code>fetchmailconf</code> use <code>--configdump</code> plus a generic introspective copier instead of a second Python parser?',
       options: [
-        'Introspection strips comments from shell pipelines so <code>grep</code> runs faster',
-        'Metaclasses compile Python UI callbacks into static machine instructions',
-        'Hand-coded widgets cannot display integer or boolean fields in a window',
-        'Deriving widgets from one config schema prevents UI and engine drift',
+        'Python lacks string primitives able to split colon-delimited records',
+        'The <code>--configdump</code> flag automatically lays out every Tkinter window',
+        'Generic copiers compile Python class attributes into static machine code',
+        'A second parser would duplicate the grammar and drift out of sync',
       ],
       answer: 3,
-      why: 'When UI forms duplicate config fields by hand, every new option drifts out of sync. Inspecting one schema descriptor with introspection keeps the UI and core options aligned automatically.',
+      why: 'Reusing <code>fetchmail --configdump</code> honors SPOT by keeping one parser. A generic <code>copy_instance</code> helper then uses introspection on <code>__dict__</code> to populate live objects without rewriting grammar rules.',
     },
     {
-      q: 'Pressroom’s webhook delivery needs exponential backoff, conditional auth refresh, and error recovery. Why is a flat lookup table a poor fit here?',
+      q: 'Pressroom’s webhook retry table packs opaque hex bitmasks and unnamed jump indices with no schema validation. Why does this data-driven design fail?',
       options: [
-        'Lookup tables cannot store numeric retry counts or timeout values cleanly',
-        'Packing stateful branching flow into cryptic table flags hides intent',
-        'Data-driven tables only work in interpreted languages like Python or Lisp',
-        'Adding more rows to a table always increases compiled binary code size',
+        'Lookup tables cannot represent integer timeouts or state names',
+        'Cryptic unvalidated flags turn the table into an ad-hoc interpreter',
+        'Data-driven tables only execute inside interpreted Python scripts',
+        'Every extra table row adds duplicate machine instructions to code',
       ],
       answer: 1,
-      why: 'Tables excel at uniform facts, weights, and field schemas. Encoding nested branches and multi-step recovery in cryptic table flags builds a fragile mini-interpreter that is harder to read than code.',
+      why: 'Named, validated state tables often beat hand-coded branches (TAOUP p. 250). Trouble hits when tables grow into undocumented ad-hoc interpreters full of magic flags that hide intent.',
     },
   ],
   steps: [
@@ -108,20 +108,20 @@ export default {
       title: 'Pressroom starts with four clean MIME checks',
       body: [
         'Pressroom’s <code>press-mime</code> filter inspects incoming draft extensions and routes each file to the right formatter.',
-        'At launch it handles four formats (<code>.md</code>, <code>.txt</code>, <code>.png</code>, <code>.svg</code>) in 60 LOC. Four simple branches take about 5 min to edit.',
+        'At launch it handles four formats (<code>.md</code>, <code>.txt</code>, <code>.png</code>, <code>.svg</code>) in an illustrative 60 LOC. Four simple branches take about 5 min to edit.',
       ],
       callout: { kind: 'insight', text: 'Small conditional chains look harmless at four formats, before rules and edge cases multiply.' },
       metrics: { branches: 4, codeLoc: 60, rows: 0, editMin: 5 },
       scene: scene(
         {
           src: draftSrc('4 file formats'),
-          mime: mimeStage('60 LOC · 4 branches'),
+          mime: mimeStage('60 LOC · 4 br (illus.)'),
           out: routeOut('Formatter', 'routes 4 types'),
           code: panel(400, 396, 'press-mime (4 formats)', [
             'if (ext == ".md")  return MARKDOWN;',
             'if (ext == ".txt") return PLAIN;',
             'if (ext == ".png") return RASTER;',
-            '# 4 branches, 60 LOC, easy to read',
+            '# illustrative: 4 branches, 60 LOC',
           ]),
         },
         {
@@ -137,7 +137,7 @@ export default {
       title: 'Forty formats turn press-mime into a branching maze',
       body: [
         'Over two years, Pressroom adds 40 file formats, archive checks, and lint exceptions. Developers keep appending nested <code>if/else</code> blocks straight into C.',
-        'Logic branches swell to 48, Code size hits 900 LOC, and Change time climbs to 45 min because every new format duplicates rules across parsers.',
+        'In this illustrative failure, Logic branches swell to 48, Code size hits 900 LOC, and Change time climbs to 45 min.',
       ],
       callout: { kind: 'warn', text: 'Mixing domain facts directly into control flow turns every small data update into a risky code edit and recompile.' },
       changes: [
@@ -151,15 +151,15 @@ export default {
       metrics: { branches: { v: 48, tone: 'bad' }, codeLoc: { v: 900, tone: 'bad' }, rows: 0, editMin: { v: 45, tone: 'bad' } },
       scene: scene(
         {
-          src: draftSrc('40 file formats'),
-          mime: mimeStage('900 LOC · 48 br', { x: 302, tone: 'red', state: 'hot', tags: [tag('brittle maze', 'red')] }),
+          src: draftSrc('40 file formats', { x: 82 }),
+          mime: mimeStage('900 LOC · 48 br (illus.)', { x: 295, tone: 'red', state: 'hot', tags: [tag('brittle maze', 'red')] }),
           lint: box(515, 212, 'press-lint', { icon: 'filter', tone: 'red', sub: 'duplicated rules' }),
-          out: routeOut('Formatter', 'drift errors', { x: 710, tags: [tag('mismatched', 'red')] }),
+          out: routeOut('Formatter', 'drift errors', { x: 718, tags: [tag('mismatched', 'red')] }),
           code: panel(400, 396, 'Branching if/else maze (900 LOC)', [
             '! if (ext == ".webp") { ... }',
             '! else if (ext == ".avif") { ... }',
             '! // repeated again in press-lint',
-            '! 48 branches, 45 min per format',
+            '! 48 br, 45 min/format (illustrative)',
           ]),
         },
         {
@@ -179,7 +179,7 @@ export default {
       title: 'Fold knowledge into a lookup table',
       body: [
         'TAOUP Ch. 1 (p. 42) states the Rule of Representation: fold knowledge into data so program logic can be stupid and robust. This style is <span class="term">data-driven programming</span>, where invariant code reads domain rules from declarative structures.',
-        'Pressroom replaces the 48 branches with a <span class="term">lookup table</span>, a structured table mapping input keys directly to actions. Data rows hold all 40 formats, Code size shrinks to 60 LOC, Logic branches drop to 3, and Change time falls to 2 min.',
+        'Pressroom replaces the 48 branches with a <span class="term">lookup table</span>, a structured table mapping input keys directly to actions. Illustrative Data rows hold 40 formats, Code size shrinks to 60 LOC, Logic branches drop to 3, and Change time falls to 2 min.',
       ],
       callout: { kind: 'tip', text: 'Rule of Representation: humans spot patterns in a clean 40-row table far faster than across 900 lines of nested conditionals.' },
       changes: [
@@ -198,13 +198,13 @@ export default {
         {
           src: draftSrc('40 file formats'),
           tbl: tableBox('mime.tbl', '40 rows · SPOT data', { tags: [tag('data holds rules', 'green')] }),
-          eng: engineBox('press-engine', '60 LOC · 3 branches'),
+          eng: engineBox('press-engine', '60 LOC · 3 br (illus.)'),
           out: routeOut('Formatter', '100% synced'),
           code: panel(400, 396, 'Table-driven engine (60 LOC)', [
             '+ {".md",   "text/markdown", MD  }',
             '+ {".webp", "image/webp",    IMG }',
             '> for (row in mime_tbl) match(ext);',
-            '# 1 table serves mime & lint (SPOT)',
+            '# 1 table serves mime & lint (illus.)',
           ]),
         },
         {
@@ -223,20 +223,20 @@ export default {
       chapter: 'technique',
       title: 'Case study: ascii replaces checks with a 128-row table',
       body: [
-        'TAOUP Ch. 9 (pp. 251–252) highlights Eric Raymond’s <code>ascii</code> utility. Instead of coding branches for decimal, hex, octal, and control aliases, it keeps all 128 characters in one table.',
-        'A tiny engine of 120 LOC and 4 branches searches and formats those 128 Data rows. Adding an alias means adding one string in data, taking 1 min.',
+        'TAOUP Ch. 9 (pp. 251–252) highlights Eric Raymond’s <code>ascii</code> utility. Instead of a 128-branch case statement, <code>ascii</code> keeps each character’s names (official, C escape, slang) in one <code>nametable</code>.',
+        'Code only navigates those 128 Data rows and computes decimal, hex, and octal conversions on the fly. In this illustrative view, Code size is 120 LOC, Logic branches 4, and Change time 1 min.',
       ],
-      callout: { kind: 'insight', text: 'In <code>ascii</code>, the table IS the specification. The small loop simply matches input keys and prints matching fields.' },
+      callout: { kind: 'insight', text: 'In <code>ascii</code>, <code>nametable</code> separates fast-changing slang aliases from stable code that navigates entries and computes radixes.' },
       changes: [
         '− Draft input',
         '− mime.tbl',
         '− press-engine',
         '− Formatter',
         '+ CLI query',
-        '+ ascii.tbl (128 rows)',
-        '+ ascii (120 LOC)',
+        '+ nametable (128 rows)',
+        '+ ascii (120 LOC illus.)',
         '+ Terminal output',
-        '~ Table-driven engine (60 LOC) → ascii character table (TAOUP Ch. 9)',
+        '~ Table-driven engine (60 LOC) → ascii nametable (TAOUP Ch. 9)',
         '~ Logic branches 3 → 4',
         '~ Code size 60 → 120 LOC',
         '~ Data rows 40 → 128',
@@ -246,14 +246,14 @@ export default {
       scene: scene(
         {
           query: box(96, 212, 'CLI query', { icon: 'user', tone: 'slate', sub: 'ascii 0x1b | ESC' }),
-          tbl: tableBox('ascii.tbl', '128 rows · aliases', { tags: [tag('pure data', 'violet')] }),
-          eng: engineBox('ascii', '120 LOC · 4 branches'),
+          tbl: tableBox('nametable', '128 rows · name strings', { tags: [tag('names only', 'violet')] }),
+          eng: engineBox('ascii', '120 LOC · 4 br (illus.)'),
           out: box(695, 212, 'Terminal output', { icon: 'file', tone: 'blue', sub: 'dec · hex · oct · name' }),
-          code: panel(400, 396, 'ascii character table (TAOUP Ch. 9)', [
-            '+ 0x0A  10  012  LF   "line feed"',
-            '+ 0x1B  27  033  ESC  "escape"',
-            '> print_entry(table[code]);',
-            '# 128 entries, 1 min alias edit',
+          code: panel(400, 396, 'ascii nametable (TAOUP Ch. 9)', [
+            '+ "HT",  "\\t", "horizontal tab"',
+            '+ "LF",  "\\n", "line feed", "newline"',
+            '> idx = lookup(key); fmt_radix(idx);',
+            '# 128 name rows; 120 LOC/4 br illus.',
           ]),
         },
         {
@@ -273,19 +273,19 @@ export default {
       title: 'Statistical token weights adapt spam filters in data',
       body: [
         'TAOUP Ch. 9 (pp. 252–253) extends this idea to Bayesian spam filtering. Hardcoding keyword rules fails as attackers constantly invent new phrasing.',
-        'Pressroom’s <code>press-spam</code> scores incoming drafts using 2,500 Data rows of learned token weights. Code size stays 85 LOC with 3 branches, while retraining weights takes 1 min.',
+        'In this illustrative setup, <code>press-spam</code> scores incoming drafts with 2,500 Data rows of token weights. Code size stays 85 LOC with 3 Logic branches, while retraining takes 1 min.',
       ],
       callout: { kind: 'tip', text: 'When rules must evolve from real traffic, store numeric weights in data so learning updates the table, not your source code.' },
       changes: [
         '− CLI query',
-        '− ascii.tbl',
+        '− nametable',
         '− ascii',
         '− Terminal output',
         '+ Incoming draft',
         '+ weights.db (2,500 rows)',
         '+ press-spam (85 LOC)',
         '+ Publish queue',
-        '~ ascii character table (TAOUP Ch. 9) → Bayesian token weights (TAOUP Ch. 9)',
+        '~ ascii nametable (TAOUP Ch. 9) → Bayesian token weights (TAOUP Ch. 9)',
         '~ Logic branches 4 → 3',
         '~ Code size 120 → 85 LOC',
         '~ Data rows 128 → 2,500',
@@ -295,13 +295,13 @@ export default {
         {
           draft: draftSrc('incoming post', { icon: 'mail', tone: 'orange' }),
           weights: tableBox('weights.db', '2,500 token rows', { icon: 'db', tags: [tag('trained data', 'green')] }),
-          spam: engineBox('press-spam', '85 LOC · 3 branches', { icon: 'filter', tone: 'teal' }),
+          spam: engineBox('press-spam', '85 LOC · 3 br (illus.)', { icon: 'filter', tone: 'teal' }),
           queue: routeOut('Publish queue', 'spam < 0.90', { icon: 'box', tone: 'green' }),
           code: panel(400, 396, 'Bayesian token weights (TAOUP Ch. 9)', [
             '+ "diff"     -> 0.04  (ham token)',
             '+ "jackpot"  -> 0.99  (spam token)',
             '> score = combine(weights[tok]);',
-            '# retrain table in 1 min, 0 code edits',
+            '# illustrative: 85 LOC, 1 min retrain',
           ]),
         },
         {
@@ -321,7 +321,7 @@ export default {
       title: 'Hand-coded UI forms drift from the core schema',
       body: [
         'Now Pressroom needs a visual configurator (<code>press-ui</code>) for its 40 core settings. An engineer writes separate widget callbacks and validators for every field by hand.',
-        'Code size balloons to 640 LOC with 42 branches, while Data rows sit at 40. Adding a new core setting forces hunting through UI forms, pushing Change time to 35 min.',
+        'Illustrative Code size balloons to 640 LOC with 42 Logic branches, Data rows stay 40, and Change time hits 35 min.',
       ],
       callout: { kind: 'warn', text: 'Duplicating schema knowledge inside GUI callbacks breaks SPOT: adding one field breaks validation or hides options.' },
       changes: [
@@ -344,13 +344,13 @@ export default {
         {
           user: box(96, 212, 'Operator', { icon: 'user', tone: 'slate', sub: 'edits config' }),
           cfg: tableBox('config.tbl', '40 schema rows', { sub: '40 rows · core' }),
-          ui: box(395, 212, 'press-ui', { icon: 'layers', tone: 'red', state: 'hot', sub: '640 LOC · 42 branches', tags: [tag('schema drift', 'red')] }),
+          ui: box(395, 212, 'press-ui', { icon: 'layers', tone: 'red', state: 'hot', sub: '640 LOC · 42 br (illus.)', tags: [tag('schema drift', 'red')] }),
           core: engineBox('press-core', 'rejects stale key', { x: 695, tone: 'red', tags: [tag('out of sync', 'red')] }),
           code: panel(400, 396, 'Hand-coded UI callbacks (640 LOC)', [
             '! form.addInt("margin", 0, 100);',
             '! form.addBool("draft");',
             '! // forgot new "timeout" field!',
-            '! 42 branches, 35 min per field',
+            '! 42 br, 35 min/field (illustrative)',
           ]),
         },
         {
@@ -367,18 +367,17 @@ export default {
     {
       short: 'Introspect',
       chapter: 'solution',
-      title: 'Metaclass introspection builds UIs from one schema',
+      title: 'Introspection avoids duplicating schemas and UI forms',
       body: [
-        'TAOUP Ch. 9 (pp. 253–259) shows how <code>fetchmailconf</code> solved this in Python. It uses <span class="term">introspection</span>, a program’s ability to inspect its own object types and fields at runtime.',
-        'It defines fields via a <span class="term">metaclass</span>, a descriptor template controlling how config objects expose their schema. Now <code>press-ui</code> builds widgets from the 40 Data rows, shrinking Code size to 110 LOC, Logic branches to 5, and Change time to 2 min.',
+        'TAOUP Ch. 9 (pp. 253–259) shows how <code>fetchmailconf</code> reused <code>fetchmail --configdump</code> instead of writing a second Python parser. Its 40-line generic <code>copy_instance</code> uses <span class="term">introspection</span>, a program’s ability to inspect its own object types and fields at runtime.',
+        'TAOUP calls this <span class="term">metaclass</span> hacking, its loose name for introspective tricks; strictly, a metaclass is the class of a class. Pressroom extends that idea so <code>press-ui</code> inspects the 40 Data rows directly. In this illustrative run, Code size drops to 110 LOC, Logic branches to 5, and Change time to 2 min.',
       ],
-      callout: { kind: 'insight', text: 'In <code>fetchmailconf</code>, adding a field to the schema descriptor creates its widget, help text, and serializer in one shot.' },
+      callout: { kind: 'insight', text: '<code>fetchmailconf</code> reused <code>--configdump</code> and <code>copy_instance</code> to avoid a second parser; Pressroom extends that introspection to inspect schema rows for <code>press-ui</code>.' },
       changes: [
-        '− config.tbl',
-        '+ Schema metaclass (40 rows)',
+        '~ config.tbl inspected directly as SPOT schema',
         '~ press-ui uses runtime introspection (640 → 110 LOC)',
         '~ press-core stays synced',
-        '~ Hand-coded UI callbacks (640 LOC) → fetchmailconf pattern (TAOUP Ch. 9)',
+        '~ Hand-coded UI callbacks (640 LOC) → Introspection (TAOUP Ch. 9 & press-ui)',
         '~ Logic branches 42 → 5',
         '~ Code size 640 → 110 LOC',
         '~ Change time 35 → 2 min',
@@ -387,46 +386,47 @@ export default {
       scene: scene(
         {
           user: box(96, 212, 'Operator', { icon: 'user', tone: 'slate', sub: 'edits config' }),
-          meta: tableBox('Schema metaclass', '40 rows · field types', { icon: 'registry', tags: [tag('SPOT schema', 'green')] }),
-          ui: box(395, 212, 'press-ui', { icon: 'layers', tone: 'violet', sub: '110 LOC · 5 branches', tags: [tag('auto-built UI', 'green')] }),
+          cfg: tableBox('config.tbl', '40 rows · SPOT schema', { icon: 'registry', tags: [tag('single truth', 'green')] }),
+          ui: box(395, 212, 'press-ui', { icon: 'layers', tone: 'violet', sub: '110 LOC · 5 br (illus.)', tags: [tag('introspects schema', 'green')] }),
           core: engineBox('press-core', '100% synced', { x: 695 }),
-          code: panel(400, 396, 'fetchmailconf pattern (TAOUP Ch. 9)', [
-            '+ map = (("margin", Int), ("draft", Bool))',
-            '> for name, typ in obj.__dict__:',
-            '>   ui.add_widget(name, typ);',
-            '# 110 LOC total, 2 min schema edit',
+          code: panel(400, 396, 'Introspection (TAOUP Ch. 9 & press-ui)', [
+            '# fetchmailconf: --configdump + copy_instance',
+            '+ if k in cls.__dict__: setattr(obj, k, v)',
+            '> for name, typ in obj.__dict__.items():',
+            '>   ui.add_widget(name, typ)',
+            '# press-ui extension · illustrative 110 LOC',
           ]),
         },
         {
           u2ui: link('user', 'ui', { label: 'edit' }),
-          m2ui: link('meta', 'ui', { label: 'inspect', style: 'dashed', fromSide: 'b', toSide: 't', labelAt: 0.65 }),
+          c2ui: link('cfg', 'ui', { label: 'inspect', style: 'dashed', fromSide: 'b', toSide: 't', labelAt: 0.65 }),
           ui2c: link('ui', 'core', { label: 'valid cfg' }),
         },
         [
           { path: ['u2ui', 'ui2c'], kind: 'cmd', rate: 1.0 },
-          { path: ['m2ui'], kind: 'line', rate: 0.7 },
+          { path: ['c2ui'], kind: 'line', rate: 0.7 },
         ],
       ),
     },
     {
       short: 'Table trap',
       chapter: 'tradeoff',
-      title: 'Complex branching control flow fails in flat tables',
+      title: 'Flat tables fail when they become cryptic interpreters',
       body: [
-        'Encouraged by earlier wins, an engineer forces webhook retries, token refresh, and fallback logic into a 64-row flat table. Each row packs numeric flags and callback strings.',
-        'Code size reads 95 LOC and Logic branches read 2, yet Change time jumps to 28 min. Every step now hides state transitions behind opaque flag combinations.',
+        'TAOUP Ch. 9 (p. 250) notes that named state tables often beat rigid branching code. Trouble starts when a webhook table grows into an undocumented ad-hoc interpreter.',
+        'Packing 64 rows of cryptic hex flags without names or validation repeats the accidental-minilanguage trap (Ch. 8, pp. 216, 243). In this illustrative trap, Code size is 95 LOC and Logic branches 2, yet Change time jumps to 28 min.',
       ],
-      callout: { kind: 'warn', text: 'Data-driven design fails when a table pretends to be a programming language: cryptic flags bury control flow instead of clarifying it.' },
+      callout: { kind: 'warn', text: 'A clean named state table beats nested branches, but an undocumented table full of magic flags becomes an unmaintainable interpreter.' },
       changes: [
         '− Operator',
-        '− Schema metaclass',
+        '− config.tbl',
         '− press-ui',
         '− press-core',
         '+ Webhook event',
         '+ workflow.tbl (64 rows)',
         '+ Table interpreter (95 LOC)',
         '+ Target peer',
-        '~ fetchmailconf pattern (TAOUP Ch. 9) → Over-tabled workflow (28 min debug)',
+        '~ Introspection (TAOUP Ch. 9 & press-ui) → Ad-hoc table interpreter (28 min debug)',
         '~ Logic branches 5 → 2',
         '~ Code size 110 → 95 LOC',
         '~ Data rows 40 → 64',
@@ -436,14 +436,14 @@ export default {
       scene: scene(
         {
           ev: box(96, 212, 'Webhook event', { icon: 'service', tone: 'orange', sub: 'auth + retry' }),
-          tbl: tableBox('workflow.tbl', '64 rows · cryptic flags', { tone: 'red', state: 'hot', tags: [tag('hidden logic', 'red')] }),
-          eng: engineBox('Table interpreter', '95 LOC · 2 branches', { tone: 'amber', tags: [tag('opaque flow', 'amber')] }),
+          tbl: tableBox('workflow.tbl', '64 rows · cryptic flags', { tone: 'red', state: 'hot', tags: [tag('no names / checks', 'red')] }),
+          eng: engineBox('Table interpreter', '95 LOC · 2 br (illus.)', { tone: 'amber', tags: [tag('opaque flow', 'amber')] }),
           peer: routeOut('Target peer', 'wrong retry path', { tone: 'red', tags: [tag('hard to debug', 'red')] }),
-          code: panel(400, 396, 'Over-tabled workflow (28 min debug)', [
+          code: panel(400, 396, 'Ad-hoc table interpreter (28 min debug)', [
             '! S_401 | flg=0x1A | next=7 | fn="ref"',
             '! S_503 | flg=0x0C | next=3 | fn="bck"',
-            '! control flow buried in bitmasks',
-            '# flat tables choke on complex state',
+            '! no named states, no schema checks',
+            '# trap: cryptic ad-hoc minilanguage',
           ]),
         },
         {
@@ -461,30 +461,30 @@ export default {
     {
       short: 'Right split',
       chapter: 'insight',
-      title: 'Keep facts in tables and branching flow in code',
+      title: 'Separate readable rule tables from complex recovery code',
       body: [
-        'Pressroom splits the boundary cleanly. MIME mappings, token weights, and config schemas stay in 40 Data rows, while webhook auth and retry logic live in 80 LOC of explicit code.',
-        'Total Code size is 140 LOC across 8 readable Logic branches, and Change time settles at 3 min. Data holds the facts; code holds the control flow.',
+        'Pressroom pairs its 2,580 Data rows (40 MIME, 2,500 spam, 40 config) with small engines totaling 255 LOC and 11 branches. Webhook recovery adds 80 LOC and 8 branches of explicit code.',
+        'Illustrative totals are Code size 335 LOC, Logic branches 19, and Change time 3 min. Data holds the rules and transitions; keep it readable and validated.',
       ],
-      callout: { kind: 'insight', text: 'Rule of Representation is not “put everything in tables.” Put uniform facts in data so genuine control flow stays short and clear.' },
+      callout: { kind: 'insight', text: 'Rule of Representation shifts complexity from code to readable, validated data (including named state tables), while leaving multi-step recovery in clear code.' },
       changes: [
         '− Webhook event',
         '− workflow.tbl',
         '− Table interpreter',
         '− Target peer',
-        '+ Facts tables (40 rows)',
-        '+ Table engine (60 LOC)',
-        '+ Classified',
+        '+ Facts tables (2,580 rows)',
+        '+ Table engines (255 LOC)',
+        '+ Classified (MIME, spam & UI)',
         '+ Webhook trigger (auth & retry)',
         '+ Workflow code (80 LOC)',
         '+ Delivered',
-        '~ Over-tabled workflow (28 min debug) → Rule of Representation boundary',
-        '~ Logic branches 2 → 8',
-        '~ Code size 95 → 140 LOC',
-        '~ Data rows 64 → 40',
+        '~ Ad-hoc table interpreter (28 min debug) → Rule of Representation boundary',
+        '~ Logic branches 2 → 19',
+        '~ Code size 95 → 335 LOC',
+        '~ Data rows 64 → 2,580',
         '~ Change time 28 → 3 min',
       ],
-      metrics: { branches: { v: 8, tone: 'good' }, codeLoc: { v: 140, tone: 'good' }, rows: 40, editMin: 3 },
+      metrics: { branches: { v: 19, tone: 'good' }, codeLoc: { v: 335, tone: 'good' }, rows: 2580, editMin: 3 },
       scene: splitScene,
     },
     {
@@ -494,14 +494,14 @@ export default {
       body: [
         `<ul class="takeaways">
           <li><b>Rule of Representation:</b> use <b>data-driven programming</b> so invariant loops read volatile domain facts from data structures.</li>
-          <li><b>Lookup tables:</b> replacing 48 <code>if/else</code> branches with a table like <code>ascii</code>’s 128-row spec shrinks code and prevents drift.</li>
+          <li><b>Lookup tables:</b> replacing branching chains with a structured table (such as <code>ascii</code>’s 128-row <code>nametable</code>) shrinks code and prevents drift.</li>
           <li><b>Statistical weights:</b> Bayesian spam filters adapt to new attacks by updating numeric token tables rather than rewriting conditionals.</li>
-          <li><b>Metaclass introspection:</b> tools like <code>fetchmailconf</code> inspect one schema descriptor to build UIs without manual duplication.</li>
-          <li><b>Know the boundary:</b> keep uniform facts in tables, and leave complex branching workflows in clear, explicit code.</li>
+          <li><b>Introspection &amp; “metaclass” tricks:</b> <code>fetchmailconf</code> combined <code>--configdump</code> with <code>copy_instance</code> to avoid a second parser; Pressroom extends that idea to drive UIs.</li>
+          <li><b>Know the boundary:</b> data can hold rules and named transitions, provided it stays readable and validated instead of turning into a cryptic ad-hoc interpreter.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Code Generation &amp; Single Source of Truth</b>. Generating parsers, CLI help, validators, and docs from one canonical schema so nothing drifts.' },
-      metrics: { branches: { v: 8, tone: 'good' }, codeLoc: { v: 140, tone: 'good' }, rows: 40, editMin: 3 },
+      metrics: { branches: { v: 19, tone: 'good' }, codeLoc: { v: 335, tone: 'good' }, rows: 2580, editMin: 3 },
       scene: splitScene,
     },
   ],

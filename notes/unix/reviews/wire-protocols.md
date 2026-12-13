@@ -35,3 +35,18 @@ Independent review of `content/unix/lessons/wire-protocols.js` against `docs/REV
 - `npm run content -- unix/text-vs-binary unix/data-metaformats unix/wire-protocols --all` → `3 lessons · 0 likely mistakes (!) · 0 to review (·)`
 - Style check (`node -e`): all 11 steps 44–92 words, 0 sentences > 25 words, 0 em-dashes, 0 straight quotes.
 - Screenshots (`shots/unix--wire-protocols--*.png`) inspected and removed after verification.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **#5 (`WAN stall`)**: Removed the contradictory "takes 2 seconds to stream" claim from the body and aligned the transcript panel (`t=0 RETR 1`, `t=120 RETR 2`, `t=240 RETR 3`, `t=360 RETR 4`, `t=480 done`) with lockstep's `480 ms` (4 × 120 ms RTT) timing.
+- **#6 (`Pipelining`), #7 (`Out of order`), & Quiz Q3**:
+  - Replaced invalid bare `HEADER` IMAP fetch item with `BODY.PEEK[HEADER]` on `A002`–`A004` (`A004` changed from `SEARCH UNSEEN` to `FETCH 4 BODY.PEEK[HEADER]` so Q3's "three small headers" matches the transcript) and updated Step 7's reply panel (`* 2 FETCH (BODY[HEADER] {412}`, `A004 OK FETCH completed`).
+  - Replaced `concurrent handlers` on Step 6's IMAP server with `tagged pipelining`, softened Step 7's body to note RFC 3501 allows out-of-order completion though many servers still answer in order, and updated Q3 `why` to `"may return"`.
+- **#8 (`HTTP meta`)**: Replaced misleading `keep-alive pipeline` wire label with `HTTP/2 · 1.1 conn` (`HTTP client`) and updated callout + transcript to distinguish HTTP/1.1 keep-alive (one connection, in-order replies) from HTTP/2 stream multiplexing (justifying `inFlight: 4, rtts: 1`).
+- **#9 (`SOAP bloat`)**:
+  - Fixed SOAP error handling from HTTP `200 OK` to generic `500` (`POST` to one endpoint, generic `500` hiding XML fault; updated server tag to `fault in 500` and panel to `# HTTP 500 hides real fault`).
+  - Restored TAOUP's hedging verbatim (`noting SOAP “has been plausibly accused of being an overdesigned victim of the second-system effect” (Ch. 5, p. 157)`).
+  - Defined `<span class="term">second-system effect</span>` inline as a self-contained sentence (`TAOUP page 46: overloading the successor of a small, successful prototype`), verified via `engine/digest.js`.
+- **#11 (`Recap`)**: Updated bullet 2 from "the classic Unix pattern" to "the classic Internet metaprotocol that Unix adopted" (TAOUP pp. 149, 153).
+- **Quiz Q2 `why`**: Distinguished SMTP (`4xx` transient retry, `5xx` permanent failure) from HTTP (`4xx` client errors, `5xx` server errors).
+- **Verification**: `npm run validate -- unix/wire-protocols` (`11 steps · 0 errors · 0 warnings`), `npm run facts -- unix` (`0 names not in unix/facts/unix-reference.json`), `npm run content -- unix/wire-protocols --all` (`0 likely mistakes (!) · 0 to review (·)`), plus desktop (`1440x900`, steps `5,6,7,8,9`) and phone (`390x844` dark, steps `7,9`) screenshots inspected and removed.

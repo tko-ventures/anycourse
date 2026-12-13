@@ -100,7 +100,7 @@ export default {
         'POSIX open(2) blocks reading dotfiles unless group bits are set',
       ],
       answer: 0,
-      why: 'Mode 0644 grants read access to group and world. Like ftp and fetchmail, tools reading .netrc check for mode 0600 (owner-only) before accepting stored secrets.',
+      why: 'Mode 0644 lets group and other users read the file. Careful clients (BSD <code>ftp</code>, Python’s <code>netrc</code> module) refuse a password-bearing <code>.netrc</code> unless group and other bits are clear. <code>curl</code> does not check, which is why <code>pressctl</code> must.',
     },
     {
       q: 'An author creates a file literally named `-draft.md`. How does an operator pass it safely to `pressctl`?',
@@ -220,7 +220,7 @@ export default {
       title: 'Passing API tokens on the command line leaks secrets',
       body: [
         'Distrusting the config files, an operator passes the deploy key straight on the command line: <code>pressctl --token sk_live_94f2</code>.',
-        'TAOUP Ch. 10 (pp. 270–271) warns why this is unsafe: command-line arguments sit in public process memory. Any local user running <code>ps</code> reads the live secret from <code>argv</code>, creating 1 secret leak and pushing surprises to 7.',
+        'Command-line arguments are public: any local user can read them with <code>ps</code> (Linux exposes them in <code>/proc/&lt;pid&gt;/cmdline</code>). Reading the secret from <code>argv</code> creates 1 secret leak and pushes surprises to 7.',
       ],
       callout: { kind: 'warn', text: 'Never pass passwords or API tokens in CLI flags: every local user can inspect <code>argv</code> via <code>ps</code>.' },
       changes: ['+ ps aux process inspector', '~ CLI --token exposed in argv', '~ Secret leaks 0 → 1', '~ Active layer Env (bug) → CLI flags', '~ Config surprises 6 → 7'],
@@ -305,7 +305,7 @@ export default {
         'Meanwhile, environment variables pass down to child tools and crash dumps. A local reader inspects <code>~/.pressroomrc</code>, bringing secret leaks back to 1 and config surprises to 2.',
       ],
       callout: { kind: 'warn', text: 'Global <code>/etc</code> files are meant to be world-readable, and ordinary dotfiles often default to <code>0644</code>. Secrets need strict owner-only checks.' },
-      changes: ['+ Local reader inspects ~/.pressroomrc', '~ ~/.config/pressroom mode 0644 exposes token', '~ Secret leaks 0 → 1', '~ Active layer 5: CLI flags → 3: User dotfile', '~ Config surprises 0 → 2'],
+      changes: ['+ Local reader inspects ~/.pressroomrc', '~ ~/.pressroomrc mode 0644 exposes token', '~ Secret leaks 0 → 1', '~ Active layer 5: CLI flags → 3: User dotfile', '~ Config surprises 0 → 2'],
       metrics: { states: 8, leaks: { v: 1, tone: 'bad' }, layer: '3: User dotfile', surprises: { v: 2, tone: 'bad' } },
       scene: scene(
         {
@@ -345,10 +345,10 @@ export default {
       chapter: 'solution',
       title: 'Lock credentials in a 0600 .netrc file',
       body: [
-        'Pressroom separates non-secret preferences from authentication, adopting TAOUP Ch. 10’s <code>.netrc</code> convention (pp. 270–271, proven by <code>ftp</code> and <code>fetchmail</code>).',
-        'Before reading <code>~/.netrc</code>, <code>pressctl</code> checks its permissions and refuses to accept credentials unless the mode is <code>0600</code> (owner read/write only). Secret leaks return to 0 and surprises drop to 0.',
+        'Pressroom separates non-secret preferences from authentication, adopting TAOUP Ch. 10’s <code>.netrc</code> convention (pp. 270–272; read by <code>ftp</code> and <code>fetchmail</code>).',
+        'As Pressroom’s own policy, <code>pressctl</code> checks <code>~/.netrc</code> permissions and refuses credentials unless the mode is <code>0600</code> (owner read/write only). Secret leaks return to 0 and surprises drop to 0.',
       ],
-      callout: { kind: 'tip', text: 'Tools like <code>fetchmail</code> and <code>ssh</code> enforce <code>0600</code> on secret files in code so accidental <code>0644</code> permissions fail safely.' },
+      callout: { kind: 'tip', text: 'Careful tools like BSD <code>ftp</code>, Python’s <code>netrc</code> module, and <code>ssh</code> reject secret files readable by group or other users so accidental <code>0644</code> permissions fail safely.' },
       changes: ['+ ~/.netrc (mode 0600)', '− Local reader blocked', '~ Secret leaks 1 → 0', '~ Active layer 3: User dotfile → Auth: .netrc', '~ Config surprises 2 → 0'],
       metrics: { states: 8, leaks: 0, layer: 'Auth: .netrc', surprises: 0 },
       scene: scene(
@@ -390,8 +390,8 @@ export default {
       chapter: 'technique',
       title: 'Honor standard Unix environment variables',
       body: [
-        'Instead of inventing custom variables for everything, Unix tools honor shared system conventions (TAOUP Ch. 10, pp. 272–275). At Layer 4, <code>pressctl</code> reads <code>EDITOR</code> and <code>VISUAL</code> for edits, <code>PAGER</code> for previews, and <code>TERM</code> for terminal type.',
-        'It also respects POSIX variables <code>TMPDIR</code> and <code>LC_ALL</code>, plus modern conventions <code>XDG_CONFIG_HOME</code> for config roots and <code>NO_COLOR</code> to strip ANSI escapes.',
+        'Instead of inventing custom variables for everything, Unix tools honor shared conventions (TAOUP Ch. 10, pp. 272–275). At Layer 4, <code>pressctl</code> checks <code>VISUAL</code> before <code>EDITOR</code> for edits, plus <code>PAGER</code> for previews. From the system layer, it already trusts <code>HOME</code> and <code>TERM</code>.',
+        'It also respects POSIX variables <code>TMPDIR</code> and <code>LC_ALL</code>, plus modern conventions <code>XDG_CONFIG_HOME</code> for config roots and <code>NO_COLOR</code> to turn off ANSI color.',
       ],
       callout: { kind: 'insight', text: 'Reusing standard environment variables lets users configure dozens of tools once in their shell profile.' },
       changes: ['~ User env honors standard POSIX & XDG keys', '~ Active layer Auth: .netrc → 4: User env'],
@@ -408,9 +408,9 @@ export default {
           pressctl: pressctl(475, 205, { sub: '3 flags · 8 states' }),
           api: api(),
           info: panel(585, 395, 'Standard Unix env vars', [
-            '> EDITOR / VISUAL  text editor',
+            '> VISUAL / EDITOR  text editor',
             '> PAGER / TMPDIR   pager & tmp',
-            '> TERM / LC_ALL    tty & C sort',
+            '> TERM / LC_ALL    tty & locale',
             '> XDG_CONFIG_HOME  config root',
             '> NO_COLOR         no ANSI color',
           ], { w: 340 }),
@@ -453,7 +453,7 @@ export default {
           <li>Keep options minimal and orthogonal: 10 booleans create 1,024 combinations (and 12 reach 4,096).</li>
           <li>Resolve the 5-layer stack from broadest to narrowest: <code>/etc</code> run-control file → system env → user dotfile (<code>XDG_CONFIG_HOME</code>) → user env → CLI flags.</li>
           <li>Never put secrets in <code>argv</code> (visible via <code>ps</code>) or world-readable files: verify mode <code>0600</code> on files like <code>~/.netrc</code>.</li>
-          <li>Honor standard Unix environment variables (<code>EDITOR</code>, <code>VISUAL</code>, <code>PAGER</code>, <code>TMPDIR</code>, <code>TERM</code>, <code>LC_ALL</code>, <code>XDG_CONFIG_HOME</code>, <code>NO_COLOR</code>).</li>
+          <li>Honor standard Unix environment variables (<code>HOME</code>, <code>TERM</code>, <code>VISUAL</code>/<code>EDITOR</code>, <code>PAGER</code>, <code>TMPDIR</code>, <code>LC_ALL</code>, <code>XDG_CONFIG_HOME</code>, <code>NO_COLOR</code>).</li>
           <li>Use standard <code>-a</code>–<code>-z</code> flags, <code>-</code> for <code>stdin</code>/<code>stdout</code>, and the <code>--</code> end-of-options sentinel before arbitrary filenames.</li>
         </ul>`,
       ],

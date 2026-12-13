@@ -33,3 +33,16 @@ Independent review of `content/unix/lessons/five-editors.js` against `docs/REVIE
 - `npm run facts -- unix` → `109 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/five-editors --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–10, re-checked #4, #5, #7, #8 after edits and phone #8; PNGs deleted from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **Step 2, Q1, & Step 10 (`five-editors.js`)**: Corrected `ed`'s output behavior from "silent" to "terse" (`ed` prints byte counts on open and `w`, so `-s` is what suppresses byte counts and leaves only errors). Updated Step 2 title/body/callout, Q1 option 1 (`ed, because it reads scripted line commands from stdin with no screen UI`) + `why`, and Step 10 recap bullet.
+- **Step 5, `wilyRpc`, Step 6 `changes`, & Q3 `why` (`five-editors.js`)**: Clarified that `Wily` runs external Unix commands like `grep` and `make` when middle-clicking text (`exec` link label replacing `RPC`), while its tiny RPC interface serves symbiont helpers (`Command seam` / `exec · symbiont RPC`). Updated Step 6 removal diff and Q3 `why`.
+- **Step 6 & Q2 (`five-editors.js`)**: Scoped "mushy middle" explicitly as this lesson's term (`what we’ll call the mushy middle`) paired with TAOUP p. 354 ("the middle ground is unstable") and TAOUP's real named trap (`adhocity trap`, pp. 351, 353). Updated Q2 option 2 (`The adhocity trap: hardwired C features pile up without scripting`, balanced at `64 / 66 / 65 / 63` chars) + `why` and Step 10 recap bullet.
+- **Step 8, `eCore`, & Q4 (`five-editors.js`)**: Dropped `Small` from Emacs's C core (`C core`, body: `a C core (buffers, display, I/O) running a full Lisp runtime`) and updated Step 8 callout, `info` panel, and Q4 option 3 + `why` to credit event binding, subprocess control, and one shared context across tools rather than Lisp alone.
+- **Step 9, `twoPoleScene`, & Step 10 (`five-editors.js`)**: Moved `Wily` out of `Small pole: ed · Sam` into `Context pole: Emacs · Wily` (`M-x / exec` link label), reframed the synthesis around TAOUP Ch. 13's Rule of Minimality (choose the shared context you need: `ed`/`Sam` for files alone, or `Emacs`/`Wily` outboard helpers for shared build/tool context), and updated Step 9 `changes` (`C core`, pole names) and Step 10 recap.
+- **Verification**:
+  - `npm run validate -- unix/five-editors` → `0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/five-editors --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Screenshots inspected for Steps 2, 5, 6, 7, 8, 9, 10 (`1440x900`) and Step 9 (`390x844 --dark`); all clean and deleted from `shots/`.

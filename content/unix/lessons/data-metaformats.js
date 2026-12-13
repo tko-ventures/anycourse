@@ -29,7 +29,7 @@ const chooserScene = scene(
       '+ Sparse fields -> Record-Jar',
       '+ Nested config -> TOML / JSON',
       '+ Stream trees  -> NDJSON',
-      '! Heavy markup  -> XML last',
+      '! Complex trees -> XML (no grep)',
     ], { y: 402 }),
   },
   {
@@ -89,14 +89,14 @@ export default {
       why: 'A <b>record-jar</b> stacks header-style blocks separated by <code>%%</code>. Optional fields drop out cleanly, and folded lines hold multi-line text without padding empty colons.',
     },
     {
-      q: 'An operator runs <code>tail -f events.json | grep "warn"</code> while Pressroom appends build records, yet <code>events.json</code> is one multi-line JSON array. Why does the pipe fail?',
+      q: 'An operator runs <code>tail -f events.json | jq \'select(.level=="warn")\'</code> while Pressroom appends to a multi-line JSON array. Why does the pipe fail?',
       options: [
         'JSON cannot represent nested arrays or boolean flags',
         'Unix pipes require closing brackets before reading line one',
-        'Each record spans many lines and waits for the closing ]',
+        'jq cannot emit a value until the array’s closing ] arrives',
       ],
       answer: 2,
-      why: 'Line-oriented tools assume one record per line. Switching to <b>NDJSON</b> places one complete JSON object on each line so <code>grep</code>, <code>tail -f</code>, and <code>jq</code> stream cleanly.',
+      why: 'A whole-file JSON array is incomplete until its closing <code>]</code> arrives, so <code>jq</code> stalls. Switching to <b>NDJSON</b> places one complete object on each line so <code>grep</code>, <code>tail -f</code>, and <code>jq</code> stream cleanly.',
     },
     {
       q: 'Pressroom’s theme engine reads a flat table of 12 color names and hex codes, never nested and free of colons or newlines. Which format follows Unix’s Rule of Simplicity?',
@@ -119,7 +119,7 @@ export default {
         'Pressroom needs an author table mapping handle, full name, role, and directory, modeled on Unix <code>/etc/passwd</code>. Instead of inventing custom binary offsets, it picks a <span class="term">metaformat</span>: a reusable text syntax convention for structuring data files.',
         'It starts with <span class="term">DSV</span> (Delimiter-Separated Values), where each line is one record and colons split fields. A 6-line <code>awk</code> script parses every row.',
       ],
-      callout: { kind: 'tip', text: 'TAOUP notes that <code>/etc/passwd</code> and <code>/etc/group</code> stay readable for decades because DSV needs only <code>cut</code> or <code>awk -F:</code>.' },
+      callout: { kind: 'tip', text: 'TAOUP lists <code>/etc/passwd</code>, <code>/etc/group</code>, and <code>/etc/inittab</code> as classic DSV files that work well with <code>cut</code> and <code>awk -F:</code>.' },
       metrics: { parserLoc: 6, escapeBugs: 0, depth: 1, fit: 'High' },
       scene: scene(
         {
@@ -141,10 +141,11 @@ export default {
       chapter: 'problem',
       title: 'Colons and newlines break flat DSV fields',
       body: [
-        'Writers soon ask to store a short bio and notes inside <code>authors.dsv</code>. One bio includes <code>Pipes: Part 1</code>, and another author pastes a two-line note.',
-        '<code>awk -F:</code> splits the extra colon into a phantom fifth column, and the newline cuts one author across two broken lines. Escaping colons with <code>\\:</code> or CSV quotes spawns edge-case parser bugs.',
+        'Writers soon ask to store a short bio inside <code>authors.dsv</code>. One bio includes <code>Pipes: Part 1</code>, and another author pastes a two-line note.',
+        '<code>awk -F:</code> splits the extra colon into a phantom extra column, and the newline cuts one author across two broken lines.',
+        'TAOUP’s answer is a backslash escape (<code>\\:</code>): one special case for the parser, unlike CSV’s quoting rules. Yet plain <code>cut -d:</code> and <code>awk -F:</code> ignore escapes.',
       ],
-      callout: { kind: 'warn', text: 'DSV shines when fields never hold the delimiter or newlines. Once you invent backslash escapes, simple <code>cut</code> and <code>grep</code> pipelines break.' },
+      callout: { kind: 'warn', text: 'Fields that regularly hold colons or multi-line text outgrow plain <code>cut</code> and <code>awk -F:</code> pipelines and need a richer format.' },
       changes: ['~ authors.dsv gains colons and newlines', '~ awk -F: misparses shifted columns', '~ Escaping bugs 0 → 2', '~ Tooling fit High → Broken'],
       metrics: { parserLoc: 6, escapeBugs: { v: 2, tone: 'bad' }, depth: 1, fit: { v: 'Broken', tone: 'bad' } },
       scene: scene(
@@ -153,9 +154,10 @@ export default {
           parser: parser('awk -F:', { tone: 'red', state: 'hot', sub: 'column shift', tags: [tag('split error', 'red')] }),
           dst: dst({ state: 'down', sub: 'corrupt rows', tags: [tag('2 bugs', 'red')] }),
           sample: sample('Broken DSV parse', [
-            '! ada:Bio:Part 1:ed  -> 5 cols!',
+            '! ada:Ada L:editor:/ed:Pipes: Part 1',
+            '!   -> 6 cols, expected 5!',
             '! ken:Line 1         -> cut off!',
-            '! \\: escapes break cut/grep',
+            '! plain cut/awk ignore \\: escapes',
           ]),
         },
         { inFile: inFile(), toCore: toCore({ style: 'fail', label: 'corrupt' }) },
@@ -173,7 +175,7 @@ export default {
         'For single-article metadata (<code>article.hdr</code>), Pressroom switches to <span class="term">RFC 822</span> format: the Internet mail and HTTP convention of <code>Key: Value</code> header lines.',
         'Only the first colon separates key from value, so colons inside titles stay intact. Long fields wrap onto indented continuation lines, and a single blank line separates headers from unstructured body text.',
       ],
-      callout: { kind: 'tip', text: 'Debian <code>control</code> files, HTTP messages, and email headers all share RFC 822 structure because an 18-line parser handles rich text cleanly.' },
+      callout: { kind: 'tip', text: 'Debian <code>control</code> files, HTTP, and email share RFC 822 structure: flat named fields, easy for humans to edit and short parsers to read.' },
       changes: ['~ authors.dsv → article.hdr (RFC 822)', '~ awk -F: → hdr-parse (18 LOC)', '~ press-core recovered', '~ Escaping bugs 2 → 0', '~ Tooling fit Broken → Good'],
       metrics: { parserLoc: 18, escapeBugs: 0, depth: 1, fit: 'Good' },
       scene: scene(
@@ -198,7 +200,7 @@ export default {
       title: 'Record-jar stacks variable records with %% separators',
       body: [
         'RFC 822 handles one document per file, yet Pressroom needs a multi-author catalog where some entries omit optional keys or add custom fields.',
-        'Pressroom adopts the <span class="term">record-jar</span> metaformat, made famous by Unix <code>fortune</code> files and TAOUP. It stores multiple header-style records in one file, separated by lines containing only <code>%%</code>.',
+        'Pressroom adopts what TAOUP calls <span class="term">record-jar</span>: RFC 822-style records separated by <code>%%</code> lines, the separator borrowed from the cookie-jar files of <code>fortune</code>.',
       ],
       callout: { kind: 'insight', text: 'Unlike DSV, where missing fields still need empty delimiters, a record-jar simply omits absent keys and parses cleanly in 24 lines of <code>awk</code>.' },
       changes: ['~ article.hdr → catalog.jar (%%)', '~ hdr-parse → jar-parse (24 LOC)', '~ Parser code 18 → 24 LOC'],
@@ -223,18 +225,18 @@ export default {
     {
       short: 'INI',
       chapter: 'tradeoff',
-      title: 'INI groups settings, yet stops at depth one',
+      title: 'INI groups settings, yet stops at two levels',
       body: [
-        'Next, Pressroom’s publisher needs grouped output settings in <code>press.ini</code>. The INI style organizes <code>key = value</code> pairs under bracketed <code>[section]</code> headings, keeping flat configs tidy in 28 lines of parser code.',
-        'That works at depth 1, yet cannot cleanly express nested theme rules or arrays without ugly numbered keys like <code>rule1.font</code>.',
+        'Next, Pressroom’s publisher needs grouped output settings in <code>press.ini</code>. The INI style organizes <code>key = value</code> pairs under bracketed <code>[section]</code> headings, keeping two-level configs tidy in 28 lines of parser code.',
+        'That two-level layout cannot cleanly express deeper nested theme rules or arrays without ugly numbered keys like <code>rule1.font</code>.',
       ],
-      callout: { kind: 'tip', text: 'Git config and systemd units use INI-like sections because flat grouped settings stay readable without nesting.' },
-      changes: ['~ catalog.jar → press.ini', '~ jar-parse → ini-parse (28 LOC)', '+ press-core notes depth limit', '~ Parser code 24 → 28 LOC', '~ Tooling fit Good → Tight'],
-      metrics: { parserLoc: 28, escapeBugs: 0, depth: 1, fit: 'Tight' },
+      callout: { kind: 'tip', text: 'Git config and systemd units use INI-like sections because flat grouped settings stay readable without deeper nesting.' },
+      changes: ['~ catalog.jar → press.ini', '~ jar-parse → ini-parse (28 LOC)', '+ press-core notes depth limit', '~ Parser code 24 → 28 LOC', '~ Nesting depth 1 → 2', '~ Tooling fit Good → Tight'],
+      metrics: { parserLoc: 28, escapeBugs: 0, depth: 2, fit: 'Tight' },
       scene: scene(
         {
           src: src('press.ini', { sub: '[section] config' }),
-          parser: parser('ini-parse', { sub: '28 LOC · depth 1' }),
+          parser: parser('ini-parse', { sub: '28 LOC · depth 2' }),
           dst: dst({ sub: 'settings table', tags: [tag('no nested lists', 'amber')] }),
           sample: sample('press.ini (INI sections)', [
             '[pdf]',
@@ -256,10 +258,10 @@ export default {
       title: 'Nested trees bloat XML parsers and escaping',
       body: [
         'Pressroom adds page layouts 4 levels deep: pages hold columns, widgets, and nested font lists. Reaching for XML, an engineer creates <code>layout.xml</code>.',
-        'XML expresses deep trees, yet pulls in a 420-line DOM parser and verbose closing tags. Entity escaping bugs (<code>&amp;amp;</code>, <code>&amp;lt;</code>) strike when code sits inside attributes. Line tools like <code>grep</code> and <code>awk</code> stop working.',
+        'XML expresses deep trees, yet pulls in 420 lines of DOM walking and verbose closing tags. Entity escaping bugs (<code>&amp;amp;</code>, <code>&amp;lt;</code>) strike when code sits inside attributes. Line tools like <code>grep</code> and <code>awk</code> stop working.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP stresses that XML earns its weight on complex document markup, not simple config files or Unix filter data.' },
-      changes: ['~ press.ini → layout.xml (depth 4)', '~ ini-parse → xml-dom (420 LOC)', '~ Parser code 28 → 420 LOC', '~ Escaping bugs 0 → 3', '~ Nesting depth 1 → 4', '~ Tooling fit Tight → Heavy'],
+      callout: { kind: 'warn', text: 'TAOUP calls XML well suited to complex nested data but overkill for simple formats, and warns it does not play well with <code>grep</code> and <code>awk</code>.' },
+      changes: ['~ press.ini → layout.xml (depth 4)', '~ ini-parse → xml-dom (420 LOC)', '~ Parser code 28 → 420 LOC', '~ Escaping bugs 0 → 3', '~ Nesting depth 2 → 4', '~ Tooling fit Tight → Heavy'],
       metrics: { parserLoc: { v: 420, tone: 'bad' }, escapeBugs: { v: 3, tone: 'bad' }, depth: 4, fit: { v: 'Heavy', tone: 'bad' } },
       scene: scene(
         {
@@ -287,15 +289,15 @@ export default {
       title: 'Modern TOML and JSON tame nested trees',
       body: [
         'In modern workflows, Pressroom swaps <code>layout.xml</code> for <code>layout.toml</code> (human-edited config) and JSON (program interchange). Both give native arrays, booleans, numbers, and 4-level nesting without closing-tag clutter.',
-        'Standard library parsers drop custom parser code from 420 LOC to 12 lines of schema loading, while strict string quoting clears the escaping bugs.',
+        'Like XML, both have standard parsers, but loading a typed tree takes 12 lines instead of walking a DOM. Strict string quoting also clears the escaping bugs.',
       ],
       callout: { kind: 'tip', text: 'Prefer TOML when humans hand-edit configs with comments; prefer JSON when programs exchange typed data trees.' },
-      changes: ['~ layout.xml → layout.toml / JSON', '~ xml-dom → json-load (12 LOC)', '~ Parser code 420 → 12 LOC', '~ Escaping bugs 3 → 0', '~ Tooling fit Heavy → Good'],
+      changes: ['~ layout.xml → layout.toml / JSON', '~ xml-dom → toml/json load (12 LOC)', '~ Parser code 420 → 12 LOC', '~ Escaping bugs 3 → 0', '~ Tooling fit Heavy → Good'],
       metrics: { parserLoc: 12, escapeBugs: 0, depth: 4, fit: 'Good' },
       scene: scene(
         {
           src: src('layout.toml', { sub: 'TOML / JSON tree' }),
-          parser: parser('json-load', { icon: 'gear', tone: 'teal', sub: '12 LOC · stdlib' }),
+          parser: parser('toml/json load', { icon: 'gear', tone: 'teal', sub: '12 LOC · stdlib' }),
           dst: dst({ sub: 'typed tree', tags: [tag('4 levels', 'green')] }),
           sample: sample('layout.toml (typed tree)', [
             '[[col]]',
@@ -314,15 +316,15 @@ export default {
       title: 'One giant JSON array breaks streaming pipes',
       body: [
         'Liking JSON’s clean types, Pressroom logs 500,000 build events as one giant multi-line array <code>[ {...}, {...} ]</code> in <code>events.json</code>.',
-        'Immediately, <code>grep</code>, <code>tail -f</code>, and streaming filters break. A standard JSON parser must scan from <code>[</code> to the closing <code>]</code> before returning event 1, and a crash omitting <code>]</code> breaks the whole file.',
+        'Immediately, <code>jq</code> and other JSON parsers stall, and <code>grep</code> sees only fragments of records. A standard JSON parser must scan from <code>[</code> to the closing <code>]</code> before returning event 1, and a crash omitting <code>]</code> breaks the whole file.',
       ],
       callout: { kind: 'warn', text: 'Multi-line pretty-printed JSON destroys Unix line boundaries: one logical record spans many lines, so line tools see fragments.' },
-      changes: ['~ layout.toml → events.json (1 array)', '~ json-load → stream-pipe (stalled)', '~ Nesting depth 4 → 2', '~ Tooling fit Good → Broken'],
+      changes: ['~ layout.toml → events.json (1 array)', '~ toml/json load → stream-pipe (stalled)', '~ Nesting depth 4 → 2', '~ Tooling fit Good → Broken'],
       metrics: { parserLoc: 12, escapeBugs: 0, depth: 2, fit: { v: 'Broken', tone: 'bad' } },
       scene: scene(
         {
           src: src('events.json', { sub: 'single [ ... ] array' }),
-          parser: parser('stream-pipe', { tone: 'red', state: 'hot', sub: 'grep | tail -f', tags: [tag('needs EOF ]', 'red')] }),
+          parser: parser('stream-pipe', { tone: 'red', state: 'hot', sub: 'tail -f | jq', tags: [tag('needs EOF ]', 'red')] }),
           dst: dst({ state: 'down', sub: 'blocked stream' }),
           sample: sample('events.json (whole-file trap)', [
             '[',
@@ -385,7 +387,7 @@ export default {
         `<ul class="takeaways">
           <li><b>DSV</b> is unbeatable for flat, delimiter-free tables (<code>/etc/passwd</code>, <code>awk</code>), yet breaks when fields hold delimiters or newlines.</li>
           <li><b>RFC 822</b> headers (<code>Key: Value</code>) handle colons and folded lines cleanly; <b>record-jar</b> stacks variable blocks with <code>%%</code>.</li>
-          <li><b>INI</b> groups flat <code>[section]</code> configs well, while deep trees need <b>TOML</b>, <b>JSON</b>, or (only for heavy document markup) <b>XML</b>.</li>
+          <li><b>INI</b> groups flat <code>[section]</code> configs well, while deep trees need <b>TOML</b> or <b>JSON</b> (or <b>XML</b>, which TAOUP suits to complex nested data).</li>
           <li><b>NDJSON</b> puts one compact JSON object per line so <code>grep</code>, <code>tail -f</code>, and streaming Unix pipes keep working.</li>
           <li>Match the data’s real shape to the <b>simplest</b> metaformat that avoids escaping hacks and parser bloat.</li>
         </ul>`,

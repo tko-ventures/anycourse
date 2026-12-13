@@ -25,3 +25,17 @@ Independent review of `content/unix/lessons/config-precedence.js` against `docs/
 - `npm run content -- unix/config-precedence --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `0 names not in unix/facts/unix-reference.json`
 - Inspected all 10 steps (`1440x900`), Step 9 (`--dark --size 390x844`), and re-verified Step 6 after final edit; temporary PNGs deleted from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied all findings from `notes/unix/second-pass/m07.md`:
+
+- **#4 (`argv` leak citation)**: Dropped the ungrounded TAOUP Ch. 10 citation for process-table `argv` exposure and replaced it with the accurate technical explanation (`Command-line arguments are public: any local user can read them with ps (Linux exposes them in /proc/<pid>/cmdline)`).
+- **#7 & Q3 (`.netrc` citation & `0600` ownership)**: Updated Step 7's TAOUP citation to `(pp. 270–272; read by ftp and fetchmail)`, framed the `0600` check as Pressroom's own security policy in Step 7, updated the Step 7 callout (`BSD ftp`, Python's `netrc` module, and `ssh`), and updated Q3 `why` to explain why careful clients (`BSD ftp`, Python's `netrc` module) check group/other bits while `curl` does not.
+- **#8 & #10 (System vs User env vars & `NO_COLOR` / `LC_ALL` precision)**: Updated Step 8 prose and Recap bullet 4 to distinguish Layer 4 user variables (`VISUAL` checked before `EDITOR`, plus `PAGER`) from system-layer variables (`HOME`, `TERM`), replaced `"strip ANSI escapes"` with `"turn off ANSI color"` for `NO_COLOR`, and updated the Step 8 panel lines (`> VISUAL / EDITOR  text editor` and `> TERM / LC_ALL    tty & locale`).
+- **#6 (`changes` path consistency)**: Fixed Step 6 `changes` from `~ ~/.config/pressroom mode 0644 exposes token` to `~ ~/.pressroomrc mode 0644 exposes token`, matching the step's node, prose, and panel.
+- **Verification**:
+  - `npm run validate -- unix/config-precedence` → `10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `623 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/config-precedence --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+  - Visual inspection passed for desktop (`1440×900`) Steps 4, 6, 7, 8, 9, 10 and phone (`390×844` dark) Step 8; temporary `shots/unix--config-precedence--*.png` files deleted.

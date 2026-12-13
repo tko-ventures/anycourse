@@ -25,7 +25,7 @@ const finalScene = scene(
     operator: operator({ tags: [tag('TTY ok', 'green')] }),
     agent: agent({ tags: [tag('safe loop', 'green')] }),
     auth: auth(),
-    cli: cli({ tags: [tag('polyvalent OK', 'green')] }),
+    cli: cli({ tags: [tag('CLI + agent OK', 'green')] }),
     out: pipeOut({ tags: [tag('0 parse errs', 'green')] }),
     errOut: errOut(),
     api: api({ tags: [tag('1x a14 (dedup)', 'green')] }),
@@ -66,7 +66,7 @@ export default {
   legend: ['cmd', 'line', 'diag', 'sig', 'fail', 'dup'],
   goals: [
     { text: 'Why TTY detection and NO_COLOR keep stdout clean for pipes and agents', step: 3 },
-    { text: 'How --json, NDJSON, and exit codes (0, 1, 2) guide automated loops', step: 5 },
+    { text: 'How --json, NDJSON, and exit codes (0, 1, 2, 75) guide automated loops', step: 5 },
     { text: 'How the 5-layer XDG config stack and .netrc protect secrets', step: 6 },
     { text: 'How -- and --dry-run prevent flag injection and blind mutations', step: 8 },
     { text: 'Why idempotency keys make agent and script retries safe', step: 10 },
@@ -81,7 +81,7 @@ export default {
         'Require every caller to pass --silent before piping stdout',
       ],
       answer: 2,
-      why: 'Checking <code>isatty(1)</code> and honoring <code>NO_COLOR</code> suppresses spinners and ANSI escapes automatically in pipes, while routing progress to <code>stderr</code> keeps <code>stdout</code> clean for parsers.',
+      why: 'Checking <code>isatty(1)</code> shuts off spinners and escapes automatically in pipes, a non-empty <code>NO_COLOR</code> disables ANSI color, and routing progress to <code>stderr</code> keeps <code>stdout</code> clean.',
     },
     {
       q: 'An AI agent calls <code>pressctl publish --bad-flag</code> and receives exit code <code>2</code> with a usage hint on <code>stderr</code>. What should its tool loop do?',
@@ -92,7 +92,7 @@ export default {
         'Ignore the exit code because stdout was empty',
       ],
       answer: 1,
-      why: 'Exit code <code>2</code> signals a usage or syntax error that will fail identically every time. Only exit code <code>1</code> (transient runtime or remote failure) warrants an unchanged retry.',
+      why: 'Exit code <code>2</code> (or <code>64</code> <code>EX_USAGE</code>) signals a bad flag that fails every time. Code <code>1</code> is a generic failure; only <code>75</code> (<code>EX_TEMPFAIL</code>) invites a retry, paired with an idempotency key.',
     },
     {
       q: 'A user sets <code>PRESSCTL_API_KEY</code> in their shell and also has an older key in <code>XDG_CONFIG_HOME</code>. Where should the API token come from, and why not pass it as <code>--token</code>?',
@@ -134,10 +134,10 @@ export default {
       chapter: 'setup',
       title: 'One CLI for humans, pipes, and agents',
       body: [
-        'Pressroom replaces scattered shell scripts with <code>pressctl</code>, an <span class="term">agent-friendly CLI</span>. It stays ergonomic for interactive humans while remaining parseable and safe for shell pipelines and AI coding agents.',
+        'An <span class="term">agent-friendly CLI</span> stays ergonomic for humans while remaining parseable and safe for pipes and AI agents; Pressroom builds one in <code>pressctl</code>.',
         'An operator runs <code>pressctl status</code> in an interactive terminal. The tool queries the API, draws a colored table with a spinner, and exits <code>0</code> in 45 ms.',
       ],
-      callout: { kind: 'insight', text: 'TAOUP’s Polyvalent-Program Pattern (Ch. 11) bridges interactive use and scriptability in one clean interface.' },
+      callout: { kind: 'insight', text: '<code>pressctl</code> is the CLI mode of a polyvalent design (TAOUP Ch. 11, p. 321): an engine library behind CLI, TUI, and web front-ends.' },
       metrics: { parseErr: 0, badOps: 0, retries: 0, pipeMs: 45 },
       scene: scene(
         {
@@ -206,7 +206,7 @@ export default {
       chapter: 'solution',
       title: 'Check isatty(1), honor NO_COLOR, split streams',
       body: [
-        '<code>pressctl</code> restores the Rule of Silence by probing <code>isatty(1)</code> on <code>stdout</code> and honoring <code>NO_COLOR</code>. Whenever FD <code>1</code> is piped or <code>NO_COLOR</code> is set, color and spinners shut off automatically.',
+        '<code>pressctl</code> restores the Rule of Silence by probing <code>isatty(1)</code> on <code>stdout</code> and honoring <code>NO_COLOR</code>. When FD <code>1</code> is piped, spinners and escapes shut off; a non-empty <code>NO_COLOR</code> disables ANSI color even on a TTY.',
         'Human progress, warnings, and <code>-v</code> traces move strictly to FD <code>2</code> (<code>stderr</code>), leaving <code>stdout</code> pure data. Parse failures drop from 4 to 1, retries fall to 1, and pipe latency drops to 95 ms.',
       ],
       changes: ['+ isatty(1) + NO_COLOR gate inside pressctl', '+ stderr log receives FD 2 diagnostics', '~ Parse failures 4 → 1', '~ Agent retries 3 → 1', '~ Pipe latency 420 → 95 ms'],
@@ -222,7 +222,8 @@ export default {
           info: panel(345, 415, 'FD 1 vs FD 2 contract', [
             '+ FD 1 stdout: pure plain text',
             '> FD 2 stderr: spinners & -v',
-            '# isatty(1)==0 or NO_COLOR -> raw',
+            '# !isatty(1) -> no spinner/ANSI',
+            '# non-empty NO_COLOR -> no color',
             '# 1 column-split glitch left',
           ]),
         },
@@ -284,9 +285,9 @@ export default {
       title: 'Deterministic exit codes guide recovery',
       body: [
         'An agent still loops needlessly if every error returns <code>1</code> or exits <code>0</code> after printing a warning, violating the Rule of Repair.',
-        '<code>pressctl</code> assigns clear codes: <code>0</code> for success, <code>1</code> for transient runtime or API errors (safe to retry), and <code>2</code> for invalid flags (fix inputs first). On a bad flag, exit <code>2</code> plus a <code>stderr</code> hint stops wasted retries.',
+        '<code>pressctl</code> assigns clear codes: <code>0</code> ok, <code>1</code> generic failure (do not blindly retry), and <code>2</code> (or <code>64</code> <code>EX_USAGE</code>) bad flags. Transient API errors return <code>75</code> (<code>EX_TEMPFAIL</code>) to invite a retry once calls carry a request key. On a bad flag, exit <code>2</code> plus a <code>stderr</code> hint stops wasted loops.',
       ],
-      changes: ['+ Deterministic exit contract (0 / 1 / 2)', '+ Usage error sends sig 2 to AI Agent', '~ Parse failures stay 0'],
+      changes: ['+ Deterministic exit contract (0 / 1 / 2 / 75)', '+ Usage error returns exit 2 to AI Agent', '~ Parse failures stay 0'],
       metrics: { parseErr: 0, badOps: 0, retries: 0, pipeMs: 28 },
       scene: scene(
         {
@@ -298,8 +299,9 @@ export default {
           api: api({ state: 'dim' }),
           info: panel(345, 415, 'Deterministic exit codes', [
             '+ 0  success (stdout valid)',
-            '> 1  runtime / API fail (retry)',
-            '! 2  bad usage / flag (fix call)',
+            '! 1  generic fail (no blind retry)',
+            '! 2  bad usage / 64 EX_USAGE',
+            '> 75 EX_TEMPFAIL (retry w/ key)',
             '# agent reads code + stderr hint',
           ]),
         },
@@ -364,7 +366,7 @@ export default {
       title: 'Hyphen filenames and blind mutations',
       body: [
         'An AI agent runs <code>pressctl publish -draft.md</code> on a hyphen-prefixed file. Later, it calls <code>pressctl prune --all</code> without inspecting what will be removed.',
-        'Without an end-of-options sentinel, <code>getopt</code> parses <code>-draft.md</code> as stacked flags, while <code>prune --all</code> wipes 2 live drafts on the API immediately. Accidental operations jump from 0 to 2.',
+        'Without an end-of-options sentinel, <code>getopt</code> reads <code>-draft.md</code> as short flags and stops on the first unknown letter. Meanwhile, <code>prune --all</code> wipes 2 live drafts on the API immediately. Accidental operations jump from 0 to 2.',
       ],
       callout: { kind: 'warn', text: 'Agents generate filenames and batch commands faster than humans. Ambiguous arguments turn small typos into live mutations.' },
       changes: ['~ -draft.md misparsed as flags', '~ prune --all mutates live API', '~ Accidental ops 0 → 2'],
@@ -380,7 +382,7 @@ export default {
           api: api({ state: 'hot', tags: [tag('live mutation', 'red')] }),
           info: panel(345, 415, 'Unsafe invocations', [
             '! pressctl publish -draft.md',
-            '# parsed as -d -r -a -f -t!',
+            '# getopt reads -d -r -a -f -t -. -m -d',
             '! pressctl prune --all',
             '# deletes 2 drafts unpreviewed',
           ]),
@@ -444,23 +446,23 @@ export default {
       chapter: 'problem',
       title: 'Timeouts cause duplicate writes on retry',
       body: [
-        'Now the agent runs <code>pressctl publish -- draft.md</code>. The write reaches the Pressroom API, but a network drop kills the HTTP response before it returns. <code>pressctl</code> exits <code>1</code>.',
-        'Seeing exit <code>1</code>, the agent retries safely according to the exit contract. Without a request key, the API executes the publish twice, creating 1 duplicate article and burning 140 ms on the extra round trip.',
+        'Now the agent runs <code>pressctl publish -- draft.md</code>. The write reaches the Pressroom API, but a network drop kills the HTTP response before it returns. <code>pressctl</code> exits <code>75</code> (<code>EX_TEMPFAIL</code>).',
+        'Seeing <code>75</code>, the agent retries as allowed for a transient error. Without a request key, the API executes the publish twice, creating 1 duplicate article and burning 140 ms on the extra round trip.',
       ],
-      changes: ['~ Dropped response causes exit 1', '+ Agent retries publish blindly', '~ Accidental ops 0 → 1', '~ Agent retries 0 → 1', '~ Pipe latency 24 → 140 ms'],
+      changes: ['~ Dropped response causes exit 75', '+ Agent retries on EX_TEMPFAIL', '~ Accidental ops 0 → 1', '~ Agent retries 0 → 1', '~ Pipe latency 24 → 140 ms'],
       metrics: { parseErr: 0, badOps: { v: 1, tone: 'bad' }, retries: { v: 1, tone: 'bad' }, pipeMs: { v: 140, tone: 'bad' } },
       scene: scene(
         {
           operator: operator({ state: 'dim' }),
-          agent: agent({ tags: [tag('retries exit 1', 'amber')] }),
+          agent: agent({ tags: [tag('retries exit 75', 'amber')] }),
           auth: auth(),
           cli: cli(),
           out: pipeOut({ state: 'dim' }),
-          errOut: errOut({ tags: [tag('timeout exit 1', 'amber')] }),
+          errOut: errOut({ tags: [tag('timeout exit 75', 'amber')] }),
           api: api({ state: 'hot', tags: [tag('2x created!', 'red')] }),
           info: panel(345, 415, 'Non-idempotent retry', [
             '  try 1: saved a14, reply lost',
-            '! pressctl exits 1 (timeout)',
+            '! pressctl exits 75 (EX_TEMPFAIL)',
             '! try 2: saved a15 (duplicate!)',
             '# 1 accidental duplicate, 140 ms',
           ]),
@@ -485,7 +487,7 @@ export default {
       title: 'Idempotency keys make retries safe',
       body: [
         '<code>pressctl</code> adds <span class="term">idempotency</span>: the property that repeating an operation with the same key leaves the target in the exact same state without creating duplicates.',
-        'Passing <code>--idempotency-key k-84f</code> (or a deterministic content hash) lets the API recognize the retried publish and return the original <code>a14</code> record with exit <code>0</code>. Accidental ops and retries drop back to 0, and steady-state latency returns to 24 ms.',
+        'Passing <code>--idempotency-key k-84f</code> lets the API recognize the retried publish after exit <code>75</code> and return the original <code>a14</code> record with exit <code>0</code>. Accidental ops and retries drop back to 0, and steady-state latency returns to 24 ms.',
       ],
       callout: { kind: 'insight', text: 'Trade-off: dual plain/JSON formatting and server key storage add modest code, repaid by zero fragile screen scraping or duplicate writes.' },
       changes: ['+ --idempotency-key deduplicates writes', '~ Accidental ops 1 → 0', '~ Agent retries 1 → 0', '~ Pipe latency 140 → 24 ms'],
@@ -498,9 +500,9 @@ export default {
       title: 'Designing a CLI for humans and agents',
       body: [
         `<ul class="takeaways">
-          <li><b>Keep streams clean:</b> check <code>isatty(1)</code> and <code>NO_COLOR</code>, emit pure data on <code>stdout</code>, and route progress and traces to <code>stderr</code>.</li>
+          <li><b>Keep streams clean:</b> check <code>isatty(1)</code> and non-empty <code>NO_COLOR</code>, emit pure data on <code>stdout</code>, and route progress and traces to <code>stderr</code>.</li>
           <li><b>Serve both callers:</b> default to readable tables on a TTY and offer <code>--json</code> or streaming <code>NDJSON</code> for pipelines and agents.</li>
-          <li><b>Signal clearly:</b> use deterministic exit codes (<code>0</code> ok, <code>1</code> retryable runtime error, <code>2</code> bad usage) so automated loops know when to stop.</li>
+          <li><b>Signal clearly:</b> use clear exit codes (<code>0</code> ok, <code>1</code> failure, <code>2</code>/<code>64</code> usage, <code>75</code> transient retry) so agent loops know when to retry.</li>
           <li><b>Layer config safely:</b> resolve the 5-layer <code>XDG_CONFIG_HOME</code> stack and keep secrets in <code>0600</code> <code>.netrc</code> or env vars, never <code>argv</code>.</li>
           <li><b>Guard mutations:</b> enforce POSIX <code>--</code> before paths, preview writes with <code>--dry-run</code>, and require idempotency keys for safe retries.</li>
         </ul>`,

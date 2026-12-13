@@ -49,7 +49,7 @@ const steadyScene = scene(
       '+ 18 LOC spec + 58 LOC generator',
       '+ CI blocks manual output edits',
       '+ generator stays simple to read',
-      '# 180 ms full build · 95 ms make',
+      '# 210 ms full · 95 ms make (illus.)',
     ]),
   },
   {
@@ -81,7 +81,7 @@ export default {
   goals: [
     { text: 'Why schema edits across copies cause drift bugs', step: 2 },
     { text: 'How a canonical spec and code generator enforce SPOT', step: 3 },
-    { text: 'How ascii generates C tables and help screens from one source', step: 4 },
+    { text: 'How ascii generates C headers from plain data files with sed', step: 4 },
     { text: 'How table generation compiles compact data into HTML', step: 5 },
     { text: 'How Glade, lex, and yacc fit into Unix build generation', step: 6 },
     { text: 'Why generated code stays unedited and generators stay readable', step: 9 },
@@ -99,15 +99,15 @@ export default {
       why: 'Duplicating the same schema across four files forces humans to keep every copy synchronized. Putting field facts into one canonical spec enforces SPOT.',
     },
     {
-      q: 'In TAOUP Ch. 9, how does the <code>ascii</code> utility keep its character lookup table and formatted usage screen in sync?',
+      q: 'In TAOUP Ch. 9, how does Eric Raymond’s <code>ascii</code> utility generate C for its <code>nametable</code> and formatted <code>splashscreen</code>?',
       options: [
-        'It compiles its usage text at runtime by disassembling the C binary',
-        'It embeds an interactive GUI wizard to prompt users for missing flags',
-        'It generates both the C structure and the help display from one master table',
-        'It stores character names in four separate files verified by shell scripts',
+        'It parses its compiled binary at runtime to extract flag help and character names',
+        'It embeds a Python GUI builder that prompts operators whenever a row is edited',
+        'It keeps each as a plain data file and generates C from them with <code>sed</code> at build time',
+        'It edits C string escapes by hand across four headers checked by shell scripts',
       ],
       answer: 2,
-      why: '<code>ascii</code> applies the Rule of Generation: one master character table feeds a small generator that emits both C data structures and aligned usage text.',
+      why: '<code>ascii</code> stores <code>splashscreen</code> verbatim as displayed and <code>nametable</code> as plain names. Two one-line <code>sed</code> rules in the <code>Makefile</code> compile them into <code>splashscreen.h</code> (<code>puts(...)</code> calls) and <code>nametable.h</code> at build time.',
     },
     {
       q: 'Why does TAOUP Ch. 15 praise tools like <code>Glade</code>, <code>lex</code>, and <code>yacc</code> inside a Unix toolchain?',
@@ -129,7 +129,7 @@ export default {
         'Switch from plain-text templates to binary blobs so nobody edits them',
       ],
       answer: 0,
-      why: 'Manual edits to generated files cause drift and vanish on the next rebuild. Simple template-style generators produce inspectable output without clever escaping bugs.',
+      why: 'Manual edits to generated files cause drift and vanish on the next regeneration. Simple template-style generators produce inspectable output without clever escaping bugs.',
     },
   ],
   steps: [
@@ -138,8 +138,8 @@ export default {
       chapter: 'setup',
       title: 'Four artifacts share one schema by hand',
       body: [
-        'Pressroom tracks four article fields (<code>title</code>, <code>author</code>, <code>slug</code>, <code>date</code>) across four hand-maintained files. Those are <code>parser.c</code> (120 LOC), <code>valid.py</code> (90 LOC), <code>help.txt</code> (45 LOC), and <code>docs.html</code> (105 LOC).',
-        'That totals 360 Hand-written LOC across 4 Truth files. Right now every copy agrees, so Drift bugs stand at 0 and compiling takes 120 ms.',
+        'Pressroom tracks four article fields (<code>title</code>, <code>author</code>, <code>slug</code>, <code>date</code>) across four hand-maintained files. In this illustrative baseline, <code>parser.c</code> (120 LOC), <code>valid.py</code> (90 LOC), <code>help.txt</code> (45 LOC), and <code>docs.html</code> (105 LOC) total 360 Hand-written LOC.',
+        'Right now every copy agrees across 4 Truth files, so Drift bugs stand at 0 and compiling takes an illustrative 120 ms.',
       ],
       callout: { kind: 'tip', text: 'Copying one small field list across languages looks harmless until requirements start changing.' },
       metrics: { drift: 0, handLoc: 360, sources: 4, buildMs: 120 },
@@ -152,7 +152,7 @@ export default {
             cliHelp: { sub: '45 LOC · CLI' },
             htmlDoc: { sub: '105 LOC · HTML' },
           }),
-          audit: panel(255, 385, 'Four manual copies (360 LOC)', [
+          audit: panel(255, 385, 'Four manual copies (360 LOC, illus.)', [
             '  parser.c   120 LOC (C parser)',
             '  valid.py    90 LOC (validator)',
             '  help.txt    45 LOC (CLI help)',
@@ -178,14 +178,14 @@ export default {
       chapter: 'problem',
       title: 'One schema edit leaves three drift bugs behind',
       body: [
-        'Pressroom adds a <code>license</code> field and renames <code>date</code> to <code>pub_date</code>. The maintainer updates <code>parser.c</code> (130 LOC) and <code>valid.py</code> (100 LOC), pushing Hand-written to 380 LOC.',
+        'Pressroom adds a <code>license</code> field and renames <code>date</code> to <code>pub_date</code>. In this illustrative edit, the maintainer updates <code>parser.c</code> (130 LOC) and <code>valid.py</code> (100 LOC), pushing Hand-written to 380 LOC.',
         'Nobody edits <code>help.txt</code> or <code>docs.html</code>. Users see outdated field names, CLI help hides <code>license</code>, and Drift bugs jump to 3 across 4 Truth files.',
       ],
       callout: { kind: 'warn', text: 'Every duplicate copy of a fact is a future bug: sooner or later someone updates one file and misses another.' },
       changes: [
         '~ parser.c and valid.py updated (+20 LOC)',
         '~ help.txt and docs.html drift out of sync',
-        '~ Four manual copies (360 LOC) → Drift audit (3 bugs)',
+        '~ Four manual copies (360 LOC, illus.) → Drift audit (3 bugs)',
         '~ Drift bugs 0 → 3',
         '~ Hand-written 360 → 380 LOC',
       ],
@@ -226,7 +226,7 @@ export default {
       title: 'One canonical spec feeds a small code generator',
       body: [
         'Following the SPOT Rule, Pressroom puts all field definitions into one <span class="term">canonical spec</span>: a single authoritative file that owns those facts for every consumer.',
-        'Under the Rule of Generation (TAOUP Ch. 1, p. 45), a 76 LOC <span class="term">code generator</span> reads the 24 LOC <code>schema.spec</code> and emits all four outputs. Drift bugs drop to 0, Hand-written falls to 100 LOC (24 + 76 = 100), and Truth files become 1.',
+        'This applies the Rule of Generation (TAOUP Ch. 1, p. 45): let programs write repetitive code. Here a small <span class="term">code generator</span>, an illustrative 76 LOC emitter, reads the 24 LOC <code>schema.spec</code> and produces all four outputs. Drift bugs drop to 0, Hand-written falls to 100 LOC (24 + 76 = 100), Truth files become 1, and Build time is 180 ms.',
       ],
       callout: { kind: 'insight', text: 'Rule of Generation: avoid hand-hacking repetitive code when you can write a small program to emit it reliably.' },
       changes: [
@@ -244,7 +244,7 @@ export default {
       scene: scene(
         {
           spec: spec({ sub: '24 LOC · SPOT' }),
-          gen: gen({ sub: '76 LOC · gen' }),
+          gen: gen({ sub: '76 LOC · gen (illus.)' }),
           genZone: genZone(),
           ...targetNodes({
             cParse: { sub: 'generated · C' },
@@ -256,7 +256,7 @@ export default {
             '+ 24 LOC schema.spec (1 truth)',
             '+ 76 LOC gen-press emitter',
             '+ 4 synced outputs, 0 drift',
-            '# +60 ms generator step in build',
+            '# +60 ms gen step (illustrative)',
           ]),
         },
         genLinks(),
@@ -269,17 +269,17 @@ export default {
       ),
     },
     {
-      short: 'ascii tables',
+      short: 'ascii files',
       chapter: 'technique',
-      title: 'Generating C tables and help screens like ascii',
+      title: 'Case study: ascii generates C headers from plain data files',
       body: [
-        'TAOUP Ch. 9 (pp. 259–262) highlights the <code>ascii</code> utility. Instead of maintaining a C lookup table and a formatted usage screen separately, one master table generates both.',
-        'Pressroom’s <code>gen-press</code> does the same: one pass over <code>schema.spec</code> emits C field structs in <code>parser.c</code> and aligned usage columns in <code>help.txt</code>.',
+        'TAOUP Ch. 9 (pp. 259–262) highlights the <code>ascii</code> utility. It keeps its usage screen (<code>splashscreen</code>) laid out verbatim as displayed and its character names in <code>nametable</code>.',
+        'A one-line <code>sed</code> rule in the <code>Makefile</code> turns <code>splashscreen</code> into <code>puts()</code> calls in <code>splashscreen.h</code>. A second <code>sed</code> rule turns <code>nametable</code> into <code>nametable.h</code>, much as Pressroom compiles plain specs into C and help.',
       ],
-      callout: { kind: 'tip', text: 'Generating C tables from plain data avoids manual index counting and guarantees that CLI help matches accepted flags.' },
+      callout: { kind: 'tip', text: 'Keeping <code>splashscreen</code> and <code>nametable</code> as plain files lets you edit display layouts directly while <code>sed</code> emits the C escaping.' },
       changes: [
-        '~ parser.c and help.txt spotlighted via ascii pattern',
-        '~ Rule of Generation (SPOT) → ascii pattern (TAOUP Ch. 9)',
+        '~ parser.c and help.txt spotlighted alongside ascii sed pattern',
+        '~ Rule of Generation (SPOT) → ascii sed rules (TAOUP Ch. 9)',
       ],
       metrics: { drift: 0, handLoc: 100, sources: 1, buildMs: 180 },
       scene: scene(
@@ -288,16 +288,16 @@ export default {
           gen: gen({ sub: '76 LOC · C + CLI' }),
           genZone: genZone(),
           ...targetNodes({
-            cParse: { sub: 'C struct array', tags: [tag('ascii style', 'teal')] },
+            cParse: { sub: 'C struct array', tags: [tag('like nametable.h', 'teal')] },
             pyVal: { state: 'dim', sub: 'generated · Py' },
-            cliHelp: { sub: 'aligned columns', tags: [tag('ascii style', 'blue')] },
+            cliHelp: { sub: 'aligned columns', tags: [tag('like splashscreen.h', 'blue')] },
             htmlDoc: { state: 'dim', sub: 'generated · HTML' },
           }),
-          audit: panel(255, 385, 'ascii pattern (TAOUP Ch. 9)', [
-            '> one master table emits:',
-            '+   parser.c  struct field_def[]',
-            '+   help.txt  padded flag help',
-            '# zero offset or column drift',
+          audit: panel(255, 385, 'ascii sed rules (TAOUP Ch. 9)', [
+            '> Makefile runs two sed rules:',
+            '+   nametable    -> nametable.h',
+            '+   splashscreen -> splashscreen.h',
+            '# plain layouts -> C init & puts()',
           ]),
         },
         genLinks({ lPy: { style: 'off' }, lHtml: { style: 'off' } }),
@@ -312,14 +312,14 @@ export default {
       chapter: 'technique',
       title: 'Table generation compiles compact DSV into HTML',
       body: [
-        'Writing HTML tables by hand buries field names under repetitive <code>&lt;tr&gt;</code> and <code>&lt;td&gt;</code> tags. TAOUP Ch. 9 (pp. 262–264) favors <span class="term">table generation</span>: compiling concise tabular text rows into verbose markup or code.',
-        'Pressroom compacts <code>schema.spec</code> into an 18 LOC colon-delimited table that generates 105 lines of <code>docs.html</code>. Hand-written drops to 94 LOC (18 + 76 = 94).',
+        'Writing HTML tables by hand buries field names under repetitive <code>&lt;tr&gt;</code> and <code>&lt;td&gt;</code> tags. TAOUP Ch. 9 (pp. 262–264) highlights this pattern. With <span class="term">table generation</span>, a compact script compiles concise tabular text rows into verbose markup or code.',
+        'In this illustrative step, Pressroom compacts <code>schema.spec</code> into an 18 LOC colon-delimited table that generates 105 lines of <code>docs.html</code>. Hand-written drops to 94 LOC (18 + 76 = 94).',
       ],
       callout: { kind: 'insight', text: 'Compact plain-text tables are easy to grep, diff, and review; verbose HTML markup belongs in generated build output.' },
       changes: [
         '~ schema.spec compacts to 18 LOC DSV table',
         '~ docs.html rendered from compact table',
-        '~ ascii pattern (TAOUP Ch. 9) → HTML table generation',
+        '~ ascii sed rules (TAOUP Ch. 9) → HTML table generation',
         '~ Hand-written 100 → 94 LOC',
       ],
       metrics: { drift: 0, handLoc: 94, sources: 1, buildMs: 180 },
@@ -337,7 +337,7 @@ export default {
           audit: panel(255, 385, 'HTML table generation (Ch. 9)', [
             '> spec: pub_date:date:ISO-8601',
             '+ docs.html: <tr><td>pub_date...',
-            '+ 18 LOC input -> 105 LOC HTML',
+            '+ 18 LOC -> 105 LOC HTML (illus.)',
             '# human edits compact DSV only',
           ]),
         },
@@ -351,11 +351,11 @@ export default {
       title: 'Unix generators: Glade UI specs, lex, and yacc',
       body: [
         'Generation scales past tables. TAOUP Ch. 15 (pp. 392–396) shows <code>lex</code> and <code>yacc</code> compiling grammar rules into C parsers, while <code>Glade</code> compiles XML interface specs into GTK widget code.',
-        'Pressroom adopts <code>lex</code>/<code>yacc</code> and <code>Glade</code>-style standard tooling for <code>parser.c</code>, shrinking <code>gen-press</code> to 58 LOC. Hand-written drops to 76 LOC (18 + 58 = 76) and Build time rises to 210 ms.',
+        'Pressroom adopts <code>lex</code> and <code>yacc</code> for <code>parser.c</code>, emitting their <code>.l</code>/<code>.y</code> specs from <code>schema.spec</code> so <code>gen-press</code> drops to 58 LOC. Illustrative Hand-written totals 76 LOC (18 + 58) and Build time rises to 210 ms.',
       ],
       callout: { kind: 'tip', text: 'Standard Unix generators like <code>lex</code>, <code>yacc</code>, and <code>Glade</code> turn declarative specs into boilerplate C without custom emitter code.' },
       changes: [
-        '+ lex/yacc · Glade generator node',
+        '+ lex / yacc generator node',
         '~ gen-press trims parser emitter (76 → 58 LOC)',
         '~ HTML table generation (Ch. 9) → Standard Unix generators (Ch. 15)',
         '~ Hand-written 94 → 76 LOC',
@@ -364,33 +364,33 @@ export default {
       metrics: { drift: 0, handLoc: 76, sources: 1, buildMs: 210 },
       scene: scene(
         {
-          spec: spec({ y: 158, sub: '18 LOC · SPOT' }),
-          yaccGlade: box(295, 78, 'lex/yacc · Glade', { icon: 'code', tone: 'teal', sub: '0 hand LOC' }),
+          spec: spec({ y: 205, sub: '18 LOC · SPOT' }),
+          lexYacc: box(295, 78, 'lex / yacc', { icon: 'code', tone: 'teal', sub: 'emitted .l/.y' }),
           gen: gen({ y: 222, sub: '58 LOC · emitter' }),
           genZone: genZone(),
           ...targetNodes({
-            cParse: { sub: 'generated C + UI', tags: [tag('yacc / Glade', 'teal')] },
+            cParse: { sub: 'generated C parser', tags: [tag('lex / yacc', 'teal')] },
             pyVal: { sub: 'generated · Py' },
             cliHelp: { sub: 'generated · CLI' },
             htmlDoc: { sub: 'generated · HTML' },
           }),
           audit: panel(255, 385, 'Standard Unix generators (Ch. 15)', [
-            '+ lex/yacc -> scanner & parser C',
-            '+ Glade    -> XML to GTK widgets',
-            '+ gen-press -> valid, help, HTML',
-            '# 18 + 58 = 76 hand-written LOC',
+            '+ lex/yacc  -> .l/.y to parser.c',
+            '+ Glade     -> TAOUP GTK XML example',
+            '+ gen-press -> .l/.y, valid, help, HTML',
+            '# 18 + 58 = 76 LOC · 210 ms (illus.)',
           ]),
         },
         {
-          lSpecYg: link('spec', 'yaccGlade', { label: 'rules', fromSide: 't', toSide: 'l' }),
-          lYgC: link('yaccGlade', 'cParse', { mid: 0.56 }),
-          lSpec: link('spec', 'gen', { label: 'read', fromSide: 'b', toSide: 'l' }),
+          lSpec: link('spec', 'gen', { label: 'read', fromSide: 'r', toSide: 'l' }),
+          lGenYg: link('gen', 'lexYacc', { label: '.l/.y', fromSide: 't', toSide: 'b' }),
+          lYgC: link('lexYacc', 'cParse', { mid: 0.56 }),
           lPy: link('gen', 'pyVal', { mid: 0.56 }),
           lHelp: link('gen', 'cliHelp', { mid: 0.56 }),
           lHtml: link('gen', 'htmlDoc', { mid: 0.56 }),
         },
         [
-          { path: ['lSpecYg', 'lYgC'], kind: 'cmd', rate: 0.9 },
+          { path: ['lSpec', 'lGenYg', 'lYgC'], kind: 'cmd', rate: 0.9 },
           { path: ['lSpec', 'lPy'], kind: 'line', rate: 0.9 },
           { path: ['lSpec', 'lHelp'], kind: 'line', rate: 0.9 },
           { path: ['lSpec', 'lHtml'], kind: 'line', rate: 0.9 },
@@ -403,11 +403,11 @@ export default {
       title: 'Wire generation into make and lock outputs',
       body: [
         'Generated files must stay out of manual edits. Pressroom stamps <code>@generated</code> read-only headers on all four outputs and wires <code>gen-press</code> into <code>make</code>.',
-        'Changing <code>schema.spec</code> rebuilds all targets automatically, while routine C edits skip untouched generation and finish in Build time 95 ms.',
+        'Changing <code>schema.spec</code> rebuilds all targets automatically, while routine C edits skip untouched generation and finish in an illustrative Build time of 95 ms.',
       ],
       callout: { kind: 'tip', text: 'Treat generated source files like compiled object files: rebuild them from the spec instead of patching them in place.' },
       changes: [
-        '− lex/yacc · Glade',
+        '− lex / yacc',
         '+ make build DAG',
         '~ Standard Unix generators (Ch. 15) → make build integration',
         '~ Build time 210 → 95 ms',
@@ -429,7 +429,7 @@ export default {
             '+ make checks schema.spec mtime',
             '+ stamps @generated + chmod 444',
             '+ skips gen on unrelated edits',
-            '# 95 ms incremental rebuild',
+            '# 95 ms incremental rebuild (illus.)',
           ]),
         },
         {
@@ -450,8 +450,8 @@ export default {
       chapter: 'problem',
       title: 'Manual output edits and clever generators fail',
       body: [
-        'Two habits break generation. First, an engineer hotfixes generated <code>parser.c</code> directly, adding 1 Drift bug until the next <code>make</code> run silently wipes the patch.',
-        'Second, a teammate rewrites <code>gen-press</code> into 420 LOC of nested string escapes (438 Hand-written LOC total). It emits unreadable C spaghetti and slows Build time to 390 ms.',
+        'Two habits break generation. First, an engineer hotfixes generated <code>parser.c</code> directly, adding 1 Drift bug. The patch survives <code>make</code> (now newer than the spec) and silently vanishes on the next spec edit or clean build.',
+        'Second, a teammate rewrites <code>gen-press</code> into an illustrative 420 LOC of nested string escapes (438 Hand-written LOC total). It emits unreadable C spaghetti and slows Build time to 390 ms.',
       ],
       callout: { kind: 'warn', text: 'If generated code looks like obfuscated spaghetti or gets edited by hand, debugging becomes harder than hand-coding.' },
       changes: [
@@ -471,13 +471,13 @@ export default {
           gen: gen({ y: 205, tone: 'red', state: 'hot', sub: '420 LOC · opaque', tags: [tag('spaghetti C', 'red')] }),
           genZone: genZone({ tone: 'red', sub: 'drifted' }),
           ...targetNodes({
-            cParse: { tone: 'red', sub: 'manual hotfix', tags: [tag('wiped on make!', 'red')] },
+            cParse: { tone: 'red', sub: 'manual hotfix', tags: [tag('lost on next regen', 'red')] },
             pyVal: { sub: 'generated · Py' },
             cliHelp: { sub: 'generated · CLI' },
             htmlDoc: { sub: 'generated · HTML' },
           }),
           audit: panel(255, 385, 'Two generation anti-patterns', [
-            '! patch parser.c -> drift + wiped',
+            '! patch parser.c -> lost on next regen',
             '! 420 LOC macro/escape tangle',
             '! emitted C impossible to debug',
             '! never treat output as source',
@@ -501,8 +501,8 @@ export default {
       chapter: 'tradeoff',
       title: 'Keep generated code unedited and generators readable',
       body: [
-        'Pressroom deletes the clever generator and restores a plain 58 LOC template emitter (76 Hand-written LOC total). Anyone can read the template and trace emitted C line by line.',
-        'CI rejects commits to <code>@generated</code> outputs, keeping Drift bugs at 0. Full spec rebuilds cost 180 ms, while incremental <code>make</code> runs take 95 ms, trading a small build step for zero drift.',
+        'Pressroom deletes the clever generator and restores an illustrative 58 LOC template emitter (76 Hand-written LOC total). Anyone can read the template and trace emitted C line by line.',
+        'CI rejects commits to <code>@generated</code> outputs, keeping Drift bugs at 0. Full spec rebuilds cost an illustrative 210 ms, while incremental <code>make</code> runs take 95 ms.',
       ],
       callout: { kind: 'insight', text: 'Keep generators smaller and clearer than the code they emit, and enforce read-only outputs in CI.' },
       changes: [
@@ -525,7 +525,7 @@ export default {
         `<ul class="takeaways">
           <li><b>Canonical spec (SPOT):</b> store shared schema facts in one authoritative file so copies never drift.</li>
           <li><b>Rule of Generation:</b> emit C structs, validators, help, and docs from that spec with a small code generator.</li>
-          <li><b>Table generation &amp; <code>ascii</code>:</b> compile concise DSV or master tables into aligned C arrays, help, and HTML tables.</li>
+          <li><b>Table generation &amp; <code>ascii</code>:</b> turn plain data files like <code>nametable</code> and <code>splashscreen</code> into C headers via <code>sed</code>, or compile compact DSV into HTML tables.</li>
           <li><b>Standard tools:</b> wire <code>lex</code>, <code>yacc</code>, and <code>Glade</code>-style generators into <code>make</code> instead of writing boilerplate.</li>
           <li><b>Protect the seam:</b> keep generated files read-only and keep generators small and easy to read.</li>
         </ul>`,

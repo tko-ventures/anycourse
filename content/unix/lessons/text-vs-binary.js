@@ -26,14 +26,14 @@ const gzipScene = scene(
     idx: box(478, 195, 'index.txt.gz', {
       icon: 'disk',
       tone: 'teal',
-      sub: '320 KiB on disk',
+      sub: '42 KiB on disk',
     }),
-    reader: reader(120, { x: 700, tags: [tag('28 ms · 5× smaller', 'green')] }),
+    reader: reader(120, { x: 700, tags: [tag('22 ms · 5× smaller', 'green')] }),
     tools: tools({ x: 700, sub: 'zcat | grep', tags: [tag('full inspect', 'green')] }),
     view: panel(395, 405, 'Orthogonal compression (TAOUP)', [
       '+ press-index | gzip > index.txt.gz',
       '+ zcat index.txt.gz | grep 42',
-      '# 1,600 KiB text -> 320 KiB (5x)',
+      '# 210 KiB text -> 42 KiB (5x)',
       '# format & compression stay split',
     ]),
   },
@@ -96,18 +96,18 @@ export default {
       why: 'ASCII digits like <code>42</code> have the exact same bytes on every CPU, avoiding endianness and padding bugs. Newlines also stop a single bad record from scrambling later lines.',
     },
     {
-      q: 'An older image decoder opens a newer PNG file and encounters an unfamiliar <code>tEXt</code> chunk. How does PNG’s chunk design let it continue safely?',
+      q: 'An older image decoder opens a newer PNG file and encounters an unfamiliar <code>prVt</code> chunk. How does PNG’s chunk design let it continue safely?',
       options: [
         'It runs the file through <code>grep</code> to filter out unfamiliar metadata bytes',
         'It guesses the payload size by reading pixel widths stored inside <code>IHDR</code>',
-        'Its lowercase <code>t</code> marks it ancillary, so the decoder skips its declared length',
+        'Its lowercase <code>p</code> marks it ancillary, so the decoder skips its declared length',
         'It treats every unknown chunk as fatal and aborts the render immediately',
       ],
       answer: 2,
       why: 'PNG chunks are self-describing: each carries a 4-byte length, a 4-letter ASCII tag, and a CRC. A lowercase first letter marks an ancillary chunk that older readers can skip safely.',
     },
     {
-      q: 'Pressroom’s plain text article index grows to 1,600 KiB on disk, and the team wants smaller files without losing <code>grep</code> and <code>diff</code> inspectability. What is the Unix approach?',
+      q: 'Pressroom’s plain text article index grows to 21,000 KiB on disk, and the team wants smaller files without losing <code>grep</code> and <code>diff</code> inspectability. What is the Unix approach?',
       options: [
         'Rewrite the index as a raw C struct dump with custom bit-packing',
         'Embed DEFLATE blocks inside every second column of the text table',
@@ -199,7 +199,7 @@ export default {
       body: [
         'Pressroom copies <code>index.bin</code> from an x86 build host to a big-endian SPARC preview node. Multi-byte integers arrive backwards.',
         '<span class="term">Endianness</span> is the byte order a CPU uses in memory: little-endian stores the lowest byte first, while big-endian stores the highest byte first.',
-        'Article <code>id</code> <code>42</code> (<code>0x0000002a</code>) reads as <code>704,643,072</code>, raising breakages to 2. One bad length byte also scrambles every record behind it.',
+        'Article <code>id</code> <code>42</code> (<code>0x0000002a</code>) reads as <code>704,643,072</code>, raising breakages to 2. One lost or inserted byte also shifts every record behind it.',
       ],
       callout: { kind: 'warn', text: 'Raw binary structs leak CPU architecture, compiler flags, and alignment rules straight onto disk.' },
       changes: [
@@ -223,7 +223,7 @@ export default {
           view: panel(395, 405, 'Byte order & 1-byte corruption', [
             '  x86 (LE):  2a 00 00 00 -> id 42',
             '! SPARC(BE): 2a 00 00 00 -> 704M!',
-            '! 1 bad byte breaks trailing recs',
+            '! 1 lost byte shifts later recs',
           ]),
         },
         {
@@ -340,8 +340,8 @@ export default {
       title: 'Where naive text hits a scaling wall',
       body: [
         'Pressroom’s archive grows 100× to 500,000 articles (<code>21,000</code> KiB of plain text). Re-scanning lines and parsing decimal integers from byte 0 climbs to 1,800 ms.',
-        'TAOUP notes the same ceiling in <code>.newsrc</code> (Ch. 5, pp. 134–135): a clean text list of read Usenet ranges became slow once groups reached tens of thousands.',
-        'Unix solves this ceiling with indexed caches (like <code>pwd.db</code>) or structured binary formats.',
+        'TAOUP’s <code>.newsrc</code> case (Ch. 5, pp. 135–136) shows the tradeoff: large files add startup lag, so Pan used a private binary format. Even so, TAOUP still judges text the better default.',
+        'Unix solves this ceiling with indexed caches (like BSD’s <code>pwd.db</code>, built by <code>pwd_mkdb</code>) or structured binary formats.',
       ],
       callout: { kind: 'warn', text: 'Plain text wins until file size or parse CPU dominates runtime. Measure before switching.' },
       changes: [
@@ -370,7 +370,7 @@ export default {
           view: panel(395, 405, 'The .newsrc scaling ceiling', [
             '! 500,000 ASCII lines to scan',
             '! parseMs: 1,800 ms per reload',
-            '# .newsrc hit this at 30k groups',
+            '# Pan: binary .newsrc cache',
           ]),
         },
         {
@@ -444,7 +444,7 @@ export default {
         'Each chunk packs a 4-byte big-endian length, 4 ASCII letters, data, and a CRC-32 checksum. File size drops to 900 KiB and decode time drops to 12 ms.',
         'An uppercase first letter (<code>IHDR</code>, <code>IDAT</code>) marks a critical chunk, while lowercase (<code>tEXt</code>) lets older decoders skip unknown metadata.',
       ],
-      callout: { kind: 'insight', text: 'PNG’s capitalization rule (TAOUP Ch. 5, pp. 135–137) lets new binary features ship without breaking old readers.' },
+      callout: { kind: 'insight', text: 'PNG’s capitalization rule (TAOUP Ch. 5, pp. 136–137) lets new binary features ship without breaking old readers.' },
       changes: [
         '~ hero.txt → hero.png (PNG chunks)',
         '~ Readability Heavy → Chunked',
@@ -490,8 +490,8 @@ export default {
       chapter: 'tradeoff',
       title: 'Keep compression orthogonal to the format',
       body: [
-        'For Pressroom’s large text index, keep <span class="term">file compression</span>, encoding a byte stream to shrink storage or transfer size, outside the parser with <code>gzip</code>.',
-        'Repeated field names and delimiters compress cleanly: a 1,600 KiB text index shrinks to 320 KiB (<code>5×</code> smaller) and parses in 28 ms.',
+        'For Pressroom’s plain-text index, keep <span class="term">file compression</span>, encoding a byte stream to shrink storage or transfer size, outside the parser with <code>gzip</code>.',
+        'Repeated words and delimiters compress cleanly: the 210 KiB text index shrinks to 42 KiB (<code>5×</code> smaller) and parses in 22 ms.',
         'Because <code>gzip</code> wraps the stream externally (TAOUP Ch. 5, pp. 147–148), <code>zcat | grep</code> inspects every line with zero custom tools.',
       ],
       callout: { kind: 'tip', text: 'Do not bake compression into your record format. Pipe text through <code>gzip</code> so readers and debuggers stay simple.' },
@@ -499,10 +499,10 @@ export default {
         '+ gzip compression stage outside parser',
         '~ hero.png → index.txt.gz (text + gzip)',
         '~ Readability Chunked → Pipe+gz',
-        '~ Parse time 12 → 28 ms',
-        '~ File size 900 → 320 KiB',
+        '~ Parse time 12 → 22 ms',
+        '~ File size 900 → 42 KiB',
       ],
-      metrics: { inspect: 'Pipe+gz', breaks: 0, parseMs: 28, sizeKb: 320 },
+      metrics: { inspect: 'Pipe+gz', breaks: 0, parseMs: 22, sizeKb: 42 },
       scene: gzipScene,
     },
     {
@@ -519,7 +519,7 @@ export default {
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Data File Metaformats: DSV to Trees</b>. Choosing the simplest text format from colon lines to JSON and XML.' },
-      metrics: { inspect: 'Pipe+gz', breaks: 0, parseMs: 28, sizeKb: 320 },
+      metrics: { inspect: 'Pipe+gz', breaks: 0, parseMs: 22, sizeKb: 42 },
       scene: gzipScene,
     },
   ],

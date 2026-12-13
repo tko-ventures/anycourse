@@ -28,3 +28,22 @@ Independent review of `content/unix/lessons/design-unix-refactor.js` against `do
 - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/design-unix-refactor --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–11 (`1440×900`), step 8 (`390×844` dark), and re-verified steps 5, 7, 10 after final edits; review PNGs removed from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **#1–#9 kLOC & `privLoc` arithmetic reconciliation**:
+  - #1–#2: marked scenario figures (`12,000`-LOC monolith, `120 min`, `1 job/s`) explicitly illustrative (`privLoc: 12000, kLoc: 12`).
+  - #3 (`Slice parts`): extracted `press-parse` (`320`), `press-lint` (`280`), `press-fmt` (`360`) (~`1 kLOC`) → `kLoc: 12 → 11`, `privLoc: 12000` (all code still UID `0`), panel updated to `# 11 kLOC left in shared core`.
+  - #4 (`Data tables`): folded `2,000` LOC of `if/else` rules into `mime & rules.tbl` → `kLoc: 11 → 9`, `privLoc: 12000 → 10000`.
+  - #5 (`Text & -v`): removed `1,000` LOC of binary RPC boilerplate with NDJSON + `-v` → `kLoc: 9 → 8`, `privLoc: 10000 → 9000`.
+  - #6 (`Drop privs`): `privLoc: 9000 → 180` (`98.5%` cut from original `12,000` LOC), `kLoc: 8` now unprivileged; updated callout (`11,820` lines from original `12,000` leave TCB), panel (`+ setgroups + setgid + setuid(1001): root gone for good`), and diagram (`press-tls` `180 LOC · 443` outside `Forked Bernstein execve(2) chain (UID 0 → 1001)`).
+  - #7 (`Config stack`): `privLoc: 180, kLoc: 8`; updated `press-engine` sub to `8 kLOC · clean config`; removed `+ --` / `with --` from precedence layer 5.
+  - #8 (`Engine + UI`): stripped `7.5 kLOC` embedded GUI/preview callbacks into external frontends → `kLoc: 8 → 0.5` (`press-engine` `0.5 kLOC · --json v1`), updated panel and `changes`.
+  - #9 (`DAG & batch`): `privLoc: 180, kLoc: 0.5, mttrMin: 5, jobsS: 32`; updated Rule of Optimization phrasing to `"prototype first, then measure"` / `"Get it working first, then profile"` (TAOUP Ch. 1 p. 46 / Ch. 12 p. 328).
+  - #10–#11 (`steadyScene`, `Seam tax`, `Recap`): updated `press-gate` → `press-tls` (`180 LOC · proxy`), `changes`, and recap TCB bullet (`press-tls`, `setgroups()`/`setgid()`/`setuid(2)`, `execve(2)`, `O_CLOEXEC`).
+- **Quiz Q3**: Rewrote around `press-tls` loading `tls.key` on FD `3` and forking a plaintext child into `press-parse` without `O_CLOEXEC`/`close(3)` (`63–65` char options).
+- **Verification**:
+  - `npm run validate -- unix/design-unix-refactor` → `11 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `609 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/design-unix-refactor --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Screenshots inspected across steps 3–11 (`1440×900`) and steps 6, 8 (`390×844` dark); temporary `shots/unix--design-unix-refactor--*.png` files deleted.

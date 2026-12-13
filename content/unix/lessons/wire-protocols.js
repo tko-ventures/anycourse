@@ -74,7 +74,7 @@ export default {
         'Network proxies drop any reply line that omits a leading three-digit decimal code',
       ],
       answer: 0,
-      why: 'Code stays simple when programs branch on the leading digit (<code>2xx</code> success, <code>4xx</code> retry, <code>5xx</code> failure), while the trailing text lets operators diagnose errors directly in <code>telnet</code> or <code>curl</code>.',
+      why: 'Programs branch cleanly on the leading digit (in SMTP, <code>4xx</code> is a transient failure worth retrying and <code>5xx</code> a permanent one; HTTP uses <code>4xx</code> for client errors and <code>5xx</code> for server errors), while trailing text helps humans diagnose traces.',
     },
     {
       q: 'Over a 120 ms WAN link, <code>press-notify</code> needs one 10 MiB attachment and three small headers. In IMAP, why can the three header replies arrive before the large attachment finishes?',
@@ -84,7 +84,7 @@ export default {
         'Pipelined tagged commands (<code>A001</code> to <code>A004</code>) let replies return out of order',
       ],
       answer: 2,
-      why: 'Unique command tags let the client send all four requests in one round trip and match replies by tag. The server returns fast items (<code>A002</code>, <code>A003</code>, <code>A004</code>) immediately instead of stalling behind <code>A001</code>.',
+      why: 'Unique command tags let the client send all four requests in one round trip and match replies by tag. The server may return fast items (<code>A002</code>, <code>A003</code>, <code>A004</code>) before <code>A001</code> finishes.',
     },
     {
       q: 'Pressroom needs to upload a 50 MiB compressed archive while keeping errors easy to inspect with <code>curl -v</code>. Which wire design follows Unix protocol craft best?',
@@ -216,8 +216,8 @@ export default {
       chapter: 'problem',
       title: 'Lockstep stalls across a high-latency WAN',
       body: [
-        'Pressroom moves the mail server across regions, raising the network round-trip time to 120 ms. Fetching 4 reports sequentially now burns 4 full round trips (480 ms) just waiting on replies.',
-        'If report <code>A</code> takes 2 seconds to stream, reports <code>B</code>, <code>C</code>, and <code>D</code> sit blocked at the client. The wire stays idle between every exchange.',
+        'Pressroom moves the mail server across regions, raising the network round-trip time to 120 ms. Fetching 4 small reports sequentially now burns 4 full round trips (480 ms) just waiting on replies.',
+        'Reports <code>B</code>, <code>C</code>, and <code>D</code> sit blocked at the client until each earlier reply finishes. The wire stays idle between every exchange.',
       ],
       callout: { kind: 'warn', text: 'Lockstep serializes every call behind the slowest earlier item, turning WAN latency into idle dead time.' },
       changes: ['+ 120 ms WAN link delay', '~ Reports B–D blocked behind A', '~ Blocked ops 0 → 3'],
@@ -229,10 +229,11 @@ export default {
           server: server('POP3 server', { sub: 'remote region' }),
           probe: probe('WAN monitor · 75% idle'),
           transcript: transcript('Lockstep timing (120 ms RTT)', [
-            '  t=  0 ms > RETR 1 (large)',
-            '! t=120 ms B, C, D still queued',
-            '! t=240 ms > RETR 2',
-            '! t=480 ms 4 RTTs for 4 items',
+            '  t=  0 ms > RETR 1',
+            '! t=120 ms > RETR 2',
+            '! t=240 ms > RETR 3',
+            '! t=360 ms > RETR 4',
+            '# t=480 ms done (4 RTTs)',
           ]),
         },
         { toWire: toWire('lockstep'), toSrv: toSrv('120 ms RTT', { style: 'dashed', tone: 'red' }), sniff },
@@ -260,13 +261,13 @@ export default {
         {
           client: client({ sub: 'IMAP client', tags: [tag('4 in flight', 'green')] }),
           wire: wire(['A', 'B', 'C', 'D'], { cells: { '0-3': 'hot' }, tone: 'green', sub: 'pipelined burst' }),
-          server: server('IMAP server', { sub: 'concurrent handlers' }),
+          server: server('IMAP server', { sub: 'tagged pipelining' }),
           probe: probe('tcpdump · 1 RTT burst'),
           transcript: transcript('IMAP pipelined burst (1 RTT)', [
             '> A001 FETCH 1 BODY[]',
-            '> A002 FETCH 2 HEADER',
-            '> A003 FETCH 3 HEADER',
-            '> A004 SEARCH UNSEEN',
+            '> A002 FETCH 2 BODY.PEEK[HEADER]',
+            '> A003 FETCH 3 BODY.PEEK[HEADER]',
+            '> A004 FETCH 4 BODY.PEEK[HEADER]',
             '# all 4 sent without waiting',
           ]),
         },
@@ -279,7 +280,7 @@ export default {
       chapter: 'technique',
       title: 'Tags let IMAP reply out of order',
       body: [
-        'Because every command carries its own tag, the IMAP server does not wait for <code>A001</code> before finishing <code>A002</code>. While <code>A001</code> reads a large attachment, the smaller queries complete right away.',
+        'Tags let the server finish <code>A002</code> before <code>A001</code>; RFC 3501 allows this, though many servers still answer in order. While <code>A001</code> streams a big body, smaller header fetches can finish first.',
         'Each completion line echoes its tag (<code>A002 OK</code>, <code>A003 OK</code>, <code>A001 OK</code>) alongside untagged <code>*</code> data lines. The client reassembles replies by tag, though both peers now track in-flight state.',
       ],
       callout: { kind: 'insight', text: 'Explicit tags turn one sequential TCP socket into a multiplexed command stream while keeping every line human-readable.' },
@@ -292,10 +293,10 @@ export default {
           server: server('IMAP server', { sub: 'tag multiplexer' }),
           probe: probe('tcpdump · A002 before A001'),
           transcript: transcript('IMAP out-of-order replies', [
-            '+ * 2 FETCH (HEADER ...)',
+            '+ * 2 FETCH (BODY[HEADER] {412}',
             '+ A002 OK FETCH completed',
             '+ A003 OK FETCH completed',
-            '+ A004 OK SEARCH completed',
+            '+ A004 OK FETCH completed',
             '# A001 finishes last, no stalls',
           ]),
         },
@@ -314,21 +315,21 @@ export default {
         'Pressroom also pushes webhooks and fetches build metadata outside email. Rather than inventing a custom TCP protocol per tool, it adopts <b>HTTP</b> as a universal application metaprotocol.',
         'HTTP pairs RFC 822 headers (<code>Content-Type</code>, <code>Content-Length</code>) with standard verbs (<code>GET</code>, <code>POST</code>, <code>PUT</code>). Replies reuse SMTP-style 3-digit status codes (<code>200</code>, <code>404</code>, <code>503</code>), so proxies and <code>curl</code> already understand it.',
       ],
-      callout: { kind: 'tip', text: 'Reusing HTTP lets teams skip socket framing, MIME negotiation, and proxy traversal, focusing purely on resource endpoints.' },
+      callout: { kind: 'tip', text: 'HTTP/1.1 keep-alive reuses one connection (in-order replies); HTTP/2 multiplexes streams like IMAP tags. Either way, teams skip custom framing.' },
       changes: ['~ Server role IMAP → HTTP API', '+ RFC 822 headers + 200 OK', '~ Wire inspect Tagged → HTTP text'],
       metrics: { rtts: 1, inspect: 'HTTP text', inFlight: 4, blocked: 0 },
       scene: scene(
         {
-          client: client({ sub: 'HTTP/1.1 client' }),
-          wire: wire(['A', 'B', 'C', 'D'], { tone: 'green', sub: 'keep-alive pipeline' }),
+          client: client({ sub: 'HTTP client' }),
+          wire: wire(['A', 'B', 'C', 'D'], { tone: 'green', sub: 'HTTP/2 · 1.1 conn' }),
           server: server('HTTP API', { icon: 'globe', tone: 'violet', sub: 'universal framing' }),
           probe: probe('curl -v · headers + status'),
-          transcript: transcript('HTTP/1.1 over persistent TCP', [
+          transcript: transcript('HTTP over persistent TCP', [
             '> POST /hooks/build HTTP/1.1',
             '> Content-Type: application/json',
             '> Content-Length: 40',
             '+ HTTP/1.1 200 OK',
-            '# proxies, TLS & curl work out-of-box',
+            '# 1.1: in-order · HTTP/2: muxed',
           ]),
         },
         { toWire: toWire('GET / POST'), toSrv: toSrv('200 OK'), sniff },
@@ -340,8 +341,9 @@ export default {
       chapter: 'problem',
       title: 'SOAP envelopes bring back heavy RPC bloat',
       body: [
-        'A partner integration wraps Pressroom’s simple HTTP webhook inside a <b>SOAP</b> envelope. Sending a 40-byte build alert balloons into an 800-byte payload of nested XML namespaces and schemas, a 20× expansion.',
-        'TAOUP (Ch. 5, p. 157) contrasts minimalist XML-RPC with heavyweight SOAP, calling SOAP an overdesigned victim of the second-system effect. HTTP verbs collapse into <code>POST</code> tunnels, and faults hide inside <code>200 OK</code> replies.',
+        'A partner integration wraps Pressroom’s HTTP webhook inside a <b>SOAP</b> envelope. Sending a 40-byte alert balloons into an 800-byte XML payload, a 20× expansion.',
+        'The <span class="term">second-system effect</span> (TAOUP page 46) is overloading the successor of a small, successful prototype. TAOUP contrasts XML-RPC with SOAP, noting SOAP “has been plausibly accused of being an overdesigned victim of the second-system effect” (Ch. 5, p. 157).',
+        'Every call collapses into a <code>POST</code> to one endpoint, and every error becomes a generic <code>500</code> whose real cause sits inside the XML fault.',
       ],
       callout: { kind: 'warn', text: 'Using HTTP as a dumb tunnel for heavyweight SOAP envelopes trades binary opacity for massive parser bloat, schema coupling, and wasted bandwidth.' },
       changes: ['+ SOAP XML wrapper', '~ Payload 40 B → 800 B (20×)', '~ Wire inspect HTTP text → XML bloat'],
@@ -350,14 +352,14 @@ export default {
         {
           client: client({ sub: 'SOAP client', tags: [tag('heavy XML lib', 'amber')] }),
           wire: wire(['A', 'B', 'C', 'D'], { cells: { '0-3': 'hot' }, tone: 'red', sub: '20x tag overhead' }),
-          server: server('SOAP gateway', { icon: 'service', sub: 'XML DOM parser', tags: [tag('fault in 200', 'red')] }),
+          server: server('SOAP gateway', { icon: 'service', sub: 'XML DOM parser', tags: [tag('fault in 500', 'red')] }),
           probe: probe('curl -v · 800 B for 40 B'),
           transcript: transcript('SOAP envelope vs plain HTTP', [
             '! <soap:Envelope><soap:Body>',
             '!   <Notify><id>42</id></Notify>',
             '! </soap:Body></soap:Envelope>',
             '! 800 B XML for 40 B payload',
-            '# HTTP 200 hides inner fault',
+            '# HTTP 500 hides real fault',
           ]),
         },
         { toWire: toWire('POST 800 B'), toSrv: toSrv('XML parse'), sniff },
@@ -383,7 +385,7 @@ export default {
       body: [
         `<ul class="takeaways">
           <li>Opaque binary <b>RPC</b> couples peers to identical memory layouts and hides wire bugs in raw hex.</li>
-          <li><b>SMTP</b> and <b>POP3</b> show the classic Unix pattern: simple verbs plus numeric or <code>+OK</code>/<code>-ERR</code> status lines readable by both parsers and humans.</li>
+          <li><b>SMTP</b> and <b>POP3</b> show the classic Internet metaprotocol that Unix adopted: verbs plus numeric or <code>+OK</code>/<code>-ERR</code> replies readable by parsers and humans.</li>
           <li><b>Lockstep</b> request-wait-reply turns WAN latency into dead time and stalls later items behind one slow transfer.</li>
           <li><b>IMAP</b> solves lockstep via tagged <b>pipelining</b> (<code>A001</code>, <code>A002</code>), letting replies return out of order.</li>
           <li><b>HTTP</b> provides universal text framing, while heavyweight <b>SOAP</b> wrappers add bloat; keep headers text and stream huge payloads raw.</li>

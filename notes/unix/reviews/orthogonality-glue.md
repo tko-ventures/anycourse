@@ -27,3 +27,14 @@ Independent review of `content/unix/lessons/orthogonality-glue.js` against `docs
 - `npm run facts -- unix` → `109 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/orthogonality-glue --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–10, re-checked #6, #8, #9 after edits and phone #9; PNGs deleted from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **Step 6, Q3, & Step 10 (`orthogonality-glue.js`)**: Corrected TAOUP's "strong single center" (p. 116) from an architectural hub description to its actual meaning: `press-core` built around one formal model (the document tree) without special cases (like `diff`'s sequence-comparison algorithm), paired with thin glue wiring the 3 axes. Updated Step 6 body, callout, `Strong center + thin glue` panel line (`+ 1 formal document tree model`), Q3 option 2 + `why`, and Step 10 recap bullet.
+- **Step 5 callout (`orthogonality-glue.js`)**: Replaced the misattributed "deep inheritance / fragile ancestor assumptions" claim with TAOUP Ch. 4 (pp. 126–128)'s actual critique: OO makes thick glue too easy, too many layers destroy transparency, and a pile of abstract subclasses signals thick glue.
+- **Steps 7 & 9 (`orthogonality-glue.js`)**: Added TAOUP's core GIMP point in Step 7 (GIMP's core exposes a documented library `libgimp` that plugins call back into) plus Step 7 callout alignment, and noted explicitly in Step 9 that TAOUP's 2003 text describes dynamically loaded plugins whereas real GIMP isolates each plugin as a separate process.
+- **Verification**:
+  - `npm run validate -- unix/orthogonality-glue` → `0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/orthogonality-glue --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Screenshots inspected for Steps 4–10 (`1440x900`) and Step 9 (`390x844 --dark`); all clean and deleted from `shots/`.

@@ -36,7 +36,7 @@ const guardedScene = scene(
     info: panel(395, 405, 'Staged compile guard', [
       '! typo in x.src -> tic -c aborts',
       '+ live terminfo untouched (0 B)',
-      '+ valid edit -> temp compile',
+      '+ valid -> tic -x -o /tmp/ti',
       '# atomic mv replaces live cache',
     ]),
   },
@@ -85,15 +85,15 @@ export default {
       why: 'A lossless <b>textualizer</b> pair like <code>infocmp</code> and <code>tic</code> gives operators editable, diffable plain text while keeping the runtime cache compiled for microsecond lookups.',
     },
     {
-      q: 'An operator runs <code>sng</code> on two PNG thumbnails, edits an author <code>tEXt</code> line in one script, and compiles it back. What guarantees the PNG image chunks and CRCs stay intact?',
+      q: 'An operator runs <code>sng</code> on two PNG hero cover images, edits an author <code>tEXt</code> line in one script, and compiles it back. What guarantees the image and other chunks come back unchanged in content?',
       options: [
         'PNG decoders ignore checksums whenever text headers change',
         '<code>sng</code> only extracts text tags and leaves pixel bytes uncompiled',
-        'A lossless <b>round-trip</b> preserves every chunk, flag, and byte cleanly',
+        'A lossless <b>round-trip</b> preserves every chunk’s content and regenerates valid CRCs',
         '<code>gzip</code> wraps the PNG automatically so old chunks are skipped',
       ],
       answer: 2,
-      why: 'A true lossless textualizer performs a full <b>round-trip</b>: it represents every PNG chunk in text and regenerates the exact binary framing and CRCs on recompile.',
+      why: 'A true lossless textualizer performs a full <b>round-trip</b>: it represents every PNG chunk in text, preserves pixel and metadata content, and recomputes valid CRCs on recompile.',
     },
     {
       q: 'Pressroom’s 400 MiB podcast project crashes mid-save. Why does splitting audio into small <code>.au</code> block files with an editable XML manifest prevent total loss?',
@@ -115,7 +115,7 @@ export default {
         'Syntax-check into a temp target first and swap atomically only on success',
       ],
       answer: 3,
-      why: 'Editable views invite human typos. Validating syntax into a staging directory (such as <code>tic -c</code> and temp output) before an atomic swap keeps broken edits out of production.',
+      why: 'Editable views invite human typos. Checking syntax with <code>tic -c</code> and compiling into a staging directory (<code>tic -x -o /tmp/ti</code>) before an atomic swap keeps broken edits out of production.',
     },
   ],
   steps: [
@@ -190,7 +190,7 @@ export default {
       title: 'Pair the binary cache with a lossless textualizer',
       body: [
         'Applying the Rule of Transparency (TAOUP Ch. 6, pp. 174–176, 183–184), Unix pairs opaque caches with a <span class="term">textualizer</span>: a compiler-and-decompiler pair converting binary to editable text and back.',
-        '<code>infocmp</code> decompiles <code>xterm-256color</code> into readable capability lines. The operator fixes <code>sgr0</code> in <code>vi</code> in 15 s and recompiles with <code>tic</code>, keeping 12 µs lookups and 0 B lost.',
+        '<code>infocmp -x</code> decompiles <code>xterm-256color</code> into readable capability lines. The operator fixes <code>sgr0</code> in <code>vi</code> in 15 s and recompiles with <code>tic -x</code>, keeping 12 µs lookups and 0 B lost.',
       ],
       callout: { kind: 'insight', text: 'Do not pick between fast binary and editable text. Keep binary for programs and generate text views on demand.' },
       changes: [
@@ -209,9 +209,9 @@ export default {
           store: termBlob({ tags: [tag('fixed · 12 µs', 'green')] }),
           reader: tui({ tags: [tag('colors ok', 'green')] }),
           info: panel(395, 405, 'infocmp + tic pair (lab verified)', [
-            '> infocmp xterm-256color > x.src',
+            '> infocmp -x xterm-256color > x.src',
             '+ edit sgr0=\\E(B\\E[m in vi',
-            '> tic -o /tmp/ti x.src',
+            '> tic -x -o /tmp/ti x.src',
             '# 1 compiled entry, 12 us read',
           ]),
         },
@@ -235,12 +235,12 @@ export default {
       title: 'Verify zero-loss round-trip with infocmp and tic',
       body: [
         'A textualizer fails if exporting to text silently drops flags or comments. A lossless <span class="term">round-trip</span> means decompiling a binary to text and compiling it back preserves every field with 0 B lost.',
-        'Running <code>infocmp xterm-256color</code> exports every boolean, numeric, and string capability to <code>xterm.src</code>. Then <code>tic</code> compiles that exact source into 1 binary entry with 0 B loss.',
+        'Running <code>infocmp -x xterm-256color</code> exports every boolean, numeric, and string capability to <code>xterm.src</code>. Without <code>-x</code>, extended capabilities are silently dropped. Then <code>tic -x</code> compiles that exact source into 1 binary entry with 0 B loss.',
       ],
       callout: { kind: 'tip', text: 'Test every textualizer with a round-trip diff: <code>decompile → compile → decompile</code> must converge identically.' },
       changes: [
         '+ xterm.src intermediate text file',
-        '~ infocmp + tic verified 0 B round-trip loss',
+        '~ infocmp -x + tic -x verified 0 B loss',
       ],
       metrics: { readUs: 12, diffOk: 'Yes', loss: { v: 0, tone: 'good' }, repairS: 15 },
       scene: scene(
@@ -251,9 +251,9 @@ export default {
           store: termBlob({ tags: [tag('0 B lost', 'green')] }),
           reader: tui({ tags: [tag('byte-exact', 'green')] }),
           info: panel(395, 405, 'Lossless round-trip check', [
-            '+ infocmp xterm-256color > x.src',
-            '+ tic -o /tmp/ti x.src',
-            '+ diff <(infocmp a) <(infocmp b)',
+            '+ infocmp -x xterm-256color > x.src',
+            '+ tic -x -o /tmp/ti x.src',
+            '+ diff <(infocmp -x a) <(infocmp -x b)',
             '# 0 B lost across all fields',
           ]),
         },
@@ -274,9 +274,9 @@ export default {
     {
       short: 'SNG for PNG',
       chapter: 'technique',
-      title: 'SNG turns binary PNG thumbnails into editable scripts',
+      title: 'SNG turns binary PNG hero cover images into editable scripts',
       body: [
-        'Pressroom also serves 900 KiB PNG thumbnails to <code>press-web</code> (45 µs header read). Because PNG compresses binary pixels, <code>diff</code> fails directly on <code>.png</code> files.',
+        'Pressroom also serves 900 KiB PNG hero cover images to <code>press-web</code> (45 µs header read). Because PNG compresses binary pixels, <code>diff</code> fails directly on <code>.png</code> files.',
         'TAOUP’s <code>SNG</code> (Scriptable Network Graphics, Ch. 6, pp. 171–173) turns any PNG into an editable script of <code>IHDR</code>, <code>tEXt</code>, and pixel chunks. Edits take 20 s and recompile with 0 B lost.',
       ],
       callout: { kind: 'insight', text: 'SNG proves even compressed image formats can offer 100% lossless text views for <code>diff</code>, <code>sed</code>, and <code>git</code>.' },
@@ -299,7 +299,7 @@ export default {
             '#SNG: from cover.png',
             'IHDR: { width: 800; height: 400; }',
             '+ tEXt: { keyword: "Author"; ... }',
-            '# recompiles exact CRC + chunks',
+            '# recomputes CRCs, same content',
           ]),
         },
         {
@@ -368,7 +368,7 @@ export default {
       chapter: 'solution',
       title: 'Split bulk media into small block files plus XML',
       body: [
-        'Combining TAOUP’s directory fault isolation (Ch. 6, pp. 175–185) with Audacity’s on-disk format splits bulk bytes from structure. Waveforms live in small <span class="term">block file</span> chunks (<code>.au</code> clips around 1 MiB, read in 60 µs).',
+        'Combining TAOUP’s directory fault isolation (Ch. 6, pp. 175–185) with classic (pre-3.0) Audacity’s on-disk format splits bulk bytes from structure. Waveforms live in small <span class="term">block file</span> chunks (<code>.au</code> clips around 1 MiB, read in 60 µs).',
         'Track offsets and block names live in an editable XML manifest (<code>episode.aup</code>). Operators inspect and patch the timeline with <code>diff</code> and <code>vi</code> in 15 s with 0 B lost.',
       ],
       callout: { kind: 'insight', text: 'Keep bulky media in small immutable blocks and store the index and wiring in readable text.' },
@@ -411,10 +411,10 @@ export default {
     {
       short: 'Tables & fix',
       chapter: 'technique',
-      title: 'Editable tables and lock-free fault recovery',
+      title: 'Editable rule tables and isolated fault recovery',
       body: [
-        'Textual views also simplify rules and crash recovery (TAOUP Ch. 6, pp. 176–179, 185–186). Like <code>Freeciv</code> storing unit stats in <code>.ruleset</code> tables, Pressroom keeps mix rules in readable text (25 µs parse).',
-        'If block <code>E</code> fails mid-write, 5 of 6 chunks stay intact. Without global locks, the operator drops or swaps block <code>E</code> in <code>episode.aup</code> in 25 s with 0 B lost elsewhere.',
+        'Textual views also separate rules from code and simplify crash recovery (TAOUP Ch. 6, pp. 176–179, 185–186). Like <code>Freeciv</code>’s read-only <code>.ruleset</code> tables edited by maintainers, Pressroom stores mix rules in plain text (25 µs parse).',
+        'If block <code>E</code> fails mid-write, 5 of 6 chunks stay intact. The operator drops or swaps block <code>E</code> in <code>episode.aup</code> in 25 s with 0 B lost elsewhere.',
       ],
       callout: { kind: 'tip', text: 'Small blocks plus text manifests turn catastrophic file corruption into a one-line edit.' },
       changes: [
@@ -434,10 +434,10 @@ export default {
           }),
           reader: audio({ sub: 'skips E · live', tags: [tag('5/6 blocks ok', 'green')] }),
           info: panel(395, 405, 'Fault isolation & plain tables', [
-            '+ Freeciv: .ruleset text tables',
+            '+ Freeciv: read-only .ruleset',
             '! block E damaged -> 5/6 intact',
             '+ vi episode.aup -> drop block E',
-            '# no lockouts, 25 s recovery',
+            '# isolated fault, 25 s recovery',
           ]),
         },
         {
@@ -459,12 +459,12 @@ export default {
       title: 'Manual edits need syntax guards before overwrite',
       body: [
         'Editable views add a human risk: a typo or missing comma in <code>xterm.src</code> or <code>cover.sng</code> could corrupt the live binary cache on recompile.',
-        'Guard recompiles with syntax validation first (such as <code>tic -c</code> into staging). Bad input aborts safely, leaving the 12 µs binary untouched (0 B lost); valid edits swap atomically in 30 s.',
+        'Check syntax with <code>tic -c</code>, compile into staging with <code>tic -x -o /tmp/ti</code>, then swap atomically. Bad input aborts safely, leaving the 12 µs binary untouched (0 B lost); valid edits finish in 30 s.',
       ],
       callout: { kind: 'warn', text: 'Never compile human-edited text directly over a live binary cache. Validate into a staging file first.' },
       changes: [
         '− episode.aup + .au block files',
-        '+ tic -c syntax guard before overwrite',
+        '+ tic -c check + staged compile guard',
         '~ press-audio → press-tui',
         '~ Live terminfo protected on typo',
         '~ Lookup speed 25 → 12 µs',
@@ -481,9 +481,9 @@ export default {
         `<ul class="takeaways">
           <li><b>Pair binary caches with textualizers:</b> <code>infocmp</code>/<code>tic</code> and <code>sng</code> keep microsecond reads while unlocking <code>diff</code> and <code>vi</code>.</li>
           <li><b>Demand lossless round-trips:</b> Text export and recompile must preserve every flag and chunk with <code>0 B</code> loss.</li>
-          <li><b>Split huge blobs into block files + XML:</b> Like <code>audacity</code> (<code>.au</code> + <code>.aup</code>), small chunks isolate faults while text holds structure.</li>
-          <li><b>Put rules in plain tables:</b> Like <code>Freeciv</code> <code>.ruleset</code> files, text tables avoid lockouts during recovery.</li>
-          <li><b>Guard manual recompiles:</b> Validate syntax in staging (<code>tic -c</code>) and swap atomically on success.</li>
+          <li><b>Split huge blobs into block files + XML:</b> Like classic (pre-3.0) Audacity (<code>.au</code> + <code>.aup</code>), small chunks isolate faults while text holds structure.</li>
+          <li><b>Put rules in plain tables:</b> Like <code>Freeciv</code>’s <code>.ruleset</code> files, rules live in read-only text tables that maintainers edit and no program rewrites.</li>
+          <li><b>Guard manual recompiles:</b> Check syntax (<code>tic -c</code>), compile into staging (<code>tic -x -o</code>), and swap atomically on success.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Pipes, File Descriptors &amp; Filter Pipelines</b>. How Unix wires independent programs together using descriptors 0, 1, and 2 and bounded kernel pipes.' },

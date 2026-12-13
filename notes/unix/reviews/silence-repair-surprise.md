@@ -33,3 +33,14 @@ Independent review of `content/unix/lessons/silence-repair-surprise.js` against 
 - `npm run content -- unix/silence-repair-surprise --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
 - Digest/style check (`engine/digest.js`) → all 10 steps 52–84 body words, 0 sentences > 25 words, 0 em dashes, all 5 `<span class="term">` definitions unique and self-contained.
 - Screenshots inspected for all 10 steps (`1440x900`) plus Step 7 (`390x844` dark), re-verified after edits on Steps 4 and 8; all `shots/unix--silence-repair-surprise--*.png` deleted afterwards.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **Steps 6–7 (`Repair`, `Pipefail`) (`exitOk` timeline consistency)**: Changed Step 6's pipeline `Exit status` metric from `'2'` (good) to `{ v: '0', tone: 'warn' }` with `changes: '~ press-parse exits 2, pipeline still reports 0'` (because `bash` without `pipefail` still reports `press-publish`'s trailing `0`), and moved `~ Exit status 0 → 2` into Step 7 when `set -o pipefail` takes effect.
+- **Step 4 (`Wild flags`) & Step 5 `changes` (`-n` dry-run vs `--now`)**: Replaced the ambiguous `-f` (`--file` vs `--force`) collision (which conflicted with POSIX `rm -f`, `cp -f`, `mv -f`, `ln -f`) with an unambiguous `-n` collision (`press-publish -n` expecting a `make`/`rsync` dry run, where `-n` ran `--now`). Updated `op` (`sub: 'runs -n'`), `op2pub` (`label: '-n (--now!)'`), Step 4 tag (`'expected dry run'`), `Unexpected flag behavior` panel, Step 4–5 `changes` (`Operator passes -n` / `− Operator -n call`), and rewrote Step 4's callout without claiming short destructive flags are universally wrong, while preserving `Least surprise`'s self-contained `<span class="term">` definition and aligning with Step 8 (`-n dry run`) and Step 10.
+- **Step 9 (`Human TTY`) (`curl` vs `git` `isatty()` accuracy)**: Rewrote the callout to explain that `git` checks `isatty()` on FD `2` (progress on a TTY, silence in a pipe) and explicitly note `curl` as a counter-example that prints its meter in pipes unless `-s` is passed.
+- **Verification**:
+  - `npm run validate -- unix/silence-repair-surprise` → `1 lessons checked, 10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/silence-repair-surprise --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+  - Screenshots inspected for Steps 1–10 (`1440x900`) plus Steps 4 and 7 (`390x844` dark); `shots/unix--silence-repair-surprise--*.png` removed afterwards.

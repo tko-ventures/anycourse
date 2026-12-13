@@ -27,3 +27,19 @@ Independent review of `content/unix/lessons/pipes-filters.js` against `docs/REVI
 - `npm run facts -- unix` → `349 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/pipes-filters --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–11 (`1440x900`) and step 4 (`390x844` dark); step 9 re-shot and verified after edit; all `shots/unix--pipes-filters--*.png` deleted.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied findings from `notes/unix/second-pass/m05.md` and cross-lesson consistency checks:
+
+- **#4 (`FD wiring`, `steadyLinks`, #8, #9)**: Relabeled `a2g` (`archive.txt` → `grep`) from `FD 0` to `open() → FD 3` across `steadyLinks` (#3–#6, #11), #8, and #9 because `grep -F alpha archive.txt` takes a filename argument and opens the file itself on FD `3` rather than reading FD `0`. Added the missing parent-close rule in #4 body (`"The parent shell closes both of its copies too; otherwise awk never sees EOF."`), explained `grep` opening `archive.txt` on FD `3`, and added `5. shell: close(r, w)` to the #4 panel.
+- **#7 (`PIPE_BUF`)**: Replaced the deterministic claim that Worker 2's 5,120-byte write `"splits around it"` with `"so the kernel may split it around A"` and noted that on Linux interleaving typically happens when the writer must wait for buffer space.
+- **#8 (`SIGPIPE`)**: Corrected `$?` vs `PIPESTATUS` so #8 states that `grep` gets `SIGPIPE` with exit status `141` (`${PIPESTATUS[0]}`), while `$?` in a default pipeline still returns `head`'s `0` (`Exit status` metric updated to `'0 (grep 141)'`, panel updated to `# PIPESTATUS=[141, 0], $? is 0`, `g2p` link relabeled `'SIGPIPE'`).
+- **#9 (`Exit 141`)**: Removed the false claim that handling `EPIPE` makes `grep` exit `0` (`grep` only sees `EPIPE` when ignoring `SIGPIPE` and exits `2`). Updated #9 to explain that `set -o pipefail` surfaces `141` (`Exit status` metric `141`, `shell` sub `PIPESTATUS: [141, 0]`, `grep` sub `exit 141 allowed` with `SIGPIPE (13)` tag), and advised checking `PIPESTATUS` to allow `141` only upstream of `head`. Updated #10 `changes` lines accordingly.
+- **#10 (`Deadlock`)**: Aligned deadlock mitigation in #10 callout, panel (`# fix: lockstep, poll(2), or DAG`), #11 recap, and Goal 6 with `bernstein-chaining` Step 9 (lockstep request/reply protocol, `poll(2)`/`select(2)` multiplexing, or one-way chain).
+- **Quiz (Q1 & Q3)**: Replaced implausible distractors in Q1 (`memory-mapped copy` and `awk pauses until grep finishes`) and Q3 (`buffers unwritten lines in its own heap` and `spins in a non-blocking write(2) retry loop`) while keeping option lengths balanced.
+- **Verification**:
+  - `npm run validate -- unix/pipes-filters` → `0 errors · 0 warnings`
+  - `npm run facts -- unix` → `624 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/pipes-filters --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Inspected desktop (`1440x900`) screenshots for steps 3, 4, 5, 6 (also used for `content/unix/banner.png`), 8, 9, 10, 11 and dark phone (`390x844`) screenshots for steps 4, 6, 9; verified `open() → FD 3`, 5-line #4 panel, and #9 layout; deleted all `shots/unix--pipes-filters--*.png`.

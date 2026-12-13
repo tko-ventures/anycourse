@@ -77,9 +77,9 @@ gcc -v "$TMP/hello.c" -o "$TMP/hello" 2>&1 | grep -E "cc1|collect2" | head -n 2
 
 echo ""
 echo "=== 6. Terminfo Lossless Textualizer (infocmp / tic) ==="
-infocmp xterm-256color > "$TMP/xterm.src"
+infocmp -x xterm-256color > "$TMP/xterm.src"
 head -n 4 "$TMP/xterm.src"
-tic -o "$TMP/ti" "$TMP/xterm.src"
+tic -x -o "$TMP/ti" "$TMP/xterm.src"
 find "$TMP/ti" -type f | wc -l | awk '{print "compiled_terminfo_files=" $1}'
 
 echo ""
@@ -127,3 +127,4 @@ PY
 echo ""
 echo "=== 9. Linux Mount Namespace (Plan 9 private namespace lineage) ==="
 unshare --mount bash -c 'mkdir -p /tmp/ns_mnt && mount -t tmpfs tmpfs /tmp/ns_mnt && echo "isolated_tmpfs_mounted=yes" && grep ns_mnt /proc/self/mountinfo | head -n 1' || echo "unshare requires CAP_SYS_ADMIN"
+grep -q ns_mnt /proc/self/mountinfo && echo "host_sees_ns_mnt=yes" || echo "host_sees_ns_mnt=no"

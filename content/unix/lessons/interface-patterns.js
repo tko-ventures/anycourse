@@ -19,9 +19,9 @@ const steadySuite = scene(
     chooser: panel(400, 418, 'Pattern chooser (TAOUP Ch. 11)', [
       '+ Pipes    -> Source, Filter, Sink',
       '+ Batch    -> Cantrip & Compiler',
-      '+ Daemon   -> CLI server (text)',
+      '+ Daemon   -> Client/server (text)',
       '+ SSH/Web  -> Roguelike & Browser',
-      '! Keep polyvalent wrappers rare',
+      '! Simplest pattern that fits',
     ], { w: 420 }),
   },
   {
@@ -43,7 +43,7 @@ const steadySuite = scene(
 export default {
   id: 'interface-patterns',
   title: 'Unix Interface Design Patterns',
-  summary: 'Match Unix tasks to interface patterns across concision, expressiveness, discoverability, and scriptability.',
+  summary: 'Match Unix interface patterns across concision, expressiveness, ease, transparency, and scriptability.',
   minutes: 10,
   level: 'intermediate',
   metrics: [
@@ -58,11 +58,12 @@ export default {
     { text: 'How Source, Filter, and Sink split stream tasks', step: 3 },
     { text: 'How Cantrip and Compiler patterns handle zero-stream jobs', step: 4 },
     { text: 'Why the roguelike pattern trades scriptability for fast screen flow', step: 6 },
-    { text: 'How a CLI server and polyvalent program bridge humans and pipes', step: 8 },
+    { text: 'How a client/server daemon speaks a CLI server protocol', step: 7 },
+    { text: 'How a polyvalent program wraps one library API in thin UIs', step: 8 },
   ],
   quiz: [
     {
-      q: 'Pressroom needs a nightly cron tool that clears stale temporary build files and signals success or failure to the shell without reading stdin or emitting stdout. Which pattern fits best?',
+      q: 'Pressroom needs a nightly cron tool that deletes stale build files, configured only by its arguments. Which interface pattern fits best?',
       options: [
         'A Filter, because shell jobs always read stdin and write stdout',
         'A Cantrip, because it takes no streams and signals via exit code',
@@ -88,22 +89,22 @@ export default {
       options: [
         'Embed the full renderer inside every editor and shell script separately',
         'Force every CI script to drive a modal screen session through expect',
-        'Turn the renderer into a Sink that exits silently after one page',
-        'Run a resident CLI server speaking text commands over a pipe or socket',
+        'Turn the renderer into a Sink or inetd CLI server started per request',
+        'Run a persistent render daemon that speaks text commands over a socket',
       ],
       answer: 3,
-      why: 'A CLI server keeps the warm engine resident and exposes a clean text command protocol, letting both scripts and UI frontends share one fast process.',
+      why: 'A persistent client/server pair (TAOUP p. 317) keeps the warm renderer resident so the 800 ms startup runs once, while speaking plain-text CLI-server commands (p. 318) keeps automation simple. A fresh per-session CLI server or Sink would repay the 800 ms startup every time.',
     },
     {
       q: 'When should a Unix tool adopt a polyvalent program design rather than staying a focused single-pattern command?',
       options: [
-        'When the same task must adapt cleanly between pipes, TTYs, and flags',
-        'For every command in a suite, so every binary always opens a browser',
-        'Whenever a tool only ever runs inside cron with no human callers',
-        'To hide broken exit codes by falling back to an interactive prompt',
+        'When one engine must serve batch CLI, GUI, and scripting callers through a library API',
+        'For every small utility in a suite, so every command launches a local browser server',
+        'Whenever a simple filter only needs one flag like -dump to run non-interactively',
+        'To combine unrelated daemons into one binary without publishing an internal API',
       ],
       answer: 0,
-      why: 'Polyvalent tools earn their complexity when one command genuinely serves batch pipes and interactive humans (for example via flags or TTY checks), though overusing mode switches risks surprise.',
+      why: 'A polyvalent program (TAOUP p. 321) puts domain logic in a library with a documented API and layers thin batch CLI, GUI/browser, scripting, and optional curses UIs over it. Flag-switched tools like <code>lynx -dump</code> are dual-mode programs (p. 320), not full polyvalence.',
     },
     {
       q: 'Which statement captures TAOUP’s trade-off between the ed line REPL and a full-screen roguelike TUI?',
@@ -114,7 +115,7 @@ export default {
         'Both patterns reject stdin and communicate solely through binary RPC files',
       ],
       answer: 1,
-      why: 'Line-oriented <code>ed</code>-style tools work identically for humans and piped heredocs, whereas roguelike TUIs trade pipe scriptability for single-keystroke visual speed.',
+      why: 'Line-oriented <code>ed</code>-style tools can be driven from stdin (blind heredocs are easy, though reacting to output requires a calling protocol and state machine), whereas roguelike TUIs trade pipe scriptability for single-keystroke visual speed.',
     },
   ],
   steps: [
@@ -124,7 +125,7 @@ export default {
       title: 'Pressroom forces one modal UI on every job',
       body: [
         'Pressroom ships <code>press-studio</code>, one full-screen interactive program for linting drafts, building HTML, and checking layout diffs.',
-        'TAOUP Ch. 11 evaluates interfaces along four axes: <b>concision</b> (few actions), <b>expressiveness</b> (power), <b>discoverability</b> (ease for newcomers), and <b>scriptability</b>.',
+        'TAOUP Ch. 11 rates interfaces on five metrics: <b>concision</b>, <b>expressiveness</b>, <b>ease</b> (low mnemonic load), <b>transparency</b> (shows state and feedback), and <b>scriptability</b>. It excludes “discoverability” (Ch. 11 means UI help popups and greetings, narrower than Ch. 6’s model-building sense) as a metric.',
         'At first glance, putting every feature inside one rich screen looks unified and convenient.',
       ],
       metrics: { script: 'Low', tui: 'Modal', mem: 18, steps: 4 },
@@ -135,11 +136,13 @@ export default {
           studio: studio(),
           docs: docs(695, 125),
           site: site(695, 265),
-          axes: panel(400, 412, 'TAOUP Ch. 11: Interface axes', [
-            '  Concision       speed for experts',
+          axes: panel(400, 404, 'TAOUP Ch. 11: Five metrics', [
+            '  Concision       fewest keystrokes',
             '  Expressiveness  range of actions',
-            '  Discoverability ease for learners',
+            '  Ease            low mnemonic load',
+            '  Transparency    shows state & logs',
             '  Scriptability   shell & pipes',
+            '# Excludes UI discoverability',
           ], { w: 410 }),
         },
         {
@@ -271,12 +274,12 @@ export default {
       chapter: 'technique',
       title: 'The ed pattern adds an interactive line REPL',
       body: [
-        'When an author wants interactive search-and-fix steps without losing scriptability, Pressroom offers <code>press-repl</code> using the <b>ed pattern</b> (TAOUP Ch. 11, pp. 306–307).',
+        'When an author needs interactive search-and-fix steps while keeping high scriptability, Pressroom offers <code>press-repl</code> using the <b>ed pattern</b> (TAOUP Ch. 11, pp. 306–307).',
         'Like <code>ed</code> itself, it reads terse line commands on stdin and writes plain text replies to stdout.',
-        'An author types interactively on a line terminal, while CI feeds the exact same commands through a heredoc script.',
+        'Humans type on a line terminal, while CI feeds commands blind through a heredoc. Reacting to replies needs a calling protocol and state machine.',
       ],
-      changes: ['+ Author and press-repl (ed line REPL)', '− press-clean, Build cache, press-build, HTML build', '− Zero-stream patterns panel', '~ Interactive flow None → Line', '~ Mnemonic load 2 → 6'],
-      metrics: { script: 'Full', tui: 'Line', mem: 6, steps: 2 },
+      changes: ['+ Author and press-repl (ed line REPL)', '− press-clean, Build cache, press-build, HTML build', '− Zero-stream patterns panel', '~ Scriptability Full → High', '~ Interactive flow None → Line', '~ Mnemonic load 2 → 6'],
+      metrics: { script: 'High', tui: 'Line', mem: 6, steps: 2 },
       scene: scene(
         {
           author: author(92, 125, { sub: 'line terminal' }),
@@ -310,10 +313,10 @@ export default {
       body: [
         'Scanning 200 layout diffs line-by-line in <code>press-repl</code> is tedious. For rapid human triage, Pressroom builds <code>press-watch</code> using the <span class="term">roguelike pattern</span>.',
         'Like <code>vi</code> or <code>rogue</code>, a full-screen character-cell interface maps single keystrokes to immediate screen updates over SSH.',
-        'Concision and speed soar for daily users, at a clear price: 22 key bindings lower discoverability, and terminal escape codes cannot be piped.',
+        'Concision and speed soar for daily users, at a cost: 22 key bindings lower ease, and terminal escape codes cannot be piped.',
       ],
       callout: { kind: 'insight', text: 'Roguelike TUIs shine when experts edit at high speed over SSH, not when cron needs an unattended pipe.' },
-      changes: ['+ press-watch (Roguelike TUI) and 200 diffs', '− press-repl and draft.md replaced', '~ Scriptability Full → None', '~ Interactive flow Line → Full-screen', '~ Mnemonic load 6 → 22', '~ Shell steps 2 → 1'],
+      changes: ['+ press-watch (Roguelike TUI) and 200 diffs', '− press-repl and draft.md replaced', '~ Scriptability High → None', '~ Interactive flow Line → Full-screen', '~ Mnemonic load 6 → 22', '~ Shell steps 2 → 1'],
       metrics: { script: { v: 'None', tone: 'bad' }, tui: { v: 'Full-screen', tone: 'good' }, mem: { v: 22, tone: 'warn' }, steps: 1 },
       scene: scene(
         {
@@ -340,15 +343,15 @@ export default {
       ),
     },
     {
-      short: 'CLI server',
+      short: 'Client/server',
       chapter: 'solution',
-      title: 'A CLI server keeps a resident engine scriptable',
+      title: 'A client/server daemon speaks a CLI server protocol',
       body: [
-        'Pressroom’s template renderer takes 800 ms to load fonts on startup, hurting both batch scripts and interactive previews. A <span class="term">CLI server</span> fixes this without sacrificing automation.',
-        '<code>press-renderd</code> stays resident in memory as a daemon and accepts line-oriented text commands over a pipe or local socket.',
-        'Scripts and UI frontends send <code>RENDER</code> commands and read plain text replies, keeping the fast engine inspectable and scriptable.',
+        'Pressroom’s template renderer takes 800 ms to load fonts on startup. A <span class="term">client/server pair</span> (TAOUP p. 317) avoids paying that startup cost on every call with a persistent background daemon.',
+        '<code>press-renderd</code> stays resident in memory as that daemon. Like a TAOUP <span class="term">CLI server</span> (p. 318), it speaks a plain-text stdin/stdout protocol, which <code>inetd</code> normally starts fresh per session.',
+        'Scripts and UI frontends send <code>RENDER</code> commands over a socket or pipe, while operators can test the same text protocol by hand.',
       ],
-      changes: ['+ TUI / editor UI, press-renderd, Rendered pages', '+ Text protocol panel', '− Author, press-watch, 200 diffs, Full-screen TUI trade-offs', '~ Scriptability None → Full', '~ Interactive flow Full-screen → Split', '~ Mnemonic load 22 → 5', '~ Shell steps 1 → 2'],
+      changes: ['+ TUI / editor UI, press-renderd, Rendered pages', '+ Client/server text protocol panel', '− Author, press-watch, 200 diffs, Full-screen TUI trade-offs', '~ Scriptability None → Full', '~ Interactive flow Full-screen → Split', '~ Mnemonic load 22 → 5', '~ Shell steps 1 → 2'],
       metrics: { script: { v: 'Full', tone: 'good' }, tui: 'Split', mem: 5, steps: 2 },
       scene: scene(
         {
@@ -356,7 +359,7 @@ export default {
           client: box(92, 265, 'TUI / editor UI', { icon: 'layers', tone: 'violet', sub: 'frontend caller', w: 164 }),
           server: box(395, 195, 'press-renderd', { icon: 'service', tone: 'orange', sub: 'text RPC daemon', w: 184 }),
           site: site(695, 195, { label: 'Rendered pages', sub: 'warm cache', w: 158 }),
-          proto: panel(400, 405, 'Text protocol over pipe or socket', [
+          proto: panel(400, 405, 'Client/server text protocol', [
             '> RENDER draft.md html',
             '+ OK 18ms out/draft.html',
             '> STATUS',
@@ -378,41 +381,43 @@ export default {
     {
       short: 'Polyvalent',
       chapter: 'technique',
-      title: 'A polyvalent program adapts to pipes, TTYs, and browsers',
+      title: 'A polyvalent program wraps one library API in thin UIs',
       body: [
-        'Sometimes a single entry command must handle both pipes and humans. A <span class="term">polyvalent program</span> checks its CLI flags or whether stdin/stdout is a terminal and switches mode accordingly.',
-        'Piped data runs <code>press</code> as a quiet filter. Interactive flags launch the terminal TUI, or spawn a <b>Web-browser frontend</b> (TAOUP Ch. 11, pp. 322–325) for rich visual page previews.',
-        'Polyvalence bridges callers neatly, though unexpected mode shifts can surprise scripts.',
+        'A <span class="term">polyvalent program</span> (TAOUP p. 321) keeps domain logic in a library with a documented API, then puts several thin UIs over it.',
+        'Those UIs include a batch CLI, a GUI or <b>Web-browser frontend</b> (pp. 322–325), a scripting binding, and optionally a curses TUI.',
+        'A simpler cousin is the dual-mode tool like <code>lynx -dump</code> (p. 320), which switches patterns via flags when no true GUI is needed.',
       ],
-      callout: { kind: 'tip', text: 'Web-browser frontends give high discoverability for layout and graphics without trapping batch work inside a desktop GUI.' },
-      changes: ['+ Author, press dispatcher, and Mode dispatch (Filter, TUI, Web preview)', '− TUI / editor UI, press-renderd, Rendered pages, Text protocol panel', '~ Interactive flow Split → Adaptive', '~ Mnemonic load 5 → 8', '~ Shell steps 2 → 1'],
+      callout: { kind: 'tip', text: 'Web-browser frontends give high ease for layout and graphics without trapping batch work inside a desktop GUI.' },
+      changes: ['+ Author, libpress API, and Thin UI frontends (Batch CLI, Curses TUI, Browser)', '+ Polyvalent vs dual-mode panel', '− TUI / editor UI, press-renderd, Rendered pages, Client/server text protocol panel', '~ Interactive flow Split → Adaptive', '~ Mnemonic load 5 → 8', '~ Shell steps 2 → 1'],
       metrics: { script: 'Full', tui: { v: 'Adaptive', tone: 'good' }, mem: 8, steps: 1 },
       scene: scene(
         {
-          cron: cron(92, 125, { sub: 'non-TTY pipe' }),
-          author: author(92, 265, { sub: 'TTY or --web' }),
-          poly: box(330, 195, 'press', { icon: 'split', tone: 'blue', sub: 'flags + TTY check', w: 162 }),
-          modes: zone(628, 200, 250, 282, 'Polyvalent modes', { tone: 'amber', sub: '1 binary, 3 UIs' }),
-          mFilter: box(628, 120, 'Filter mode', { icon: 'filter', tone: 'green', sub: 'pipe · quiet stdout', w: 176, h: 48 }),
-          mTui: box(628, 202, 'TUI mode', { icon: 'layers', tone: 'violet', sub: 'TTY · full-screen', w: 176, h: 48 }),
-          mWeb: box(628, 284, 'Web preview', { icon: 'globe', tone: 'violet', sub: 'localhost HTTP UI', w: 176, h: 48 }),
-          notes: panel(330, 415, 'Mode selection trade-off', [
-            '+ One binary fits pipes & humans',
-            '+ Browser handles rich previews',
-            '! TTY shifts can surprise scripts',
-          ], { w: 400 }),
+          cron: cron(86, 125, { sub: 'CLI & scripts' }),
+          author: author(86, 265, { sub: 'TUI & browser' }),
+          modes: zone(360, 195, 256, 268, 'Thin UI frontends', { tone: 'amber', sub: 'call shared API' }),
+          mCli: box(360, 122, 'Batch CLI / script', { icon: 'code', tone: 'green', sub: 'flags & scripting API', w: 186, h: 46 }),
+          mTui: box(360, 198, 'Curses TUI', { icon: 'layers', tone: 'violet', sub: 'optional terminal UI', w: 186, h: 46 }),
+          mWeb: box(360, 274, 'Browser / GUI', { icon: 'globe', tone: 'violet', sub: 'Web-browser frontend', w: 186, h: 46 }),
+          poly: box(700, 198, 'libpress', { icon: 'gear', tone: 'blue', sub: 'documented API', w: 158 }),
+          notes: panel(400, 415, 'Polyvalent vs dual-mode (Ch. 11)', [
+            '+ Polyvalent: library API + thin UIs',
+            '+ UIs: CLI, GUI/Web, script, curses',
+            '+ Dual-mode: lynx -dump flag switch',
+            '# Dual-mode skips true GUI demands',
+          ], { w: 420 }),
         },
         {
-          pipeIn: link('cron', 'poly', { label: 'stdin' }),
-          userIn: link('author', 'poly', { label: 'flags / TTY' }),
-          toFilter: link('poly', 'mFilter', { label: 'pipe', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
-          toTui: link('poly', 'mTui', { label: '--tui', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
-          toWeb: link('poly', 'mWeb', { label: '--web', fromSide: 'r', toSide: 'l', labelAt: 0.72 }),
+          pipeIn: link('cron', 'mCli', { label: 'args / scripts', fromSide: 'r', toSide: 'l' }),
+          userTui: link('author', 'mTui', { label: 'keys', fromSide: 'r', toSide: 'l', fromShift: -8 }),
+          userWeb: link('author', 'mWeb', { label: 'HTTP', fromSide: 'r', toSide: 'l', fromShift: 8 }),
+          cliApi: link('mCli', 'poly', { label: 'API call', fromSide: 'r', toSide: 'l', toShift: -12, mid: 0.64, labelAt: 0.34 }),
+          tuiApi: link('mTui', 'poly', { label: 'API call', fromSide: 'r', toSide: 'l', labelAt: 0.45 }),
+          webApi: link('mWeb', 'poly', { label: 'API call', fromSide: 'r', toSide: 'l', toShift: 12, mid: 0.64, labelAt: 0.34 }),
         },
         [
-          { path: ['pipeIn', 'toFilter'], kind: 'line', rate: 1.0 },
-          { path: ['userIn', 'toTui'], kind: 'cmd', rate: 0.7 },
-          { path: ['userIn', 'toWeb'], kind: 'cmd', rate: 0.6 },
+          { path: ['pipeIn', 'cliApi'], kind: 'line', rate: 1.0 },
+          { path: ['userTui', 'tuiApi'], kind: 'cmd', rate: 0.7 },
+          { path: ['userWeb', 'webApi'], kind: 'cmd', rate: 0.6 },
         ],
       ),
     },
@@ -421,11 +426,11 @@ export default {
       chapter: 'tradeoff',
       title: 'Match each Pressroom task to its simplest pattern',
       body: [
-        'Making every tool polyvalent adds code and edge cases. Following TAOUP’s Rule of Diversity, Pressroom keeps polyvalence rare and picks the simplest pattern that fits each task.',
+        'Making every tool polyvalent adds wrapper complexity. Following TAOUP (Ch. 11, p. 320) to choose the simplest interface pattern possible, Pressroom reserves polyvalence for tools needing several UIs.',
         'Batch checks stay sharp Filters, Cantrips, and Compilers. Fast SSH triage stays a TUI, rich page layout uses a browser frontend, and all callers share one resident <code>press-renderd</code> server.',
         'Every caller now gets its own balance of speed, clarity, and automation.',
       ],
-      changes: ['+ press-lint / build, press-watch, press-preview, press-renderd', '+ Pattern chooser panel', '− press dispatcher, Polyvalent modes (Filter, TUI, Web preview)', '− Mode selection trade-off panel', '~ Interactive flow Adaptive → Matched', '~ Mnemonic load 8 → 4'],
+      changes: ['+ press-lint / build, press-watch, press-preview, press-renderd', '+ Pattern chooser panel', '− libpress API, Thin UI frontends (Batch CLI, Curses TUI, Browser)', '− Polyvalent vs dual-mode panel', '~ Interactive flow Adaptive → Matched', '~ Mnemonic load 8 → 4'],
       metrics: { script: { v: 'Full', tone: 'good' }, tui: { v: 'Matched', tone: 'good' }, mem: { v: 4, tone: 'good' }, steps: 1 },
       scene: steadySuite,
     },
@@ -435,11 +440,11 @@ export default {
       title: 'What to remember',
       body: [
         `<ul class="takeaways">
-          <li>Evaluate UIs on four axes: <b>concision</b>, <b>expressiveness</b>, <b>discoverability</b>, and <b>scriptability</b>.</li>
+          <li>Rate UIs on five metrics: <b>concision</b>, <b>expressiveness</b>, <b>ease</b>, <b>transparency</b>, and <b>scriptability</b> (excluding UI discoverability).</li>
           <li>Use <b>Source</b>, <b>Filter</b>, and <b>Sink</b> for pipelines; use <b>Cantrip</b> and <b>Compiler</b> when no streams flow.</li>
-          <li>The <b>ed</b> line REPL stays scriptable via stdin, while <b>roguelike</b> TUIs trade pipes for keystroke speed.</li>
-          <li>A <b>CLI server</b> keeps a resident engine fast and scriptable over plain text commands.</li>
-          <li>Use <b>polyvalent</b> dispatch or a <b>Web frontend</b> selectively when one tool must bridge pipes and humans.</li>
+          <li>The <b>ed</b> line REPL keeps high stdin scriptability (heredocs work blind), while <b>roguelike</b> TUIs trade pipes for speed.</li>
+          <li>A persistent <b>client/server pair</b> skips warm-up costs, while a <b>CLI server</b> speaks plain text lines on stdin/stdout.</li>
+          <li>A <b>polyvalent program</b> wraps one library API in thin UIs; pick the simplest pattern that fits (Ch. 11, p. 320).</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Separating Engine from Interface</b>. How to split a monolith’s core logic from its CLI, TUI, and Web frontends cleanly.' },
