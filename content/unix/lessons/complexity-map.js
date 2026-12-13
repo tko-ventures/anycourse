@@ -33,9 +33,9 @@ const essRow = () => ({
 
 const clearedAccRow = () => ({
   zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (0 ITEMS, 0 BUGS) · CLEARED BY DESIGN', { tone: 'green' }),
-  accSpot: box(152, 108, 'Single press-cfg', {
+  accSpot: box(152, 108, 'press-theme-cfg', {
     icon: 'copy',
-    sub: '1 shared parser (SPOT)',
+    sub: '1 shared theme parser',
     tone: 'green',
     tags: [tag('0 items · -6 bugs', 'green')],
     w: 212,
@@ -131,7 +131,7 @@ export default {
       body: [
         'TAOUP identifies three sources of complexity: <b>Implementation</b> (hard to reason about), <b>Interface</b> (hard to use), and <b>Codebase size</b> (more lines mean more bugs).',
         'Shrinking one source blindly pushes pain onto another. Dumping low-level steps on users is <b>manularity</b>. Packing clever dense tricks is a <b>blivet</b>.',
-        'Dodging unified logic by copy-pasting three per-target parsers triggers the <b>adhocity</b> trap: Open bugs jump from 18 to 21.',
+        'Dodging unified logic by copy-pasting the theme config parser into two tools triggers the <b>adhocity</b> trap: Open bugs jump from 18 to 21.',
       ],
       callout: {
         kind: 'warn',
@@ -140,7 +140,7 @@ export default {
       changes: [
         '− Authors, press-suite, Outputs, and Architecture review (stalled)',
         '+ Codebase size, Implementation, Interface, and Three tradeoff traps (Ch. 13)',
-        '~ Open bugs: 18 → 21 after ad-hoc parser copies (adhocity trap)',
+        '~ Open bugs: 18 → 21 after ad-hoc theme-config copies (adhocity trap)',
       ],
       metrics: { ess: null, opt: null, acc: null, bugs: { v: 21, tone: 'bad' } },
       scene: scene(
@@ -228,7 +228,7 @@ export default {
         zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (5 ITEMS, 17 BUGS) · CUT BY DESIGN', { tone: 'red' }),
         accSpot: box(152, 108, 'SPOT violation', {
           icon: 'copy',
-          sub: '2 dup cfg parsers',
+          sub: '2 dup theme-cfg parsers',
           tone: 'red',
           tags: [tag('2 items · 6 bugs', 'red')],
           w: 212,
@@ -255,18 +255,18 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Optional features', {
-          icon: 'chart',
-          sub: 'preview + ASCII theme',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'legacy v1 compat',
           tone: 'amber',
-          tags: [tag('2 items · 3 bugs', 'amber')],
+          tags: [tag('1 item · 2 bugs', 'amber')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'amber',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'amber')],
           w: 212,
         }),
         ...essRow(),
@@ -299,7 +299,7 @@ export default {
         zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (3 ITEMS, 11 BUGS) · CUT BY DESIGN', { tone: 'red' }),
         accSpot: box(152, 108, 'SPOT violation', {
           icon: 'copy',
-          sub: '2 dup cfg parsers',
+          sub: '2 dup theme-cfg parsers',
           tone: 'red',
           tags: [tag('2 items · 6 bugs', 'red')],
           w: 212,
@@ -326,18 +326,18 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Optional features', {
-          icon: 'chart',
-          sub: 'preview + ASCII theme',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'legacy v1 compat',
           tone: 'amber',
-          tags: [tag('2 items · 3 bugs', 'amber')],
+          tags: [tag('1 item · 2 bugs', 'amber')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'amber',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'amber')],
           w: 212,
         }),
         ...essRow(),
@@ -368,7 +368,7 @@ export default {
         zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (2 ITEMS, 6 BUGS) · CUT BY DESIGN', { tone: 'red' }),
         accSpot: box(152, 108, 'SPOT violation', {
           icon: 'copy',
-          sub: '2 dup cfg parsers',
+          sub: '2 dup theme-cfg parsers',
           tone: 'red',
           tags: [tag('2 items · 6 bugs', 'red')],
           w: 212,
@@ -395,18 +395,18 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Optional features', {
-          icon: 'chart',
-          sub: 'preview + ASCII theme',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'legacy v1 compat',
           tone: 'amber',
-          tags: [tag('2 items · 3 bugs', 'amber')],
+          tags: [tag('1 item · 2 bugs', 'amber')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'amber',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'amber')],
           w: 212,
         }),
         ...essRow(),
@@ -418,8 +418,8 @@ export default {
       short: 'SPOT rule',
       title: 'Eliminate SPOT duplication',
       body: [
-        'The final Accidental cell sits under Codebase size: violating the SPOT rule. Remember the ad-hoc copies from Step 2? Two tools still maintain separate config parsers.',
-        'Folding both parsers into one shared <code>press-cfg</code> library follows the Single Point of Truth rule without hiding logic behind clever tricks.',
+        'The final Accidental cell sits under Codebase size: violating the SPOT rule. Remember the ad-hoc copies from Step 2? Two tools (<code>press-export</code> and <code>press-preview</code>) still maintain separate theme-config parsers.',
+        'Folding both into one shared <code>press-theme-cfg</code> module (separate from core’s <code>press-cfg</code>) obeys SPOT without clever tricks.',
         'Accidental reaches 0, and Open bugs drop from 10 to 4 without removing a single user-visible feature.',
       ],
       callout: {
@@ -427,7 +427,7 @@ export default {
         text: 'All three accidental causes (non-orthogonality, premature optimization, and SPOT duplication) vanish through better design alone.',
       },
       changes: [
-        '~ Codebase accidental: SPOT violation → Single press-cfg',
+        '~ Codebase accidental: SPOT violation → press-theme-cfg',
         '~ Accidental: 2 → 0',
         '~ Open bugs: 10 → 4',
       ],
@@ -435,9 +435,9 @@ export default {
       scene: scene({
         ...colHeaders(),
         zAcc: zone(400, 104, 760, 132, 'ACCIDENTAL (0 ITEMS, 0 BUGS) · CLEARED BY DESIGN', { tone: 'green' }),
-        accSpot: box(152, 108, 'Single press-cfg', {
+        accSpot: box(152, 108, 'press-theme-cfg', {
           icon: 'copy',
-          sub: '1 shared parser (SPOT)',
+          sub: '1 shared theme parser',
           tone: 'green',
           tags: [tag('0 items · -6 bugs', 'green')],
           w: 212,
@@ -464,18 +464,18 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Optional features', {
-          icon: 'chart',
-          sub: 'preview + ASCII theme',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'legacy v1 compat',
           tone: 'amber',
-          tags: [tag('2 items · 3 bugs', 'amber')],
+          tags: [tag('1 item · 2 bugs', 'amber')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'amber',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'amber')],
           w: 212,
         }),
         ...essRow(),
@@ -487,10 +487,10 @@ export default {
     {
       chapter: 'technique',
       short: 'Trim optional',
-      title: 'Trim low-value optional chrome',
+      title: 'Trim low-value optional extras',
       body: [
-        'With Accidental at 0, only 4 Optional items and 3 Essential items remain. In TAOUP’s matrix, the middle Optional cell is labeled “everything else” for all optional features.',
-        'Cutting optional complexity requires changing project objectives, not refactoring. The team reviews telemetry and drops the animated ASCII spinner, which held 2 terminal-resize bugs.',
+        'With Accidental at 0, only 4 Optional items and 3 Essential items remain. In TAOUP’s matrix, the middle Optional cell, implementation, is driven by “everything that touches a project.”',
+        'Cutting optional complexity requires changing project objectives, not refactoring. The team reviews usage data and drops legacy v1 format compatibility, which held 2 edge-case bugs.',
         'Optional drops from 4 to 3, and Open bugs drop from 4 to 2.',
       ],
       callout: {
@@ -498,7 +498,7 @@ export default {
         text: 'Cutting an optional item is a product decision: ask whether user value justifies its ongoing maintenance cost.',
       },
       changes: [
-        '~ Optional features → Live preview (animated ASCII theme cut)',
+        '~ Implementation optional: legacy v1 compat cut (0 items · -2 bugs)',
         '~ Optional: 4 → 3',
         '~ Open bugs: 4 → 2',
       ],
@@ -514,22 +514,22 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Live preview', {
-          icon: 'chart',
-          sub: 'ASCII theme cut',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'v1 compat cut',
           tone: 'green',
-          tags: [tag('1 item · 1 bug', 'slate')],
+          tags: [tag('0 items · -2 bugs', 'green')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'amber',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'amber')],
           w: 212,
         }),
         ...essRow(),
-        mapRule: note(400, 478, 'Optional trim: removing low-value ASCII theme leaves 1 optional bug', {
+        mapRule: note(400, 478, 'Optional trim: dropping low-value v1 compat leaves 1 optional bug', {
           tone: 'slate',
         }),
       }),
@@ -541,14 +541,14 @@ export default {
       body: [
         'Encouraged by lower bug counts, a purist proposes deleting live preview and <code>--verbose</code> trace too. Open bugs fall to 1, and Optional drops to 1.',
         'TAOUP warns in “When Simplicity Is Not Enough” against turning minimalism into a “mere hair shirt” of self-denial.',
-        'Worse, forcing authors to run <code>dot</code> and manual diffs by hand dumps toil onto users. The manularity trap returns.',
+        'Worse, forcing authors to re-render previews and diff traces by hand dumps toil onto users. The manularity trap returns.',
       ],
       callout: {
         kind: 'warn',
         text: 'Simplicity is a means to reliable, usable software, not ascetic punishment. Never push toil onto users just to shrink your codebase.',
       },
       changes: [
-        '~ Live preview and Convenience UX marked down (manularity pushed onto users)',
+        '~ Interface optional: Convenience UX cut (manularity pushed onto users)',
         '~ Optional: 3 → 1 (over-cut)',
         '~ Open bugs: 2 → 1',
       ],
@@ -564,17 +564,16 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Preview removed', {
-          icon: 'alert',
-          sub: 'manual graph renders',
-          tone: 'red',
-          tags: [tag('manularity trap', 'red')],
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'v1 compat cut',
+          tone: 'green',
+          tags: [tag('0 items · 0 bugs', 'slate')],
           w: 212,
-          state: 'down',
         }),
-        optUx: box(648, 252, '--verbose removed', {
+        optUx: box(648, 252, 'UX features cut', {
           icon: 'alert',
-          sub: 'manual trace diffs',
+          sub: 'manual preview & diff',
           tone: 'red',
           tags: [tag('manularity trap', 'red')],
           w: 212,
@@ -600,7 +599,7 @@ export default {
         text: 'Stop cutting once Accidental is 0 and Optional holds only features worth their bug budget. Respect the remaining Essential core.',
       },
       changes: [
-        '~ Live preview and Convenience UX restored (manularity avoided)',
+        '~ Interface optional: Convenience UX restored (manularity avoided)',
         '~ Optional: 1 → 3',
         '~ Open bugs: 1 → 2 (1 optional, 1 essential)',
       ],
@@ -616,18 +615,18 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Live preview', {
-          icon: 'chart',
-          sub: 'high author value',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'v1 compat cut',
           tone: 'blue',
-          tags: [tag('1 item · 1 bug', 'blue')],
+          tags: [tag('0 items · 0 bugs', 'slate')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'blue',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'blue')],
           w: 212,
         }),
         ...essRow(),
@@ -645,7 +644,7 @@ export default {
           '<li><b>Three sources, three traps:</b> balance Implementation, Interface, and Codebase size to avoid <b>manularity</b>, <b>blivets</b>, and <b>adhocity</b>.</li>' +
           '<li><b>Three kinds:</b> <b>essential</b> belongs to the problem, <b>optional</b> serves chosen features, and <b>accidental</b> is design waste.</li>' +
           '<li><b>Three accidental culprits:</b> non-orthogonal interfaces, premature optimization, and SPOT duplication cause most preventable bugs.</li>' +
-          '<li><b>Match the remedy:</b> refactor accidental waste, trim optional chrome by goals (no hair shirt), and cut essence via epiphany.</li>' +
+          '<li><b>Match the remedy:</b> refactor accidental waste, trim optional extras by goals (no hair shirt), and cut essence via epiphany.</li>' +
           '</ul>',
       ],
       callout: {
@@ -664,18 +663,18 @@ export default {
           tags: [tag('1 item · 0 bugs', 'slate')],
           w: 212,
         }),
-        optEng: box(400, 252, 'Live preview', {
-          icon: 'chart',
-          sub: 'high author value',
+        optEng: box(400, 252, 'Everything else', {
+          icon: 'gear',
+          sub: 'v1 compat cut',
           tone: 'blue',
-          tags: [tag('1 item · 1 bug', 'blue')],
+          tags: [tag('0 items · 0 bugs', 'slate')],
           w: 212,
         }),
         optUx: box(648, 252, 'Convenience UX', {
           icon: 'user',
-          sub: '--verbose trace',
+          sub: 'preview + --verbose',
           tone: 'blue',
-          tags: [tag('1 item · 0 bugs', 'slate')],
+          tags: [tag('2 items · 1 bug', 'blue')],
           w: 212,
         }),
         ...essRow(),
@@ -691,7 +690,7 @@ export default {
       q: 'To shrink a bloated C parser before release, a developer deletes 200 lines of readable helper code and replaces it with a dense 20-line macro trick that no one else can debug. Which TAOUP trap did they trigger?',
       options: [
         'Manularity: shifting tedious work onto the user interface.',
-        'Blivet: compressing codebase size by spiking implementation complexity.',
+        'Blivet: shrinking code size by making it undebuggable.',
         'Adhocity: duplicating per-case logic to avoid unified design.',
         'Hair shirt: removing useful optional features out of asceticism.',
       ],

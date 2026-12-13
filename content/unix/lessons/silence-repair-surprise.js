@@ -8,14 +8,14 @@ const lint = (o = {}) => box(480, 175, 'press-lint', { icon: 'filter', tone: 'gr
 const pub = (o = {}) => box(705, 175, 'press-publish', { icon: 'gear', tone: 'teal', sub: 'stage 3', ...o });
 const shell = (o = {}) => zone(488, 172, 596, 152, 'Shell (set -o pipefail)', { tone: 'blue', ...o });
 const term = (o = {}) => box(375, 385, 'Terminal', { icon: 'user', tone: 'slate', sub: 'FD 2 (stderr)', ...o });
-const op = (o = {}) => box(705, 385, 'Operator', { icon: 'user', tone: 'slate', sub: 'runs -f', ...o });
+const op = (o = {}) => box(705, 385, 'Operator', { icon: 'user', tone: 'slate', sub: 'runs -n', ...o });
 
 const d2p = (o = {}) => link('draft', 'parse', { label: 'read', ...o });
 const p2l = (o = {}) => link('parse', 'lint', { label: 'FD 1', ...o });
 const l2pub = (o = {}) => link('lint', 'pub', { label: 'FD 1', ...o });
 const p2err = (o = {}) => link('parse', 'term', { label: 'FD 2', tone: 'amber', fromSide: 'b', toSide: 't', toShift: -18, ...o });
 const l2err = (o = {}) => link('lint', 'term', { label: 'FD 2', tone: 'amber', fromSide: 'b', toSide: 't', toShift: 18, ...o });
-const op2pub = (o = {}) => link('op', 'pub', { label: '-f (--force!)', tone: 'red', fromSide: 't', toSide: 'b', toShift: -48, labelAt: 0.28, ...o });
+const op2pub = (o = {}) => link('op', 'pub', { label: '-n (--now!)', tone: 'red', fromSide: 't', toSide: 'b', toShift: -48, labelAt: 0.28, ...o });
 
 const finalScene = scene(
   {
@@ -213,12 +213,12 @@ export default {
       chapter: 'problem',
       title: 'Surprising flags break operator expectations',
       body: [
-        'An operator runs <code>press-publish -f</code> expecting <code>--file</code>, the Unix convention used by <code>tar</code>, <code>awk</code>, and <code>sed</code>.',
-        'Here <code>-f</code> means <code>--force</code> without confirmation. It overwrites live configs and mangles three more output lines.',
+        'An operator runs <code>press-publish -n</code> expecting a dry run, the Unix convention used by <code>make</code> and <code>rsync</code>.',
+        'Here <code>-n</code> means <code>--now</code> without confirmation. It overwrites live configs and mangles three more output lines.',
         '<span class="term">Least surprise</span> means interfaces should match what Unix users already expect, so existing habits and muscle memory stay safe.',
       ],
-      callout: { kind: 'warn', text: '<b>Rule of Least Surprise:</b> reuse familiar flag meanings and never tie destructive edits to an unprompted short flag.' },
-      changes: ['+ Operator passes -f', '~ Corrupt lines 3 → 6', '~ press-publish overwrites target'],
+      callout: { kind: 'warn', text: '<b>Rule of Least Surprise:</b> reuse familiar flag meanings like <code>-n</code> (dry run) instead of flipping a safe preview flag into an unconfirmed live write.' },
+      changes: ['+ Operator passes -n', '~ Corrupt lines 3 → 6', '~ press-publish overwrites target'],
       metrics: { corrupt: { v: 6, tone: 'bad' }, silent: { v: 2, tone: 'bad' }, detectMs: { v: 9000, tone: 'bad' }, exitOk: '0' },
       scene: scene(
         {
@@ -226,10 +226,10 @@ export default {
           parse: parse({ tags: [tag('exits 0 anyway', 'red')] }),
           lint: lint(),
           pub: pub({ state: 'hot', tags: [tag('6 corrupt', 'red')] }),
-          op: op({ x: 595, tags: [tag('expected --file', 'amber')] }),
+          op: op({ x: 595, tags: [tag('expected dry run', 'amber')] }),
           board: panel(260, 385, 'Unexpected flag behavior', [
-            '! press-publish -f',
-            '! -f ran --force, not --file',
+            '! press-publish -n',
+            '! -n ran --now, not dry run',
             '! overwrote live output',
             '# 6 total corrupt lines',
           ]),
@@ -256,7 +256,7 @@ export default {
         'Now <code>press-publish</code> receives pure article lines, so corrupt lines drop to <code>0</code>. Warnings on <code>stderr</code> trim detection from <code>9,000 ms</code> to <code>4,000 ms</code>, though silent drops remain.',
       ],
       callout: { kind: 'tip', text: 'POSIX reserves three standard file descriptors: <code>0</code> for <code>stdin</code>, <code>1</code> for <code>stdout</code>, and <code>2</code> for <code>stderr</code>.' },
-      changes: ['− Operator -f call', '+ Terminal (FD 2 / stderr)', '~ Corrupt lines 6 → 0', '~ Detect time 9000 → 4000 ms'],
+      changes: ['− Operator -n call', '+ Terminal (FD 2 / stderr)', '~ Corrupt lines 6 → 0', '~ Detect time 9000 → 4000 ms'],
       metrics: { corrupt: 0, silent: { v: 2, tone: 'bad' }, detectMs: { v: 4000, tone: 'warn' }, exitOk: '0' },
       scene: scene(
         {
@@ -295,8 +295,8 @@ export default {
         'Detect time drops from <code>4,000 ms</code> to <code>12 ms</code>, and silent drops fall to <code>0</code>.',
       ],
       callout: { kind: 'insight', text: '<b>Fail noisily and fast:</b> a loud non-zero exit saves hours of hunting silent downstream corruption.' },
-      changes: ['~ press-parse aborts with exit 2', '~ Silent drops 2 → 0', '~ Detect time 4000 → 12 ms', '~ Exit status 0 → 2'],
-      metrics: { corrupt: 0, silent: 0, detectMs: { v: 12, tone: 'good' }, exitOk: { v: '2', tone: 'good' } },
+      changes: ['~ press-parse exits 2, pipeline still reports 0', '~ Silent drops 2 → 0', '~ Detect time 4000 → 12 ms'],
+      metrics: { corrupt: 0, silent: 0, detectMs: { v: 12, tone: 'good' }, exitOk: { v: '0', tone: 'warn' } },
       scene: scene(
         {
           draft: draft({ tags: [tag('bad line 14', 'red')] }),
@@ -333,7 +333,7 @@ export default {
         'Enabling <span class="term">pipefail</span> (<code>set -o pipefail</code>) makes the shell return the rightmost non-zero exit code of a pipeline.',
       ],
       callout: { kind: 'tip', text: 'Pair <code>set -euo pipefail</code> in build scripts so an upstream stage cannot fail silently behind a green downstream exit.' },
-      changes: ['+ Shell (set -o pipefail) zone', '~ Downstream exit 0 no longer masks exit 2'],
+      changes: ['+ Shell (set -o pipefail) zone', '~ Downstream exit 0 no longer masks exit 2', '~ Exit status 0 → 2'],
       metrics: { corrupt: 0, silent: 0, detectMs: { v: 12, tone: 'good' }, exitOk: { v: '2', tone: 'good' } },
       scene: scene(
         {
@@ -407,7 +407,7 @@ export default {
         'Keep <code>stdout</code> silent and clean, and emit progress on <code>stderr</code> only when FD <code>2</code> is an interactive terminal (<code>isatty()</code>) or <code>-v</code> is passed.',
         'Pipes and CI scripts stay uncluttered, while interactive operators still see live progress.',
       ],
-      callout: { kind: 'insight', text: 'Tools like <code>curl</code> and <code>git</code> check <code>isatty()</code>: rich feedback for humans on a TTY, pure silence in a pipe.' },
+      callout: { kind: 'insight', text: 'Tools like <code>git</code> check <code>isatty()</code> on FD <code>2</code>: progress for humans on a TTY, silence in a pipe. (<code>curl</code> is a counter-example: it prints its meter in pipes unless you pass <code>-s</code>.)' },
       changes: ['~ stderr adapts via isatty() and -v', '~ Terminal receives optional progress'],
       metrics: { corrupt: 0, silent: 0, detectMs: { v: 12, tone: 'good' }, exitOk: { v: '0', tone: 'good' } },
       scene: finalScene,

@@ -152,7 +152,7 @@ export default {
       why: 'Encapsulation hides private buffers and flags behind a small interface, so other modules cannot reach in and mutate internal invariants.',
     },
     {
-      q: 'A team splits a buggy 3,200-line monolith into 60 micro-files of 25 logical lines each. Why does defect risk go up instead of down?',
+      q: 'A team splits a buggy 3,200-physical-line monolith (~1,600 logical lines) into 60 micro-files of 25 logical lines each. Why does defect risk go up instead of down?',
       options: [
         'Interface glue and hops dominate, pushing files onto the U-curve’s left leg',
         'Unix compilers cannot optimize programs split across more than ten source files',
@@ -190,8 +190,8 @@ export default {
       chapter: 'setup',
       title: 'One 3,200-line module runs everything',
       body: [
-        'Pressroom’s core engine, <code>press-core</code>, ships as a single 3,200-line module handling parsing, MIME lookup, HTML rendering, and mail delivery.',
-        'Every subsystem shares one file and one in-memory struct, with 8 internal data paths linking four routines inside the binary.',
+        'Pressroom’s core engine, <code>press-core</code>, ships as one module of 3,200 physical lines (~1,600 logical lines). It handles parsing, MIME lookup, HTML rendering, and mail delivery.',
+        'Every subsystem shares one file and one in-memory struct, with 8 dependency edges (4 drawn data paths plus shared-struct reads) inside the binary.',
         'In this example, the team tracks 14 open bugs across the release while keeping the single MIME table intact.',
       ],
       callout: { kind: 'insight', text: 'A single-module program has only one external shell, yet its internal routines still depend heavily on each other.' },
@@ -263,7 +263,7 @@ export default {
       chapter: 'problem',
       title: 'Over-splitting into 60 tiny files',
       body: [
-        'To break up the monolith, an engineer chops <code>press-core</code> into 60 micro-modules averaging 25 logical lines of code each.',
+        'To break up the monolith, an engineer chops <code>press-core</code>’s ~1,600 logical lines into 60 micro-modules averaging 25 logical lines of code each.',
         'Every formatting job now bounces through dozens of tiny files, inflating cross-module edges from 14 to 42.',
         'Instead of shrinking, <span class="term">defect density</span> (bugs per thousand lines) rises. With so many seams, defect risk climbs to 30.',
       ],
@@ -477,7 +477,7 @@ export default {
         'Config now flows only through <code>press-cli</code> instead of sneaking straight into parser and asset internals.',
         'Coupling edges fall from 9 to 5, so swapping the HTML buffer inside <code>press-render</code> touches zero lines elsewhere. Defect risk drops to 3.',
       ],
-      callout: { kind: 'tip', text: 'Deep modules hide a rich implementation behind a small public interface, keeping callers insulated from refactors.' },
+      callout: { kind: 'tip', text: 'Good modules hide a rich implementation behind a small API; TAOUP p. 109 calls APIs “choke points between the modules”.' },
       changes: [
         '− SPOT Rule summary and direct bypass (press-cfg → press-parse)',
         '+ Narrow module boundaries panel',

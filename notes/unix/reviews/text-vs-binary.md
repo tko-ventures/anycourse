@@ -29,3 +29,12 @@ Independent review of `content/unix/lessons/text-vs-binary.js` against `docs/REV
 - `npm run content -- unix/text-vs-binary unix/data-metaformats unix/wire-protocols --all` → `3 lessons · 0 likely mistakes (!) · 0 to review (·)`
 - Style check (`node -e`): all 10 steps 58–87 words, 0 sentences > 25 words, 0 em-dashes, 0 straight quotes.
 - Screenshots (`shots/unix--text-vs-binary--*.png`) inspected and removed after verification.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **#3 (`Endianness`)**: Replaced "One bad length byte also scrambles every record behind it." and panel `! 1 bad byte breaks trailing recs` with "One lost or inserted byte also shifts every record behind it." and `! 1 lost byte shifts later recs` (the struct dump has fixed-size records without length fields).
+- **#6 (`Scale wall`)**: Fixed `.newsrc` citation (`pp. 134–135` → `pp. 135–136`) and removed the invented `30k groups` ceiling; now notes Pan switched to a private binary cache for startup lag while TAOUP still judges text the better default, with panel `# Pan: binary .newsrc cache`. Clarified `pwd.db` as `BSD’s pwd.db, built by pwd_mkdb`.
+- **#8 (`PNG chunks`)**: Corrected PNG callout citation from `pp. 135–137` to `pp. 136–137`.
+- **#9 (`Compression`), #10 (`Recap`), & `gzipScene`**: Replaced orphan `1,600 KiB` / `320 KiB` / `28 ms` figures and wrong "Repeated field names" with Step 4's `210 KiB` index shrinking `5×` to `42 KiB` and parsing in `22 ms` ("Repeated words and delimiters"), updating `gzipScene`, `changes`, and `metrics` on Steps 9–10. Kept the 900 KiB PNG referred to consistently as "hero cover images" (Step 7).
+- **Quiz (Q3, Q4)**: Replaced standard `tEXt` in Q3 with private ancillary `prVt` (lowercase `p`, maintaining balanced option lengths `[69, 70, 76, 72]`); updated Q4's index size from `1,600 KiB` to `21,000 KiB` to match Step 6.
+- **Verification**: `npm run validate -- unix/text-vs-binary` (`10 steps · 0 errors · 0 warnings`), `npm run facts -- unix` (`0 names not in unix/facts/unix-reference.json`), `npm run content -- unix/text-vs-binary --all` (`0 likely mistakes (!) · 0 to review (·)`), plus desktop (`1440x900`, steps `3,6,8,9,10`) and phone (`390x844` dark, steps `8,9`) screenshots inspected and removed.

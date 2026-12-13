@@ -31,7 +31,7 @@ const samEng = (o = {}) => box(508, 186, 'File engine', { icon: 'code', tone: 't
 // Step 5: Wily.
 const wilyZone = (o = {}) => zone(396, 182, 430, 196, 'Wily (acme clone)', { tone: 'teal', sub: '6 pp · 7 kLOC (illus.)', ...o });
 const wilyUi = (o = {}) => box(284, 186, 'Chorded UI', { icon: 'layers', tone: 'violet', sub: 'mouse host', w: 162, ...o });
-const wilyRpc = (o = {}) => box(508, 186, 'RPC seam', { icon: 'connector', tone: 'blue', sub: 'calls Unix', w: 162, ...o });
+const wilyRpc = (o = {}) => box(508, 186, 'Command seam', { icon: 'connector', tone: 'blue', sub: 'exec · symbiont RPC', w: 170, ...o });
 
 // Steps 6–7: Pressroom mushy-middle compromise GUI.
 const midZone = (o = {}) => zone(396, 182, 430, 214, 'press-edit (compromise GUI)', { tone: 'red', sub: '85 pp · 65 kLOC (illus.)', ...o });
@@ -42,12 +42,12 @@ const midWall = (o = {}) => box(396, 234, 'No extension seam', { icon: 'lock', t
 // Step 8: Emacs extensible host.
 const emacsZone = (o = {}) => zone(396, 182, 430, 214, 'Emacs (extensible host)', { tone: 'green', sub: '180 pp · 140 kLOC (illus.)', ...o });
 const elisp = (o = {}) => box(284, 148, 'Lisp runtime', { icon: 'code', tone: 'teal', sub: 'dynamic VM', w: 162, ...o });
-const eCore = (o = {}) => box(508, 148, 'Small C core', { icon: 'gear', tone: 'teal', sub: 'buffers + I/O', w: 162, ...o });
+const eCore = (o = {}) => box(508, 148, 'C core', { icon: 'gear', tone: 'teal', sub: 'buffers + I/O', w: 162, ...o });
 const eMode = (o = {}) => box(396, 234, 'press-lint.el', { icon: 'file', tone: 'green', sub: '20-line Lisp mode', w: 248, tags: [tag('2 steps', 'green')], ...o });
 
 // Steps 9–10: Two-pole synthesis.
-const smallPole = (o = {}) => box(396, 118, 'Small pole: ed · Sam · Wily', { icon: 'filter', tone: 'green', sub: '2–9 kLOC · instant CI', w: 270, ...o });
-const emacsPole = (o = {}) => box(396, 232, 'Host pole: Emacs + Lisp', { icon: 'code', tone: 'teal', sub: '140 kLOC · 6 steps in CI', w: 270, tags: [tag('heavy startup', 'amber')], ...o });
+const smallPole = (o = {}) => box(396, 118, 'Small pole: ed · Sam', { icon: 'filter', tone: 'green', sub: '2–9 kLOC · file editing', w: 270, ...o });
+const emacsPole = (o = {}) => box(396, 232, 'Context pole: Emacs · Wily', { icon: 'code', tone: 'teal', sub: 'Lisp host or outboard helpers', w: 270, tags: [tag('Emacs: heavy boot', 'amber')], ...o });
 
 const twoPoleScene = scene(
   {
@@ -56,9 +56,9 @@ const twoPoleScene = scene(
     emacsPole: emacsPole(),
     release: release(),
     tools: tools(),
-    info: panel(396, 405, 'TAOUP Ch. 13: Compromise fails', [
-      '+ Small pole: CI, pipes, quick edits',
-      '+ Host pole: deep Lisp integration',
+    info: panel(396, 405, 'TAOUP Ch. 13: Rule of Minimality', [
+      '+ Small (ed, Sam): just the file',
+      '+ Shared context: Emacs or Wily',
       '! Mid-size compromise: lose both',
     ]),
   },
@@ -66,7 +66,7 @@ const twoPoleScene = scene(
     toSmall: link('author', 'smallPole', { label: 'CI / SSH', labelAt: 0.45 }),
     toHost: link('author', 'emacsPole', { label: 'IDE work', labelAt: 0.45 }),
     smallOut: link('smallPole', 'release', { label: 'patch' }),
-    hostTools: link('emacsPole', 'tools', { label: 'M-x compile' }),
+    hostTools: link('emacsPole', 'tools', { label: 'M-x / exec' }),
   },
   [
     { path: ['toSmall', 'smallOut'], kind: 'line', rate: 1.1 },
@@ -99,23 +99,23 @@ export default {
       q: 'Pressroom’s nightly CI script needs to insert a release date header into <code>release.md</code> inside a headless container pipe. Which editor fits best, and why?',
       options: [
         'A mid-size GUI editor, because toolbar buttons prevent regex mistakes',
-        'ed, because its silent line REPL reads scripted commands from stdin',
+        'ed, because it reads scripted line commands from stdin with no screen UI',
         'Wily, because mouse chording replaces shell redirection in headless CI',
         'vi, because insert mode automatically formats Markdown tables in pipes',
       ],
       answer: 1,
-      why: '<code>ed</code> carries no screen UI or startup bloat. It reads line commands directly from standard input, making it ideal for automated scripts and CI pipes.',
+      why: '<code>ed</code> carries no screen UI or startup bloat. With <code>-s</code> to suppress byte counts, it reads line commands straight from standard input in CI pipes.',
     },
     {
       q: 'An engineer proposes adding 40 hardcoded toolbar buttons and dialog panes to <code>press-edit</code> without an embedded scripting language. According to TAOUP Ch. 13, what trap does this hit?',
       options: [
         'The minimal pole: users must memorize cryptic regex line numbers',
         'The extensible-host trap: Lisp packages slow down every shell pipe',
-        'The mushy middle: high codebase complexity with no programmability',
+        'The adhocity trap: hardwired C features pile up without scripting',
         'The separation trap: splitting UI from engine breaks local undo',
       ],
       answer: 2,
-      why: 'Mid-size compromises fail because you pay the maintenance cost of a large codebase without gaining an extension language to automate new workflows.',
+      why: 'TAOUP Ch. 13 calls this the <b>adhocity trap</b> (pp. 351, 353): adding hardwired features without an extension language lands in the unstable middle ground (what this lesson calls the mushy middle).',
     },
     {
       q: 'How do <code>Sam</code> and <code>Wily</code> avoid piling hundreds of special-purpose C features into their editor binaries?',
@@ -126,7 +126,7 @@ export default {
         'They compile each user keystroke directly into static native C plugins',
       ],
       answer: 0,
-      why: '<code>Sam</code> isolates a lean back-end engine from its display front-end, while <code>Wily</code> delegates search, builds, and diffs to external Unix programs over a thin RPC seam.',
+      why: '<code>Sam</code> isolates a lean back-end engine from its display front-end, while <code>Wily</code> runs external Unix commands via middle-click execution and exposes a tiny RPC seam for symbiont helpers.',
     },
     {
       q: 'Why does <code>Emacs</code> avoid the mushy middle despite having a much larger codebase and manual than <code>ed</code> or <code>Sam</code>?',
@@ -134,10 +134,10 @@ export default {
         'It removes all keybindings and relies exclusively on mouse chording',
         'It compiles every user workflow into a frozen C menu before shipping',
         'It hides all internal state so users never inspect or change commands',
-        'It acts as an extensible host running Lisp packages over a core runtime',
+        'It runs an extensible host driving subprocesses in one shared context',
       ],
       answer: 3,
-      why: 'TAOUP Ch. 13 distinguishes bloat from extensibility: <code>Emacs</code> earns its footprint because its Lisp environment lets users script and compose whole workflows.',
+      why: 'TAOUP Ch. 13 notes Emacs Lisp itself is replaceable; <code>Emacs</code> succeeds because it controls subprocesses and shares one context (buffers, compile output, version control) across tools, so its optional complexity buys something.',
     },
   ],
   steps: [
@@ -182,12 +182,12 @@ export default {
     {
       short: 'ed',
       chapter: 'technique',
-      title: 'ed: minimalist, silent, and scriptable',
+      title: 'ed: minimalist, terse, and scriptable',
       body: [
-        '<code>ed</code> is Unix’s original line editor: a silent command loop reading regex line addresses from <code>stdin</code> with no screen UI.',
+        '<code>ed</code> is Unix’s original line editor: a terse command loop reading regex line addresses from <code>stdin</code> with no screen UI.',
         'In Pressroom’s illustrative benchmark, <code>ed</code> sits at 2 manual pages and 2 kLOC. A scripted CI patch finishes in 4 task steps cleanly.',
       ],
-      callout: { kind: 'tip', text: 'Because <code>ed</code> writes nothing unless asked, CI scripts can pipe commands straight into <code>ed -s release.md</code>.' },
+      callout: { kind: 'tip', text: 'With <code>-s</code>, <code>ed</code> prints nothing but errors, so CI scripts can pipe commands straight into <code>ed -s release.md</code>.' },
       changes: [
         '− Five-editor benchmark (1. CI batch patch, 2. SSH prose edit, 3. Multi-file build)',
         '+ ed (line editor)',
@@ -306,8 +306,8 @@ export default {
       chapter: 'technique',
       title: 'Wily delegates heavy work to Unix tools',
       body: [
-        'Modeled on Plan 9’s <code>acme</code>, <code>Wily</code> strips internal features even further. Instead of coding search or builds inside C, it wires mouse chording to an RPC message seam.',
-        'That seam delegates heavy jobs to <code>grep</code> and <code>make</code>. Illustrative footprint drops to 6 manual pages and 7 kLOC, with 5 task steps.',
+        'Modeled on Plan 9’s <code>acme</code>, <code>Wily</code> strips internal features even further. Middle-clicking text runs it as a command, so <code>grep</code> and <code>make</code> do the heavy work outside the editor.',
+        'Richer helpers (“symbionts”) talk to <code>Wily</code> over a tiny RPC interface. Illustrative footprint drops to 6 manual pages and 7 kLOC, with 5 task steps.',
       ],
       callout: { kind: 'tip', text: '<code>Wily</code> keeps its core tiny via composition, though heavy mouse chording limits pure keyboard or headless work.' },
       changes: [
@@ -334,7 +334,7 @@ export default {
           toWily: link('author', 'wilyUi', { label: 'chord' }),
           wilyBus: link('wilyUi', 'wilyRpc', { label: 'msg' }),
           wilyOut: link('wilyRpc', 'release', { label: 'text', labelAt: 0.72 }),
-          wilyTools: link('wilyRpc', 'tools', { label: 'RPC' }),
+          wilyTools: link('wilyRpc', 'tools', { label: 'exec' }),
         },
         [
           { path: ['toWily', 'wilyBus', 'wilyTools'], kind: 'cmd', rate: 1.1 },
@@ -348,11 +348,12 @@ export default {
       title: 'Mid-size compromises fall into the mushy middle',
       body: [
         'Ignoring TAOUP’s rule that “compromise doesn’t work”, Pressroom builds <code>press-edit</code>: a mid-weight GUI with 40 hardwired dialog panes and no scriptable runtime.',
-        'It lands in the <span class="term">mushy middle</span>: software too complex to stay simple, yet too rigid to program. Illustrative size balloons to 85 manual pages, 65 kLOC, and 11 clicks.',
+        'It hits TAOUP’s adhocity trap in what we’ll call the <span class="term">mushy middle</span>: software too complex to stay simple, yet too rigid to program.',
+        'TAOUP p. 354 warns “the middle ground is unstable.” Illustrative size balloons to 85 manual pages, 65 kLOC, and 11 clicks.',
       ],
       callout: { kind: 'warn', text: 'TAOUP Ch. 13 warns that mid-size compromises deliver neither Unix composability nor full programmability.' },
       changes: [
-        '− Wily (acme clone) (Chorded UI, RPC seam)',
+        '− Wily (acme clone) (Chorded UI, Command seam)',
         '+ press-edit (compromise GUI)',
         '~ Manual size 6 → 85 pp, Codebase 7 → 65 kLOC, Task steps 5 → 11, Fit score Mushy',
       ],
@@ -434,9 +435,9 @@ export default {
       title: 'Emacs earns its size as an extensible host',
       body: [
         '<code>Emacs</code> looks huge at an illustrative 180 manual pages and 140 kLOC, yet TAOUP Ch. 13 shows why it succeeds instead of collapsing.',
-        '<code>Emacs</code> acts as an <span class="term">extensible host</span>: a compact C core running a full Lisp runtime where users script new workflows. A 20-line <code>press-lint.el</code> mode drops release work to 2 steps.',
+        '<code>Emacs</code> acts as an <span class="term">extensible host</span>: a C core (buffers, display, I/O) running a full Lisp runtime where users script new workflows. A 20-line <code>press-lint.el</code> mode drops release work to 2 steps.',
       ],
-      callout: { kind: 'insight', text: '<code>Emacs</code> keeps Unix craft alive at large scale by exposing inspectable Lisp buffers that invoke <code>grep</code> and <code>make</code> cleanly.' },
+      callout: { kind: 'insight', text: '<code>Emacs</code> earns its size by binding events to commands, driving subprocesses, and sharing one context across buffers, builds, and tools.' },
       changes: [
         '− press-edit (compromise GUI) (48 GUI panes, C monolith, No extension seam)',
         '+ Emacs (extensible host)',
@@ -453,9 +454,9 @@ export default {
           release: release(),
           tools: tools(),
           info: panel(396, 412, 'Benchmark: Emacs (illustrative)', [
-            '+ 3. Multi-file: 2 steps via Lisp',
-            '+ press-lint.el calls grep & make',
-            '+ size buys full programmability',
+            '+ 3. Multi-file: 2 steps via hooks',
+            '+ press-lint.el drives grep & make',
+            '+ shared context across all tools',
           ]),
         },
         {
@@ -478,12 +479,12 @@ export default {
       title: 'Pick a pole: tiny tool or extensible host',
       body: [
         'Even an extensible host has real weight. Booting a 140 kLOC runtime for a one-line CI pipe patch takes 6 setup steps and warm-up overhead compared to <code>ed</code>.',
-        'TAOUP Ch. 13’s verdict is clear: compromise doesn’t work. Pick small composable tools (<code>ed</code>, <code>Sam</code>, <code>Wily</code>) or a full Lisp host (<code>Emacs</code>), and skip the middle.',
+        'TAOUP’s verdict: compromise doesn’t work. Choose the shared context you need (Rule of Minimality): small tools (<code>ed</code>, <code>Sam</code>) when editing just the file. Pick a framework (<code>Emacs</code>, or <code>Wily</code>’s outboard helpers) when editing must share context with builds, mail, and debuggers.',
       ],
-      callout: { kind: 'tip', text: 'Use minimal Unix tools for quick scripts and single-purpose jobs, and reserve heavy programmable hosts for deep integrated work.' },
+      callout: { kind: 'tip', text: 'Use minimal Unix tools for quick scripts and single-purpose jobs, and reserve shared-context hosts for deep integrated work.' },
       changes: [
-        '− Emacs (extensible host) (Lisp runtime, Small C core, press-lint.el)',
-        '+ Small pole: ed · Sam · Wily, Host pole: Emacs + Lisp',
+        '− Emacs (extensible host) (Lisp runtime, C core, press-lint.el)',
+        '+ Small pole: ed · Sam, Context pole: Emacs · Wily',
         '~ Task steps 2 → 6, Fit score Two poles',
       ],
       metrics: { pages: 180, kLoc: 140, steps: 6, fit: 'Two poles' },
@@ -495,11 +496,11 @@ export default {
       title: 'What the five editors teach about size',
       body: [
         `<ul class="takeaways">
-          <li><b><code>ed</code> wins minimalism:</b> a silent line REPL over standard input still beats visual tools in automated scripts.</li>
+          <li><b><code>ed</code> wins minimalism:</b> a terse line REPL over standard input (with <code>-s</code> to quiet byte counts) beats visual tools in scripts.</li>
           <li><b><code>vi</code> shows ad-hoc drag:</b> a modal editor gives touch-typing speed, yet hardwired C features add weight without programmability.</li>
-          <li><b><code>Sam</code> and <code>Wily</code> stay lean:</b> separating the UI from a clean engine or delegating to Unix tools avoids bloat.</li>
-          <li><b>Avoid the mushy middle:</b> mid-size compromises pay high complexity costs without offering an extension language.</li>
-          <li><b>Pick one of two poles:</b> build small sharp tools that compose, or commit to an extensible host like <code>Emacs</code>.</li>
+          <li><b><code>Sam</code> and <code>Wily</code> stay lean:</b> separating the UI from a clean engine or running external Unix tools avoids bloat.</li>
+          <li><b>Avoid the mushy middle:</b> mid-size compromises hit the adhocity trap with high complexity and no extension language.</li>
+          <li><b>Choose your shared context:</b> pick small tools (<code>ed</code>, <code>Sam</code>) for files alone, or <code>Emacs</code> / <code>Wily</code> helpers for shared workflows.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Why Text Beats Binary (Until It Doesn’t)</b>. Why plain text files outlive brittle binary structs, and when binary wins back.' },

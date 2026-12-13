@@ -13,10 +13,10 @@ const mHtml = (o = {}) => box(485, 292, 'HTML', { icon: 'gear', tone: 'teal', su
 const mMail = (o = {}) => box(485, 148, 'Mailer', { icon: 'mail', tone: 'orange', sub: 'global buf', ...o });
 
 // Modular Unix stages (Steps 4–6, 8–10).
-const pParse = (o = {}) => box(175, 235, 'press-parse', { icon: 'filter', tone: 'green', sub: 'parse', ...o });
-const pHtml = (o = {}) => box(385, 235, 'press-html', { icon: 'gear', tone: 'teal', sub: 'render', ...o });
-const pSend = (o = {}) => box(595, 235, 'press-send', { icon: 'mail', tone: 'orange', sub: 'deliver', ...o });
-const rules = (o = {}) => box(595, 95, 'rules.conf', { icon: 'file', tone: 'blue', sub: 'who & when', ...o });
+const pParse = (o = {}) => box(165, 235, 'press-parse', { icon: 'filter', tone: 'green', sub: 'parse', ...o });
+const pHtml = (o = {}) => box(385, 235, 'press-html', { icon: 'gear', tone: 'teal', sub: 'render + resize', ...o });
+const pSend = (o = {}) => box(605, 235, 'press-send', { icon: 'mail', tone: 'orange', sub: 'deliver', ...o });
+const rules = (o = {}) => box(605, 95, 'rules.conf', { icon: 'file', tone: 'blue', sub: 'who & when', ...o });
 
 // Existing Unix tools snapped into the pipe in Step 5.
 const grepBox = (o = {}) => box(280, 100, 'grep', { icon: 'filter', tone: 'green', sub: 'drop drafts', ...o });
@@ -46,7 +46,7 @@ const seamScene = scene(
   {
     draft: draft(),
     pParse: pParse({ sub: 'parse · v1' }),
-    pHtml: pHtml({ label: 'press-html2', sub: 'fast render', tags: [tag('swapped', 'green')] }),
+    pHtml: pHtml({ label: 'press-html2', sub: 'fast render + resize', tags: [tag('swapped', 'green')] }),
     pSend: pSend(),
     rules: rules(),
     readers: readers(),
@@ -100,35 +100,35 @@ export default {
         'Splitting removes the need to test image resizing',
       ],
       answer: 1,
-      why: 'Modularity hides internal memory behind a small boundary. A bug inside the resizer cannot silently overwrite the HTML formatter’s private buffers.',
+      why: 'Modularity hides internal memory behind a small boundary. A bug inside one stage cannot silently overwrite another stage’s private buffers.',
     },
     {
-      q: 'A team wants to drop draft articles and count output lines from <code>press-parse</code> without editing Pressroom’s code. Which rule makes that work?',
+      q: 'A team wants to drop draft articles and count HTML lines from <code>press-html</code> without editing Pressroom’s code. Which rule makes that work?',
       options: [
-        'Rule of Parsimony: rewrite the parser with extra flags',
-        'Rule of Separation: move counts into a config file',
+        'Rule of Parsimony: rewrite the formatter with extra flags',
+        'Rule of Separation: move line counts into a config file',
         'Rule of Composition: connect tools over plain text streams',
       ],
       answer: 2,
-      why: 'Because <code>press-parse</code> emits plain text on standard output, existing tools like <code>grep</code> and <code>wc</code> snap straight into the pipeline.',
+      why: 'Because <code>press-parse</code> and <code>press-html</code> emit plain text on standard output, existing tools like <code>grep</code>, <code>tee</code>, and <code>wc</code> snap straight into the pipeline.',
     },
     {
       q: 'Marketing wants to change who receives Tuesday previews every week while delivery code stays untouched. What should move out of <code>press-send</code>?',
       options: [
-        'The policy rules, into an external configuration file',
-        'The SMTP socket logic, into author Markdown drafts',
-        'The HTML formatter, into one shared binary loop',
+        'The recipient rules, into an external config file',
+        'The SMTP delivery engine, into a shared C library',
+        'The schedule tables, into compiled C header files',
       ],
       answer: 0,
-      why: 'The Rule of Separation splits mechanism (how mail is sent) from policy (who gets it and when). Editing a rule file needs no engine rebuild.',
+      why: 'The Rule of Separation splits mechanism (how mail is sent) from policy (who gets it and when). Moving policy into an external file avoids touching or rebuilding engine code.',
     },
     {
       q: 'An engineer proposes replacing four working Unix tools with a 20,000-line <code>press-v2</code> framework carrying 18 options “for future flexibility”. What is the strongest Unix objection?',
       options: [
-        'Big frameworks cannot parse Markdown or send email',
-        'Text pipes remove all boundary and parsing costs',
-        'Separated Unix tools only work when written in C',
-        'Big rewrites add complexity without a proven gap',
+        'Only rewrite after profiling proves v1 is too slow',
+        'Small tools belong in one process once teams add hooks',
+        'Frameworks are fine once plugin formats are versioned',
+        'Big rewrites multiply bugs without a proven failure',
       ],
       answer: 3,
       why: 'The <b>Rule of Parsimony</b> warns against writing big new programs unless small parts clearly fail. Premature frameworks multiply API surface and bugs without solving a real failure.',
@@ -238,9 +238,10 @@ export default {
       title: 'Split into small, clear parts',
       body: [
         'Pressroom applies the Unix cure, the Rule of Modularity: write simple parts connected by clean interfaces. <span class="term">Modularity</span> keeps each program focused on one job with private memory.',
-        '<code>press-all</code> splits into 3 small tools: <code>press-parse</code>, <code>press-html</code>, and <code>press-send</code>. Guided by the Rule of Clarity, each stage reads plain text and writes plain text, dropping bugs to 2.',
+        '<code>press-all</code> splits into 3 small tools: <code>press-parse</code>, <code>press-html</code> (rendering and thumbnail resizing), and <code>press-send</code>.',
+        'Each stage reads plain text from <code>stdin</code> (standard input) and passes text through a <code>|</code> pipe. Each stays small enough to read in one sitting (Rule of Clarity), dropping bugs to 2.',
       ],
-      callout: { kind: 'insight', text: 'Rule of Clarity: clarity beats cleverness. Three readable 400-line programs beat one 14,000-line maze.' },
+      callout: { kind: 'insight', text: 'Rule of Clarity: clarity beats cleverness. Three readable programs with narrow seams beat one 14,000-line maze.' },
       changes: [
         '− press-all (Parser, Resizer, HTML, Mailer) & Internal struct dump',
         '+ press-parse, press-html, press-send',
@@ -275,10 +276,10 @@ export default {
       title: 'Connect stages with plain text pipes',
       body: [
         '<span class="term">Composition</span> means designing programs to connect with other tools over plain text streams, putting the Rule of Composition in action.',
-        'Need to skip draft notes and count lines? Pipe <code>press-parse</code> through <code>grep</code>, then branch <code>press-html</code> into <code>wc</code>. Zero Pressroom code edits cuts effort to 3 hours.',
+        'Need to skip draft notes and count HTML lines? Pipe <code>press-parse</code> through <code>grep</code>, then split <code>press-html</code> with <code>tee</code> (which duplicates a stream) into <code>wc</code>. Zero Pressroom code edits cuts effort to 3 hours.',
       ],
       callout: { kind: 'tip', text: 'Design programs to connect with other programs: every new pipeline combination becomes free.' },
-      changes: ['− Rule of Modularity', '+ grep, wc -l', '+ Shell pipeline', '~ Change time 6 → 3 h', '~ Bugs 2 → 1'],
+      changes: ['− Rule of Modularity', '+ grep, wc -l', '+ Shell pipeline', '~ Input link stdin → read', '~ Change time 6 → 3 h', '~ Bugs 2 → 1'],
       metrics: { parts: 3, apis: 2, effort: 3, bugs: 1 },
       scene: scene(
         {
@@ -292,12 +293,12 @@ export default {
           pipe: panel(330, 405, 'Shell pipeline', [
             '> press-parse draft.md',
             '  | grep -v "^DRAFT:"',
-            '  | press-html | press-send',
-            '# wc -l inspects the same stream',
+            '  | press-html',
+            '  | tee >(wc -l) | press-send',
           ]),
         },
         {
-          lIn: link('draft', 'pParse', { label: 'stdin', fromSide: 'b', toSide: 'l' }),
+          lIn: link('draft', 'pParse', { label: 'read', fromSide: 'b', toSide: 'l' }),
           lToGrep: link('pParse', 'grepBox', { label: '|', fromSide: 't', toSide: 'l' }),
           lFromGrep: link('grepBox', 'pHtml', { label: '|', fromSide: 'b', toSide: 'l' }),
           lToWc: link('pHtml', 'wcBox', { label: 'tee', fromSide: 't', toSide: 'l', labelAt: 0.7 }),
@@ -320,7 +321,7 @@ export default {
         '<span class="term">Policy</span> covers the fast-changing rules (who receives mail and when) kept outside engine code. Extracting <code>rules.conf</code> leaves <code>press-send</code> untouched, cutting change effort to 2 hours.',
       ],
       callout: { kind: 'insight', text: 'Rule of Separation: separate policy from mechanism; separate interfaces from engines. Mechanisms age in years; policies shift in days.' },
-      changes: ['− grep, wc -l, Shell pipeline', '+ rules.conf', '+ Mechanism vs policy', '~ Parts 3 → 4, API surface 2 → 3', '~ Change time 3 → 2 h'],
+      changes: ['− grep, wc -l, Shell pipeline', '+ rules.conf', '+ Mechanism vs policy', '~ Input link read → stdin', '~ Parts 3 → 4, API surface 2 → 3', '~ Change time 3 → 2 h'],
       metrics: { parts: 4, apis: 3, effort: 2, bugs: 1 },
       scene: scene(
         {
@@ -411,7 +412,7 @@ export default {
         {
           draft: draft(),
           pParse: pParse(),
-          pHtml: pHtml({ label: 'press-html2', sub: 'fast render', tags: [tag('swapped · 1 hr', 'green')] }),
+          pHtml: pHtml({ label: 'press-html2', sub: 'fast render + resize', tags: [tag('swapped · 1 hr', 'green')] }),
           pSend: pSend(),
           rules: rules(),
           readers: readers(),
@@ -438,7 +439,7 @@ export default {
       title: 'Every seam carries a boundary tax',
       body: [
         'Splitting programs is not free. Each stage must format and re-parse text across process boundaries instead of reading shared structs directly in memory.',
-        'Those 3 seams also demand stable, versioned contracts so a change in <code>press-parse</code> never breaks <code>press-html2</code>. That boundary discipline adds roughly 2 hours of contract care.',
+        'Those 2 pipe seams and the <code>rules.conf</code> format also demand stable contracts so changes in <code>press-parse</code> never break <code>press-html2</code>. That boundary discipline adds about 1 hour of contract care.',
       ],
       callout: { kind: 'insight', text: 'You trade zero-copy memory pointers for process isolation, inspectable streams, and independent upgrades.' },
       changes: ['− Swap one stage in 1 hr', '+ The tax at every seam', '~ Pipe seams labeled with v1 contracts', '~ Change time 1 → 2 h'],

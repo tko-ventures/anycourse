@@ -27,3 +27,14 @@ Independent review of `content/unix/lessons/modularity-size.js` against `docs/RE
 - `npm run facts -- unix` → `109 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/modularity-size --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–10 and phone step 6; PNGs deleted from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **Step 8 callout (`modularity-size.js`)**: Replaced the unattributed Ousterhout term "Deep modules" with TAOUP's own phrasing: `Good modules hide a rich implementation behind a small API; TAOUP p. 109 calls APIs “choke points between the modules”.`
+- **Step 1 body (`modularity-size.js`)**: Clarified `8 dependency edges (4 drawn data paths plus shared-struct reads)` to match the 4 drawn internal links and the `Coupling edges: 8` metric without using `coupling` prior to Step 2's `<span class="term">coupling</span>` definition.
+- **Steps 1 & 3 and Q2 (`modularity-size.js`)**: Clarified `press-core` as `3,200 physical lines (~1,600 logical lines)` in Step 1 (and `3,200-physical-line monolith (~1,600 logical lines)` in Q2, plus `~1,600 logical lines` in Step 3) so Hatton's ~2× physical-to-logical ratio reconciles 60 × 25 = 1,500 logical lines and 6 × 300 = 1,800 logical lines.
+- **Verification**:
+  - `npm run validate -- unix/modularity-size` → `0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/modularity-size --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Screenshots inspected for Steps 1, 3, 7, 8, 9, 10 (`1440x900`) and Step 7 (`390x844 --dark`); all clean and deleted from `shots/`.

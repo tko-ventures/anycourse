@@ -2,7 +2,7 @@ import { box, log, zone, panel, link, tag, mark, scene } from '../../../engine/k
 
 // Shared Pressroom cast for OS Styles: Byte Streams vs Record Worlds.
 const unixZone = (o = {}) => zone(400, 108, 720, 148, 'Unix Host', { tone: 'green', sub: 'everything is bytes', ...o });
-const recZone = (h = 165, y = 315, o = {}) => zone(400, y, 720, h, 'Record-OS Host', { tone: 'violet', sub: 'kernel-typed records', ...o });
+const recZone = (h = 165, y = 315, o = {}) => zone(400, y, 720, h, 'Record-OS Host', { tone: 'violet', sub: 'OS record formats', ...o });
 
 const uExport = (x = 135, y = 122, o = {}) => box(x, y, 'press-export', { icon: 'gear', tone: 'teal', sub: 'writes bytes', ...o });
 const uFile = (x = 400, y = 122, o = {}) => log(x, y, 'article.txt', { slots: 5, to: 4, keys: 'ABCD', offsets: false, tone: 'green', labelAt: 'top', sub: 'raw byte array', ...o });
@@ -58,7 +58,7 @@ export default {
   ],
   legend: ['line', 'bin', 'cmd', 'fail'],
   goals: [
-    { text: 'Why record-oriented schemas block generic tools', step: 2 },
+    { text: 'Why record-oriented formats foil generic tools', step: 2 },
     { text: 'How uniform byte streams and file descriptors simplify I/O', step: 4 },
     { text: 'How cheap processes compose in shell pipelines', step: 5 },
     { text: 'How process boundaries isolate crashes', step: 6 },
@@ -69,15 +69,15 @@ export default {
       q: 'On a record-oriented OS, why does a generic text search tool fail to read Pressroom’s <code>ARTICLES.DAT</code> file?',
       options: [
         'Generic search tools only run inside a single-user GUI',
-        'The kernel rejects tools that do not match the record layout',
+        'The OS record format keeps tools from reading it properly',
         'Text files on record systems are encrypted by default',
         'Pipes on record systems cannot transfer more than 80 bytes',
       ],
       answer: 1,
-      why: 'In a record-oriented OS, the kernel knows each file’s record structure and blocks readers that do not match that schema. On Unix, files have no kernel schema, so tools like <code>grep</code> read any stream.',
+      why: 'In a record-oriented OS, the OS or its service libraries track opaque record formats that generic tools cannot read as the writer intended. On Unix, files are unstructured byte streams, so tools like <code>grep</code> read any file.',
     },
     {
-      q: 'Why can <code>press-export</code> write to a disk file, a pipe, or a network socket without changing its output loop?',
+      q: 'Why can <code>press-export</code> write to a disk file, a pipe, or a TCP socket without changing its output loop?',
       options: [
         'Each target exposes the same byte-stream file descriptor API',
         'The shell rewrites the binary machine code before each run',
@@ -85,7 +85,7 @@ export default {
         'Unix disables all permission checks on standard output',
       ],
       answer: 0,
-      why: 'Every Unix file, pipe, and socket looks like a uniform sequence of bytes behind a file descriptor. Calling <code>write(2)</code> works the same way across all three.',
+      why: 'Every Unix file, pipe, and stream socket looks like a uniform sequence of bytes behind a file descriptor. Calling <code>write(2)</code> works the same way across all three.',
     },
     {
       q: 'In Step 6, <code>press-lint</code> dereferences a bad pointer and crashes. Why does <code>press-send</code> keep running on Unix?',
@@ -95,10 +95,10 @@ export default {
         'Each stage runs inside its own kernel process and memory wall',
       ],
       answer: 2,
-      why: 'Multi-user Unix isolates each process inside its own address space and UID permissions. A crash kills only that process instead of bringing down every running program.',
+      why: 'Multi-user Unix isolates each process inside its own MMU-protected (memory management unit) address space. A crash kills only that process instead of bringing down every running program.',
     },
     {
-      q: 'An author runs <code>cat cover.png notes.txt &gt; merged.out</code> and gets a broken file with zero warnings. Why did Unix allow it?',
+      q: 'An author runs <code>cat notes.txt cover.png &gt; merged.out</code> and gets an unreadable PNG with zero warnings. Why did Unix allow it?',
       options: [
         '<code>cat</code> runs with root privileges that bypass file locks',
         'The <code>&gt;</code> operator strips PNG headers when redirecting text',
@@ -106,7 +106,7 @@ export default {
         'Unix files have no kernel type, so <code>cat</code> copies bytes blindly',
       ],
       answer: 3,
-      why: 'Because the kernel treats every file as an untyped bag of bytes, <code>cat</code> has no way to know that PNG chunks and UTF-8 text do not belong together.',
+      why: 'Because the kernel treats every file as an untyped bag of bytes, <code>cat</code> prepends the text without checking formats, hiding the PNG magic bytes from viewers.',
     },
   ],
   steps: [
@@ -116,9 +116,9 @@ export default {
       title: 'Two operating systems, two views of a file',
       body: [
         'Pressroom exports author articles on two hosts. On the Unix host, <code>article.txt</code> is an unstructured array of bytes that <code>grep</code> can scan immediately.',
-        'A <span class="term">record-oriented</span> OS (like classic VMS or IBM MVS) stores files in the kernel as structured records with enforced field layouts. Only tools compiled for that exact layout can read <code>ARTICLES.DAT</code>.',
+        'A <span class="term">record-oriented</span> OS (like classic VMS or IBM MVS) stores files with OS-managed record structures (fixed or variable-length records). Generic tools often cannot read <code>ARTICLES.DAT</code> as the writer intended.',
       ],
-      callout: { kind: 'insight', text: 'A record-oriented OS puts data schemas in the kernel. Unix leaves file structure to the programs that read and write the bytes.' },
+      callout: { kind: 'insight', text: 'A record-oriented OS tracks record formats in the OS or its service libraries. Unix leaves file structure to the programs that read and write the bytes.' },
       metrics: { glue: 20, rigid: 15, reuse: 4, meta: 'None' },
       scene: scene(
         {
@@ -146,21 +146,21 @@ export default {
     {
       short: 'Schema lock',
       chapter: 'problem',
-      title: 'Record schemas block generic tools',
+      title: 'Record formats foil generic tools',
       body: [
         'An editor wants to search exported articles with a standard text finder. On Unix, <code>grep</code> reads the stream unchanged.',
-        'On the Record-OS host, the kernel blocks the search tool because its expected format does not match the 80-byte record header. Writing custom record adapters drives glue code to 140 LOC and cuts tool reuse to 1×.',
+        'On the Record-OS host, the record library hands the search tool fixed 80-byte records it cannot interpret, so matches come back garbled or missing. Writing custom record adapters drives glue code to 140 LOC and cuts tool reuse to 1×.',
       ],
-      callout: { kind: 'warn', text: 'When the kernel enforces schemas, every new file layout locks out existing utilities until someone writes custom glue.' },
+      callout: { kind: 'warn', text: 'When OS libraries track opaque record formats, generic utilities cannot read files reliably without custom glue.' },
       changes: [
         '− press-view',
-        '+ text-search (blocked by schema mismatch)',
+        '+ text-search (opaque records)',
         '~ Glue code 20 → 140 LOC',
         '~ Schema rigidity 15 → 85%',
         '~ Tool reuse 4 → 1×',
-        '~ Typed metadata None → Kernel',
+        '~ Typed metadata None → Records',
       ],
-      metrics: { glue: 140, rigid: 85, reuse: 1, meta: { v: 'Kernel', tone: 'warn' } },
+      metrics: { glue: 140, rigid: 85, reuse: 1, meta: { v: 'Records', tone: 'warn' } },
       scene: scene(
         {
           unixZone: unixZone(),
@@ -174,15 +174,15 @@ export default {
             icon: 'filter',
             tone: 'red',
             state: 'down',
-            sub: 'blocked',
-            tags: [tag('schema mismatch', 'red')],
+            sub: 'garbled read',
+            tags: [tag('opaque records', 'red')],
           }),
         },
         {
           uw: link('uExport', 'uFile', { label: 'write' }),
           ur: link('uFile', 'uSearch', { label: 'read' }),
           rw: link('rExport', 'rFile', { label: 'put', labelAt: 0.35 }),
-          rr: link('rFile', 'rSearch', { label: 'bad record', style: 'fail' }),
+          rr: link('rFile', 'rSearch', { label: '80B records', style: 'fail' }),
         },
         [
           { path: ['uw', 'ur'], kind: 'line', rate: 0.9 },
@@ -204,7 +204,7 @@ export default {
         '+ Binary RPC, press-lint, Lock Manager, and IPC Contract',
         '~ Glue code 140 → 260 LOC',
         '~ Schema rigidity 85 → 90%',
-        '~ Typed metadata Kernel → Locked',
+        '~ Typed metadata Records → Locked',
       ],
       metrics: { glue: 260, rigid: 90, reuse: 1, meta: { v: 'Locked', tone: 'bad' } },
       scene: scene(
@@ -243,8 +243,8 @@ export default {
       chapter: 'solution',
       title: 'Unix unifies everything as a byte stream',
       body: [
-        'Unix drops kernel record schemas entirely. Every file, pipe, and socket is a <span class="term">byte stream</span>: an unstructured sequence of bytes with no kernel-imposed record boundaries.',
-        'A <span class="term">file descriptor</span> is an integer handle representing an open file, pipe, or socket for uniform <code>read(2)</code> and <code>write(2)</code> calls. Glue drops from 260 to 15 LOC and tool reuse jumps to 8×.',
+        'Unix drops kernel record schemas entirely. Every file, pipe, and stream socket (TCP) is a <span class="term">byte stream</span>: an unstructured sequence of bytes with no kernel-imposed record boundaries.',
+        'A <span class="term">file descriptor</span> is an integer handle representing an open file, pipe, or socket for uniform <code>read(2)</code> and <code>write(2)</code> calls. In Unix notation, <code>(2)</code> marks manual section 2, kernel syscalls. Glue drops from 260 to 15 LOC and tool reuse jumps to 8×.',
       ],
       callout: { kind: 'tip', text: 'Because <code>press-export</code> only sees bytes on a file descriptor, the caller chooses whether output goes to disk, a filter, or the network.' },
       changes: [
@@ -341,13 +341,12 @@ export default {
       changes: [
         '− sh (shell), press-export, pipe 1, grep, pipe 2, wc, and Why pipelines beat monoliths',
         '+ Unix: Isolated Processes vs Single-User Flat Memory',
-        '~ Typed metadata In-band → UID/Perm',
       ],
-      metrics: { glue: 12, rigid: 10, reuse: 12, meta: 'UID/Perm' },
+      metrics: { glue: 12, rigid: 10, reuse: 12, meta: 'In-band' },
       scene: scene(
         {
           unixIso: zone(210, 250, 340, 400, 'Unix: Isolated Processes', { tone: 'green', sub: 'UID + memory walls' }),
-          uidA: zone(210, 175, 290, 130, 'PID 411 · user=alice', { tone: 'blue' }),
+          uidA: zone(210, 175, 290, 130, 'PID 420 · user=alice', { tone: 'blue' }),
           procA: box(210, 185, 'press-lint', {
             icon: 'filter',
             tone: 'red',
@@ -355,7 +354,7 @@ export default {
             sub: 'segfaults',
             tags: [tag('killed safely', 'red')],
           }),
-          uidB: zone(210, 345, 290, 130, 'PID 412 · user=carol', { tone: 'teal' }),
+          uidB: zone(210, 345, 290, 130, 'PID 421 · user=carol', { tone: 'teal' }),
           procB: box(210, 355, 'press-send', {
             icon: 'mail',
             tone: 'orange',
@@ -392,7 +391,7 @@ export default {
         '~ Glue code 12 → 30 LOC',
         '~ Schema rigidity 10 → 15%',
         '~ Tool reuse 12 → 10×',
-        '~ Typed metadata UID/Perm → Header',
+        '~ Typed metadata In-band → Header',
       ],
       metrics: { glue: 30, rigid: 15, reuse: 10, meta: 'Header' },
       scene: scene(
@@ -430,47 +429,47 @@ export default {
       chapter: 'problem',
       title: 'A bag of bytes lets tools corrupt streams',
       body: [
-        'Because Unix tools only see bytes, nothing stops a naive command from mixing incompatible formats. Running <code>cat cover.png notes.txt &gt; merged.out</code> silently glues UTF-8 text onto raw PNG image bytes.',
-        'The kernel reports no error, and downstream tools lose track of where the image ends. Tool reuse drops to 8× and metadata turns fragile.',
+        'Because Unix tools only see bytes, nothing stops a naive command from mixing incompatible formats. Running <code>cat notes.txt cover.png &gt; merged.out</code> silently prepends UTF-8 text before raw PNG image bytes.',
+        'The kernel reports no error, yet text in front of the PNG signature hides the magic bytes, so viewers reject it. Tool reuse drops to 8× and metadata turns fragile.',
       ],
       callout: { kind: 'warn', text: 'An untyped byte stream gives tools great reach, but also lets blind commands strip or corrupt structure without warning.' },
       changes: [
         '− press-export, stream, press-router, and In-band self-description',
-        '+ cover.png, notes.txt, cat, merged.out, and Why the kernel stayed silent',
+        '+ notes.txt, cover.png, cat, merged.out, and Why the kernel stayed silent',
         '~ Tool reuse 10 → 8×',
         '~ Typed metadata Header → Fragile',
       ],
       metrics: { glue: 30, rigid: 15, reuse: 8, meta: { v: 'Fragile', tone: 'bad' } },
       scene: scene(
         {
-          imgFile: box(115, 130, 'cover.png', { icon: 'file', tone: 'violet', sub: 'binary PNG' }),
-          txtFile: box(115, 285, 'notes.txt', { icon: 'file', tone: 'blue', sub: 'UTF-8 text' }),
+          txtFile: box(115, 130, 'notes.txt', { icon: 'file', tone: 'blue', sub: 'UTF-8 text' }),
+          imgFile: box(115, 285, 'cover.png', { icon: 'file', tone: 'violet', sub: 'binary PNG' }),
           catTool: box(330, 205, 'cat', { icon: 'merge', tone: 'green', sub: 'blind byte copy' }),
           badOut: log(635, 205, 'merged.out', {
             slots: 6,
             to: 6,
-            keys: 'PPTTTT',
+            keys: 'TTTTPP',
             labelAt: 'top',
             offsets: false,
             tone: 'red',
-            cells: { '2-5': 'abort' },
-            marks: [mark(2, 'broken boundary', 'red')],
+            cells: { '4-5': 'abort' },
+            marks: [mark(4, 'buried PNG', 'red', 'bottom')],
           }),
           catPanel: panel(400, 395, 'Why the kernel stayed silent', [
             '! cat copies bytes, never types',
-            '! PNG chunks + text fuse silently',
-            '# naive pipes can strip metadata',
+            '! text hides PNG magic bytes',
+            '# viewers reject broken header',
           ]),
         },
         {
-          l1: link('imgFile', 'catTool', { label: 'bytes', labelAt: 0.25 }),
-          l2: link('txtFile', 'catTool', { label: 'bytes', labelAt: 0.25 }),
+          l1: link('txtFile', 'catTool', { label: 'bytes', labelAt: 0.25 }),
+          l2: link('imgFile', 'catTool', { label: 'bytes', labelAt: 0.25 }),
           l3: link('catTool', 'badOut', { label: 'no error!', style: 'dashed', tone: 'red', labelAt: 0.25 }),
         },
         [
-          { path: ['l1'], kind: 'bin', rate: 0.7 },
-          { path: ['l2'], kind: 'line', rate: 0.9 },
-          { path: ['l3'], pattern: ['bin', 'line'], rate: 1 },
+          { path: ['l1'], kind: 'line', rate: 0.9 },
+          { path: ['l2'], kind: 'bin', rate: 0.7 },
+          { path: ['l3'], pattern: ['line', 'bin'], rate: 1 },
         ],
       ),
     },
@@ -479,7 +478,7 @@ export default {
       chapter: 'insight',
       title: 'Keep raw streams, opt into structure',
       body: [
-        'Modern Unix keeps the raw byte stream as its universal floor so filters, shells, and editors always work. When strict typing matters, programs opt into self-describing containers like PNG chunks, MIME headers, or NDJSON.',
+        'Modern Unix keeps the raw byte stream as its universal floor so filters, shells, and editors always work. When strict typing matters, programs opt into self-describing containers like PNG chunks, MIME headers, or NDJSON records with a version and type field.',
         '<code>press-pack</code> validates those headers before bundling, trimming glue to 25 LOC and lifting safe reuse back to 11×.',
       ],
       callout: { kind: 'tip', text: 'Unix trades kernel-level file schemas for universal tools, then layers opt-in structure on top where safety demands it.' },
@@ -499,11 +498,11 @@ export default {
       title: 'Recap: byte streams vs record worlds',
       body: [
         `<ul class="takeaways">
-          <li><b>Byte streams beat kernel schemas:</b> files, pipes, and sockets share one <code>read(2)</code>/<code>write(2)</code> interface, so generic tools work everywhere.</li>
+          <li><b>Byte streams beat kernel schemas:</b> files, pipes, and stream sockets share one <code>read(2)</code>/<code>write(2)</code> interface, so generic tools work everywhere.</li>
           <li><b>Cheap processes enable pipelines:</b> fast <code>fork(2)</code> and <code>execve(2)</code> replace heavy binary RPC brokers and lock managers.</li>
           <li><b>Process boundaries contain crashes:</b> multi-user memory walls stop one bad pointer from corrupting unrelated programs.</li>
           <li><b>Untyped bytes trade safety for reach:</b> blind tools like <code>cat</code> can fuse incompatible files without kernel errors.</li>
-          <li><b>Opt-in structure bridges both worlds:</b> self-describing headers (MIME, PNG chunks, NDJSON) add typing without sacrificing universal streams.</li>
+          <li><b>Opt-in structure bridges both worlds:</b> self-describing headers (MIME, PNG chunks, versioned NDJSON) add typing without sacrificing universal streams.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Silence, Repair &amp; Least Surprise</b>. Why chatty output, swallowed errors, and surprising flags break clean pipelines.' },

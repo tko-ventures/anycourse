@@ -121,10 +121,10 @@ export default {
       options: [
         'Add a sixth abstract base class to isolate formatting flags from target state',
         'Merge all filters directly into one global loop inside the document parser',
-        'Use a strong single center and a thin glue layer to wire flat modules',
+        'Build one formal model (strong single center) wired through thin glue',
       ],
       answer: 2,
-      why: 'Deep inheritance trees couple every subclass to fragile parent internals. A strong single center wired to flat modules via thin glue keeps changes local.',
+      why: 'Too many OO layers destroy transparency and spread changes across subclasses. Grounding <code>press-core</code> in one formal document model (a strong single center, p. 116) wired via thin glue keeps changes local.',
     },
     {
       q: 'An isolated <code>press-plugins</code> boundary runs plugins over a pipe instead of sharing core structs in RAM. What do you pay for that safety?',
@@ -282,7 +282,7 @@ export default {
         'Partners soon ask for custom watermarks and charts. A team reaches for object-oriented inheritance: <code>BaseNode → DocNode → RichDoc → StyledDoc → PrintDoc</code>.',
         'Adding one filter forces edits across 5 coupled layers. Subclasses reach into parent internals, bringing 3 side-effect bugs back and burying the exporter under thick abstraction.',
       ],
-      callout: { kind: 'warn', text: 'TAOUP Ch. 4 (pp. 126–128) warns that deep inheritance rarely delivers reuse: subclasses couple to fragile ancestor assumptions.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 4 (pp. 126–128) warns that OO makes thick glue too easy. Too many layers destroy transparency, and a pile of abstract subclasses signals thick glue.' },
       changes: ['− Orthogonal press-export (Format, Mode, Target, press-core)', '+ 5-level OOP hierarchy added', '~ Glue depth 1 → 5 layers', '~ Side-effect bugs 0 → 3'],
       metrics: { cmds: 9, caps: 27, leaks: { v: 3, tone: 'bad' }, layers: { v: 5, tone: 'bad' } },
       scene: scene(
@@ -314,10 +314,10 @@ export default {
       chapter: 'solution',
       title: 'Build a strong single center with thin glue',
       body: [
-        'Pressroom replaces the 5-level tree with a thin <span class="term">glue layer</span> (TAOUP Ch. 4, pp. 121–124): a minimal adapter layer wiring independent modules together without hiding them under thick wrappers.',
-        '<code>press-core</code> acts as a strong single center coordinating the 3 orthogonal axes through 1 thin adapter layer. Glue depth drops from 5 layers to 1, and side-effect bugs return to 0.',
+        'Pressroom replaces the 5-level tree with a thin <span class="term">glue layer</span> (TAOUP Ch. 4, pp. 121–124): a minimal adapter wiring independent modules without thick wrappers.',
+        '<code>press-core</code> is built around one formal model (the document tree), so it avoids special cases. That matches TAOUP’s “strong single center” (p. 116, like <code>diff</code>’s sequence-comparison algorithm). Thin glue wires it to the 3 axes, dropping glue depth to 1 and side-effect bugs to 0.',
       ],
-      callout: { kind: 'insight', text: 'TAOUP calls this a <b>strong single center</b>: one sharp core coordinates flat modules through thin, transparent glue.' },
+      callout: { kind: 'insight', text: 'TAOUP p. 116 defines a <b>strong single center</b> as one core algorithm built on a clear formal model, paired here with thin, transparent glue.' },
       changes: ['− 5-level OOP hierarchy (Base → Doc, Rich → Print)', '+ Strong single center (press-core) + 3 × 3 × 3 axes', '+ 1-layer thin glue seam', '~ Glue depth 5 → 1', '~ Side-effect bugs 3 → 0'],
       metrics: { cmds: 9, caps: 27, leaks: 0, layers: 1 },
       scene: scene(
@@ -328,7 +328,7 @@ export default {
           core: core({ tags: [tag('0 leaks', 'green')] }),
           outputs: outputs(),
           info: panel(480, 365, 'Strong center + thin glue', [
-            '+ 1 core owns document model',
+            '+ 1 formal document tree model',
             '+ 1 thin glue adapter (shell / C)',
             '+ 0 deep subclass trees',
           ], { w: 340 }),
@@ -347,9 +347,9 @@ export default {
       title: 'Add a GIMP-style plugin boundary',
       body: [
         'To add watermarks, charts, and syntax rules without bloating <code>press-core</code>, Pressroom exposes a <span class="term">plugin</span> seam: an independent extension attached to a narrow core contract.',
-        'Like GIMP’s plugin architecture (TAOUP Ch. 4, pp. 125–126), 3 plugins speak a stable boundary contract instead of inheriting core classes. Capabilities rise from 27 to 36 at glue depth 2.',
+        'Like GIMP’s plugin architecture (TAOUP Ch. 4, pp. 125–126), 3 plugins speak a stable boundary contract instead of inheriting core classes. TAOUP’s point: GIMP’s core is a documented library (<code>libgimp</code>) that plugins call back into. Capabilities rise from 27 to 36 at glue depth 2.',
       ],
-      callout: { kind: 'tip', text: 'GIMP stays compact by keeping a strong image center while hundreds of effects live outside behind a stable plugin interface.' },
+      callout: { kind: 'tip', text: 'GIMP stays compact by exposing its core as a documented library (<code>libgimp</code>) while hundreds of effects live outside behind a stable plugin interface.' },
       changes: ['− Strong center summary panel', '+ press-plugins seam attached to press-core', '+ 3 plugins (Watermark, Chart, Syntax)', '~ Capabilities 27 → 36', '~ Glue depth 1 → 2'],
       metrics: { cmds: 9, caps: 36, leaks: 0, layers: 2 },
       scene: scene(
@@ -415,7 +415,7 @@ export default {
       chapter: 'tradeoff',
       title: 'Isolate plugins behind a thin wire, at a cost',
       body: [
-        'Moving plugins into separate processes over pipes restores 0 side-effect bugs, matching real-world GIMP’s out-of-process pipe model. A crashing chart plugin dies alone without touching <code>press-core</code>.',
+        'Moving plugins into separate processes over pipes restores 0 side-effect bugs, matching real-world GIMP. A crashing chart plugin dies alone without touching <code>press-core</code>. Note that TAOUP’s 2003 text describes dynamically loaded plugins, while real GIMP isolates each plugin as a separate process.',
         'The trade-off is real: every thin glue seam requires explicit serialization and boundary boilerplate instead of raw pointers. Pressroom pays a modest marshaling tax at the edge to keep the center clean.',
       ],
       callout: { kind: 'insight', text: 'Thin glue trades shared-memory shortcuts for crisp, testable contracts. Pay small serialization cost at the edge to protect the center.' },
@@ -431,7 +431,7 @@ export default {
         `<ul class="takeaways">
           <li><b>Compactness</b> means a design fits inside one’s head without constant manual lookup, not merely fewer lines of code.</li>
           <li><b>Orthogonality</b> keeps operations independent with zero hidden side effects, letting 9 primitives multiply into 27 combinations.</li>
-          <li>A <b>strong single center</b> coordinates flat modules through a <b>thin glue layer</b> instead of deep abstraction stacks.</li>
+          <li>A <b>strong single center</b> grounds the core in one formal model without special cases, wired by a <b>thin glue layer</b> instead of deep abstraction stacks.</li>
           <li><b>GIMP-style plugins</b> extend capabilities cleanly across a narrow, process-isolated contract rather than 5-level OOP inheritance.</li>
           <li>Thin glue carries a modest cost: explicit data serialization and boundary boilerplate replace fragile shared memory.</li>
         </ul>`,
