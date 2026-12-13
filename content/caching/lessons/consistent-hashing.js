@@ -77,11 +77,12 @@ const lostScene = scene(
 );
 
 const { ring: _ring, ...lostNoRing } = lostScene.nodes;
-const slots = panel(420, 70, 'Redis Cluster: fixed hash slots', [
+const slots = panel(420, 70, 'Valkey & Redis Cluster: hash slots', [
   'HASH_SLOT = CRC16(key) mod 16384',
   'each primary owns a set of slots',
   'new node: move some slots to it',
-  '# wrong node → MOVED <slot> <ip:port>',
+  '+ Valkey 9: CLUSTER MIGRATESLOTS',
+  '# wrong node → MOVED <slot> <ip>',
 ], { w: 300 });
 
 export default {
@@ -106,7 +107,7 @@ export default {
     { text: 'How hash(key) mod N spreads keys, and why changing N moves most of them', step: 4 },
     { text: 'The hash ring: a new server takes only its own arc', step: 6 },
     { text: 'Virtual nodes: many points per server for an even load', step: 8 },
-    { text: 'What memcached clients and Redis Cluster actually do', step: 10 },
+    { text: 'What memcached clients and Valkey or Redis Cluster actually do', step: 10 },
   ],
   quiz: [
     {
@@ -215,7 +216,7 @@ export default {
       title: 'Put keys and servers on a ring',
       body: [
         'Back to three servers, placed a new way. Lay every hash value around a circle, the <span class="term">hash ring</span>. Hash each server onto it too, at a point of its own. A key belongs to the first server point clockwise from it.',
-        'Below, a ring of 16 positions is unrolled into a row: clockwise is left to right, and the end wraps to the start. B at 4 goes to C0; A at 15 is past the last point, so it wraps round to C0 too. This scheme is <span class="term">consistent hashing</span>.',
+        'Here, a ring of 16 positions is unrolled into a row: clockwise is left to right, and the end wraps to the start. B at 4 goes to C0; A at 15 is past the last point, so it wraps round to C0 too. This scheme is <span class="term">consistent hashing</span>.',
       ],
       changes: ['− Cache 3', '− Which server: hash(key) mod N', '+ Hash ring, 16 positions', '~ Keys moved, hit rate and Database load back to normal'],
       metrics: { servers: 3, moved: null, hit: 95, db: 30, busiest: 3 },
@@ -293,10 +294,11 @@ export default {
       title: 'Who does the hashing in real systems',
       body: [
         'memcached servers do not know about each other: the client library picks the server. <span class="term">Ketama</span>, published by Last.fm in 2007, is this ring with many points per server. The libmemcached client has a ketama mode with 100 or 160 points per server, depending on its settings.',
-        'Redis Cluster does it differently. Every key maps to one of 16384 fixed <span class="term">hash slots</span>, and each primary node owns a set of them. Adding a node means moving some slots to it; a client that asks the wrong node gets a <code>MOVED</code> reply naming the right one.',
+        'Valkey Cluster and Redis Cluster map keys with <code>CRC16(key) mod 16384</code> to 16384 fixed <span class="term">hash slots</span>, owned across primaries. Adding a node moves slots to it; asking the wrong node returns a <code>MOVED</code> reply naming the right one.',
+        'Valkey 9.0+ adds atomic slot migration (<code>CLUSTER MIGRATESLOTS</code>). It streams whole slots cleanly instead of migrating key-by-key and stalling on large or hot keys.',
       ],
-      callout: { kind: 'insight', text: 'Both avoid mod N over servers. Redis’s slot count never changes, so only the slots that are moved change owner.' },
-      changes: ['− Hash ring', '+ Redis Cluster hash slots'],
+      callout: { kind: 'insight', text: 'Both avoid mod N over servers. Valkey and Redis Cluster keep a fixed slot count, so only the slots that are moved change owner.' },
+      changes: ['− Hash ring', '+ Valkey & Redis Cluster hash slots'],
       metrics: { servers: 3, moved: 25, hit: 71, db: 174, busiest: 3 },
       scene: scene({ ...lostNoRing, slots }, lostScene.links, lostScene.flows),
     },
@@ -305,7 +307,7 @@ export default {
       chapter: 'recap',
       title: 'Spreading a cache without a miss storm',
       body: [
-        '<ul class="takeaways"><li>One cache server has a memory ceiling; past it, the hit rate and the database pay.</li><li><code>hash(key) mod N</code> spreads keys evenly, but changing N moves about N/(N+1) of them: a miss storm.</li><li>On a hash ring, a key goes to the next server point clockwise, so a new server takes only its own arc.</li><li>A lost server’s keys go to the next point; with one point per server, that is all on one neighbour.</li><li>Virtual nodes, many points per server, even out the shares and spread a lost server’s keys.</li><li>memcached clients use ketama rings; Redis Cluster uses 16384 fixed hash slots instead.</li></ul>',
+        '<ul class="takeaways"><li>One cache server has a memory ceiling; past it, the hit rate and the database pay.</li><li><code>hash(key) mod N</code> spreads keys evenly, but changing N moves about N/(N+1) of them: a miss storm.</li><li>On a hash ring, a key goes to the next server point clockwise, so a new server takes only its own arc.</li><li>A lost server’s keys go to the next point; with one point per server, that is all on one neighbour.</li><li>Virtual nodes, many points per server, even out the shares and spread a lost server’s keys.</li><li>memcached clients use ketama rings; Valkey and Redis Cluster use 16384 fixed hash slots instead.</li></ul>',
       ],
       callout: { kind: 'next', text: 'Next up: <b>Stampedes &amp; Hot Keys</b>. What happens when many requests miss the same key at once, and when one key is too hot for any one server.' },
       metrics: { servers: 3, moved: 25, hit: 71, db: 174, busiest: 3 },

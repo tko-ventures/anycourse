@@ -5,7 +5,7 @@ Arc: one server fills up → `hash(key) mod 3` over three servers → adding a f
 mod 4 moves 6 of 8 keys (miss storm) → hash ring (16 positions unrolled into a row;
 servers are marks, a key goes to the first mark to its right, wrapping) → adding Cache 3
 moves only its arc → losing Cache 2 dumps its keys on one neighbour → virtual nodes →
-losing a server with vnodes spreads its keys → memcached ketama vs Redis Cluster slots → recap.
+losing a server with vnodes spreads its keys → memcached ketama vs Valkey & Redis Cluster slots → recap.
 
 ## World
 
@@ -45,11 +45,18 @@ identical output.
 
 ## Facts checked against sources
 
-- Redis Cluster: 16384 slots, `HASH_SLOT = CRC16(key) mod 16384`, each master handles a
+- Valkey & Redis Cluster: 16384 fixed hash slots, `HASH_SLOT = CRC16(key) mod 16384`, each primary handles a
   subset of slots, adding a node = moving slots to it, `-MOVED 3999 127.0.0.1:6381` reply.
   Source: redis.io cluster spec
   (https://redis.io/docs/latest/operate/oss_and_stack/reference/cluster-spec/), read 2026-12-05.
-  The lesson says "primary" where the spec says "master".
+  The lesson says "primary" where the older Redis spec said "master".
+- Valkey 9.0+ atomic slot migration (`CLUSTER MIGRATESLOTS`): moves whole slots via snapshot +
+  write staging + atomic handover instead of stalling on large/hot keys key-by-key.
+  Verified in `content/caching/facts/caching-2026.json` (`CLUSTER MIGRATESLOTS`, live Valkey `9.2.2`
+  in `notes/caching/lab.md`) and Valkey 9.0 documentation (2026-12-12).
+- Note on `caching-2026.json` provenance: `dump-facts.mjs` checks command names by splitting on
+  spaces (`CLUSTER`), so it tags `CLUSTER MIGRATESLOTS` as shared with Redis 8.12.2 even though
+  `desc` notes Valkey 9.0+ specifically; the lesson attributes `CLUSTER MIGRATESLOTS` strictly to Valkey 9.0+.
 - memcached servers are unaware of each other; the client picks the server by hashing the
   key: https://docs.memcached.org/ (quoted on the front page).
 - libmemcached ketama points: `include/libmemcached-1.0/defaults.h` in

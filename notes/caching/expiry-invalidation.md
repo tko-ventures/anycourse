@@ -32,6 +32,16 @@ per TTL on top of 30 q/s ordinary misses: database = 30 + 200/TTL, hit = 1 − d
 The races (step 6: two writers that SET cross; step 7: a reader's late SET after the
 writer's DEL) are reasoned from command order, not reproduced under load.
 
+## 2026+ Refresh (2026-12-12)
+
+Lightly refreshed without changing step count (10), metrics, cast, node geometry, or core scenario:
+
+- **Valkey + Redis parity:** Updated Steps 2, 3, 9, 10 and Quiz 4–5 to name **Valkey** alongside **Redis** wherever TTL (`SET ... EX`, `EXPIRE`, `TTL`, passive + periodic sweep), `maxmemory` / `maxmemory-policy` (`noeviction`, `allkeys-lru`, `allkeys-lfu`, `volatile-*`), and `INFO stats` (`expired_keys`, `evicted_keys`) behave identically, verified against `content/caching/facts/caching-2026.json` (Valkey `9.2.2`, Redis `8.12.2`) and `notes/caching/lab.md`.
+- **Per-field hash TTLs (`HEXPIRE`):** Added a concise tip callout in Step 2 noting that Valkey 9 and Redis 8 support per-field TTLs via `HEXPIRE` (covered in Module 02; verified `HEXPIRE=1`, `HTTL=-1/60` in `lab.md`).
+- **Redis 8.6+ LRM policies:** Added a brief note in Step 9 that Redis 8.6+ (verified in `8.12.2`) also provides `allkeys-lrm` and `volatile-lrm` (Least Recently Modified, evicting oldest-written keys regardless of reads), while keeping focus on `allkeys-lru` / `allkeys-lfu`. (`lab.md` confirmed `allkeys-lrm` succeeds in Redis `8.12.2` and errors in Valkey `9.2.2`.)
+- **Recap `next` callout:** Verified exact match with `content/caching/subject.js` (`Read-Through, Write-Behind & Refresh-Ahead`).
+- **Numbers recomputed (`node -e`):** Step 4 `db = 30 + 200/TTL`, `hit = 1 − db/600` → TTL 1: `230.00 q/s` / `61.67%`; TTL 5: `70.00 q/s` / `88.33%`; TTL 60: `33.33 q/s` / `94.44%`; TTL 300: `30.67 q/s` / `94.89%`.
+
 ## Deliberate content-check ignores
 
 - `metric-shape@metrics`: TTL and "Stale for up to" show `none`, `forever`, `< 1 s` as text.

@@ -1,8 +1,8 @@
 # caching/stampedes: writer's notes
 
 12 steps: setup → stampede → single-flight → lock in the cache → serve stale → XFetch →
-keys expiring together → jitter → hot key → L1 → split copies → recap (course recap in the
-callout; last lesson, so no `next`).
+keys expiring together → jitter → hot key → L1 → split copies → recap (`next` callout
+to `2026 Engines: Valkey, Redis 8, Memcached, Dragonfly & Garnet`).
 
 World: Shoppers, two of 40 "Product page" app servers, a Cache zone with three cache
 servers drawn as log rows (`cache 1..3`, product A on cache 1), Database. Does not depend
@@ -32,6 +32,18 @@ on caching/consistent-hashing; it only says "each key lives on one server".
 - stale-while-revalidate: RFC 5861 (2010) §3, "caches MAY serve the response … after it
   becomes stale, up to the indicated number of seconds".
 - Not used but checked: `redis-cli --hotkeys` only works when maxmemory-policy is *lfu.
+- 2026+ ground truth (`content/caching/facts/caching-2026.json` and `notes/caching/lab.md`):
+  - `DELEX` (`DELEX lock:A IFEQ <token>`): conditional delete (`IFEQ`/`IFNE`) without Lua, verified in both Valkey `9.2.2` and Redis `8.12.2` (`DELEX(wrong)=0`, `DELEX(right)=1`).
+  - `HOTKEYS`: native hot-key tracking (`GET`/`RESET` in Valkey `9.2.2`; `START`/`STOP`/`GET` in Redis `8.12.2`), plus Valkey config defaults `hotkeys-sampling-percentage: 1`, `hotkeys-top-k: 0`, `hotkeys-window-seconds: 1`.
+
+## 2026+ Refresh (2026-12-12)
+
+Lightly refreshed without altering the 12 steps, core scenario, metrics, quiz, or diagram geometry:
+
+- **Step 4 (`Lock`):** Updated `SET lock:A <token> NX PX 2000` wording to name Valkey or Redis, and noted that Valkey 9.2+ and Redis 8 add `DELEX` (`DELEX lock:A IFEQ <token>`) to delete a holder’s lock conditionally in one command without a Lua script.
+- **Step 9 (`Hot key`):** Added a `tip` callout noting that spotting a hot key no longer relies only on LFU sampling (`--hotkeys`), since Valkey 9.2+ and Redis 8 add native `HOTKEYS` detection (covered deeply in Module 08).
+- **Step 12 (`Recap`):** Verified the `next` callout names `2026 Engines: Valkey, Redis 8, Memcached, Dragonfly & Garnet` matching `content/caching/subject.js` verbatim, with a refined follow-on line.
+- **Numbers recomputed (`node -e`):** `stampedeSize: 800`, `stampedeSec: 20`, `singleFlightSec: 1`, `togetherSec: 25`, `jitterPerSec: 16.67`, `cache1BasePct: 9`, `cache23BasePct: 5`, `hotKeyPct: 117`, `hotKeyOthersPct: 17`, `l1Pct: 17`, `copiesPct: 50`, `xfetchTheorySec: 1.34`.
 
 ## Numbers
 
