@@ -29,3 +29,18 @@ Independent review of `content/unix/lessons/editable-views.js` against `docs/REV
 - `npm run content -- unix/editable-views --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `0 unknown names`
 - Inspected all 10 desktop (`1440×900`) steps, Step 8 (`390×844` dark phone), and re-shot Steps 5–8; all temporary `shots/unix--editable-views--*.png` files deleted afterwards.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied all findings from `notes/unix/second-pass/m03-m04.md` plus the cross-lesson asset naming alignment:
+
+- **#3 & #4 (`infocmp -x` / `tic -x` round-trip accuracy)**: Updated Step 3 body/panel and Step 4 body/panel/changes to pass `-x` to both `infocmp` and `tic` (and `diff <(infocmp -x a) <(infocmp -x b)`), noting that without `-x`, extended capabilities are silently dropped (verified on macOS: `infocmp xterm-256color | wc -l` = `53` vs `infocmp -x xterm-256color | wc -l` = `70`).
+- **#5 & Q2 (Asset continuity & SNG lossless content/CRC phrasing)**: Replaced `"thumbnail"`/`"thumbnails"` with `"PNG hero cover images"` in Q2 and Step 5 title/body to match `text-vs-binary.js`. Updated Q2 stem, option 2, `why`, and Step 5 panel (`# recomputes CRCs, same content`) to clarify that SNG preserves chunk content and recomputes valid CRCs rather than guaranteeing identical compressed pixel bytes.
+- **#7 & #10 (Classic Audacity pre-3.0 qualifier)**: Clarified `"classic (pre-3.0) Audacity"` in Step 7 body and Recap bullet 3 (distinguishing it from Audacity 3.0's `.aup3` SQLite single-blob format).
+- **#8 & #10 (Freeciv read-only rule tables, no "lock-free" wording)**: Retitled Step 8 to `"Editable rule tables and isolated fault recovery"`, removed `"Without global locks"` and `# no lockouts` wording from Step 8 body/panel, and updated Step 8 body/panel and Recap bullet 4 to describe `Freeciv` `.ruleset` files as read-only text tables edited by maintainers rather than programs.
+- **#9, #10 & Q4 (`tic -c` syntax check vs staged compile)**: Clarified in Step 9 body/changes, `guardedScene` panel (`+ valid -> tic -x -o /tmp/ti`), Q4 `why`, and Recap bullet 5 that `tic -c` only checks syntax and writes no files, while `tic -x -o /tmp/ti` compiles into staging prior to atomic swap (confirmed in `man tic`).
+- **Verification**:
+  - `npm run validate -- unix/editable-views` → `10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/editable-views --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+  - Visual inspection passed for desktop (`1440×900`) Steps 3, 4, 5, 7, 8, 9, 10 and phone (`390×844` dark) Step 8; temporary `shots/unix--editable-views--*.png` files deleted.

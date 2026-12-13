@@ -67,7 +67,7 @@ export default {
     { text: 'How a separated engine and interface extracts a headless CLI core', step: 3 },
     { text: 'How frontends wrap a CLI engine like xcdroast over cdrtools', step: 4 },
     { text: 'How configurator and actor split setup from headless execution', step: 5 },
-    { text: 'How a spooler and driver queue background work asynchronously', step: 6 },
+    { text: 'How spooler/daemon and driver/engine pairs split queued work', step: 6 },
     { text: 'Why Web-browser frontends and versioned JSON contracts protect the seam', step: 7 },
   ],
   quiz: [
@@ -98,22 +98,22 @@ export default {
       options: [
         'The configurator must stay running in memory while mail is fetched',
         'The actor opens a GUI window whenever a config syntax warning occurs',
-        'They communicate only through a declarative config file on disk',
+        'The actor runs from its config file and needs no UI at runtime',
         'Both programs share one event loop to synchronize live widget state',
       ],
       answer: 2,
-      why: 'A configurator edits and validates the declarative config file, then exits. The headless actor reads that file at runtime with zero UI dependencies.',
+      why: '<code>fetchmailconf</code> writes <code>~/.fetchmailrc</code> (and can also launch <code>fetchmail</code> or call <code>fetchmail --configdump</code>), while the <code>fetchmail</code> actor itself runs from that file with no GUI code.',
     },
     {
       q: 'A 400-page Pressroom book takes two minutes to typeset. Which separation prevents the interactive UI from freezing during builds?',
       options: [
-        'Run rendering inside the button click handler on a tighter busy loop',
+        'Run rendering inside the button callback on a tighter busy loop',
         'Drop the previewer and force authors to read raw PostScript bytes',
-        'Merge the preview window and renderer into one single-threaded binary',
-        'Submit jobs to a background spooler that feeds an asynchronous driver',
+        'Merge the preview window and renderer into one threaded binary',
+        'Submit jobs to a spool directory served by a background daemon',
       ],
       answer: 3,
-      why: 'Like <code>lpd</code> or <code>cups</code> feeding Ghostscript (<code>gs</code>), a spooler queues jobs in the background so interactive UIs return right away.',
+      why: 'In TAOUP’s spooler/daemon pair (pp. 312–313), a front-end spooler like <code>lpr</code> drops jobs into a spool area so the UI returns right away, while a background daemon like <code>lpd</code> (or CUPS) feeds an engine like Ghostscript (<code>gs</code>).',
     },
     {
       q: 'After splitting <code>press-engine</code> from its TUI and Web frontends, changing one human status phrase breaks all UI progress bars. What is the clean Unix fix?',
@@ -133,7 +133,7 @@ export default {
       chapter: 'setup',
       title: 'Pressroom ships a single desktop GUI',
       body: [
-        'Pressroom starts as <code>press-gui</code>, a desktop app where button click handlers parse Markdown, lint links, and write HTML to disk.',
+        'After splitting <code>press-studio</code> into separate CLI and TUI tools, Pressroom still ships a monolithic desktop app, <code>press-gui</code>. Inside it, button click handlers parse Markdown, lint links, and write HTML directly to disk.',
         'Six core operations sit directly inside widget callbacks, leaving only 20% of helper code isolated. On one workstation with a mouse, 1 frontend feels convenient.',
       ],
       callout: { kind: 'insight', text: 'Binding logic to UI events looks fast early on because 1 binary owns every button, dialog, and file write.' },
@@ -257,7 +257,7 @@ export default {
       chapter: 'technique',
       title: 'Frontends wrap the CLI engine like xcdroast',
       body: [
-        'TAOUP Ch. 11 (pp. 313–317) highlights <code>cdrtools</code> and <code>xcdroast</code>. Pure CLI engines like <code>cdrecord</code> and <code>mkisofs</code> do the burning, while <code>xcdroast</code> builds options and parses text output.',
+        'TAOUP Ch. 11 (pp. 313–317) highlights <code>cdrtools</code> and <code>xcdroast</code>. Here <code>cdrecord</code> burns discs and <code>mkisofs</code> builds ISO-9660 disc images, while <code>xcdroast</code> builds options and parses text output.',
         'Pressroom adds <code>press-tui</code> for terminal authors alongside <code>press-gui</code> and CLI scripts. Now 3 frontends spawn one shared <code>press-engine</code> binary.',
       ],
       changes: [
@@ -339,43 +339,43 @@ export default {
     {
       short: 'Spooler',
       chapter: 'technique',
-      title: 'Queue jobs with a spooler and a driver',
+      title: 'Split spooler/daemon and driver/engine roles',
       body: [
-        'Heavy book builds take minutes and would freeze an interactive UI. A <span class="term">spooler</span> is a background daemon that accepts jobs into a queue and dispatches them asynchronously to a rendering driver.',
-        'Like <code>lpr</code>/<code>lpd</code> (or modern CUPS) queuing jobs and Ghostscript (<code>gs</code>) with previewer <code>gv</code> (TAOUP Ch. 11, pp. 312–313), <code>press-spoold</code> queues jobs behind 1 interface while <code>press-render</code> and <code>press-view</code> run cleanly.',
+        'Heavy book builds take minutes and would freeze an interactive UI. In TAOUP’s spooler/daemon pair (pp. 312–313), a <span class="term">spooler</span> like <code>lpr</code> drops jobs into a spool directory, while a background daemon like <code>lpd</code> (or CUPS) polls that queue.',
+        'Separately, a driver like <code>gv</code> front-ends an engine like Ghostscript (<code>gs</code>) (p. 313). Pressroom routes <code>press-gui</code> and CLI jobs through <code>press-spoold</code>, while <code>press-view</code> drives <code>press-render</code>.',
       ],
       changes: [
-        '+ press-gui, press-spoold, spool queue',
-        '+ press-render, press-view, Spooler & driver panel',
+        '+ press-gui, spool queue, press-spoold',
+        '+ press-render, press-view, Spooler/daemon & driver/engine panel',
         '− press-conf, press.conf, press-engine, HTML output',
         '− Configurator / actor panel',
       ],
       metrics: { locked: 0, corePct: 95, uis: 3, coupling: 1 },
       scene: scene(
         {
-          ci: ci(80, 130, { label: 'CLI / Cron', sub: 'submit job' }),
-          pressUi: pressGui(80, 255, { sub: 'submit & view' }),
-          spooler: box(300, 192, 'press-spoold', { icon: 'service', tone: 'orange', sub: 'spooler (lpd/cups)', w: 162 }),
-          jobQueue: log(485, 192, 'spool queue', { slots: 4, to: 3, keys: 'ABC', offsets: false, labelAt: 'top', tone: 'orange' }),
-          driver: box(695, 130, 'press-render', { icon: 'gear', tone: 'teal', sub: 'driver (gs-style)', w: 164 }),
-          viewer: box(695, 255, 'press-view', { icon: 'layers', tone: 'violet', sub: 'gv-style preview', w: 164 }),
-          spoolPanel: panel(400, 412, 'Spooler & driver (lpd · gs · gv)', [
-            '+ spooler queues jobs async',
-            '+ gs-style driver renders output',
-            '+ gv-style UI previews pages',
+          ci: ci(92, 122, { label: 'CLI / Cron', sub: 'spooler (lpr-style)' }),
+          pressUi: pressGui(92, 260, { sub: 'spooler (lpr-style)' }),
+          jobQueue: log(322, 191, 'spool queue', { slots: 4, to: 3, keys: 'ABC', offsets: false, labelAt: 'top', tone: 'orange' }),
+          spooler: box(512, 191, 'press-spoold', { icon: 'service', tone: 'orange', sub: 'daemon (lpd-style)', w: 168 }),
+          driver: box(712, 118, 'press-render', { icon: 'gear', tone: 'teal', sub: 'engine (gs-style)', w: 164 }),
+          viewer: box(712, 266, 'press-view', { icon: 'layers', tone: 'violet', sub: 'driver (gv-style)', w: 164 }),
+          spoolPanel: panel(400, 412, 'Spooler/daemon & driver/engine', [
+            '+ lpr-style spooler drops jobs',
+            '+ lpd-style daemon polls queue',
+            '+ gv-style driver calls gs engine',
           ], { w: 410 }),
         },
         {
-          cliJob: link('ci', 'spooler', { label: 'submit', fromSide: 'r', toSide: 'l', toShift: -10 }),
-          uiJob: link('pressUi', 'spooler', { label: 'submit', fromSide: 'r', toSide: 'l', toShift: 10 }),
-          enqueue: link('spooler', 'jobQueue', { label: 'queue' }),
-          dispatch: link('jobQueue', 'driver', { label: 'dispatch' }),
-          preview: link('driver', 'viewer', { label: 'PS / PDF', fromSide: 'b', toSide: 't' }),
+          cliJob: link('ci', 'jobQueue', { label: 'drop job', fromSide: 'r', toSide: 'l', toShift: -10 }),
+          uiJob: link('pressUi', 'jobQueue', { label: 'drop job', fromSide: 'r', toSide: 'l', toShift: 10 }),
+          poll: link('jobQueue', 'spooler', { label: 'polls' }),
+          dispatch: link('spooler', 'driver', { label: 'dispatch', fromSide: 't', toSide: 'l', labelAt: 0.65 }),
+          preview: link('viewer', 'driver', { label: 'drives', fromSide: 't', toSide: 'b', heads: 'both', labelAt: 0.72 }),
         },
         [
-          { path: ['cliJob', 'enqueue'], kind: 'cmd', rate: 0.8 },
-          { path: ['uiJob', 'enqueue'], kind: 'cmd', rate: 0.7 },
-          { path: ['dispatch', 'preview'], kind: 'line', rate: 1.0 },
+          { path: ['cliJob', 'poll', 'dispatch'], kind: 'cmd', rate: 0.8 },
+          { path: ['uiJob', 'poll', 'dispatch'], kind: 'cmd', rate: 0.7 },
+          { path: ['preview'], kind: 'line', bounce: true, back: 'cmd', rate: 0.9 },
         ],
       ),
     },
@@ -392,7 +392,7 @@ export default {
         '+ press-tui, Web browser, press-httpd',
         '+ press-engine, HTML output, Web-browser frontend panel',
         '− press-spoold, spool queue, press-render, press-view',
-        '− Spooler & driver panel',
+        '− Spooler/daemon & driver/engine panel',
         '~ Frontends 3 → 4',
       ],
       metrics: { locked: 0, corePct: 95, uis: { v: 4, tone: 'good' }, coupling: 1 },
@@ -506,7 +506,7 @@ export default {
           <li><b>Separated engine and interface:</b> put core logic in a headless CLI binary wrapped by thin UIs (Rule of Separation).</li>
           <li><b>Wrapper model:</b> like <code>xcdroast</code> over <code>cdrtools</code>, frontends pass flags and parse text streams.</li>
           <li><b>Configurator and actor:</b> like <code>fetchmailconf</code> and <code>fetchmail</code>, separate setup UIs from daemons via config files.</li>
-          <li><b>Spooler and driver:</b> like <code>lpd</code>/<code>cups</code> with <code>gs</code>/<code>gv</code>, queue heavy jobs asynchronously.</li>
+          <li><b>Spooler/daemon and driver/engine:</b> spoolers (<code>lpr</code>) drop jobs for daemons (<code>lpd</code>), while drivers (<code>gv</code>) front-end engines (<code>gs</code>).</li>
           <li><b>Web frontends and contracts:</b> localhost HTTP gives portable UIs; versioned <code>--json</code> prevents regex drift.</li>
         </ul>`,
       ],

@@ -66,20 +66,20 @@ export default {
     { text: 'How discoverability differs from transparency', step: 3 },
     { text: 'How verbose tracing exposes live wire transcripts', step: 4 },
     { text: 'Exposing compiler stages with -E, -S, and -v', step: 5 },
-    { text: 'Why overprotectiveness hides state and blocks recovery', step: 7 },
+    { text: 'Why overprotectiveness locks out state and recovery', step: 7 },
     { text: 'Managing trace volume, noise, and secret redaction', step: 9 },
   ],
   quiz: [
     {
-      q: 'A GUI sync client has clear buttons and a setup wizard, yet prints only “Sync failed” when an IMAP fetch stalls. How does TAOUP classify this tool?',
+      q: 'In TAOUP Ch. 6, how do the Linux kernel and Emacs Lisp libraries contrast along transparency and discoverability?',
       options: [
-        'High transparency and high discoverability',
-        'High discoverability, low transparency',
-        'Low discoverability, high transparency',
-        'Low transparency and zero configuration',
+        'Both stay opaque because neither tool prints live wire traces to standard error',
+        'Kernel is transparent, not discoverable; Emacs Lisp is discoverable, not transparent',
+        'Kernel is discoverable, not transparent; Emacs Lisp is transparent, not discoverable',
+        'Both are highly discoverable because man pages and docstrings make models simple',
       ],
       answer: 1,
-      why: 'Discoverability measures how easily newcomers spot UI features, while transparency measures how clearly operators can see live internal state. Unlike TAOUP’s <code>kmail</code>, which echoes SMTP lines in its status bar, a silent GUI hides wire failures.',
+      why: 'TAOUP Ch. 6 calls transparency a passive quality (you can form a simple, predictive mental model) and discoverability an active one (docs and switches that help build it). The Linux kernel is transparent without active tutoring, whereas Emacs Lisp libraries offer rich built-in help yet harder-to-predict behavior.',
     },
     {
       q: 'A C helper compiles without warnings, yet a macro expands wrongly before code generation. Which <code>gcc</code> flag lets you inspect the exact preprocessed source text?',
@@ -101,7 +101,7 @@ export default {
         'Rule of Separation: splitting policy from engine',
       ],
       answer: 2,
-      why: 'TAOUP calls this overprotectiveness: wrapping state and OS errors in opaque guardrails that stop operators from inspecting or clearing stale locks. A plain-text PID file and real error details allow safe repair.',
+      why: 'TAOUP calls this overprotectiveness: making state and OS errors inaccessible behind guardrails that stop operators from inspecting or clearing stale locks. A plain-text PID file and real error details allow safe repair.',
     },
     {
       q: 'Turning <code>press-sync -v</code> on by default in cron jobs cuts diagnosis time, but creates two new risks. Which pair of practices prevents both?',
@@ -121,7 +121,7 @@ export default {
       chapter: 'setup',
       title: 'Pressroom syncs and builds inside black boxes',
       body: [
-        'Pressroom’s nightly <code>press-sync</code> pulls drafts from <code>Mail server</code> over IMAP and SMTP, compiles helpers with <code>gcc</code>, and saves state in binary <code>sync.dat</code>.',
+        'Pressroom’s nightly <code>press-sync</code> pulls drafts from <code>Mail server</code> over IMAP, sends notices over SMTP, compiles helpers with <code>gcc</code>, and saves state in binary <code>sync.dat</code>.',
         'All 3 stages run with zero diagnostic output. While everything works, a typical restart takes 2 minutes and nobody notices how blind the pipeline is.',
       ],
       callout: { kind: 'insight', text: 'Healthy runs hide design blind spots. You only learn whether a system is inspectable when a production stage stalls.' },
@@ -204,29 +204,29 @@ export default {
       chapter: 'insight',
       title: 'Discoverability is not transparency',
       body: [
-        'TAOUP Ch. 6 separates two distinct traits. <span class="term">Discoverability</span> is how easily a newcomer finds features on first look without reading a manual.',
-        '<span class="term">Transparency</span> is how clearly an operator can see live internal state, data structures, and wire behavior while a program runs.',
-        'Many GUIs hide errors behind vague alerts. By contrast, TAOUP praises <code>kmail</code> for echoing live SMTP lines in its status bar, much like CLI <code>fetchmail -v</code> prints wire transcripts.',
+        'TAOUP Ch. 6 separates two traits. <span class="term">Transparency</span> is a passive quality: you can form a simple, predictive mental model and see through the machinery. <span class="term">Discoverability</span> is an active quality: features like docs, <code>fetchmail -v</code>, and <code>gcc -E/-S/-v</code> help you build it.',
+        'Either trait can exist alone. The Linux kernel is transparent yet not discoverable; Emacs Lisp libraries are discoverable via docs yet not transparent.',
+        'Ch. 11 later uses “discoverability” in a narrower UI-help sense and drops it as a metric. Here, <code>press-ui</code> hides state and lacks active clues.',
       ],
-      callout: { kind: 'insight', text: 'A polished UI can look inviting and still leave operators blind at 3 a.m. Discoverability and transparency are orthogonal axes.' },
+      callout: { kind: 'insight', text: 'Unlike opaque GUIs, TAOUP’s <code>kmail</code> echoes SMTP status lines unobtrusively. Aim for both traits: simple internals plus active clues.' },
       changes: [
-        '~ What the operator sees → Discoverability vs Transparency',
-        '~ press-ui tagged discoverable yet opaque',
+        '~ What the operator sees → Ch. 6 traits (two axes)',
+        '~ press-ui tagged opaque with no -v clues',
       ],
       metrics: { mttrMin: { v: 45, tone: 'bad' }, opaque: 3, traceKb: 0, hangs: { v: 1, tone: 'bad' } },
       scene: scene(
         {
           operator: operator(),
-          ui: ui({ tags: [tag('discoverable', 'violet'), tag('opaque', 'red')] }),
+          ui: ui({ tags: [tag('no -v clues', 'amber'), tag('opaque', 'red')] }),
           sync: sync({ state: 'hot', tags: [tag('stalled', 'red')] }),
           mail: mail({ state: 'down', tags: [tag('no reply', 'red')] }),
           cc: cc({ state: 'dim' }),
           cache: cache({ state: 'dim' }),
-          board: panel(645, 345, 'Discoverability vs Transparency', [
-            '! typical GUI: hides wire errors',
-            '+ kmail: UI + SMTP status bar',
-            '+ fetchmail: terse CLI, -v trace',
-            '# design for both axes',
+          board: panel(645, 345, 'Ch. 6 traits (two axes)', [
+            '> Transparent: see machinery',
+            '> Discoverable: clues & docs',
+            '# kernel: transparent only',
+            '# Emacs Lisp: discoverable only',
           ]),
         },
         {
@@ -247,14 +247,14 @@ export default {
       chapter: 'solution',
       title: 'Wire transcripts with verbose tracing',
       body: [
-        'Pressroom borrows <code>fetchmail -v</code>’s cure: <span class="term">verbose tracing</span>, an opt-in mode that prints live protocol exchanges and internal steps to <code>stderr</code>.',
-        'Running <code>press-sync -v</code> opens a <code>Trace log</code> emitting 18 KiB of IMAP lines. The transcript immediately pinpoints message 412 timing out, ending the silent hang and cutting MTTR to 12 minutes.',
+        'Pressroom adopts <code>fetchmail -v</code>’s cure: <span class="term">verbose tracing</span>, an opt-in mode that prints live protocol steps to <code>stderr</code>. Like <code>fetchmail -v</code>, <code>-v</code> is an active discoverability feature that makes the system’s behavior transparent.',
+        'Running <code>press-sync -v</code> opens a <code>Trace log</code> emitting 18 KiB of IMAP lines. The transcript pinpoints message 412 timing out, ending the silent hang and cutting MTTR to 12 minutes.',
       ],
       callout: { kind: 'tip', text: 'Because text protocols like IMAP and SMTP speak readable lines, echoing wire traffic with <code>-v</code> makes network bugs obvious.' },
       changes: [
         '− press-ui',
         '+ Trace log on stderr (FD 2)',
-        '~ Discoverability vs Transparency → fetchmail -v transcript',
+        '~ Ch. 6 traits (two axes) → press-sync -v transcript',
         '~ Silent hangs 1 → 0, Opaque steps 3 → 2',
         '~ Trace volume 0 → 18 KiB, MTTR 45 → 12 min',
       ],
@@ -267,10 +267,10 @@ export default {
           trace: trace({ tags: [tag('18 KiB trace', 'pink')] }),
           cc: cc({ state: 'dim' }),
           cache: cache({ state: 'dim' }),
-          board: panel(645, 345, 'fetchmail -v transcript', [
-            '> A001 LOGIN press ...',
+          board: panel(645, 345, 'press-sync -v transcript', [
             '< * OK IMAP ready',
-            '> A002 UID FETCH 412',
+            '> A001 LOGIN press ****',
+            '> A002 UID FETCH 412 (BODY.PEEK[])',
             '! * BYE Timeout at msg 412',
           ]),
         },
@@ -293,13 +293,13 @@ export default {
       chapter: 'technique',
       title: 'Compiler stages from -E and -S to -v',
       body: [
-        'Wire traces cleared the network blind spot, leaving native compilation and the cache opaque. Pressroom applies <code>gcc</code>’s stage-inspection model verified in our Linux lab.',
-        '<code>gcc -E</code> stops after preprocessing (744 lines of expanded C text), and <code>gcc -S</code> emits readable <code>.s</code> assembly. Adding <code>gcc -v</code> prints exact <code>cc1</code> and <code>collect2</code> sub-commands, dropping opaque steps to 1.',
+        'Wire traces cleared the network blind spot, leaving native compilation and the cache opaque. Pressroom applies <code>gcc</code>’s stage-inspection switches verified in our Linux lab.',
+        'These switches build transparency through discoverability: <code>gcc -E</code> stops after preprocessing (744 expanded C lines), and <code>gcc -S</code> emits <code>.s</code> assembly. Adding <code>gcc -v</code> prints <code>cc1</code> and <code>collect2</code> sub-commands, dropping opaque steps to 1.',
       ],
       callout: { kind: 'tip', text: 'Let operators stop any multi-stage tool between phases and inspect its intermediate output as plain text.' },
       changes: [
         '~ gcc exposes -E, -S, and -v stage outputs',
-        '~ fetchmail -v transcript → gcc -E / -S / -v (lab)',
+        '~ press-sync -v transcript → gcc -E / -S / -v (lab)',
         '~ Opaque steps 2 → 1, Trace volume 18 → 42 KiB',
         '~ MTTR 12 → 8 min',
       ],
@@ -339,10 +339,10 @@ export default {
       chapter: 'insight',
       title: 'The Zen of Transparency builds visibility in',
       body: [
-        'TAOUP’s Zen of Transparency (Ch. 6) notes that visibility is not bolted-on debug logging. It follows naturally from clean data structures and plain-text boundaries.',
-        'Pressroom replaces binary <code>sync.dat</code> with plain-text <code>sync.idx</code>. Operators can inspect state directly with <code>cat</code>, <code>grep</code>, and <code>diff</code>, dropping opaque steps to 0 and MTTR to 3 minutes.',
+        'TAOUP’s Zen of Transparency (Ch. 6, p. 180): the surest route is “not to layer too much abstraction over what you are manipulating.”',
+        'Pressroom drops its binary cache layer for plain-text <code>sync.idx</code>. Operators inspect state directly with <code>cat</code>, <code>grep</code>, and <code>diff</code>. Opaque steps drop to 0 and MTTR falls to 3 minutes.',
       ],
-      callout: { kind: 'insight', text: 'Rule of Transparency: design for inspection and visibility from the start rather than patching decoders onto binary blobs later.' },
+      callout: { kind: 'insight', text: 'Rule of Transparency: keep abstractions thin over your real data so clean models remain easy to inspect with ordinary tools.' },
       changes: [
         '~ sync.dat → sync.idx (plain text)',
         '~ gcc -E / -S / -v (lab) → Zen of Transparency',
@@ -358,10 +358,10 @@ export default {
           cc: cc({ sub: '-E / -S / -v', tags: [tag('inspectable', 'green')] }),
           cache: cache({ label: 'sync.idx', icon: 'file', tone: 'blue', sub: 'plain text', tags: [tag('grep & diff', 'green')] }),
           board: panel(645, 345, 'Zen of Transparency', [
-            '+ clean data models first',
+            '+ keep abstractions thin',
             '+ plain-text sync.idx state',
             '+ inspect with cat, grep, diff',
-            '# visible by design, not patch',
+            '# do not bury data in layers',
           ]),
         },
         {
@@ -383,15 +383,15 @@ export default {
     {
       short: 'Overprotect',
       chapter: 'problem',
-      title: 'Overprotectiveness hides state and blocks repair',
+      title: 'Overprotectiveness locks out state and repair',
       body: [
-        'A later update wraps <code>press-sync</code> in <span class="term">overprotectiveness</span>: hiding internal state, raw OS errors, and manual overrides behind guardrails meant to protect users from mistakes.',
-        'The wrapper hides a binary <code>.pr_7f.lck</code> file, masks <code>EEXIST</code> as “Access blocked”, and refuses manual flags. A crash leaves a stale lock, causing 1 silent hang, 2 opaque steps, and 35 minutes of MTTR.',
+        'A later update wraps <code>press-sync</code> in <span class="term">overprotectiveness</span>: making internal state, raw OS errors, and manual overrides inaccessible (not merely hidden by default).',
+        'The wrapper creates an undocumented binary <code>.pr_7f.lck</code> file, masks <code>EEXIST</code> as “Access blocked”, and refuses manual flags. A crash leaves a stale lock, causing 1 silent hang, 2 opaque steps, and 35 minutes of MTTR.',
       ],
-      callout: { kind: 'warn', text: 'Treating operators like intruders traps them during real incidents. Guardrails should warn clearly, never conceal facts.' },
+      callout: { kind: 'warn', text: 'Treating operators like intruders traps them during real incidents. Hiding details by default is fine; making them unreachable is not.' },
       changes: [
         '+ Safety guard wraps press-sync',
-        '~ sync.idx → .pr_7f.lck (hidden binary lock)',
+        '~ sync.idx → .pr_7f.lck (inaccessible binary lock)',
         '~ Zen of Transparency → Overprotective lockup',
         '~ Silent hangs 0 → 1, Opaque steps 0 → 2',
         '~ Trace volume 42 → 4 KiB, MTTR 3 → 35 min',
@@ -405,7 +405,7 @@ export default {
           mail: mail({ state: 'dim' }),
           trace: trace({ state: 'dim', sub: 'error masked' }),
           cc: cc({ sub: '-E / -S / -v', state: 'dim' }),
-          cache: cache({ label: '.pr_7f.lck', icon: 'lock', tone: 'red', sub: 'hidden binary', tags: [tag('stale lock', 'red')] }),
+          cache: cache({ label: '.pr_7f.lck', icon: 'lock', tone: 'red', sub: 'opaque binary', tags: [tag('stale lock', 'red')] }),
           board: panel(645, 345, 'Overprotective lockup', [
             '! "Access blocked" (no errno)',
             '! lock in /var/tmp/.pr_7f.lck',
@@ -432,7 +432,7 @@ export default {
       title: 'Readable state and real errors enable recovery',
       body: [
         'Pressroom removes the overprotective wrapper and stores locks in plain-text <code>sync.pid</code> alongside <code>sync.idx</code>. Any operator can read the owning PID with <code>cat</code>.',
-        'Instead of hiding OS errors, <code>stderr</code> reports <code>EEXIST: stale PID 4182</code> and offers <code>--force-unlock</code>. Silent hangs return to 0, opaque steps drop to 0, and MTTR drops to 3 minutes.',
+        'Instead of masking OS errors, <code>stderr</code> reports <code>EEXIST: stale PID 4182</code> and offers <code>--force-unlock</code>. Silent hangs return to 0, opaque steps drop to 0, and MTTR drops to 3 minutes.',
       ],
       callout: { kind: 'tip', text: 'Give clear warnings on risky actions, surface real OS diagnostics, and keep a documented escape hatch.' },
       changes: [
@@ -497,11 +497,11 @@ export default {
       title: 'Transparency vs discoverability',
       body: [
         `<ul class="takeaways">
-          <li><b>Discoverability</b> helps newcomers find features on first sight; <b>transparency</b> lets operators inspect live internal state and wire traffic.</li>
-          <li>Typical GUIs often hide wire errors, whereas TAOUP’s <code>kmail</code> echoes SMTP status lines unobtrusively and <code>fetchmail -v</code> exposes live protocol transcripts on demand.</li>
+          <li><b>Transparency</b> is a passive quality (a predictive mental model); <b>discoverability</b> is an active quality (docs, <code>-v</code>, and stage switches that help build it).</li>
+          <li>An opt-in flag like <code>fetchmail -v</code> is a discoverability feature that makes behavior transparent. Ch. 11 uses “discoverability” in a narrower UI-help sense.</li>
           <li>Multi-stage tools stay inspectable when they expose intermediate text forms, like <code>gcc -E</code>, <code>-S</code>, and <code>-v</code>.</li>
-          <li><b>Zen of Transparency:</b> design clean, text-inspectable state and seams from the start instead of bolting logs onto tangled blobs.</li>
-          <li>Avoid <b>overprotectiveness</b>: surface real OS errors, keep lockfiles readable, and keep <code>-v</code> traces opt-in with credentials redacted.</li>
+          <li><b>Zen of Transparency:</b> keep abstractions thin over real data, using plain-text state like <code>sync.idx</code> that standard tools can inspect.</li>
+          <li>Avoid <b>overprotectiveness</b>: hiding details by default is fine, making them inaccessible is not. Surface real OS errors, keep readable lockfiles, and redact <code>-v</code> secrets.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Editable Views &amp; Lossless Textualizers</b>. How to keep fast binary formats diffable and repairable with lossless compile and decompile tools.' },

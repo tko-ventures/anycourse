@@ -80,7 +80,7 @@ export default {
     { text: 'How unsynchronized writes cause a data race and corrupt state', step: 3 },
     { text: 'Why adding mutexes creates lock contention and drops throughput', step: 4 },
     { text: 'How process partitioning isolates crashes into single worker restarts', step: 6 },
-    { text: 'How modern channels and compile-time ownership tame thread races', step: 8 },
+    { text: 'How Go channels and Rust ownership help tame thread races', step: 8 },
   ],
   quiz: [
     {
@@ -106,9 +106,9 @@ export default {
     {
       q: 'According to TAOUP, why should system designers reach for process partitioning before multithreading?',
       options: [
-        'Processes always transfer data with zero memory copies across sockets',
-        'Separate processes isolate memory bugs and keep interfaces narrow and inspectable',
-        'Modern kernels cannot schedule multiple threads across separate CPU cores',
+        'Processes run faster than threads on multi-core Unix kernels',
+        'Process boundaries contain memory bugs and keep interfaces narrow',
+        'Threads add extra kernel copy overhead on every shared-heap read',
       ],
       answer: 1,
       why: 'Unix separates complexity control from performance tuning. Process boundaries give hardware memory protection and narrow IPC seams, avoiding races and whole-process crashes.',
@@ -124,14 +124,14 @@ export default {
       why: 'A non-blocking <code>epoll(2)</code> event loop multiplexes thousands of slow connections in one thread without locks, while isolated worker processes handle CPU work safely.',
     },
     {
-      q: 'A team rewrites its multithreaded worker pool in Rust, eliminating data races at compile time. What risk from sharing one process still remains?',
+      q: 'A team rewrites its multithreaded worker pool in Rust, eliminating data races in safe code at compile time. What risk from sharing one process still remains?',
       options: [
         'Rust channels automatically deadlock on every read without kernel locks',
-        'An abort, OOM, or panic in one task can still bring down the single process',
+        'An abort, OOM, or memory bug in unsafe code still brings down the whole process',
         'Compile-time ownership forces every worker thread onto a single CPU core',
       ],
       answer: 1,
-      why: 'Rust’s ownership model stops undefined-behavior data races before runtime, but tasks in one process still share one crash and memory-limit blast radius.',
+      why: 'Safe Rust’s ownership model stops data races before runtime, but tasks in one process still share one crash and memory-limit blast radius.',
     },
   ],
   steps: [
@@ -256,7 +256,7 @@ export default {
           board: panel(615, 390, 'Lock convoy bottleneck', [
             '+ 0 data races under single lock',
             '! threads queue single-file',
-            '! 48% CPU time spent waiting',
+            '! threads blocked 48% of wall time',
             '! 420 req/s < 800 req/s pipes',
           ]),
         },
@@ -334,22 +334,26 @@ export default {
       chapter: 'technique',
       title: 'Non-blocking I/O without shared locks',
       body: [
-        'What if Pressroom must hold 10,000 slow client connections open? Spawning 10,000 OS processes wastes RAM, while 10,000 threads thrash locks.',
-        'A single-threaded event loop built on <code>epoll(2)</code> (or <code>poll(2)</code>) tracks thousands of ready file descriptors with 0% lock wait. It feeds a small pool of partitioned workers for CPU rendering at 2,400 req/s.',
+        'What if Pressroom must hold 10,000 slow client connections open? Spawning 10,000 OS processes wastes RAM. Meanwhile, 10,000 threads each cost a stack and scheduler overhead, and any shared state needs locks.',
+        'A single-threaded event loop built on <code>epoll(2)</code> (or <code>poll(2)</code>) tracks thousands of ready file descriptors with 0% lock wait. Because workers no longer block on slow clients, the four-process CPU pool jumps to 2,400 req/s.',
       ],
       callout: { kind: 'tip', text: 'Combine an <code>epoll(2)</code> I/O loop for high connection counts with partitioned worker processes for crash-isolated CPU tasks.' },
-      changes: ['− Dispatcher, proc 3, proc 4, worker-3, worker-4', '+ Clients, Event loop', '~ Throughput 800 → 2400 req/s'],
+      changes: ['− Dispatcher, Partitioned crash recovery', '+ Clients, Event loop, Event loop + worker pool', '~ worker-3 respawned → CPU render', '~ Throughput 800 → 2400 req/s'],
       metrics: { races: 0, lockPct: 0, blast: 1, rps: { v: 2400, tone: 'good' } },
       scene: scene(
         {
-          clients: box(72, 210, 'Clients', { icon: 'users', tone: 'slate', sub: '10k uploads' }),
-          ev: box(295, 210, 'Event loop', { icon: 'split', tone: 'blue', sub: 'epoll(2) · 1 thread', tags: [tag('non-blocking', 'green')] }),
-          p1: procZone(0, { x: 510, y: 120, w: 176, h: 100 }),
-          p2: procZone(1, { x: 510, y: 270, w: 176, h: 100 }),
-          w1: workerBox(0, { x: 510, y: 128, sub: 'CPU render' }),
-          w2: workerBox(1, { x: 510, y: 278, sub: 'CPU render' }),
-          out: outBox({ x: 715, y: 210 }),
-          board: panel(400, 420, 'Event loop + worker pool', [
+          clients: box(88, 115, 'Clients', { icon: 'users', tone: 'slate', sub: '10k uploads' }),
+          ev: box(88, 285, 'Event loop', { icon: 'split', tone: 'blue', sub: 'epoll(2) · 1 thread', tags: [tag('non-blocking', 'green')] }),
+          p1: procZone(0),
+          p2: procZone(1),
+          p3: procZone(2),
+          p4: procZone(3),
+          w1: workerBox(0, { sub: 'CPU render' }),
+          w2: workerBox(1, { sub: 'CPU render' }),
+          w3: workerBox(2, { sub: 'CPU render' }),
+          w4: workerBox(3, { sub: 'CPU render' }),
+          out: outBox(),
+          board: panel(615, 390, 'Event loop + worker pool', [
             '+ 1 loop handles 10k idle sockets',
             '+ zero shared-memory mutexes',
             '+ epoll(2) wakes only ready FDs',
@@ -357,14 +361,18 @@ export default {
           ]),
         },
         {
-          c2e: link('clients', 'ev', { label: '10k FDs' }),
-          e2w1: link('ev', 'w1', { label: 'socket', fromSide: 'r', toSide: 'l' }),
-          e2w2: link('ev', 'w2', { label: 'socket', fromSide: 'r', toSide: 'l' }),
-          w1o: link('w1', 'out', { fromSide: 'r', toSide: 'l' }),
-          w2o: link('w2', 'out', { fromSide: 'r', toSide: 'l' }),
+          c2e: link('clients', 'ev', { label: '10k FDs', fromSide: 'b', toSide: 't' }),
+          e2w1: link('ev', 'w1', { fromSide: 'r', toSide: 'l' }),
+          e2w2: link('ev', 'w2', { label: 'socket', fromSide: 'r', toSide: 'l', labelAt: 0.25 }),
+          e2w3: link('ev', 'w3', { fromSide: 'r', toSide: 'l' }),
+          e2w4: link('ev', 'w4', { fromSide: 'r', toSide: 'l' }),
+          w1o: link('w1', 'out', { fromSide: 'r', toSide: 'l', mid: 0.25, toShift: -12 }),
+          w2o: link('w2', 'out', { fromSide: 'r', toSide: 'l', mid: 0.25, toShift: -4 }),
+          w3o: link('w3', 'out', { fromSide: 'r', toSide: 'l', mid: 0.25, toShift: 4 }),
+          w4o: link('w4', 'out', { fromSide: 'r', toSide: 'l', mid: 0.25, toShift: 12 }),
         },
         [
-          { paths: [['c2e', 'e2w1', 'w1o'], ['c2e', 'e2w2', 'w2o']], kind: 'line', rate: 2.6 },
+          { paths: [['c2e', 'e2w1', 'w1o'], ['c2e', 'e2w2', 'w2o'], ['c2e', 'e2w3', 'w3o'], ['c2e', 'e2w4', 'w4o']], kind: 'line', rate: 2.8 },
         ],
       ),
     },
@@ -373,26 +381,26 @@ export default {
       chapter: 'technique',
       title: 'Modern channels and compile-time ownership',
       body: [
-        'Modern toolchains answered TAOUP’s thread warnings in two ways. CSP channels (as in Go) pass values between tasks instead of sharing raw globals, cutting races to 0 with tiny 2% channel overhead.',
-        'Rust enforces ownership and <code>Send</code>/<code>Sync</code> traits at compile time, rejecting data races before the binary even runs.',
-        'Yet tasks inside one binary still share a process crash blast radius of 4 unless separated at OS boundaries.',
+        'Modern toolchains answer TAOUP’s thread warnings in two ways. Go channels encourage handing values between goroutines instead of sharing globals, with tiny 2% channel overhead (illustrative).',
+        'Yet Go’s compiler does not forbid sharing pointers or captures, so Go relies on its runtime race detector (<code>-race</code>). Safe Rust’s ownership and <code>Send</code>/<code>Sync</code> traits reject data races at compile time.',
+        'Still, tasks inside one binary share a crash blast radius of 4 unless separated at OS boundaries.',
       ],
       callout: { kind: 'insight', text: 'Go’s motto echoes Unix: “Do not communicate by sharing memory; instead, share memory by communicating.”' },
-      changes: ['− Clients, Event loop, proc 1, proc 2, worker-1, worker-2, Published, Event loop + worker pool', '+ CSP channels zone, Rust ownership zone, Task 1, channel, Task 2', '~ Lock wait 0 → 2%', '~ Crash blast 1 → 4 workers', '~ Throughput 2400 → 2600 req/s'],
-      metrics: { races: 0, lockPct: 2, blast: { v: 4, tone: 'warn' }, rps: { v: 2600, tone: 'good' } },
+      changes: ['− Clients, Event loop, proc 1, proc 2, proc 3, proc 4, worker-1, worker-2, worker-3, worker-4, Published, Event loop + worker pool', '+ CSP channels zone, Rust ownership zone, Task 1, channel, Task 2, Compiler borrow check', '~ Data races 0 → Fewer', '~ Lock wait 0 → 2%', '~ Crash blast 1 → 4 workers', '~ Throughput 2400 → 2600 req/s'],
+      metrics: { races: { v: 'Fewer', tone: 'warn' }, lockPct: 2, blast: { v: 4, tone: 'warn' }, rps: { v: 2600, tone: 'good' } },
       scene: scene(
         {
-          cspZone: zone(400, 122, 730, 188, 'CSP channels (Go): share by communicating', { tone: 'teal', sub: '1 process · 4 tasks' }),
+          cspZone: zone(400, 122, 730, 188, 'CSP channels (Go): share by communicating', { tone: 'teal', sub: '1 process · check with -race' }),
           t1: box(145, 130, 'Task 1', { icon: 'filter', tone: 'green', sub: 'sends value' }),
           ch: log(400, 130, 'channel', { slots: 5, to: 2, offsets: false, labelAt: 'top', tone: 'teal', sub: 'queued messages' }),
           t2: box(655, 130, 'Task 2', { icon: 'filter', tone: 'green', sub: 'receives value' }),
-          rustZone: zone(400, 355, 730, 210, 'Compile-time ownership (Rust): Send / Sync', { tone: 'violet', sub: '1 process · 0 UB races' }),
+          rustZone: zone(400, 355, 730, 210, 'Compile-time ownership (Rust): Send / Sync', { tone: 'violet', sub: '1 process · 0 safe races' }),
           r1: box(130, 365, 'Task 1', { icon: 'filter', tone: 'teal', sub: 'moves owner' }),
           r2: box(345, 365, 'Task 2', { icon: 'filter', tone: 'teal', sub: 'exclusive access' }),
           rc: panel(605, 365, 'Compiler borrow check', [
             '+ 1 mutable owner OR N readers',
-            '+ data races rejected at compile',
-            '! panics or OOM still crash all',
+            '+ safe races rejected at compile',
+            '! abort, OOM or unsafe crash all',
             '# 1 process = 4-worker blast radius',
           ]),
         },
@@ -412,11 +420,11 @@ export default {
       chapter: 'tradeoff',
       title: 'When shared memory earns its keep',
       body: [
-        'TAOUP Ch. 7 (pp. 213–214) stays pragmatic: threads earn their cost when profiling proves IPC serialization is the real bottleneck and shared data is mostly read-only.',
+        'TAOUP Ch. 7 (pp. 213–214) calls threads a last-resort performance hack, tried only after shared memory, <code>SIGIO</code>, or <code>poll(2)</code>/<code>select(2)</code>. When you do use threads, sharing only read-only data keeps the locking cost near zero.',
         'Here Pressroom isolates <code>parse</code> and <code>lint</code> as separate processes. One isolated <code>press-render</code> process runs two threads sharing an immutable font atlas at 3,200 req/s with 0% lock wait.',
       ],
       callout: { kind: 'tip', text: 'Share read-only snapshots or lock-free immutable indices inside an isolated worker process rather than mutable global state.' },
-      changes: ['− CSP channels zone, Rust ownership zone, Task 1, channel, Task 2, Compiler borrow check', '+ proc 1, proc 2, press-parse, press-lint, press-render zone, render-1, render-2, Font atlas, Profiled hot path', '~ Lock wait 2 → 0%', '~ Crash blast 4 → 2 workers', '~ Throughput 2600 → 3200 req/s'],
+      changes: ['− CSP channels zone, Rust ownership zone, Task 1, channel, Task 2, Compiler borrow check', '+ proc 1, proc 2, press-parse, press-lint, press-render zone, render-1, render-2, Font atlas, Profiled hot path', '~ Data races Fewer → 0', '~ Lock wait 2 → 0%', '~ Crash blast 4 → 2 workers', '~ Throughput 2600 → 3200 req/s'],
       metrics: { races: 0, lockPct: 0, blast: 2, rps: { v: 3200, tone: 'good' } },
       scene: scene(
         {
@@ -457,7 +465,7 @@ export default {
           <li><b>Shared address spaces fail globally:</b> unsynchronized writes cause data races, and one bad pointer kills every thread in the process.</li>
           <li><b>Mutexes have a steep tax:</b> locking eliminates races at the cost of lock contention, queueing delays, and deadlock risk.</li>
           <li><b>Process partitioning + event loops:</b> pair an <code>epoll(2)</code> I/O loop with isolated worker processes for both concurrency and fault isolation.</li>
-          <li><b>Modern options, classic boundaries:</b> Go channels and Rust ownership tame thread races, while threads remain reserved for profiled read-mostly hot paths.</li>
+          <li><b>Modern options, classic boundaries:</b> Go channels (checked with <code>-race</code>) and Rust ownership narrow thread races, while threads remain reserved for profiled read-mostly hot paths.</li>
         </ul>`,
       ],
       callout: { kind: 'next', text: 'Next up: <b>Minilanguages: Choosing the Right Power</b>. How declarative formats and domain-specific languages replace tangled code without opening scripting traps.' },

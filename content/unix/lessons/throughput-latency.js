@@ -57,7 +57,7 @@ const steadyScene = scene(
 export default {
   id: 'throughput-latency',
   title: 'Throughput vs Latency: Batching, Overlap & Caching',
-  summary: 'Why throughput and latency trade off, and how batching, overlapping, and caching improve both safely.',
+  summary: 'How batching, overlapping, and caching cut latency and lift throughput, and where each strategy breaks down.',
   minutes: 10,
   level: 'intermediate',
   metrics: [
@@ -105,7 +105,7 @@ export default {
       why: 'Batching amortizes fixed round-trip and <code>fsync</code> costs across 16 items, but under light load the first item sits idle waiting for siblings or a timeout.',
     },
     {
-      q: 'Why did raising overlapping concurrency from 8 to 64 in-flight uploads drop throughput from 64 to 40 items/s and push P99 latency to 900 ms?',
+      q: 'Why did raising overlapping concurrency from 8 to 64 in-flight uploads drop throughput from 64 to 40 items/s and push P99 latency to about 2,000 ms?',
       options: [
         'Local result caches expire entries automatically above 32 workers',
         'Non-blocking <code>epoll(2)</code> loops serialize requests above 8 sockets',
@@ -135,8 +135,9 @@ export default {
       body: [
         'Pressroom’s <code>press-pub</code> pushes generated thumbnails (<code>A</code> to <code>D</code>) to a remote CDN origin. In this example, rendering takes 5 ms and one synchronous HTTP upload plus <code>fsync</code> takes 120 ms.',
         '<span class="term">Latency</span> is the time one item takes from start to finish: here 125 ms (5 + 120 = 125). <span class="term">Throughput</span> is total work finished per second: lockstep finishes 1,000 / 125 = 8 items/s.',
+        'TAOUP’s rule of thumb (Ch. 12, p. 331): design for low latency first; avoid round trips.',
       ],
-      callout: { kind: 'insight', text: 'TAOUP’s <b>Rule of Optimization</b> says measure before tuning, then pick structural fixes: batching, overlap, or caching.' },
+      callout: { kind: 'insight', text: 'TAOUP Ch. 12 says measure before optimizing (p. 328), then names three strategies for reducing latency: batching, overlap, and caching (p. 332).' },
       metrics: { itemsS: 8, p99Ms: 125, hitPct: null, stale: null },
       scene: scene(
         {
@@ -181,7 +182,7 @@ export default {
       title: 'Batching lifts throughput by sharing round trips',
       body: [
         'Instead of paying 120 ms per thumbnail, <code>press-pub</code> uses <span class="term">batching</span>: grouping multiple small operations into one larger unit. Classic Unix tools do this with <code>xargs</code>, and databases do it with group commits.',
-        'Packing 16 thumbnails takes 16 × 5 = 80 ms to render plus 170 ms for one combined upload and <code>fsync</code> (250 ms total). Throughput jumps 8× to 64 items/s, and the 20-item burst clears in 400 ms.',
+        'Packing 16 thumbnails takes 16 × 5 = 80 ms to render plus 170 ms for one combined upload and <code>fsync</code> (250 ms total). Sharing that round trip cuts the 20-item burst from 2,500 ms to 400 ms. Throughput jumps 8× to 64 items/s.',
       ],
       changes: ['~ 16 thumbnails grouped per upload', '~ Throughput 8 → 64 items/s', '~ P99 latency 2,500 → 400 ms'],
       metrics: { itemsS: 64, p99Ms: 400, hitPct: null, stale: null },
@@ -209,7 +210,7 @@ export default {
         'Batching shines under bursts, yet hurts quiet interactive edits. An author saves one updated figure <code>A</code> and waits for a preview.',
         'To collect a batch, <code>press-pub</code> holds <code>A</code> until a 300 ms flush timer fires before sending. That idle wait plus 125 ms upload pushes single-item P99 latency to 425 ms, over 3× slower than lockstep for one item.',
       ],
-      callout: { kind: 'warn', text: 'Batching trades higher single-item wait latency for lower fixed overhead per item. Tune flush timers carefully.' },
+      callout: { kind: 'warn', text: 'Batching cuts per-item overhead under load, yet a flush timer adds wait latency to lone interactive items. Tune flush timers carefully.' },
       changes: ['~ Quiet save waits 300 ms for siblings', '~ P99 latency 400 → 425 ms'],
       metrics: { itemsS: 64, p99Ms: { v: 425, tone: 'warn' }, hitPct: null, stale: null },
       scene: scene(
@@ -260,11 +261,11 @@ export default {
       title: 'Unbounded overlap builds queues and hurts P99',
       body: [
         'Overlapping only helps up to the bottleneck’s real capacity. Trying to go faster, an engineer raises in-flight concurrency from 8 to 64.',
-        'The CDN origin still has only 8 worker threads and one disk lock. Flooding it creates a 56-request queue: lock contention drops throughput from 64 to 40 items/s and pushes P99 latency to 900 ms.',
+        'The CDN origin still has only 8 worker threads and one disk lock, building a 56-request queue. Lock contention drops throughput from 64 to 40 items/s (mean 1.6 s) and pushes P99 latency to about 2,000 ms.',
       ],
       callout: { kind: 'warn', text: 'Overlapping beyond downstream capacity turns hidden RTTs into deep server queues. Always bound in-flight concurrency.' },
-      changes: ['~ Concurrency pushed 8 → 64', '~ Throughput 64 → 40 items/s', '~ P99 latency 125 → 900 ms'],
-      metrics: { itemsS: { v: 40, tone: 'warn' }, p99Ms: { v: 900, tone: 'bad' }, hitPct: null, stale: null },
+      changes: ['~ Concurrency pushed 8 → 64', '~ Throughput 64 → 40 items/s', '~ P99 latency 125 → 2,000 ms'],
+      metrics: { itemsS: { v: 40, tone: 'warn' }, p99Ms: { v: 2000, tone: 'bad' }, hitPct: null, stale: null },
       scene: scene(
         {
           queue: queue({ cells: { '0-3': 'hot' }, tone: 'amber', sub: '64 flood 8 workers' }),
@@ -273,8 +274,8 @@ export default {
           trace: trace('64 in-flight saturates origin', [
             '! 64 uploads vs 8 origin workers',
             '! 56 requests queued on disk lock',
-            '! throughput drops 64 -> 40 items/s',
-            '! P99 spikes 125 -> 900 ms',
+            '! 64 -> 40 items/s (mean 1.6 s)',
+            '! P99 spikes 125 -> ~2,000 ms',
           ]),
         },
         { toPub: toPub('64 at once'), toCdn: toCdn('overloaded', { tone: 'red' }) },
@@ -290,7 +291,7 @@ export default {
         'Adding a local result cache skips rendering and uploading unchanged thumbnails in 1 ms. Only 20% miss to the origin, lifting throughput to 320 items/s (64 × 5 = 320), while misses keep P99 latency at 125 ms.',
       ],
       callout: { kind: 'tip', text: 'Caching lifts throughput and median speed dramatically, yet the slowest 1% (P99) is still set by cache misses.' },
-      changes: ['+ Result cache', '~ Concurrency restored to 8', '~ Throughput 40 → 320 items/s', '~ P99 latency 900 → 125 ms'],
+      changes: ['+ Result cache', '~ Concurrency restored to 8', '~ Throughput 40 → 320 items/s', '~ P99 latency 2,000 → 125 ms'],
       metrics: { itemsS: 320, p99Ms: 125, hitPct: 80, stale: 0 },
       scene: scene(
         {
@@ -329,7 +330,7 @@ export default {
         'The team updates the global layout template to <code>tpl_v2</code>, changing border styles on every thumbnail. Then they trigger a 20-item rebuild.',
         'Because the cache key hashes only the raw source image and ignores the template, 80% of items (16 out of 20) hit outdated <code>tpl_v1</code> results. Speed stays high, yet 16 published pages show stale images.',
       ],
-      callout: { kind: 'warn', text: 'Caching trades storage for speed and introduces invalidation bugs. Every omitted input becomes a silent stale read.' },
+      callout: { kind: 'warn', text: 'TAOUP Ch. 12 (pp. 333–334) warns caches violate SPOT (single point of truth) and are hard to keep coherent. First ask whether the cache is needed, because every omitted input becomes a silent stale read.' },
       changes: ['~ Layout updated to tpl_v2', '~ Stale reads 0 → 16'],
       metrics: { itemsS: 320, p99Ms: 125, hitPct: 80, stale: { v: 16, tone: 'bad' } },
       scene: scene(
