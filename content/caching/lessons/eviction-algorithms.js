@@ -229,7 +229,7 @@ export default {
         'Second, every hit unlinks and relinks a node under a lock. Our 200k run made 108,502 hit pointer moves (119,319 at cap=1,000).',
         'On multi-core CPUs, <span class="term">hit-path locking</span> serializes readers behind one mutex.',
       ],
-      callout: { kind: 'insight', text: 'Valkey avoids a linked LRU list by sampling 5 random keys (<code>maxmemory-samples 5</code>); multi-threaded Memcached splits HOT, WARM, and COLD lists.' },
+      callout: { kind: 'insight', text: 'Valkey samples 5 keys (<code>maxmemory-samples 5</code>), Memcached splits HOT/WARM/COLD lists, and Dragonfly v2.2.0 runs bucket-local 2Q swaps inside Dash segments.' },
       changes: [
         '~ Panel: two flaws of textbook LRU',
         '~ LRU list marks highlight hit locking',

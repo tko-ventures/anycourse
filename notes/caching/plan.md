@@ -3,12 +3,12 @@
 ## 1. Scope, Version Pins & Ground-Truth Plan
 
 - **Scope & Empirical Grounding:** End-to-end modern caching engineering from first principles through 2026+ production practice, empirically grounded in a local Docker lab and deterministic Node 18+ trace simulations:
-  - **In-memory cache & data-structure stores:** **Valkey** (9.x container image), **Redis** (8.x container image), and **Memcached** (1.6.x Alpine container image), with architectural contrasts for **Dragonfly** (shared-nothing multi-threaded shards) and **Microsoft Garnet** (C# / Tsavorite tiered memory + SSD).
+  - **In-memory cache & data-structure stores:** **Valkey** (9.x container image), **Redis** (8.x container image), **Dragonfly** (`v2.2.0` container image: shared-nothing proactor shards, Dash tables, VLL, `.dfs` forkless snapshots, `io_uring` SSD tiering), and **Memcached** (1.6.x Alpine container image), with architectural contrasts for **Microsoft Garnet** (C# / Tsavorite tiered memory + SSD).
   - **Eviction & sizing science:** **W-TinyLFU** (Caffeine / Moka / Otter), **S3-FIFO** (SOSP ’23), **SIEVE** (NSDI ’24), **LRM** (`allkeys-lrm` / `volatile-lrm` in Redis 8.6+), and **Miss Ratio Curves (MRCs)** — verified with deterministic Zipfian + scan workloads in `content/caching/lab/run-experiments.mjs`.
   - **HTTP & Edge CDN standards:** **RFC 9111** (*HTTP Caching*), **RFC 9211** (`Cache-Status`), **RFC 9213** (`CDN-Cache-Control` / `Targeted Cache Control`), **RFC 9875** (`Cache-Groups` & `Cache-Group-Invalidation`), **RFC 5861** (`stale-while-revalidate` & `stale-if-error`), **RFC 8246** (`immutable`), and **`No-Vary-Search`**.
   - **AI, LLM & Agentic caching:** **PagedAttention** & **RadixAttention** (SGLang / vLLM prefix trees), **LMCache** (CPU DRAM / NVMe / object-store KV offloading), **Mooncake** (disaggregated prefill/decode KV transfer pool), **semantic caching** with vector embeddings, and **RAG / multi-step agent tool caching**.
 - **Audience:** Backend, distributed-systems, SRE, platform, and AI engineers who already know HTTP, REST/APIs, and basic SQL databases and want mastery over every caching layer from CPU/in-process L1s to edge CDNs and GPU KV clusters.
-- **Structure:** 9 modules, 30 lessons (8–12 steps each, 3–5 quiz questions each), interactive Cheatsheet (`content/caching/pages/cheatsheet.js`), auto-generated Glossary (`#/caching/glossary`), ground-truth dump (`content/caching/facts/caching-2026.json`), and executable lab (`content/caching/lab/`).
+- **Structure:** 9 modules, 31 lessons (8–12 steps each, 3–5 quiz questions each), interactive Cheatsheet (`content/caching/pages/cheatsheet.js`), auto-generated Glossary (`#/caching/glossary`), ground-truth dump (`content/caching/facts/caching-2026.json`), and executable lab (`content/caching/lab/`).
 - **Published IDs preserved:** Existing published lesson IDs (`why-cache`, `expiry-invalidation`, `consistent-hashing`, `stampedes`) stay permanent as URLs and progress keys.
 
 ---
@@ -17,7 +17,7 @@
 
 Every lesson shares one concrete world extending the original online shop (`why-cache` through `stampedes`): an e-commerce store selling 10,000+ products (products **`A`…`H`** as recurring key examples) that grows from one app server and database into a global CDN-fronted, multi-tier, multi-region platform with a conversational AI shopping assistant.
 
-Icons and tones stay fixed across all 30 lessons (using ONLY valid glyphs from `engine/icons.js`):
+Icons and tones stay fixed across all 31 lessons (using ONLY valid glyphs from `engine/icons.js`):
 
 | Cast / Concept | Drawn as |
 | --- | --- |
@@ -44,7 +44,7 @@ Red is strictly reserved for errors, stampedes, poisonings, timeouts, and outage
 
 ---
 
-## 3. Complete Module & Lesson Map (9 Modules · 30 Lessons)
+## 3. Complete Module & Lesson Map (9 Modules · 31 Lessons)
 
 ### Module 01 · Foundations & Patterns (`first-cache` · `teal`)
 1. `why-cache` — **Why Cache** (`beginner` · 8 steps · *existing, preserved*)
@@ -87,7 +87,10 @@ Red is strictly reserved for errors, stampedes, poisonings, timeouts, and outage
     - *Why here:* Cuts through the post-2024 license split and multi-core hardware reality: single-threaded event loops + I/O threads vs shared-nothing multi-core sharding vs C# Epoch/Tsavorite engines, Memcached 1.6 meta protocol & built-in Lua proxy, and licensing trade-offs (BSD-3 vs AGPLv3/RSALv2/SSPLv1 vs MIT).
     - *Story:* setup (single-threaded Redis hit 1 CPU core ceiling at 100k ops/s despite 64 cores idle) → problem (pipelining & I/O threads help sockets, not command execution; plus 2024 license fracture) → solution (Valkey 9: Linux Foundation BSD-3, forkless snapshots, Path Hash, B+Tree ZSETs) → solution (Redis 8: tri-license AGPLv3/RSALv2/SSPLv1, integrated search/JSON/vector sets, `io-threads` rewrite, `allkeys-lrm`) → solution (Memcached 1.6: multi-threaded slabs, `meta` protocol `mg`/`ms`, `--enable-proxy` Lua routing) → solution (Dragonfly: shared-nothing per-core shards + dash tables) → solution (Garnet: Microsoft C#/.NET, epoch protection, Tsavorite RAM+SSD) → tradeoff (ecosystem compatibility vs single-node throughput) → recap.
     - *Metrics:* `coresUsed`, `throughput` (k ops/s), `p99Ms` (ms), `licenseOk`.
-11. `replication-failover-tiering` — **Replication, Failover, Forkless Sync & NVMe Tiering** (`intermediate` · 11 steps)
+11. `dragonfly-architecture` — **Dragonfly: Shared-Nothing Shards, Dash Tables & Forkless Sync** (`intermediate` · 11 steps)
+    - *Why here:* Goes deep inside Dragonfly v2.2.0: shared-nothing `proactor_threads` on Linux `io_uring`, segmented `DashTable` memory layout (`74.8 B/key`), startup `cache_mode` + bucket-local 2Q bump-up eviction, VLL lock-free fiber scheduling for multi-key atomicity, forkless `.dfs` snapshots + multi-stream replication, `tiered_prefix` `O_DIRECT` SSD spilling, dual RESP3 + `memcached_port`, v2.2.0 command parity vs `BCAST`/`VADD`/`HOTKEYS` gaps, and DSAL licensing (100 aggregate production vCPUs free).
+    - *Metrics:* `coresUsed`, `bytesPerKey` (B), `p99Ms` (ms), `throughput` (k ops/s).
+12. `replication-failover-tiering` — **Replication, Failover, Forkless Sync & NVMe Tiering** (`intermediate` · 11 steps)
     - *Why here:* Explains how distributed caches survive node failure and scale past RAM budgets: async primary-replica streams, split-brain writes on failover, copy-on-write `fork()` OOM traps vs Valkey 9.2 forkless snapshots, and RAM + NVMe flash tiering (Memcached extstore / Garnet).
     - *Story:* setup (single primary shard serves reads + writes) → problem (shard crashes → cold restart causes DB miss storm) → solution (async replica + Sentinel/Cluster failover) → tradeoff (async replication loses last writes or causes split-brain under partition) → problem (`BGSAVE` / full sync `fork()` duplicates dirty pages under heavy writes → OOM kill) → solution (Valkey 9.2 forkless snapshots + Zstd streaming) → problem (1 TiB RAM costs too much for long-tail keys) → solution (NVMe flash tiering: keys/index in RAM, cold values in extstore/SSD) → tradeoff (NVMe read tail latency vs RAM cost savings) → recap.
     - *Metrics:* `failoverS` (s), `forkRam` (GiB), `costMonth` ($), `p99Ms` (ms).

@@ -158,7 +158,7 @@ export default {
         'Admin enables flags for all 10 million SKUs (191 MiB payload). On paper, 191 MiB fits five times inside 1 GiB.',
         'Instead, resident RAM jumps to 1,237 MiB (1,167 MiB <code>used_memory</code>). Each 20 B flag takes 122 B total in Redis 8, including ~86 B of <span class="term">memory overhead</span> (dict slot, <code>robj</code> header, TTL entry, and padding).',
       ],
-      callout: { kind: 'warn', text: 'Valkey 9 embeds keys inside hash-table slots, trimming each flag to 91 B (873 MiB for 10M), still 4.6× payload.' },
+      callout: { kind: 'warn', text: 'Valkey 9 embeds keys inside hash slots at 91 B/key (873 MiB for 10M). Dragonfly v2.2.0 Dash tables use 74.8 B/key (713 MiB for 10M).' },
       changes: ['~ Catalog flags grow 2M → 10M', '~ Payload data 38 → 191 MiB', '~ Resident RAM 245 → 1,237 MiB (> 1 GiB cap)', '~ Frag ratio 1.05 → 1.06×', '~ Top-level keys 2M → 10M'],
       metrics: { payloadMb: 191, usedRam: { v: 1237, tone: 'bad' }, fragRatio: 1.06, keysCount: '10M' },
       scene: scene(
@@ -394,7 +394,7 @@ export default {
         'Valkey 9 and Redis 7.4+ add <span class="term">per-field expiration</span> via <code>HEXPIRE</code> and <code>HTTL</code>. Admin gives <code>stock</code> a 60 s TTL while <code>price</code> stays <code>-1</code>.',
         'Valkey 9 keeps the <code>listpack</code> layout (Redis 8 uses <code>listpackex</code>). Expiring <code>stock</code> adds only ~5 MiB across 100k hashes (329 → 334 MiB).',
       ],
-      callout: { kind: 'tip', text: 'Lab verified on Valkey 9.2.2 and Redis 8.12.2: <code>HEXPIRE</code> returned <code>1</code>; <code>HTTL</code> returned <code>-1</code> for <code>price</code> and <code>60</code> for <code>stock</code>.' },
+      callout: { kind: 'tip', text: 'Lab verified on Valkey 9.2.2, Redis 8.12.2, and Dragonfly v2.2.0: <code>HEXPIRE</code> returned <code>1</code>; <code>HTTL</code> returned <code>-1</code> for <code>price</code> and <code>60</code> (<code>61</code> on Dragonfly) for <code>stock</code>.' },
       changes: ['~ Only stock fields expire at 60 s; price stays -1', '~ Layout box: HEXPIRE & listpack', '~ Resident RAM 329 → 334 MiB'],
       metrics: { payloadMb: 191, usedRam: { v: 334, tone: 'good' }, fragRatio: 1.08, keysCount: '100k' },
       scene: scene(
@@ -467,7 +467,7 @@ export default {
       chapter: 'recap',
       title: 'Keeping memory compact and unfragmented',
       body: [
-        '<ul class="takeaways"><li>Tiny keys burn RAM on metadata: 20 B flags take 122 B in Redis 8 (91 B in Valkey 9).</li><li>Keep Memcached <code>slab_automove</code> on (default <code>1</code>) so old size classes do not trap pages.</li><li>Watch <code>mem_fragmentation_ratio</code> in jemalloc and enable <code>activedefrag</code> to compact sparse runs.</li><li>Pack tiny attributes into hashes up to 512 fields and 64 B values for <code>listpack</code> layout.</li><li>Use <code>HEXPIRE</code> and <code>HTTL</code> (Valkey 9 / Redis 7.4+) for per-field TTLs inside compact hashes.</li></ul>',
+        '<ul class="takeaways"><li>Tiny 20 B flags burn metadata RAM: 122 B/key in Redis 8, 91 B in Valkey 9, and 74.8 B in Dragonfly v2.2.0.</li><li>Keep Memcached <code>slab_automove</code> on (default <code>1</code>) so old size classes do not trap pages.</li><li>Watch <code>mem_fragmentation_ratio</code> in jemalloc and enable <code>activedefrag</code> to compact sparse runs.</li><li>Pack tiny attributes into hashes up to 512 fields and 64 B values for <code>listpack</code> layout.</li><li>Use <code>HEXPIRE</code> and <code>HTTL</code> (Valkey 9, Redis 7.4+, Dragonfly v2.2.0) for per-field TTLs inside compact hashes.</li></ul>',
       ],
       callout: { kind: 'next', text: 'Next up: <b>Working Set Sizing, Cache Cliffs &amp; Miss Ratio Curves</b>. How much total RAM does your workload need?' },
       changes: ['~ Return to ≤ 512 fields in listpack + HEXPIRE', '~ Resident RAM 542 → 334 MiB', '~ Top-level keys 19.5k → 100k'],

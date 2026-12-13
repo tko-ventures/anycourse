@@ -358,6 +358,7 @@ export default {
         'A Valkey 9.2 <span class="term">forkless snapshot</span> walks key metadata on a background thread inside the same process instead of calling <code>fork()</code>. Enable <code>forkless-infrastructure-enabled</code> (<code>yes</code> at startup, ~4 bytes/key) and set <code>forkless-policy</code> to <code>prefer-forkless</code> (default <code>require-fork</code>).',
         'For 250M keys (~0.93 GiB metadata), RAM stays at 129 GiB with zero CoW spikes. Setting <code>repl-compression</code> and <code>rdbcompression</code> to <code>zstd</code> shrinks sync bandwidth (~60% on compressible payloads) for modest CPU.',
       ],
+      callout: { kind: 'tip', text: 'Dragonfly v2.2.0 similarly avoids <code>fork()</code> CoW spikes via per-shard <code>.dfs</code> snapshots and parallel multi-stream replication (<code>replica_partial_sync</code>).' },
       changes: ['+ Valkey 9.2 prefer-forkless + Zstd sync', '~ RAM used 224 → 129 GiB (no CoW spike)', '~ Read p99 450 → 0.7 ms'],
       metrics: { failoverS: null, forkRam: { v: 129, tone: 'good' }, costMonth: 2400, p99Ms: 0.7 },
       scene: scene(
@@ -430,6 +431,7 @@ export default {
         'Memcached <span class="term">extstore</span> keeps keys, headers, and small items in RAM while spilling cold values past <code>ext_item_size</code> (<code>512</code> bytes default) to NVMe flash. Garnet’s <span class="term">Tsavorite</span> engine spans RAM and SSD tiers in one lock-free hybrid log.',
         'The 8 shard pairs drop from 1,024 to 192 GiB of RAM (160 GiB hot values plus 32 GiB indexes). Moving 864 GiB to local NVMe cuts cost 75% to $4,800/month.',
       ],
+      callout: { kind: 'insight', text: 'Dragonfly v2.2.0 (<code>--tiered_prefix</code>) also spills cold strings ≥ <code>64</code> B (<code>tiered_min_value_size</code>) via <code>io_uring</code> <code>O_DIRECT</code> when free RAM drops below <code>0.5</code>.' },
       changes: ['+ NVMe flash holding 864 GiB cold values', '~ RAM used 1,024 → 192 GiB (-81%)', '~ Monthly cost $19,200 → $4,800 (-75%)', '~ Read p99 0.5 → 1.8 ms (NVMe tail)'],
       metrics: { failoverS: null, forkRam: { v: 192, tone: 'good' }, costMonth: { v: 4800, tone: 'good' }, p99Ms: { v: 1.8, tone: 'warn' } },
       scene: scene(

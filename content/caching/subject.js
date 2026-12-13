@@ -1,8 +1,8 @@
 // Caching, from basic cache-aside and TTL invalidation to modern 2026+ eviction
-// algorithms (W-TinyLFU, S3-FIFO, SIEVE, LRM), Valkey 9, Redis 8, Memcached 1.6,
-// Dragonfly, Garnet, RESP3 client-side tracking, CDC invalidation, RFC 9111/9211/9213/9875
+// algorithms (W-TinyLFU, S3-FIFO, SIEVE, LRM), Valkey 9, Redis 8, Dragonfly v2.2.0,
+// Memcached 1.6, Garnet, RESP3 client-side tracking, CDC invalidation, RFC 9111–9875
 // HTTP & CDN standards, LLM KV/prefix/semantic/RAG caching, security, and whole systems:
-// 9 modules, 30 lessons + Cheatsheet + Glossary + Ground Truth + Lab.
+// 9 modules, 31 lessons + Cheatsheet + Glossary + Ground Truth + Lab.
 // Everything about the subject lives in this folder: lessons/<id>.js, pages/*.js,
 // facts/*, and lab/*.
 
@@ -11,7 +11,7 @@ export const meta = {
   title: 'Caching',
   level: 'beginner', // where the subject starts: beginner, intermediate or advanced
   tone: 'teal', // slate blue green amber red violet teal orange pink
-  blurb: 'Eviction (W-TinyLFU, S3-FIFO, SIEVE), Valkey 9, Redis 8 & Memcached 1.6; RESP3 & CDC; RFC 9111–9875 CDNs; LLM KV, semantic & RAG caches; security and resilience.',
+  blurb: 'W-TinyLFU, S3-FIFO & SIEVE; Valkey 9, Redis 8, Dragonfly & Memcached; RESP3 & CDC; RFC 9111–9875 CDNs; LLM KV, semantic & RAG caches; security & ops.',
   logo: `<svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
   <rect x="4" y="5" width="24" height="6" rx="2" fill="var(--teal-f)" stroke="currentColor" stroke-width="1.8"/>
   <rect x="4" y="13" width="24" height="6" rx="2" fill="var(--teal-f)" stroke="currentColor" stroke-width="1.8"/>
@@ -56,6 +56,7 @@ export const modules = [
       { id: 'consistent-hashing', title: 'Consistent Hashing' },
       { id: 'stampedes', title: 'Stampedes & Hot Keys' },
       { id: 'modern-cache-engines', title: '2026 Engines: Valkey, Redis 8, Memcached, Dragonfly & Garnet' },
+      { id: 'dragonfly-architecture', title: 'Dragonfly: Shared-Nothing Shards, Dash Tables & Forkless Sync' },
       { id: 'replication-failover-tiering', title: 'Replication, Failover, Forkless Sync & NVMe Tiering' },
     ],
   },
@@ -134,7 +135,7 @@ export const pages = [
     id: 'cheatsheet',
     title: 'Cheatsheet',
     icon: 'table',
-    blurb: '2026+ caching stacks, eviction/engine/HTTP/AI decision matrices, and verified Valkey 9.2.2, Redis 8.12.2 & Memcached 1.6.46 defaults.',
+    blurb: '2026+ caching stacks, eviction/engine/HTTP/AI decision matrices, and verified Valkey 9.2.2, Redis 8.12.2, Dragonfly v2.2.0 & Memcached 1.6.46 defaults.',
     nav: true,
     card: true,
     load: () => import('./pages/cheatsheet.js'),
@@ -153,12 +154,12 @@ export const kinds = {
 
 /**
  * Ground truth for `npm run facts` and `npm run content`, dumped from live Valkey 9.2.2,
- * Redis 8.12.2, and Memcached 1.6.46 Docker containers plus HTTP caching RFCs
+ * Redis 8.12.2, Dragonfly v2.2.0, and Memcached 1.6.46 Docker containers plus HTTP caching RFCs
  * (content/caching/facts/dump-facts.mjs).
  */
 export const facts = {
   source: 'facts/caching-2026.json',
-  pattern: 'maxmemory(?:-[a-z-]+)?|allkeys-[a-z-]+|volatile-[a-z-]+|noeviction|activedefrag|active-defrag-[a-z-]+|io-threads|tracking-table-[a-z-]+|cluster-node-[a-z-]+|replica-read-only|hash-max-[a-z-]+|forkless-[a-z-]+|hotkeys-[a-z-]+|repl-compression|expired_keys|evicted_keys|keyspace_[a-z_]+|mem_fragmentation_ratio|mem_allocator|tracking_total_keys|slab_automove|growth_factor|ext_item_size|ext_max_frag|hash_algorithm|maxbytes|HEXPIRE|HTTL|DELEX|CLIENT TRACKING|HOTKEYS|ACL SETROLE|CLUSTER MIGRATESLOTS|PHSET|PHPATHSCAN|VADD|VSIM|FT\\.HYBRID|BF\\.(?:RESERVE|ADD|EXISTS)|CDN-Cache-Control|Cache-Control|Cache-Status|Cache-Groups|Cache-Group-Invalidation|No-Vary-Search|If-None-Match|stale-[a-z-]+|s-maxage|must-revalidate|no-store|no-cache',
+  pattern: 'maxmemory(?:-[a-z-]+)?|allkeys-[a-z-]+|volatile-[a-z-]+|noeviction|activedefrag|active-defrag-[a-z-]+|io-threads|tracking-table-[a-z-]+|cluster-node-[a-z-]+|replica-read-only|hash-max-[a-z-]+|forkless-[a-z-]+|hotkeys-[a-z-]+|repl-compression|expired_keys|evicted_keys|keyspace_[a-z_]+|mem_fragmentation_ratio|mem_allocator|tracking_total_keys|cache_mode|proactor_threads|tiered_[a-z_]+|memcached_port|cluster_mode|rss_oom_deny_ratio|enable_heartbeat_[a-z_]+|replica_partial_sync|pipeline_squash|snapshot_cron|tracking_table_max_keys|table_growth_margin|max_segment_to_consider|slab_automove|growth_factor|ext_item_size|ext_max_frag|hash_algorithm|maxbytes|HEXPIRE|HTTL|DELEX|SADDEX|HSETEX|CLIENT TRACKING|HOTKEYS|ACL SETROLE|CLUSTER MIGRATESLOTS|PHSET|PHPATHSCAN|VADD|VSIM|FT\\.SEARCH|FT\\.HYBRID|JSON\\.SET|BF\\.(?:RESERVE|ADD|EXISTS)|CDN-Cache-Control|Cache-Control|Cache-Status|Cache-Groups|Cache-Group-Invalidation|No-Vary-Search|If-None-Match|Vary|Age|stale-[a-z-]+|s-maxage|must-revalidate|no-store|no-cache',
   allow: [],
   ignore: '^(?:volatile-)$',
 };

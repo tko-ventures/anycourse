@@ -39,6 +39,23 @@ services:
       timeout: 3s
       retries: 10
 
+  dragonfly:
+    image: docker.dragonflydb.io/dragonflydb/dragonfly:latest
+    container_name: anycourse-cache-dragonfly
+    ulimits:
+      memlock: -1
+    command: ["--proactor_threads=2", "--maxmemory=512mb", "--memcached_port=11211"]
+    ports:
+      - "127.0.0.1:16381:6379"
+      - "127.0.0.1:16212:11211"
+    networks:
+      - anycourse-cache-lab
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+
 networks:
   anycourse-cache-lab:
     name: anycourse-cache-lab

@@ -13,9 +13,9 @@ lessons, and has its own glossary and pages. Search covers them all.
 - The site: **https://anycourse.tko.ventures/**, with six subjects:
   **Apache Kafka** (9 modules, 35 lessons, checked against Kafka 4.3.1 and a Docker
   lab), **Google Cloud Platform** (9 modules, 35 lessons), **Kubernetes** (9 modules,
-  35 lessons, checked against a k3s v1.35 lab), **Caching** (9 modules, 30 lessons,
-  checked against Valkey 9.2.2, Redis 8.12.2, Memcached 1.6.46 and a Docker/simulation
-  lab), **Databases** (9 modules, 35 lessons, checked against PostgreSQL 17.12,
+  35 lessons, checked against a k3s v1.35 lab), **Caching** (9 modules, 31 lessons,
+  checked against Valkey 9.2.2, Redis 8.12.2, Dragonfly v2.2.0, Memcached 1.6.46
+  and a Docker/simulation lab), **Databases** (9 modules, 35 lessons, checked against
   SQLite 3.51.0 and a Docker lab) and **The Art of Unix Programming** (8 modules, 32
   lessons, grounded in TAOUP and a Debian Linux lab)
 - Built to be driven by AI agents as much as by people: every rule a lesson must follow

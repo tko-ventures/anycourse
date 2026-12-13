@@ -348,7 +348,7 @@ export default {
         'For large keyspaces, Valkey 9.2.2 and Redis 8.12.2 offer <span class="term">broadcast mode</span>, where L2 tracks key prefixes instead of individual read keys. Enable it with <code>CLIENT TRACKING ON BCAST PREFIX product:</code>.',
         '<code>tracking_total_keys</code> stays at <code>0</code> (0 MiB server tracking RAM). Random tracking-table evictions stop completely, and L1 hit rate recovers to 96%.',
       ],
-      callout: { kind: 'tip', text: 'Register multiple <code>PREFIX</code> clauses if you only cache a few namespaces locally; keys outside those prefixes never trigger broadcasts.' },
+      callout: { kind: 'tip', text: 'Register multiple <code>PREFIX</code> clauses to limit noise. Note: Dragonfly v2.2.0 pushes default and <code>OPTIN</code> invalidations yet rejects <code>BCAST</code> (<code>ERR syntax error</code>).' },
       changes: ['− Per-key tracking table removed from L2', '~ Switched L2 to BCAST PREFIX product:', '~ Server track RAM 153 → 0 MiB', '~ Inval pushes 95 → 12 /s', '~ L1 hit rate 88 → 96%'],
       metrics: { srvTrackMem: { v: 0, tone: 'good' }, invalMsgs: 12, staleMs: 1, l1Hit: 96 },
       scene: scene(

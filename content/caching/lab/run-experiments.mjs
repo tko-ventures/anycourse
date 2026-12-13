@@ -1,7 +1,8 @@
 // Reproducible caching lab experiments & deterministic simulations.
 // Live container experiments run against content/caching/lab/docker-compose.yml:
-//   Valkey 9.2.2    -> 127.0.0.1:16379
-//   Redis 8.12.2    -> 127.0.0.1:16380
+//   Valkey 9.2.2     -> 127.0.0.1:16379
+//   Redis 8.12.2     -> 127.0.0.1:16380
+//   Dragonfly v2.2.0 -> 127.0.0.1:16381 (RESP), 127.0.0.1:16212 (Memcached)
 //   Memcached 1.6.46 -> 127.0.0.1:16211
 // Usage:
 //   node content/caching/lab/run-experiments.mjs             # live + simulations
@@ -104,22 +105,43 @@ function runDockerCli(container, cli, args) {
   return execFileSync('docker', ['exec', container, cli, '--raw', ...args], { encoding: 'utf8' }).trim();
 }
 
+function mcSend(port, payload) {
+  return new Promise((resolve, reject) => {
+    const sock = net.createConnection({ host: '127.0.0.1', port });
+    let out = '';
+    sock.on('data', (c) => { out += c.toString('utf8'); });
+    sock.on('end', () => resolve(out.trim()));
+    sock.on('error', reject);
+    sock.on('connect', () => sock.end(`${payload}quit\r\n`));
+  });
+}
+
 async function runLiveExperiments() {
-  console.log('=== 1. LIVE CONTAINER EXPERIMENTS (Valkey 9.2.2, Redis 8.12.2, Memcached 1.6.46) ===');
+  console.log('=== 1. LIVE CONTAINER EXPERIMENTS (Valkey 9.2.2, Redis 8.12.2, Dragonfly v2.2.0, Memcached 1.6.46) ===');
 
   // Cleanup prefix helper
+  const delLabPrefix = (c, cli) => {
+    const keys = runDockerCli(c, cli, ['KEYS', 'lab:ac:*']).split(/\r?\n/).filter(Boolean);
+    for (let i = 0; i < keys.length; i += 1000) {
+      runDockerCli(c, cli, ['DEL', ...keys.slice(i, i + 1000)]);
+    }
+  };
   const cleanup = () => {
     for (const [c, cli] of [['anycourse-cache-valkey', 'valkey-cli'], ['anycourse-cache-redis', 'redis-cli']]) {
-      const keys = runDockerCli(c, cli, ['KEYS', 'lab:ac:*']).split(/\r?\n/).filter(Boolean);
-      if (keys.length) runDockerCli(c, cli, ['DEL', ...keys]);
+      delLabPrefix(c, cli);
       runDockerCli(c, cli, ['CONFIG', 'SET', 'maxmemory', '0']);
       runDockerCli(c, cli, ['CONFIG', 'SET', 'maxmemory-policy', 'noeviction']);
     }
+    delLabPrefix('anycourse-cache-dragonfly', 'redis-cli');
   };
   cleanup();
 
-  // 1a. HEXPIRE & DELEX on Valkey 9.2.2 and Redis 8.12.2
-  for (const [name, c, cli] of [['Valkey', 'anycourse-cache-valkey', 'valkey-cli'], ['Redis', 'anycourse-cache-redis', 'redis-cli']]) {
+  // 1a. HEXPIRE & DELEX on Valkey 9.2.2, Redis 8.12.2, and Dragonfly v2.2.0
+  for (const [name, c, cli] of [
+    ['Valkey', 'anycourse-cache-valkey', 'valkey-cli'],
+    ['Redis', 'anycourse-cache-redis', 'redis-cli'],
+    ['Dragonfly', 'anycourse-cache-dragonfly', 'redis-cli'],
+  ]) {
     runDockerCli(c, cli, ['HSET', 'lab:ac:prod:A', 'price', '19.90', 'stock', '14']);
     const hexp = runDockerCli(c, cli, ['HEXPIRE', 'lab:ac:prod:A', '60', 'FIELDS', '1', 'stock']);
     const httl = runDockerCli(c, cli, ['HTTL', 'lab:ac:prod:A', 'FIELDS', '2', 'price', 'stock']).replace(/\r?\n/g, '/');
@@ -129,14 +151,24 @@ async function runLiveExperiments() {
     console.log(`${name}: HEXPIRE=${hexp}, HTTL(price/stock)=${httl}, DELEX(wrong)=${delWrong}, DELEX(right)=${delRight}`);
   }
 
-  // 1b. maxmemory-policy: noeviction OOM vs allkeys-lru vs allkeys-lrm (Redis 8.12.2 vs Valkey 9.2.2)
+  // 1b. maxmemory-policy: Valkey/Redis runtime policies vs Dragonfly startup --cache_mode
   let valkeyLrmErr = '';
   try {
-    runDockerCli('anycourse-cache-valkey', 'valkey-cli', ['CONFIG', 'SET', 'maxmemory-policy', 'allkeys-lrm']);
+    valkeyLrmErr = runDockerCli('anycourse-cache-valkey', 'valkey-cli', ['CONFIG', 'SET', 'maxmemory-policy', 'allkeys-lrm']);
   } catch (e) {
-    valkeyLrmErr = String(e.stderr || e.message).trim().split('\n')[0];
+    valkeyLrmErr = String(e.stdout || e.stderr || e.message).trim().split('\n')[0];
   }
   const redisLrmOk = runDockerCli('anycourse-cache-redis', 'redis-cli', ['CONFIG', 'SET', 'maxmemory-policy', 'allkeys-lrm']);
+  let dfPolicyErr = '';
+  try {
+    dfPolicyErr = runDockerCli('anycourse-cache-dragonfly', 'redis-cli', ['CONFIG', 'SET', 'maxmemory-policy', 'allkeys-lru']);
+  } catch (e) {
+    dfPolicyErr = String(e.stdout || e.stderr || e.message).trim().split('\n')[0];
+  }
+  const dfMemInfo = runDockerCli('anycourse-cache-dragonfly', 'redis-cli', ['INFO', 'memory']);
+  const dfMode = dfMemInfo.split(/\r?\n/).find((l) => l.startsWith('cache_mode:'))?.split(':')[1] ?? '';
+  const dfPolicy = dfMemInfo.split(/\r?\n/).find((l) => l.startsWith('maxmemory_policy:'))?.split(':')[1] ?? '';
+
   const vkConn = await respConnect(16379);
   await vkConn.cmd('CONFIG', 'SET', 'maxmemory', '2mb');
   let oomCount = 0;
@@ -158,9 +190,10 @@ async function runLiveExperiments() {
   vkConn.close();
   const evictedCount = String(infoStats).split(/\r?\n/).find((l) => l.startsWith('evicted_keys:'))?.split(':')[1] ?? '0';
   console.log(`Eviction policy allkeys-lrm: Redis=${redisLrmOk}, Valkey=${valkeyLrmErr.slice(0, 72)}...`);
+  console.log(`Dragonfly default mode=${dfMode}/${dfPolicy}; CONFIG SET maxmemory-policy -> ${dfPolicyErr}`);
   console.log(`Valkey maxmemory 2mb: noeviction refused ${oomCount}/1200 writes; allkeys-lru accepted ${lruOk}/300 (evicted_keys=${evictedCount})`);
 
-  // 1c. Live RESP3 CLIENT TRACKING ON BCAST PREFIX against Valkey (16379) & Redis (16380)
+  // 1c. Live RESP3 CLIENT TRACKING on Valkey (16379), Redis (16380), and Dragonfly (16381)
   for (const [name, port] of [['Valkey', 16379], ['Redis', 16380]]) {
     const reader = await respConnect(port);
     const writer = await respConnect(port);
@@ -168,16 +201,36 @@ async function runLiveExperiments() {
     const track = await reader.cmd('CLIENT', 'TRACKING', 'ON', 'BCAST', 'PREFIX', 'lab:ac:prod:');
     await writer.cmd('SET', 'lab:ac:prod:B', '49.00', 'EX', '60');
     await reader.cmd('GET', 'lab:ac:prod:B');
-    // Another client updates B -> triggers RESP3 push invalidation on reader socket
     await writer.cmd('SET', 'lab:ac:prod:B', '39.00', 'EX', '60');
     await writer.cmd('DEL', 'lab:ac:prod:B');
     await new Promise((r) => setTimeout(r, 80));
-    console.log(`${name} RESP3 (proto=${hello.proto}): TRACKING=${track}, pushes received=${JSON.stringify(reader.pushes)}`);
+    console.log(`${name} RESP3 (proto=${hello.proto}): TRACKING BCAST=${track}, pushes received=${JSON.stringify(reader.pushes)}`);
     reader.close();
     writer.close();
   }
 
-  // 1d. Live Memcached 1.6.46 Meta Protocol (ms / mg / md)
+  {
+    const reader = await respConnect(16381);
+    const writer = await respConnect(16381);
+    const hello = await reader.cmd('HELLO', '3');
+    const trackDef = await reader.cmd('CLIENT', 'TRACKING', 'ON');
+    await writer.cmd('SET', 'lab:ac:prod:B', '49.00', 'EX', '60');
+    await reader.cmd('GET', 'lab:ac:prod:B');
+    await writer.cmd('SET', 'lab:ac:prod:B', '39.00', 'EX', '60');
+    await new Promise((r) => setTimeout(r, 80));
+    await reader.cmd('CLIENT', 'TRACKING', 'OFF');
+    let bcastErr = '';
+    try {
+      await reader.cmd('CLIENT', 'TRACKING', 'ON', 'BCAST', 'PREFIX', 'lab:ac:prod:');
+    } catch (e) {
+      bcastErr = e.message;
+    }
+    console.log(`Dragonfly RESP3 (proto=${hello.proto}): TRACKING ON=${trackDef}, pushes=${JSON.stringify(reader.pushes)}, BCAST=${bcastErr}`);
+    reader.close();
+    writer.close();
+  }
+
+  // 1d. Live Memcached 1.6.46 Meta Protocol (ms / mg / md) + Dragonfly shared RESP/Memcached keyspace
   const mcOut = execFileSync(
     'docker',
     ['exec', '-i', 'anycourse-cache-mc', 'sh', '-c', 'nc 127.0.0.1 11211'],
@@ -187,6 +240,29 @@ async function runLiveExperiments() {
     },
   ).trim().replace(/\r?\n/g, ' | ');
   console.log(`Memcached meta: ${mcOut}`);
+
+  const dfMcOut = (await mcSend(16212, 'ms lab:ac:df:mc 5 T60\r\n24.90\r\nmg lab:ac:df:mc v t\r\n')).replace(/\r?\n/g, ' | ');
+  const dfConn = await respConnect(16381);
+  const dfCrossGet = await dfConn.cmd('GET', 'lab:ac:df:mc');
+  console.log(`Dragonfly Memcached+RESP shared keyspace: MC=${dfMcOut} -> RESP GET=${JSON.stringify(dfCrossGet)}`);
+
+  // 1e. Dragonfly Dash table per-key memory overhead: 50,000 16-byte keys + 20-byte values + EX 60
+  const getM = (raw, k) => Number((raw.split(/\r?\n/).find((l) => l.startsWith(`${k}:`)) ?? ':0').split(':')[1]);
+  const m0 = await dfConn.cmd('INFO', 'memory');
+  const u0 = getM(m0, 'used_memory'), t0 = getM(m0, 'table_used_memory'), o0 = getM(m0, 'object_used_memory');
+  for (let base = 0; base < 50000; base += 500) {
+    const ps = [];
+    for (let i = base; i < base + 500; i++) {
+      ps.push(dfConn.cmd('SET', `lab:ac:k:${String(i).padStart(7, '0')}`, '12345678901234567890', 'EX', '60'));
+    }
+    await Promise.all(ps);
+  }
+  const m1 = await dfConn.cmd('INFO', 'memory');
+  const u1 = getM(m1, 'used_memory'), t1 = getM(m1, 'table_used_memory'), o1 = getM(m1, 'object_used_memory');
+  dfConn.close();
+  console.log(
+    `Dragonfly Dash table (50k 16B+20B EX60 keys): ${((u1 - u0) / 50000).toFixed(1)} B/key (table=${((t1 - t0) / 50000).toFixed(1)} B, object=${((o1 - o0) / 50000).toFixed(1)} B)`,
+  );
 
   cleanup();
 }

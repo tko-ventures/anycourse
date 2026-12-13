@@ -119,11 +119,11 @@ export default {
       options: [
         'Valkey 9.2.2 with BSD-3, forkless snapshots, and Path Hash commands',
         'Redis 8.12.2 under RSALv2 with Vector Sets and built-in Search',
-        'Dragonfly under BSL 1.1 / DSAL with shared-nothing Dash tables',
+        'Dragonfly v2.2.0 under BSL 1.1 / DSAL with shared-nothing Dash tables',
         'Memcached 1.6.46 with multi-threaded slabs and extstore SSD tiering',
       ],
       answer: 0,
-      why: 'Valkey 9.2.2 keeps the permissive BSD-3-Clause license and RESP parity while adding forkless snapshots and <code>PHSET</code>/<code>PHPATHSCAN</code> Path Hash. Redis 8 uses AGPLv3/RSALv2/SSPLv1, Dragonfly uses source-available BSL 1.1 / DSAL, and Memcached does not speak RESP.',
+      why: 'Valkey 9.2.2 keeps the permissive BSD-3-Clause license and RESP parity while adding forkless snapshots and <code>PHSET</code>/<code>PHPATHSCAN</code> Path Hash. Redis 8 uses AGPLv3/RSALv2/SSPLv1, Dragonfly v2.2.0 uses source-available BSL 1.1 / DSAL, and Memcached does not speak RESP.',
     },
     {
       q: 'Your team runs Memcached 1.6.46 for pure key-value caching, needs NVMe spillover past RAM limits, and wants Lua routing inside the server. What must you verify?',
@@ -142,10 +142,10 @@ export default {
         'Redis 8.12.2, using rewritten io-threads and built-in timeseries',
         'Valkey 9.2.2, using B+Tree sorted sets and CLUSTER MIGRATESLOTS',
         'Microsoft Garnet, using C#/.NET epoch protection and Tsavorite storage',
-        'Dragonfly, using shared-nothing Dash tables under BSL 1.1 / DSAL',
+        'Dragonfly v2.2.0, using shared-nothing Dash tables under DSAL',
       ],
       answer: 2,
-      why: 'Microsoft Garnet is MIT-licensed and pairs lock-free epoch protection with Tsavorite for multi-core scaling and native RAM+SSD tiering inside one RESP process. Dragonfly uses source-available BSL 1.1 / DSAL, while Valkey and Redis scale command execution across shards.',
+      why: 'Microsoft Garnet is MIT-licensed and pairs lock-free epoch protection with Tsavorite for multi-core scaling and native RAM+SSD tiering inside one RESP process. Dragonfly v2.2.0 uses source-available BSL 1.1 / DSAL, while Valkey and Redis scale command execution across shards.',
     },
   ],
   steps: [
@@ -360,28 +360,28 @@ export default {
     {
       short: 'Dragonfly',
       chapter: 'solution',
-      title: 'Dragonfly: shared-nothing per-core shards and Dash tables',
+      title: 'Dragonfly v2.2.0: shared-nothing shards and Dash tables',
       body: [
-        '<b>Dragonfly</b> scales vertically via a <span class="term">shared-nothing architecture</span>: each of 64 threads owns a key slice inside cache-friendly <b>Dash tables</b>.',
-        'Fibers avoid global locks and take forkless snapshots, clearing 180 k ops/s under source-available BSL 1.1 (≤ v2.0) or DSAL (v2.1+, 100-vCPU prod cap).',
+        '<b>Dragonfly v2.2.0</b> scales vertically via a <span class="term">shared-nothing architecture</span>: 64 <code>proactor_threads</code> run over <code>io_uring</code> with cache-friendly <b>Dash tables</b> (74.8 B/key).',
+        'VLL fibers and forkless <code>.dfs</code> snapshots avoid mutexes, while startup <code>--cache_mode=true</code> adds 2Q eviction. Licensing is BSL 1.1 (≤ v2.0) or DSAL (v2.1+, 100-vCPU prod cap).',
       ],
-      changes: ['~ Cache engine swapped to Dragonfly', '+ 64 shared-nothing shards + Dash tables', '~ CPU cores active 4 / 64 → 64 / 64', '~ License BSD-3 → BSL 1.1 / DSAL'],
+      changes: ['~ Cache engine swapped to Dragonfly v2.2.0', '+ 64 proactors + Dash (74.8 B/key)', '~ CPU cores active 4 / 64 → 64 / 64', '~ License BSD-3 → BSL 1.1 / DSAL'],
       metrics: { coresUsed: { v: '64 / 64', tone: 'good' }, throughput: { v: 180, tone: 'good' }, p99Ms: { v: 0.4, tone: 'good' }, licenseOk: { v: 'BSL 1.1 / DSAL', tone: 'warn' } },
       scene: scene(
-        world('Dragonfly · BSL 1.1 / DSAL', {
-          io: ioBox('64 shard loops', 'shared-nothing cores', { icon: 'split', tone: 'teal', load: 0.18, tags: [tag('zero global locks', 'green')] }),
-          engine: engineBox('Dash tables', 'fibers · forkless', { icon: 'layers', tone: 'teal', load: 0.18, tags: [tag('Redis + MC API', 'teal')] }),
+        world('Dragonfly v2.2.0 · BSL / DSAL', {
+          io: ioBox('64 proactors', 'io_uring · zero locks', { icon: 'split', tone: 'teal', load: 0.18, tags: [tag('VLL + cache_mode', 'green')] }),
+          engine: engineBox('Dash · 74.8 B/key', 'fibers · .dfs · MC', { icon: 'layers', tone: 'teal', load: 0.18, tags: [tag('Redis + MC API', 'teal')] }),
           keys: shardLog('64 shards', {
             marks: [mark(0, 'core 0', 'teal'), mark(3, 'core 31', 'blue'), mark(5, 'core 63', 'violet')],
             badge: { text: '64 cores ready', tone: 'green' },
           }),
           d: { load: 0.1 },
-          panelTitle: 'Dragonfly (shared-nothing)',
+          panelTitle: 'Dragonfly v2.2.0 (shared-nothing)',
           panelLines: [
-            '+ 1 thread per core owns Dash table slice',
-            '+ fibers + forkless shard-local snapshots',
-            '! BSL 1.1 (≤ v2.0) / DSAL (v2.1+)',
-            '# trades Redis Cluster/module parity',
+            '+ 64 io_uring shards · 74.8 B/key',
+            '+ VLL fibers + .dfs + Memcached+RESP',
+            '+ JSON, Search, Bloom, HEXPIRE, DELEX',
+            '! DSAL v2.1+ (100 prod vCPU cap)',
           ],
         }),
         links(),
@@ -426,7 +426,7 @@ export default {
       title: 'Trade ecosystem parity against single-node core scale',
       body: [
         'Match concurrency, data structures, and license rules to your workload.',
-        '<table><thead><tr><th>Engine</th><th>License</th><th>Scaling &amp; core strength</th></tr></thead><tbody><tr><td>Valkey 9.2</td><td>BSD-3</td><td>1/shard+I/O · Cluster, forkless, Path Hash</td></tr><tr><td>Redis 8.12</td><td>Tri-lic.</td><td>1/shard+I/O · JSON, Search, Vector, LRM</td></tr><tr><td>MC 1.6.46</td><td>BSD-3</td><td>Workers · slabs, meta, Lua, extstore</td></tr><tr><td>Dragonfly</td><td>BSL/DSAL</td><td>64 shards · Dash tables, forkless</td></tr><tr><td>Garnet</td><td>MIT</td><td>Tsavorite · .NET, RAM + SSD</td></tr></tbody></table>',
+        '<table><thead><tr><th>Engine</th><th>License</th><th>Scaling &amp; core strength</th></tr></thead><tbody><tr><td>Valkey 9.2</td><td>BSD-3</td><td>1/shard+I/O · Cluster, forkless, Path Hash</td></tr><tr><td>Redis 8.12</td><td>Tri-lic.</td><td>1/shard+I/O · JSON, Search, Vector, LRM</td></tr><tr><td>MC 1.6.46</td><td>BSD-3</td><td>Workers · slabs, meta, Lua, extstore</td></tr><tr><td>Dragonfly v2.2</td><td>BSL/DSAL</td><td>64 proactors · Dash, VLL, .dfs, MC</td></tr><tr><td>Garnet</td><td>MIT</td><td>Tsavorite · .NET, RAM + SSD</td></tr></tbody></table>',
       ],
       changes: ['~ Cache switches to 2026 engine comparison matrix', '~ CPU cores active 64 / 64 → Workload fit', '~ License MIT → Per policy'],
       metrics: { coresUsed: { v: 'Workload fit', tone: 'good' }, throughput: { v: 180, tone: 'good' }, p99Ms: { v: 0.4, tone: 'good' }, licenseOk: { v: 'Per policy', tone: 'good' } },
@@ -437,9 +437,9 @@ export default {
       chapter: 'recap',
       title: 'Choosing the right 2026 cache engine',
       body: [
-        '<ul class="takeaways"><li><b>Valkey 9.2.2</b> and <b>Redis 8.12.2</b> default to <code>io-threads 1</code>: I/O threads speed sockets while one main thread runs commands per shard.</li><li><b>Valkey 9.2.2</b> (BSD-3) adds forkless snapshots, B+Tree ZSETs, Path Hash, <code>ACL SETROLE</code>, and <code>CLUSTER MIGRATESLOTS</code>.</li><li><b>Redis 8.12.2</b> (AGPLv3/RSALv2/SSPLv1) merges Search, JSON, Bloom, and TimeSeries with native Vector Sets and <code>allkeys-lrm</code>.</li><li><b>Memcached 1.6.46</b> (BSD-3) offers multi-threaded slabs, <code>meta</code> pipelining, optional Lua proxy, and <code>extstore</code>.</li><li><b>Dragonfly</b> (BSL 1.1 / DSAL) and <b>Garnet</b> (MIT) scale across all cores in one node, trading off native Redis module parity.</li></ul>',
+        '<ul class="takeaways"><li><b>Valkey 9.2.2</b> and <b>Redis 8.12.2</b> default to <code>io-threads 1</code>: I/O threads speed sockets while one main thread runs commands per shard.</li><li><b>Valkey 9.2.2</b> (BSD-3) adds forkless snapshots, B+Tree ZSETs, Path Hash, <code>ACL SETROLE</code>, and <code>CLUSTER MIGRATESLOTS</code>.</li><li><b>Redis 8.12.2</b> (AGPLv3/RSALv2/SSPLv1) merges Search, JSON, Bloom, and TimeSeries with native Vector Sets and <code>allkeys-lrm</code>.</li><li><b>Memcached 1.6.46</b> (BSD-3) offers multi-threaded slabs, <code>meta</code> pipelining, optional Lua proxy, and <code>extstore</code>.</li><li><b>Dragonfly v2.2.0</b> (BSL/DSAL) uses <code>io_uring</code> proactors, Dash tables (74.8 B/key), and <code>.dfs</code> sync; <b>Garnet</b> (MIT) pairs .NET epochs with Tsavorite SSDs.</li></ul>',
       ],
-      callout: { kind: 'next', text: 'Next up: <b>Replication, Failover, Forkless Sync &amp; NVMe Tiering</b>. How distributed caches survive node crashes, copy-on-write fork traps, and RAM cost limits.' },
+      callout: { kind: 'next', text: 'Next up: <b>Dragonfly: Shared-Nothing Shards, Dash Tables &amp; Forkless Sync</b>. Look inside Dragonfly v2.2.0’s proactor threads, Dash tables, VLL fibers, and forkless snapshots.' },
       metrics: { coresUsed: { v: 'Workload fit', tone: 'good' }, throughput: { v: 180, tone: 'good' }, p99Ms: { v: 0.4, tone: 'good' }, licenseOk: { v: 'Per policy', tone: 'good' } },
       scene: settledScene,
     },

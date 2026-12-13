@@ -1,6 +1,6 @@
 // The Caching cheatsheet: 2026+ architecture cards, eviction/engine/HTTP/AI decision
-// matrices, and verified Valkey 9.2.2, Redis 8.12.2, Memcached 1.6.46 & HTTP RFC defaults
-// loaded from content/caching/facts/caching-2026.json.
+// matrices, and verified Valkey 9.2.2, Redis 8.12.2, Dragonfly v2.2.0, Memcached 1.6.46
+// & HTTP RFC defaults loaded from content/caching/facts/caching-2026.json.
 // `npm run facts -- caching` checks every name and lesson link (`factNames` below).
 
 const FACTS = 'content/caching/facts/caching-2026.json';
@@ -77,7 +77,7 @@ export const useCases = [
       [null, 'Split hot keys or layer L1 copies', 'Addressed hot keys overload a single shard regardless of node count; use key#1..#N copies or app L1.'],
     ],
     watch: 'Adding nodes to a naive hash(key) mod N cluster moves ~N/(N+1) of all keys at once; only rings, vnodes or fixed hash slots bound resharding misses.',
-    lessons: ['consistent-hashing', 'memory-layout-fragmentation', 'working-set-mrc', 'modern-cache-engines', 'replication-failover-tiering'],
+    lessons: ['consistent-hashing', 'memory-layout-fragmentation', 'working-set-mrc', 'modern-cache-engines', 'dragonfly-architecture', 'replication-failover-tiering'],
   },
   {
     id: 'ai-llm-stack',
@@ -141,7 +141,7 @@ export const MATRICES = {
     ['Valkey 9.2.2 (BSD-3)', 'Linux Foundation open source', 'Forkless snapshots, B+Tree ZSETs, Path Hash, atomic slot migration, HOTKEYS GET.'],
     ['Redis 8.12.2 (AGPLv3 / RSALv2 / SSPLv1)', 'Tri-licensed core + stack modules', 'Built-in JSON, Search/FT.HYBRID, Vector Sets (VADD/VSIM), Bloom, allkeys-lrm.'],
     ['Memcached 1.6.46 (BSD-3)', 'Multi-threaded pure slab cache', 'Meta protocol (mg/ms/md), extstore NVMe flash tiering, optional Lua --enable-proxy.'],
-    ['Dragonfly (BSL 1.1 / DSAL)', 'Shared-nothing per-core threads', 'Vertical multi-core throughput via partitioned Dash tables and forkless snapshots.'],
+    ['Dragonfly v2.2.0 (BSL 1.1 / DSAL)', 'Shared-nothing io_uring proactors', 'Dash tables (74.8 B/key), startup cache_mode 2Q, VLL, forkless .dfs, tiered_prefix, dual RESP+MC.'],
     ['Garnet (MIT)', 'Microsoft .NET / Tsavorite engine', 'Lock-free epoch concurrency with integrated RAM + SSD storage tiers.'],
   ],
   http: [
@@ -204,11 +204,26 @@ export const reference = [
       ['stale-if-error', 'http-standard', 'Serves stale HTTP responses when origin fails with 5xx errors.'],
     ],
   },
+  {
+    title: 'Dragonfly v2.2.0 Startup Flags & Runtime Configs',
+    rows: [
+      ['cache_mode', 'dragonfly-flag', 'false = store/noeviction; set true at startup for bucket-local 2Q eviction.'],
+      ['proactor_threads', 'dragonfly-flag', '0 = auto-size shared-nothing io_uring worker threads to host CPU cores.'],
+      ['tiered_prefix', 'dragonfly-flag', 'SSD path prefix enabling io_uring O_DIRECT string offloading (empty = off).'],
+      ['memcached_port', 'dragonfly-flag', '0 = off; set 11211 to serve Memcached clients over the same Dash keyspace.'],
+      ['cluster_mode', 'dragonfly-flag', '"" standalone, "emulated" 1-node slots, or "yes" clustered sharding.'],
+      ['tiered_min_value_size', 'dragonfly-config', '64 B minimum string size eligible for NVMe flash spilling.'],
+      ['tiered_offload_threshold', 'dragonfly-config', '0.5 free/max memory ratio below which background offloading activates.'],
+      ['rss_oom_deny_ratio', 'dragonfly-config', '1.25 max RSS-to-maxmemory cap before DENYOOM writes reject.'],
+      ['replica_partial_sync', 'dragonfly-config', 'true allows parallel multi-stream partial resynchronization on reconnect.'],
+      ['pipeline_squash', 'dragonfly-config', '1 squashes pipelined hops to trim cross-shard fiber dispatch cost.'],
+    ],
+  },
 ];
 
 const LAB = [
-  ['Start local Valkey 9.2.2, Redis 8.12.2 & Memcached 1.6.46 lab', 'docker compose -f content/caching/lab/docker-compose.yml up -d --wait'],
-  ['Run live RESP3 BCAST, HEXPIRE, DELEX & eviction/MRC/Bloom simulations', 'node content/caching/lab/run-experiments.mjs'],
+  ['Start local Valkey 9.2.2, Redis 8.12.2, Dragonfly v2.2.0 & Memcached 1.6.46 lab', 'docker compose -f content/caching/lab/docker-compose.yml up -d --wait'],
+  ['Run live RESP3, HEXPIRE, DELEX, Dragonfly Dash/MC & eviction/MRC/Bloom checks', 'node content/caching/lab/run-experiments.mjs'],
   ['Run pure deterministic Node simulations without Docker', 'node content/caching/lab/run-experiments.mjs --sim-only'],
   ['Rebuild ground-truth JSON from live containers & verify', 'node content/caching/facts/dump-facts.mjs && npm run facts -- caching'],
   ['Stop and remove private lab containers and network', 'docker compose -f content/caching/lab/docker-compose.yml down -v'],
@@ -230,7 +245,7 @@ export async function render(host, ctx) {
   const findLesson = (id) => ctx.lessons.find((l) => l.id === id);
   host.innerHTML = '<section class="hero"><div class="eyebrow">Cheatsheet</div><h1>Caching architectures for 2026 and beyond</h1><p>Loading verified caching reference data…</p></section>';
   let names = null;
-  let version = 'Valkey 9.2.2 · Redis 8.12.2 · Memcached 1.6.46 · HTTP RFCs';
+  let version = 'Valkey 9.2.2 · Redis 8.12.2 · Dragonfly v2.2.0 · Memcached 1.6.46 · HTTP RFCs';
   try {
     const data = await (await fetch(FACTS)).json();
     names = data.names;
