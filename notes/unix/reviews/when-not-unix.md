@@ -26,3 +26,24 @@ Independent review of `content/unix/lessons/when-not-unix.js` against `docs/REVI
 - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/when-not-unix --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–10 (`1440×900`) and step 8 (`390×844` dark); review PNGs removed from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **#8 (UID 0 hazard, `:386` & `:406`, noted as "step 9" in second-pass notes) `rwx` / groups attribution**:
+  - Updated Step 8 body, callout, and panel: stopped crediting TAOUP Ch. 20 (pp. 514–515) with condemning `rwx`/group security; instead recorded that TAOUP notes the charge against `root` but calls it weak because groups can act as ACLs, while modern sandboxing reopens the question for per-task authority inside a process. Replaced `"! static user groups cannot scope"` with `"! no per-task scope inside process"`.
+- **#9 (Capabilities, `:422` & `steadyCapScene` `:43`, noted as "step 10" in second-pass notes) path-scoped capabilities**:
+  - Replaced `"Linux capabilities, seccomp filters, Capsicum, or scoped OAuth tokens"` in Step 9 with `"Capsicum capability mode, a read-only directory fd passed to a sandboxed child, Linux Landlock, or scoped OAuth tokens"`, since Linux capabilities split root privileges and `seccomp` filters syscalls rather than scoping path access.
+  - Updated `steadyCapScene` scorecard (`board` line 4) from `"+ Caps   → scoped tokens, seccomp"` to `"+ Caps   → Landlock, Capsicum, dir fd"`, and folded `<span class="term">capability security</span>` in Step 9 so its glossary definition is self-contained.
+- **#5 (Tight GUI, `:278`, noted as "step 6" in second-pass notes) TAOUP GUI citation**:
+  - Replaced the misattributed `TAOUP Ch. 1 (p. 28)` citation with `TAOUP Ch. 20 (pp. 510–511)` (*Unix Support for GUIs Is Weak*), quoting `"Unix still supports this metaphor only poorly and grudgingly"`.
+- **#7 (Kernel warts, `:346–347`, `unlinkNode` `:20`, `errnoNode` `:22`, panel `:362–367`, Recap, noted as "step 8" in second-pass notes)**:
+  - Fixed `"static local disks"` → `"no standard change notification for long-lived programs"` (in body, `unlinkNode` `sub: 'no undo · no fs notify'`, panel, and Recap).
+  - Fixed `"job control (SIGINT, SIGSTOP)"` → `"job control (SIGTSTP/SIGCONT) leaves screen restore to every application"` (and updated `errnoNode` `sub` from `global int · SIGSTOP` to `global int · SIGTSTP`, plus panel line `"! job ctrl punts screen restore"`).
+- **#4 (Zero-copy, `:239–240`, panel `:258–262`, helpers `:11–12`, `changes` `:245`/`:282`, Q2 `why` `:101`, Recap)**:
+  - Separated in-memory zero-copy formats (`Apache Arrow` / `FlatBuffers`) from on-disk columnar storage (`Parquet`) and query execution (`DuckDB` scanning Arrow columns in process); dropped `Protobuf`, `SQLite`, and `"DuckDB/SQLite scan mmap pages"`.
+  - Renamed diagram nodes `Arrow / Parquet` → `Arrow buffers` and `DuckDB / Protobuf` → `DuckDB engine`, updated `changes` in Steps 4–5 to match, and folded `<span class="term">zero-copy</span>` in Step 4 into a self-contained definition.
+- **Verification**:
+  - `npm run validate -- unix/when-not-unix` → `10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `614 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/when-not-unix --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Inspected desktop (`1440x900`) screenshots for Steps 2, 4, 7, 8, 9, 10 and dark phone (`390x844`) screenshots for Steps 4, 9; deleted `shots/unix--when-not-unix--*.png` afterward.

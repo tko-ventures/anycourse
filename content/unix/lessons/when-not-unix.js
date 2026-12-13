@@ -8,8 +8,8 @@ const parser = (o = {}) => box(505, 175, 'press-parse', { icon: 'filter', tone: 
 const store = (o = {}) => box(715, 175, 'press-agg', { icon: 'db', tone: 'teal', sub: 'metrics sink', ...o });
 
 const procZone = (o = {}) => zone(395, 175, 390, 175, 'In-process zero-copy engine', { tone: 'teal', sub: '0 µs spawn', ...o });
-const arrowMem = (o = {}) => log(290, 185, 'Arrow / Parquet', { slots: 4, to: 4, keys: ['A', 'B', 'C', 'D'], offsets: false, labelAt: 'top', tone: 'violet', sub: 'typed columns', ...o });
-const duckEngine = (o = {}) => box(490, 185, 'DuckDB / Protobuf', { icon: 'gear', tone: 'teal', sub: 'zero-copy scan', ...o });
+const arrowMem = (o = {}) => log(290, 185, 'Arrow buffers', { slots: 4, to: 4, keys: ['A', 'B', 'C', 'D'], offsets: false, labelAt: 'top', tone: 'violet', sub: 'typed columns', ...o });
+const duckEngine = (o = {}) => box(490, 185, 'DuckDB engine', { icon: 'gear', tone: 'teal', sub: 'in-process scan', ...o });
 
 const appZone = (o = {}) => zone(400, 175, 500, 175, 'Integrated GUI process', { tone: 'violet', sub: 'shared scene graph', ...o });
 const editorUi = (x = 115, y = 175, o = {}) => box(x, y, 'press-canvas', { icon: 'layers', tone: 'violet', sub: '60 Hz mouse drag', ...o });
@@ -17,9 +17,9 @@ const cliBridge = (o = {}) => box(365, 175, 'CLI bridge', { icon: 'split', tone:
 const layoutCore = (x = 635, y = 175, o = {}) => box(x, y, 'press-layout', { icon: 'gear', tone: 'teal', sub: 'stateless CLI', ...o });
 
 const worker = (o = {}) => box(175, 170, 'press-worker', { icon: 'code', tone: 'teal', sub: 'daemon process', ...o });
-const unlinkNode = (o = {}) => box(545, 75, 'unlink + static fs', { icon: 'disk', tone: 'red', sub: 'no undo · local path', ...o });
+const unlinkNode = (o = {}) => box(545, 75, 'unlink + static fs', { icon: 'disk', tone: 'red', sub: 'no undo · no fs notify', ...o });
 const ioctlNode = (o = {}) => box(545, 170, 'ioctl(2) / fcntl(2)', { icon: 'gear', tone: 'amber', sub: 'ad-hoc opcodes', ...o });
-const errnoNode = (o = {}) => box(545, 265, 'errno + job ctrl', { icon: 'alert', tone: 'red', sub: 'global int · SIGSTOP', ...o });
+const errnoNode = (o = {}) => box(545, 265, 'errno + job ctrl', { icon: 'alert', tone: 'red', sub: 'global int · SIGTSTP', ...o });
 
 const hostZone = (o = {}) => zone(400, 175, 680, 200, 'Coarse UID / rwx security model', { tone: 'red', sub: 'ambient authority', ...o });
 const capZone = (o = {}) => zone(400, 165, 680, 200, 'Capability security boundary', { tone: 'amber', sub: 'least privilege', ...o });
@@ -40,7 +40,7 @@ const steadyCapScene = scene(
       '+ Unix   → CLI, pipes, text config',
       '> Binary → Arrow, Parquet, DuckDB',
       '> GUI    → shared 60 Hz UI state',
-      '+ Caps   → scoped tokens, seccomp',
+      '+ Caps   → Landlock, Capsicum, dir fd',
     ], { w: 410 }),
   },
   {
@@ -98,7 +98,7 @@ export default {
         'Send JSON over HTTP between forked helper processes on every event',
       ],
       answer: 2,
-      why: 'Text pipes shine for coarse glue, not tight numeric inner loops. Typed binary or columnar formats (Protobuf, Arrow, Parquet) with in-process engines eliminate parsing and copy overhead.',
+      why: 'Text pipes shine for coarse glue, not tight numeric inner loops. Zero-copy formats (Arrow, FlatBuffers) with in-process engines like DuckDB eliminate parsing and copy overhead.',
     },
     {
       q: 'Why does a 60 Hz interactive layout canvas outgrow the Separated Engine and CLI pattern?',
@@ -236,13 +236,13 @@ export default {
       chapter: 'solution',
       title: 'Typed zero-copy engines skip parse and spawn',
       body: [
-        'For dense analytics, Pressroom drops shell pipes for a <span class="term">zero-copy</span> design. Readers scan mapped binary buffers directly in memory without cross-process copies or ASCII parsing.',
-        'Schemas in Protobuf, Apache Arrow, or Parquet enforce strict types, while embedded engines like DuckDB or SQLite query columns in process. Serialize tax drops to 4% and spawn overhead hits 0 µs.',
+        'For dense telemetry, Pressroom uses a <span class="term">zero-copy</span> design that reads binary memory buffers in place without copies or ASCII parsing.',
+        'Apache Arrow (or FlatBuffers) buffers read in place, DuckDB queries Arrow columns in process, and Parquet handles compact storage. Serialize tax drops to 4% and spawn overhead hits 0 µs.',
       ],
       callout: { kind: 'tip', text: 'Keep text streams at coarse human boundaries; switch to typed binary and columnar layouts when serialization dominates CPU.' },
       changes: [
         '− pipe(2) and press-parse removed',
-        '+ In-process zero-copy engine with Arrow / Parquet and DuckDB / Protobuf',
+        '+ In-process zero-copy engine with Arrow buffers and DuckDB engine',
         '~ Serialize tax 78% → 4%',
         '~ Spawn overhead 450 → 0 µs',
         '~ Type safety → Schema',
@@ -256,10 +256,10 @@ export default {
           duckEngine: duckEngine({ tags: [tag('4% serialize', 'green')] }),
           store: store({ sub: 'Parquet sink', tags: [tag('Schema', 'green')] }),
           board: panel(400, 385, 'Typed binary beats ASCII pipes', [
-            '+ Protobuf & Arrow enforce schemas',
-            '+ DuckDB/SQLite scan mmap pages',
+            '+ Arrow / FlatBuffers read in place',
+            '+ DuckDB queries Arrow; Parquet saves',
             '+ 0 µs spawn, 4% serialize tax',
-          ], { w: 360 }),
+          ], { w: 380 }),
         },
         {
           eMem: link('emitter', 'arrowMem', { label: 'mmap(2)' }),
@@ -275,11 +275,11 @@ export default {
       title: 'Rich direct-manipulation GUIs fight pipe separation',
       body: [
         'Next, Pressroom audits its interactive page-layout editor, <code>press-canvas</code>. Forcing every 60 Hz mouse drag (a 16 ms budget) through a CLI bridge breaks smoothness. Forking helpers pushes spawn overhead to 320 µs and serialize tax to 35%.',
-        'TAOUP Ch. 1 (p. 28) notes that Unix excels at batch and text tools, yet lagged at tightly coupled, direct-manipulation graphical interfaces.',
+        'In TAOUP Ch. 20 (pp. 510–511), “Unix still supports this metaphor only poorly and grudgingly” for direct-manipulation GUIs.',
       ],
       callout: { kind: 'warn', text: 'Separating engine and UI works for batch renders and dashboards, not when pixels, hit-testing, and undo trees share millisecond state.' },
       changes: [
-        '− press-emit, In-process zero-copy engine, Arrow / Parquet, DuckDB / Protobuf, press-agg',
+        '− press-emit, In-process zero-copy engine, Arrow buffers, DuckDB engine, press-agg',
         '+ press-canvas, CLI bridge, and press-layout',
         '~ Serialize tax 4% → 35%',
         '~ Spawn overhead 0 → 320 µs',
@@ -343,8 +343,8 @@ export default {
       chapter: 'problem',
       title: 'OS warts: unlink, ioctl, errno, and job control',
       body: [
-        'TAOUP Ch. 20 (pp. 511–514) catalogs classic Unix OS flaws that still bite <code>press-worker</code> daemons today. File deletion via <code>unlink</code> is permanent with no built-in versioning, while filesystem APIs assume static local disks.',
-        'Device control leaked into ad-hoc <code>ioctl(2)</code> and <code>fcntl(2)</code> opcodes, while job control (<code>SIGINT</code>, <code>SIGSTOP</code>) bolted onto terminals. Meanwhile, C’s global <code>errno</code> drops structured context.',
+        'TAOUP Ch. 20 (pp. 511–514) catalogs classic Unix OS flaws that still bite <code>press-worker</code> daemons. File deletion via <code>unlink</code> is permanent, and the filesystem provides no standard change notification for long-lived programs.',
+        'Device control leaked into ad-hoc <code>ioctl(2)</code> and <code>fcntl(2)</code> opcodes, while job control (<code>SIGTSTP</code>/<code>SIGCONT</code>) leaves screen restore to every application. Meanwhile, C’s global <code>errno</code> drops structured context.',
       ],
       callout: { kind: 'warn', text: 'Modern languages replace bare <code>errno</code> with typed errors or exceptions, and cloud storage adds snapshots to soften permanent <code>unlink</code>.' },
       changes: [
@@ -360,10 +360,10 @@ export default {
           ioctlNode: ioctlNode(),
           errnoNode: errnoNode(),
           board: panel(400, 395, 'TAOUP Ch. 20 Unix design warts', [
-            '! unlink deletes permanently',
+            '! unlink permanent; no fs notify',
             '! ioctl(2)/fcntl(2) break file I/O',
             '! errno drops stack & context',
-            '! job ctrl bolts onto TTY signals',
+            '! job ctrl punts screen restore',
           ], { w: 360 }),
         },
         {
@@ -383,10 +383,10 @@ export default {
       chapter: 'problem',
       title: 'Coarse UID 0 and rwx permissions leak authority',
       body: [
-        'TAOUP Ch. 20 (pp. 514–515) flags another structural flaw: Unix’s coarse user-ID and <code>rwx</code> bitmask security. Authority is ambient, tied to who runs the process rather than what a specific task needs.',
+        'TAOUP Ch. 20 (pp. 514–515) notes the charge that <code>root</code> is too powerful, yet calls it weak since groups act as ACLs. Modern sandboxing reopens the question for per-task authority.',
         'Pressroom’s <code>preview-plugin</code> only needs to read draft Markdown. Yet running under <code>UID 0</code> (root) or a broad user account lets any parser bug read <code>/etc</code> and signing keys.',
       ],
-      callout: { kind: 'warn', text: 'Ambient authority means every library inside a process inherits the user’s full power. Static <code>rwx</code> bits cannot grant narrow, temporary scope.' },
+      callout: { kind: 'warn', text: 'Ambient authority means every library inside a process inherits the caller’s full rights, rather than getting narrow per-task scope.' },
       changes: [
         '− press-worker, unlink + static fs, ioctl(2) / fcntl(2), and errno + job ctrl',
         '+ Coarse UID / rwx security model with preview-plugin, UID 0 / rwx check, and /etc & keys',
@@ -403,7 +403,7 @@ export default {
           board: panel(400, 390, 'Ambient authority fails least privilege', [
             '! UID 0 bypasses all rwx checks',
             '! one plugin bug owns whole host',
-            '! static user groups cannot scope',
+            '! no per-task scope inside process',
           ], { w: 380 }),
         },
         {
@@ -418,8 +418,8 @@ export default {
       chapter: 'solution',
       title: 'Capability security scopes authority beyond UID 0',
       body: [
-        'Modern systems fix coarse UID permissions with <span class="term">capability security</span>. Access depends on holding an unforgeable token scoped to one exact task, not global identity.',
-        'With Linux capabilities, seccomp filters, Capsicum, or scoped OAuth tokens, <code>preview-plugin</code> holds read-only access to <code>/drafts</code> while <code>/etc</code> and keys stay unreachable. Know when Unix fits, and when alternatives win.',
+        'Modern <span class="term">capability security</span> replaces ambient UID checks with an unforgeable handle or token scoped to one exact task.',
+        'With Capsicum capability mode, a read-only directory fd passed to a sandboxed child, Linux Landlock, or scoped OAuth tokens, <code>preview-plugin</code> reads only <code>/drafts</code>. Files in <code>/etc</code> and keys stay unreachable; know when Unix fits and when alternatives win.',
       ],
       callout: { kind: 'insight', text: 'TAOUP’s Rule of Diversity rejects one true way: pair Unix pipes with zero-copy engines, integrated UIs, and capability security where each fits.' },
       changes: [
@@ -436,7 +436,7 @@ export default {
       chapter: 'recap',
       title: 'Judgment: when Unix wins and when it breaks',
       body: [
-        '<ul class="takeaways"><li>Unix files are an untyped <b>bag of bytes</b>: add explicit schemas when format drift is costly.</li><li>High-frequency telemetry chokes on ASCII pipes: use typed <b>zero-copy</b> formats like Arrow, Parquet, or DuckDB.</li><li>Rich 60 Hz direct-manipulation GUIs need integrated shared state rather than forked CLI bridges.</li><li>Watch classic Unix warts: permanent <code>unlink</code>, ad-hoc <code>ioctl(2)</code>/<code>fcntl(2)</code>, TTY job control, and bare <code>errno</code>.</li><li>Replace coarse <code>UID 0</code> and <code>rwx</code> ambient authority with fine-grained <b>capability security</b>.</li></ul>',
+        '<ul class="takeaways"><li>Unix files are an untyped <b>bag of bytes</b>: add explicit schemas when format drift is costly.</li><li>High-frequency telemetry chokes on ASCII pipes: use <b>zero-copy</b> buffers (Arrow, FlatBuffers), DuckDB, and Parquet storage.</li><li>Rich 60 Hz direct-manipulation GUIs need integrated shared state rather than forked CLI bridges.</li><li>Watch classic Unix warts: permanent <code>unlink</code>, no change notify, ad-hoc <code>ioctl(2)</code>/<code>fcntl(2)</code>, TTY job control, and bare <code>errno</code>.</li><li>Replace coarse <code>UID 0</code> and <code>rwx</code> ambient authority with fine-grained <b>capability security</b>.</li></ul>',
       ],
       metrics: { serPct: 2, spawnUs: 0, typed: { v: 'Strict', tone: 'good' }, fit: { v: 'Scoped caps', tone: 'good' } },
       scene: steadyCapScene,

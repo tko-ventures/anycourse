@@ -40,7 +40,7 @@ export const useCases = [
     rules: [
       ['Rule of Modularity', 'Simple parts, narrow interfaces', 'Aim for Hatton’s 200–400 logical LOC sweet spot instead of 5,000-LOC monoliths or 20-LOC confetti.', 'taoup-rule'],
       ['SPOT Rule', 'Single Point of Truth', 'Eliminate duplicated tables and schemas so a rule changes in one authoritative place.', 'taoup-rule'],
-      ['Rule of Parsimony', 'Resist premature grand frameworks', 'Avoid mid-size compromises ("mushy middle"); keep tools sharp or commit to a clean extensible host.', 'taoup-rule'],
+      ['Rule of Parsimony', 'Write big programs only as last resort', 'Write a big program only when nothing else will do; avoid unstable mid-size compromises.', 'taoup-rule'],
     ],
     mechanisms: [
       ['Rule of Representation', 'Fold logic into data tables', 'Replace nested if/else trees with compact table-driven engines so rules live in inspectable data.', 'taoup-rule'],
@@ -64,12 +64,12 @@ export const useCases = [
     rules: [
       ['Rule of Transparency', 'Design for live inspection (-v)', 'Emit step-by-step protocol transcripts and compiler stages so bugs show themselves immediately.', 'taoup-rule'],
       ['Rule of Robustness', 'Born from simplicity + transparency', 'Opaque magic recovery hides root causes; simple visible state is easy to verify and fix.', 'taoup-rule'],
-      ['Bernstein Chaining', 'Drop privilege across execve(2)', 'Chain small executables: privileged listener -> TLS -> setuid(2) drop -> untrusted parser.', 'taoup-pattern'],
+      ['Bernstein Chaining', 'Drop privilege across execve(2)', 'Chain small executables: listener -> fork/setuid drop -> untrusted parser (with TLS in a persistent proxy).', 'taoup-pattern'],
     ],
     mechanisms: [
       ['infocmp', 'Pair binary caches with textualizers', 'Compile fast binary tables (tic) while keeping lossless text round-trips (infocmp) for diffing.', 'unix-cli'],
       ['tic', 'Recompile edited text sources', 'Pair binary runtime formats with an editable source view so operators never patch raw hex.', 'unix-cli'],
-      ['setuid(2)', 'Drop UID before parsing input', 'Never keep root privileges inside complex string/image parsers once ports or files are opened.', 'unix-syscall'],
+      ['setuid(2)', 'Drop UID & groups before parsing', 'Drop root completely (setgroups, setgid, setuid) before parsing untrusted input once ports or keys are loaded.', 'unix-syscall'],
     ],
     practice: [
       ['strace', 'Inspect syscalls without source edits', 'Trace read(2)/write(2)/open(2) calls externally to spot tight loops, missing files, or hangs.', 'unix-cli'],
@@ -88,7 +88,7 @@ export const useCases = [
     rules: [
       ['Rule of Separation', 'Decouple engine from interface', 'Build a scriptable CLI/API core first, then drive it from a TUI, GUI, or Web frontend.', 'taoup-rule'],
       ['Rule of Least Surprise', 'Match standard Unix conventions', 'Honor -n dry-run, -v verbose, -- end-of-options, and - for stdin across tools.', 'taoup-rule'],
-      ['Rule of Optimization', 'Measure before tuning anything', 'Profile first to catch nonlocality (1-byte syscalls, cache misses, chatty RTTs) before rewriting loops.', 'taoup-rule'],
+      ['Rule of Optimization', 'Prototype before polishing; measure first', 'Get it working, then profile to catch nonlocality (1-byte syscalls, cache misses, chatty RTTs) before tuning.', 'taoup-rule'],
     ],
     mechanisms: [
       ['Separated Engine and Interface', 'CLI engine + swappable UI driver', 'Follow cdrtools/xcdroast and gs/gv so CI scripts and human operators share one tested core.', 'taoup-pattern'],
@@ -96,9 +96,9 @@ export const useCases = [
       ['getopt', 'Support -- sentinel for safe paths', 'Use standard option parsers so filenames starting with - cannot masquerade as flags.', 'unix-cli'],
     ],
     practice: [
-      ['read(2)', 'Eliminate 1-byte syscall nonlocality', 'Buffer I/O in 4–64 KiB blocks to slash syscall counts by 4,000×–65,000×.', 'unix-syscall'],
-      ['unshare(2)', 'Isolate per-process namespaces', 'Linux mount/PID namespaces and /proc continue Plan 9’s "everything is a file" model.', 'unix-syscall'],
-      [null, 'Know where Unix abstractions break', 'Use typed binary (Parquet/Protobuf) or in-process engines for ultra-low-latency zero-copy paths.', null],
+      ['read(2)', 'Eliminate 1-byte syscall nonlocality', 'Buffer I/O in 4–64 KiB blocks to slash syscall counts by ≈4,000×–44,000× (lab).', 'unix-syscall'],
+      ['unshare(2)', 'Isolate per-process namespaces', 'Linux mount/PID namespaces continue Plan 9’s private namespaces; /proc its file-based control.', 'unix-syscall'],
+      [null, 'Know where Unix abstractions break', 'Use zero-copy formats (Arrow/FlatBuffers), columnar storage (Parquet), or in-process engines when text streams bottleneck.', null],
     ],
     watch: 'Never pass passwords or API tokens in CLI flags: argv is visible to other local users via process listings (ps). Use 0600 credential files or stdin/env carefully.',
     lessons: ['config-precedence', 'interface-patterns', 'engine-interface', 'measure-locality', 'throughput-latency', 'plan9-namespaces', 'when-not-unix'],
@@ -118,12 +118,12 @@ export const MATRICES = {
     ['Unidirectional streaming transform', 'Anonymous Pipe (pipe(2))', '64 KiB kernel ring buffer gives automatic backpressure and SIGPIPE teardown.'],
     ['Bidirectional local service / FD passing', 'Unix Domain Socket (AF_UNIX)', 'Full duplex, filesystem permissions, zero TCP/network overhead, supports SCM_RIGHTS.'],
     ['Cross-host text protocol', 'TCP Socket (HTTP / SMTP / IMAP)', 'Network transparent and inspectable on the wire; pay serialization & RTT cost.'],
-    ['High-bandwidth shared frames', 'Shared Memory (mmap(2))', 'Zero-copy speed; loses crash isolation and requires explicit locking/barriers.'],
+    ['High-bandwidth shared frames', 'Shared Memory (mmap(2))', 'Zero-copy speed; partial crash isolation (shared segment fault zone) and explicit locking/barriers.'],
   ],
   interfaces: [
     ['Filter / Source / Sink', 'Non-interactive streams', 'Highest scriptability; composes cleanly in pipes and cron/agent pipelines.'],
     ['Cantrip / Compiler', 'Zero-stream / file-to-file', 'Clean exit-code semantics; diagnostics strictly on stderr.'],
-    ['ed / CLI Server', 'Line REPL or socket protocol', 'Scriptable and inspectable over slow/remote text links; low UI clutter.'],
+    ['ed / CLI Server', 'Line REPL or inetd text CLI', 'Scriptable and inspectable over slow/remote text links; CLI servers start fresh per session (use a daemon for warm state).'],
     ['Roguelike (TUI)', 'Full-screen keyboard-driven UI', 'High speed for touch-typists over SSH; steeper mnemonic learning curve.'],
     ['Separated Engine + UI', 'Headless engine + GUI/Web', 'Best of both worlds: automated CI/CLI testing plus rich visual human control.'],
   ],
@@ -139,7 +139,7 @@ export const reference = [
       ['stderr', 'unix-fd', 'Standard error stream for diagnostics, traces (-v), and errors.'],
       ['PIPE_BUF', 'posix-limit', 'Maximum contiguous write guaranteed atomic across concurrent pipe writers.'],
       ['F_GETPIPE_SZ', 'linux-fcntl', 'Linux fcntl(2) command inspecting default pipe ring buffer capacity.'],
-      ['SIGPIPE', 'unix-signal', 'Sent when writing to a pipe whose read end closed; exits shells with 141.'],
+      ['SIGPIPE', 'unix-signal', 'Sent when writing to a pipe whose read end closed; upstream stage exits 141 (visible with pipefail/PIPESTATUS).'],
       ['SIGTERM', 'unix-signal', 'Catchable polite shutdown signal allowing clean flush and unlink.'],
       ['SIGHUP', 'unix-signal', 'Terminal hangup; conventional daemon trigger to reload configuration.'],
       ['SIGINT', 'unix-signal', 'Keyboard interrupt (Ctrl-C) cancelling foreground process groups.'],

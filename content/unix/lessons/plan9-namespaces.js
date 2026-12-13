@@ -27,7 +27,7 @@ const uiRes = (label = 'Display & TTY', o = {}) => box(675, 315, label, { icon: 
 const ftpStg = (o = {}) => box(675, 65, 'Staging ftpfs', { icon: 'file', tone: 'blue', sub: '9P file server', ...o });
 const ftpProd = (o = {}) => box(675, 155, 'Prod ftpfs', { icon: 'file', tone: 'teal', sub: '9P file server', ...o });
 const netP9 = (o = {}) => box(675, 245, '/net/tcp', { icon: 'service', tone: 'orange', sub: '9P file server', ...o });
-const uiP9 = (o = {}) => box(675, 335, '/dev/draw', { icon: 'layers', tone: 'violet', sub: '9P file server', ...o });
+const uiP9 = (o = {}) => box(675, 335, 'rio (/dev/cons)', { icon: 'layers', tone: 'violet', sub: '9P window server', ...o });
 
 const fuseRes = (o = {}) => box(675, 75, 'FUSE daemon', { icon: 'file', tone: 'blue', sub: 'user-space tree', ...o });
 const procRes = (o = {}) => box(675, 195, '/proc/self/*', { icon: 'search', tone: 'pink', sub: 'kernel state files', ...o });
@@ -35,26 +35,26 @@ const procRes = (o = {}) => box(675, 195, '/proc/self/*', { icon: 'search', tone
 const linuxLabSteadyScene = scene(
   {
     nsA: nsA('unshare --mount A', { sub: 'isolated /' }),
-    nsB: nsB('unshare --mount B', { sub: 'host untouched' }),
+    nsB: nsB('Host namespace', { sub: 'host untouched' }),
     procA: procA(120, 'press-worker A', { sub: 'isolated tmpfs' }),
     procB: procB(300, 'press-worker B', { sub: 'host namespace' }),
     vfs: linuxVfs({ sub: 'per-proc mountinfo' }),
     fastApi: fastApi(),
-    fuseFs: fuseRes({ label: 'FUSE + tmpfs', sub: '/tmp/ns_mnt', tags: [tag('isolated', 'green')] }),
+    fuseFs: fuseRes({ label: 'tmpfs /tmp/ns_mnt', sub: 'kernel tmpfs (ns A)', tags: [tag('isolated', 'green')] }),
     procFs: procRes({ sub: '/proc/self/mountinfo', tags: [tag('verified', 'green')] }),
     net: netRes('TCP / TTY', { y: 305, sub: 'socket + ioctl' }),
     board: panel(440, 436, 'Lab: unshare --mount (6.10.14)', [
-      '> mount -t tmpfs /tmp/ns_mnt',
+      '> mount -t tmpfs tmpfs /tmp/ns_mnt',
       '+ isolated_tmpfs_mounted=yes',
-      '+ visible in /proc/self/mountinfo',
-      '# OCI containers build on this',
+      '+ child mountinfo shows ns_mnt',
+      '+ host mountinfo stays untouched',
     ]),
   },
   {
     aVfs: link('procA', 'vfs', { label: 'VFS', mid: 0.40, labelAt: 0.35 }),
     bVfs: link('procB', 'vfs', { label: 'VFS', toShift: 12, mid: 0.65, labelAt: 0.48 }),
     bFast: link('procB', 'fastApi', { label: 'syscall' }),
-    vfsFuse: link('vfs', 'fuseFs', { label: 'FUSE', labelAt: 0.62 }),
+    vfsFuse: link('vfs', 'fuseFs', { label: 'tmpfs', labelAt: 0.62 }),
     vfsProc: link('vfs', 'procFs', { label: 'read', labelAt: 0.62 }),
     fastNet: link('fastApi', 'net', { label: 'ioctl/sock' }),
   },
@@ -89,7 +89,7 @@ export default {
     { text: 'How Plan 9 unifies files, networks, and displays into file trees', step: 3 },
     { text: 'How the 9P protocol turns every service into a file server', step: 4 },
     { text: 'How per-process private namespaces prevent mount collisions', step: 5 },
-    { text: 'How Linux /proc and FUSE adopted Plan 9 file trees', step: 8 },
+    { text: 'How Linux /proc, clone(2), and FUSE carry Plan 9 ideas forward', step: 8 },
     { text: 'How unshare(2) mount namespaces isolate processes today', step: 9 },
   ],
   quiz: [
@@ -116,15 +116,15 @@ export default {
       why: 'With per-process private namespaces, two processes can mount completely different servers at the exact same path with zero global collision.',
     },
     {
-      q: 'Why does a high-frequency preview canvas drawing over <code>/dev/draw</code> face higher overhead than shared-memory rendering?',
+      q: 'Why does scanning thousands of tiny files via remote user-level <code>ftpfs</code> over a WAN feel much slower than reading local disk?',
       options: [
-        'Walking virtual file paths and framing 9P RPCs adds round-trip cost on tiny updates',
-        'Private namespaces copy the entire root filesystem on every single write(2)',
-        'UTF-8 characters require three bytes per pixel in Plan 9 window buffers',
-        'FUSE daemons disable kernel page caching for all open file descriptors',
+        'Each 9P walk, open, and read pays a remote network round-trip latency',
+        'Private namespaces copy the entire root directory on every open(2) call',
+        'UTF-8 encoding expands every ASCII filename byte to four bytes on disk',
+        'Plan 9 forces every network read through X11 shared-memory pixel buffers',
       ],
       answer: 0,
-      why: 'Turning every operation into file-tree traversal and 9P RPC messages buys uniformity, at the cost of extra message framing on tight update loops.',
+      why: 'Even though <code>ftpfs</code> makes remote files look like a local directory, each uncached <code>Twalk</code>, <code>Topen</code>, and small <code>Tread</code> over a WAN pays round-trip network latency.',
     },
     {
       q: 'In the Linux lab, a child shell runs <code>unshare --mount</code> and mounts a <code>tmpfs</code> at <code>/tmp/ns_mnt</code>, confirmed in its <code>/proc/self/mountinfo</code>. What does a separate host shell see?',
@@ -147,7 +147,7 @@ export default {
         'Unix’s founding metaphor is “everything is a file”: bytes flow through <code>open(2)</code>, <code>read(2)</code>, <code>write(2)</code>, and <code>close(2)</code>. Pressroom reads source drafts cleanly through <code>/var/press</code>.',
         'Yet networking and terminals broke that rule. Pressroom must call <code>socket(2)</code> for TCP peers and <code>ioctl(2)</code> for TTY control, leaving 2 custom syscall families outside the file tree.',
       ],
-      callout: { kind: 'insight', text: 'TAOUP Ch. 20 notes that Unix never finished “everything is a file”: sockets and device controls became separate worlds.' },
+      callout: { kind: 'insight', text: 'TAOUP Ch. 20 notes Unix’s rule is “everything is a byte stream” (p. 509), yet sockets still live “in a different namespace” (p. 515).' },
       metrics: { adHoc: 2, conflicts: 0, toolsWork: 'Files only', isolated: 'Global /' },
       scene: scene(
         {
@@ -237,13 +237,13 @@ export default {
       title: 'Plan 9 unifies services into file trees',
       body: [
         'Bell Labs built <span class="term">Plan 9</span> (TAOUP Ch. 20, pp. 507–509) to finish what Unix started. Every OS resource exposes a hierarchical file tree instead of bespoke system calls.',
-        'The network stack lives at <code>/net/tcp</code>, the <code>rio</code> window system lives at <code>/dev/draw</code>, and remote FTP becomes <code>ftpfs</code>. Custom syscalls drop to 0, so <code>cat</code> and <code>echo</code> control all three uniformly.',
+        'Network stacks live at <code>/net/tcp</code>, and remote FTP becomes <code>ftpfs</code>. Graphics use the kernel draw device at <code>/dev/draw</code> plus <code>rio</code>’s per-window <code>/dev/cons</code> and <code>/dev/mouse</code>. Custom syscalls drop to 0, so <code>cat</code> and <code>echo</code> control them uniformly.',
       ],
       callout: { kind: 'insight', text: 'Plan 9 replaced <code>socket(2)</code>, <code>ioctl(2)</code>, and <code>fcntl(2)</code> with plain ASCII control files like <code>/net/tcp/0/ctl</code>.' },
       changes: [
         '− open(2) / read(2), socket(2), ioctl(2) / fcntl(2)',
         '+ Plan 9 file layer unifies I/O',
-        '~ Resources become /n/ftp, /net/tcp, /dev/draw',
+        '~ Resources become /n/ftp, /net/tcp, /dev/draw & rio',
         '~ Custom syscalls 3 → 0, Tool uniformity → Uniform',
       ],
       metrics: { adHoc: 0, conflicts: 2, toolsWork: 'Uniform', isolated: 'Global /' },
@@ -255,10 +255,10 @@ export default {
           p9Router: p9Router(),
           files: filesRes('/n/ftp', { sub: 'ftpfs file tree' }),
           net: netRes('/net/tcp', { sub: 'net as files' }),
-          ui: uiRes('/dev/draw', { sub: 'rio window files' }),
+          ui: uiRes('/dev/draw · rio', { sub: 'cons · mouse · #i' }),
           board: panel(440, 436, 'Everything is truly a file', [
             '+ cat /net/tcp/0/data works',
-            '+ echo connect > /net/tcp/ctl',
+            '+ open clone → write \'connect ...\' to /net/tcp/N/ctl',
             '+ 0 socket/ioctl/fcntl calls',
             '! single global / still clashes',
           ]),
@@ -300,7 +300,7 @@ export default {
           p9Router: p9Router(200, '9P file router', { sub: 'walk · open · read' }),
           files: filesRes('/n/ftp', { sub: '9P ftpfs server' }),
           net: netRes('/net/tcp', { sub: '9P net server' }),
-          ui: uiRes('/dev/draw', { sub: '9P rio server' }),
+          ui: uiRes('rio (/dev/cons)', { sub: '9P window server' }),
           board: panel(440, 436, '9P file-server protocol', [
             '> Twalk /n/ftp/draft.md',
             '> Topen / Tread → bytes',
@@ -359,10 +359,10 @@ export default {
         {
           aP9: link('procA', 'p9Router', { label: '9P' }),
           bP9: link('procB', 'p9Router', { label: '9P', toShift: 10 }),
-          toStg: link('p9Router', 'ftpStg', { label: '/n/ftp (A)' }),
-          toProd: link('p9Router', 'ftpProd', { label: '/n/ftp (B)' }),
-          toNet: link('p9Router', 'net', { label: '/net' }),
-          toUi: link('p9Router', 'ui', { label: '/dev' }),
+          toStg: link('p9Router', 'ftpStg', { label: '/n/ftp (A)', labelAt: 0.68 }),
+          toProd: link('p9Router', 'ftpProd', { label: '/n/ftp (B)', labelAt: 0.72 }),
+          toNet: link('p9Router', 'net', { label: '/net', labelAt: 0.72 }),
+          toUi: link('p9Router', 'ui', { label: '/dev', labelAt: 0.68 }),
         },
         [
           { path: ['aP9', 'toStg'], kind: 'diag', rate: 0.9 },
@@ -408,10 +408,10 @@ export default {
           aUtf: link('procA', 'utf8', { label: 'UTF-8' }),
           utfP9: link('utf8', 'p9Router', { label: 'bytes', fromSide: 'b', toSide: 't' }),
           bP9: link('procB', 'p9Router', { label: '9P' }),
-          toStg: link('p9Router', 'ftpStg', { label: '/n/ftp (A)' }),
-          toProd: link('p9Router', 'ftpProd', { label: '/n/ftp (B)' }),
-          toNet: link('p9Router', 'net', { label: '/net' }),
-          toUi: link('p9Router', 'ui', { label: '/dev' }),
+          toStg: link('p9Router', 'ftpStg', { label: '/n/ftp (A)', labelAt: 0.68 }),
+          toProd: link('p9Router', 'ftpProd', { label: '/n/ftp (B)', labelAt: 0.72 }),
+          toNet: link('p9Router', 'net', { label: '/net', labelAt: 0.72 }),
+          toUi: link('p9Router', 'ui', { label: '/dev', labelAt: 0.68 }),
         },
         [
           { path: ['aUtf', 'utfP9', 'toStg'], kind: 'line', rate: 0.9 },
@@ -423,15 +423,15 @@ export default {
     {
       short: '9P tradeoff',
       chapter: 'tradeoff',
-      title: 'File-server RPCs add overhead on tight loops',
+      title: 'Remote 9P servers pay an RPC tax over WANs',
       body: [
-        'Everything-as-a-file carries a real performance tax (TAOUP Ch. 20, pp. 508, 514–515). Walking nested virtual directories and framing <code>9P</code> RPC messages adds round-trip latency on tiny, frequent updates.',
-        'When Pressroom streams rapid live canvas edits to <code>/dev/draw</code>, shared-memory buffers beat chatty file RPCs. Combined with massive POSIX software inertia, Plan 9 remained a niche research OS.',
+        'Uniformity has a cost when the 9P server is remote and user-level, such as <code>ftpfs</code> over a WAN. Each <code>Twalk</code>, <code>Topen</code>, and small <code>Tread</code> pays network round-trip latency.',
+        'When Pressroom scans thousands of tiny remote files on prod <code>ftpfs</code>, round-trips dominate retrieval speed. TAOUP Ch. 20 notes Plan 9 fell short of displacing a Unix codebase that was “just good enough”, keeping it niche.',
       ],
-      callout: { kind: 'warn', text: 'Uniformity shines for configuration, control, and coarse I/O, yet tight pixel loops pay a steep RPC tax.' },
+      callout: { kind: 'warn', text: 'Local file trees and kernel devices batch efficiently, yet uncached 9P walks over a WAN expose every round-trip.' },
       changes: [
         '− UTF-8 stream box',
-        '~ /dev/draw flagged for high-rate RPC tax',
+        '~ Prod ftpfs flagged for WAN 9P RPC tax',
         '~ Tool uniformity → Chatty RPC',
       ],
       metrics: { adHoc: 0, conflicts: 0, toolsWork: { v: 'Chatty RPC', tone: 'warn' }, isolated: 'Per-proc' },
@@ -440,43 +440,43 @@ export default {
           nsA: nsA(),
           nsB: nsB(),
           procA: procA(120, 'press-worker A', { sub: '/n/ftp → staging' }),
-          procB: procB(300, 'press-worker B', { sub: 'live preview loop' }),
-          p9Router: p9Router(200, '9P file router', { tone: 'amber', sub: 'RPC path walk tax' }),
+          procB: procB(300, 'press-worker B', { sub: 'tiny-file WAN scan' }),
+          p9Router: p9Router(200, '9P file router', { tone: 'amber', sub: 'WAN RPC path walks' }),
           ftpStg: ftpStg(),
-          ftpProd: ftpProd(),
+          ftpProd: ftpProd({ tone: 'amber', sub: 'remote 9P over WAN', tags: [tag('WAN RPC tax', 'amber')] }),
           net: netP9(),
-          ui: uiP9({ tone: 'amber', tags: [tag('RPC tax', 'amber')] }),
-          board: panel(440, 436, 'Why Plan 9 stayed niche (Ch. 20)', [
-            '! path walk + RPC on tiny writes',
-            '! shared-mem GUI buffers faster',
-            '# POSIX codebase inertia won',
+          ui: uiP9(),
+          board: panel(440, 436, 'Tradeoffs & inertia', [
+            '! Twalk/Tread RTTs on WAN ftpfs',
+            '! tiny remote reads stall tools',
+            '# “just good enough” Unix won',
           ]),
         },
         {
           aP9: link('procA', 'p9Router', { label: '9P' }),
           bP9: link('procB', 'p9Router', { label: 'burst 9P', tone: 'amber' }),
-          toStg: link('p9Router', 'ftpStg', { label: '/n/ftp' }),
-          toProd: link('p9Router', 'ftpProd', { label: '/n/ftp' }),
-          toNet: link('p9Router', 'net', { label: '/net' }),
-          toUi: link('p9Router', 'ui', { label: 'chatty RPC', tone: 'amber' }),
+          toStg: link('p9Router', 'ftpStg', { label: '/n/ftp', labelAt: 0.68 }),
+          toProd: link('p9Router', 'ftpProd', { label: 'WAN RTT', tone: 'amber', labelAt: 0.72 }),
+          toNet: link('p9Router', 'net', { label: '/net', labelAt: 0.72 }),
+          toUi: link('p9Router', 'ui', { label: '/dev', labelAt: 0.68 }),
         },
         [
           { path: ['aP9', 'toStg'], kind: 'line', rate: 0.6 },
-          { path: ['bP9', 'toUi'], kind: 'cmd', bounce: true, back: 'cmd', rate: 2.6 },
+          { path: ['bP9', 'toProd'], kind: 'cmd', bounce: true, back: 'cmd', rate: 2.6 },
         ],
       ),
     },
     {
       short: '/proc & FUSE',
       chapter: 'technique',
-      title: 'Linux borrowed /proc and FUSE from Plan 9',
+      title: 'Linux absorbed Plan 9 ideas in /proc, clone(2), and FUSE',
       body: [
-        'Linux never replaced <code>socket(2)</code> or <code>ioctl(2)</code> for high-speed kernel paths (2 custom APIs stay). Instead, it absorbed Plan 9’s file-server model where inspectability matters most.',
-        'The <code>/proc</code> tree exposes kernel process and mount tables to plain text tools. And <span class="term">FUSE</span> (Filesystem in Userspace) lets user-space daemons mount remote stores like local directories, though one global root still risks mount clashes.',
+        'Linux never replaced <code>socket(2)</code> or <code>ioctl(2)</code> for kernel fast paths (2 custom APIs stay). Instead, it absorbed Plan 9 ideas: a Plan 9-like <code>/proc</code>, <code>clone(2)</code> modeled on <code>rfork(2)</code>, and a <code>9P</code> client (<code>v9fs</code>).',
+        'Later, <span class="term">FUSE</span> (Filesystem in Userspace) brought the same user-space file-server idea to Linux, letting daemons mount remote stores like local directories. Still, one shared root causes 2 mount clashes.',
       ],
-      callout: { kind: 'tip', text: 'Plan 9 lost the OS war, yet its best interfaces moved straight into Linux via <code>/proc</code> and <code>FUSE</code>.' },
+      callout: { kind: 'tip', text: 'Plan 9 stayed niche, yet its file-server ideas live on in Linux via Plan 9-like <code>/proc</code> files, <code>clone(2)</code>, <code>v9fs</code>, and later <code>FUSE</code>.' },
       changes: [
-        '− proc A namespace, proc B namespace, 9P file router, Staging ftpfs, Prod ftpfs, /net/tcp, /dev/draw',
+        '− proc A namespace, proc B namespace, 9P file router, Staging ftpfs, Prod ftpfs, /net/tcp, rio (/dev/cons)',
         '+ Global / namespace restored on Linux host',
         '+ Linux VFS (/proc + FUSE), socket / ioctl, FUSE daemon, /proc/self/*',
         '~ Custom syscalls 0 → 2, Global conflicts 0 → 2',
@@ -494,8 +494,8 @@ export default {
           procFs: procRes(),
           net: netRes('TCP / TTY', { y: 305, sub: 'socket + ioctl' }),
           board: panel(440, 436, 'Plan 9 ideas inside Linux', [
-            '+ /proc exposes PIDs & mountinfo',
-            '+ FUSE serves user-space trees',
+            '+ Plan 9-like /proc + clone(2)',
+            '+ FUSE user-space trees + v9fs',
             '~ socket/ioctl kept for speed',
             '! shared / still collides mounts',
           ]),
@@ -523,11 +523,11 @@ export default {
         'Linux completed the Plan 9 lineage with <code>unshare(2)</code> mount namespaces, the isolation primitive behind modern containers.',
         'In our Debian lab (<code>Linux 6.10.14-linuxkit</code>), running <code>unshare --mount</code> and mounting <code>tmpfs</code> at <code>/tmp/ns_mnt</code> prints <code>isolated_tmpfs_mounted=yes</code>. The child’s <code>/proc/self/mountinfo</code> shows the mount while the host stays untouched, returning global conflicts to 0.',
       ],
-      callout: { kind: 'insight', text: 'Every container image overlay today is a direct descendant of Plan 9’s per-process private mount table.' },
+      callout: { kind: 'insight', text: 'Every container’s private mount table descends from Plan 9’s per-process namespaces. Image layers come from union mounts, anticipated by Plan 9’s <code>bind -a/-b</code> union directories.' },
       changes: [
         '− Global / namespace',
-        '+ unshare --mount A and unshare --mount B zones',
-        '~ FUSE daemon gains tmpfs at /tmp/ns_mnt (isolated)',
+        '+ unshare --mount A and Host namespace zones',
+        '~ FUSE daemon → tmpfs /tmp/ns_mnt (isolated in A)',
         '~ /proc/self/mountinfo verified in lab',
         '~ Global conflicts 2 → 0, Mount isolation → Namespace',
       ],
@@ -539,7 +539,7 @@ export default {
       chapter: 'recap',
       title: 'Plan 9’s file trees and namespaces live on in Linux',
       body: [
-        '<ul class="takeaways"><li>Unix added <code>ioctl(2)</code>, <code>fcntl(2)</code>, and <code>socket(2)</code> outside files, plus one shared root.</li><li><b>Plan 9</b> exposed networks, displays, and FTP as uniform <b>9P</b> file servers.</li><li>Per-process <b>private namespaces</b> bind different targets to the same path safely.</li><li>Plan 9 invented <b>UTF-8</b> so global text flows through byte-stream pipelines.</li><li>Linux adopted Plan 9’s model via <code>/proc</code>, <b>FUSE</b>, and <code>unshare(2)</code> namespaces.</li></ul>',
+        '<ul class="takeaways"><li>Unix added <code>ioctl(2)</code>, <code>fcntl(2)</code>, and <code>socket(2)</code> outside files, plus one shared root.</li><li><b>Plan 9</b> exposed networks, displays, and FTP as uniform <b>9P</b> file servers.</li><li>Per-process <b>private namespaces</b> bind different targets to the same path safely.</li><li>Plan 9 invented <b>UTF-8</b> so global text flows through byte-stream pipelines.</li><li>Linux absorbed Plan 9 ideas via <code>/proc</code>, <code>clone(2)</code>, <code>unshare(2)</code> namespaces, and user-space <b>FUSE</b> trees.</li></ul>',
       ],
       callout: { kind: 'next', text: 'Next up: <b>Whole System: Refactoring a Monolith the Unix Way</b>. Bring modularity, text streams, Bernstein chaining, and separated interfaces together on one legacy system.' },
       metrics: { adHoc: 2, conflicts: 0, toolsWork: '/proc + FUSE', isolated: 'Namespace' },

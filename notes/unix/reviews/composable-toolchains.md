@@ -25,3 +25,18 @@ Independent review of [composable-toolchains.js](file:///Users/tko/.t3/projects/
 - `npm run content -- unix/composable-toolchains --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - Screenshots inspected across steps 1–10 (`1440x900`), step 9 (`390x844 --dark`), and step 9 post-edit; generated PNGs removed from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied findings 1–4 from `notes/unix/second-pass/m08-cheatsheet.md`:
+
+- **Step 6 (`:403`) & `vcs` box (`:33`)**: Replaced the claim that `git` builds DAG history directly on the text-diff seam with accurate content-addressed snapshot semantics: `git` stores snapshots in a commit DAG while speaking unified diffs (`git diff`, `git apply`, `git format-patch`) so patches flow between tools; updated `vcs` node subtitle from `text diff history` to `diffs & commit DAG`.
+- **Step 7 (`:446`), Q4 (`:184`), & Step 10 Recap title (`:532`)**: Replaced the misattribution of 5 separate tools to TAOUP Ch. 15 p. 413 (`"Like an IDE, Only Better"`). Step 7 now reflects TAOUP p. 413 accurately: an editor such as `Emacs` driving `make`, the debugger, and version control gives IDE capabilities without one vendor's limits while keeping 5 specialist tools swappable. Reworded Q4 to match and updated the Recap title to `"Composable tools beat closed IDEs"`.
+- **Step 2 callout (`:236`)**: Replaced the unsupported `"automation and custom build rules fail first"` claim with TAOUP Ch. 15 (p. 388): IDEs struggle to control an open-ended variety of tools such as code generators and custom configurators.
+- **Step 7 (`:445`)**: Added `(when built with -g)` after `` `gdb` reads DWARF symbols inside `app` `` because the lab's `Makefile` compiles with `gcc -c a.c` without `-g`.
+
+### Verification
+- `npm run validate -- unix/composable-toolchains` → `0 errors · 0 warnings`
+- `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+- `npm run content -- unix/composable-toolchains --all` → `0 likely mistakes (!) · 0 to review (·)`
+- Screenshots inspected: steps `2, 6, 7, 8, 9, 10` at `1440x900` and step `9` at `390x844 --dark`; cleaned up `shots/unix--composable-toolchains--*.png`.

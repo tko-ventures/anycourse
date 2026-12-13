@@ -149,7 +149,7 @@ const TAOUP_RULES = {
   'Rule of Composition': 'Ch. 1 p. 37 · connect programs',
   'Rule of Separation': 'Ch. 1 p. 38 · policy vs engine',
   'Rule of Simplicity': 'Ch. 1 p. 39 · add complexity last',
-  'Rule of Parsimony': 'Ch. 1 p. 40 · resist big rewrites',
+  'Rule of Parsimony': 'Ch. 1 p. 40 · big only when necessary',
   'Rule of Transparency': 'Ch. 1 p. 40 · design for inspection',
   'Rule of Robustness': 'Ch. 1 p. 41 · simple + transparent',
   'Rule of Representation': 'Ch. 1 p. 42 · knowledge in data',
@@ -158,7 +158,7 @@ const TAOUP_RULES = {
   'Rule of Repair': 'Ch. 1 p. 44 · fail noisily fast',
   'Rule of Economy': 'Ch. 1 p. 45 · save human time',
   'Rule of Generation': 'Ch. 1 p. 45 · generate code/data',
-  'Rule of Optimization': 'Ch. 1 p. 46 · measure before tuning',
+  'Rule of Optimization': 'Ch. 1 p. 46 · prototype before polishing',
   'Rule of Diversity': 'Ch. 1 p. 47 · no one true way',
   'Rule of Extensibility': 'Ch. 1 p. 48 · design for future',
   'SPOT Rule': 'Ch. 4 p. 115 · single truth',
@@ -177,9 +177,9 @@ const TAOUP_PATTERNS = {
   'ed Pattern': 'Ch. 11 p. 306 · line REPL',
   'Roguelike Pattern': 'Ch. 11 p. 307 · full-screen TUI',
   'Separated Engine and Interface': 'Ch. 11 p. 310 · engine + UI',
-  'CLI Server Pattern': 'Ch. 11 p. 318 · text RPC daemon',
-  'Polyvalent-Program Pattern': 'Ch. 11 p. 320 · CLI + batch + UI',
-  'Bernstein Chaining': 'Ch. 7 p. 198 · execve priv drop',
+  'CLI Server Pattern': 'Ch. 11 p. 318 · text CLI / inetd',
+  'Polyvalent-Program Pattern': 'Ch. 11 p. 321 · library + multi-UI',
+  'Bernstein Chaining': 'Ch. 7 p. 198 · fork/exec chain',
 };
 for (const [k, desc] of Object.entries(TAOUP_PATTERNS)) {
   names[k] = { scope: 'taoup-pattern', default: desc, provenance: 'taoup-2003' };

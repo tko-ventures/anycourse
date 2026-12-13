@@ -27,3 +27,19 @@ Independent review of [portability-standards.js](file:///Users/tko/.t3/projects/
 - `npm run content -- unix/portability-standards --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - Screenshots inspected across steps 1–10 (`1440x900`) and step 9 (`390x844 --dark`); generated PNGs removed from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied findings 1–5 from `notes/unix/second-pass/m08-cheatsheet.md`:
+
+- **Step 7 (`:366`)**: Corrected SPOT Rule attribution from TAOUP Ch. 18 to Ch. 4 (`Applying the SPOT Rule (TAOUP Ch. 4) as Ch. 18’s DocBook toolchain does...`).
+- **Q1 (`:89`)**: Replaced the false FreeBSD `poll(2)` premise with a real macOS 10.12 `clock_gettime(2)` scenario where `#ifdef __APPLE__` hides the new capability instead of probing `HAVE_CLOCK_GETTIME`.
+- **Step 6 callout (`:323`) & panel (`:339`)**: Replaced `Rule of Extensibility` (which in Ch. 1 p. 48 covers versioned/self-describing formats) with TAOUP’s `standards-as-DNA` attitude (`Ch. 17, pp. 446–448`) in both the callout and `# standards-as-DNA (Ch. 17)` panel line.
+- **Step 6 (`:321`) & Q2 (`:100`)**: Added TAOUP Ch. 17 p. 446’s scrap-and-rebuild continuity point (`Unix programmers scrap and rewrite code freely while standards like ANSI C, POSIX, and IETF RFCs carry continuity`) and expanded Q2 to `open standards (IETF RFCs, ANSI C)`.
+- **Step 9 callout (`:463`)**: Qualified the process-boundary license statement to match TAOUP p. 429 (`generally believed not to create a derivative work`) and FSF guidance (`assuming the programs exchange ordinary data rather than intimate internal structures`).
+
+### Verification
+- `npm run validate -- unix/portability-standards` → `0 errors · 0 warnings`
+- `npm run facts -- unix` → `614 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+- `npm run content -- unix/portability-standards --all` → `0 likely mistakes (!) · 0 to review (·)`
+- Screenshots inspected: steps `6, 7, 8, 9, 10` at `1440x900` and step `9` at `390x844 --dark`; cleaned up `shots/unix--portability-standards--*.png`.

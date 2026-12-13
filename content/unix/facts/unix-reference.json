@@ -415,7 +415,7 @@
     },
     "Rule of Parsimony": {
       "scope": "taoup-rule",
-      "default": "Ch. 1 p. 40 · resist big rewrites",
+      "default": "Ch. 1 p. 40 · big only when necessary",
       "provenance": "taoup-2003"
     },
     "Rule of Transparency": {
@@ -460,7 +460,7 @@
     },
     "Rule of Optimization": {
       "scope": "taoup-rule",
-      "default": "Ch. 1 p. 46 · measure before tuning",
+      "default": "Ch. 1 p. 46 · prototype before polishing",
       "provenance": "taoup-2003"
     },
     "Rule of Diversity": {
@@ -520,17 +520,17 @@
     },
     "CLI Server Pattern": {
       "scope": "taoup-pattern",
-      "default": "Ch. 11 p. 318 · text RPC daemon",
+      "default": "Ch. 11 p. 318 · text CLI / inetd",
       "provenance": "taoup-2003"
     },
     "Polyvalent-Program Pattern": {
       "scope": "taoup-pattern",
-      "default": "Ch. 11 p. 320 · CLI + batch + UI",
+      "default": "Ch. 11 p. 321 · library + multi-UI",
       "provenance": "taoup-2003"
     },
     "Bernstein Chaining": {
       "scope": "taoup-pattern",
-      "default": "Ch. 7 p. 198 · execve priv drop",
+      "default": "Ch. 7 p. 198 · fork/exec chain",
       "provenance": "taoup-2003"
     }
   }

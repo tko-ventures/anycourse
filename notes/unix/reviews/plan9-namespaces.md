@@ -25,3 +25,27 @@ Independent review of [plan9-namespaces.js](file:///Users/tko/.t3/projects/anyco
 - `npm run content -- unix/plan9-namespaces --all` → `0 likely mistakes (!) · 0 to review (·)`
 - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - Screenshots inspected across steps 1–10 (`1440x900`), step 9 (`390x844 --dark`), and step 2 post-edit; generated PNGs removed from `shots/`.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied findings 1–9 from `notes/unix/second-pass/m08-cheatsheet.md` and updated `content/unix/lab/run-experiments.sh`:
+
+- **Step 3 panel (`:261`)**: Replaced invalid `` echo connect > /net/tcp/ctl `` with Plan 9 `ip(3)` semantics (`+ open clone → write 'connect ...' to /net/tcp/N/ctl`).
+- **Step 3 (`:240`, `:246`, `:258`), Step 4 (`:303`), `uiP9` (`:30`), Step 8 `changes`**: Corrected `/dev/draw` vs `rio` roles: `/dev/draw` is the kernel draw device (`#i`), while `rio` serves per-window `/dev/cons` and `/dev/mouse`; updated `uiP9` to `rio (/dev/cons)` (`9P window server`) and Step 3 `ui` to `/dev/draw · rio` (`cons · mouse · #i`).
+- **Step 7 (`:424–468`) & Q3 (`:118–128`)**: Removed the misattributed TAOUP pp. 508, 514–515 performance-tax citation, attributed Plan 9's niche status to TAOUP Ch. 20's `"just good enough"` Unix codebase inertia, rebased the 9P RPC overhead onto remote user-level `ftpfs` over a WAN (`Prod ftpfs`, `WAN RTT`), and rewrote Q3 around remote WAN `ftpfs` `Twalk`/`Topen`/`Tread` round-trips.
+- **Step 8 (`:470–517`), Goal 5 (`:92`), & Recap bullet 5 (`:542`)**: Replaced the claim that Linux borrowed `/proc` and `FUSE` from Plan 9 with accurate lineage: Linux absorbed Plan 9-like `/proc` files, `clone(2)` modeled on `rfork(2)`, and `v9fs`, while `FUSE` later brought user-space file trees separately.
+- **Lab panel (`:47`)**: Fixed the mount command to match the lab script (`> mount -t tmpfs tmpfs /tmp/ns_mnt`).
+- **`linuxLabSteadyScene` (`:38`, `:43`, `:57`) & Step 9 `changes` (`:528–532`)**: Relabeled `fuseFs` from `FUSE + tmpfs` to `tmpfs /tmp/ns_mnt` (`kernel tmpfs (ns A)`) and link label to `tmpfs`; renamed zone `nsB` from `unshare --mount B` to `Host namespace` and updated Step 9 `changes`.
+- **Step 9 callout (`:526`)**: Distinguished Linux mount namespaces (from Plan 9's per-process namespaces) from container image overlay layers (union mounts, anticipated by Plan 9's `bind -a/-b`).
+- **Step 1 callout (`:150`)**: Replaced the misattributed `"everything is a file"` quote with TAOUP Ch. 20's actual wording: `"everything is a byte stream"` (p. 509) and sockets living `"in a different namespace"` (p. 515).
+- **Lab script & host-side verification (`content/unix/lab/run-experiments.sh`, Step 9 panel `:48–50`)**:
+  - Updated Experiment 6 to pass `-x` on both `infocmp` and `tic` (`infocmp -x xterm-256color > "$TMP/xterm.src"` and `tic -x -o "$TMP/ti" "$TMP/xterm.src"`).
+  - Updated Experiment 9 to run a host-side check after `unshare` (`grep -q ns_mnt /proc/self/mountinfo && echo "host_sees_ns_mnt=yes" || echo "host_sees_ns_mnt=no"`).
+  - Note: `anycourse-unix-lab` Docker container was offline during this pass, so `content/unix/lab/run-experiments.sh` was verified for shell syntax with `bash -n content/unix/lab/run-experiments.sh` (exit 0) while the container was offline.
+
+### Verification
+- `npm run validate -- unix/plan9-namespaces` → `0 errors · 0 warnings`
+- `npm run facts -- unix` → `609 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+- `npm run content -- unix/plan9-namespaces --all` → `0 likely mistakes (!) · 0 to review (·)`
+- `bash -n content/unix/lab/run-experiments.sh` → exit `0`
+- Screenshots inspected: steps `1, 3, 4, 5, 6, 7, 8, 9, 10` at `1440x900` (with re-shots on `3, 5, 6, 7` after label routing/ellipsis polish) and step `9` at `390x844 --dark`; cleaned up `shots/unix--plan9-namespaces--*.png`.
