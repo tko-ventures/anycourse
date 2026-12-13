@@ -1,0 +1,30 @@
+# Review: `ucp/lodging-booking`
+
+- **Reviewed against:**
+  - Draft commit `Universal-Commerce-Protocol/ucp@6ebfda2aa3675c38a11c048cac85185eab9fbc3f` (`docs/specification/lodging/booking/index.md`, `docs/specification/lodging/booking/rest.md`, `docs/specification/lodging/booking/mcp.md`, `docs/specification/lodging/extensions/cancellation-policy.md`, `source/schemas/lodging/booking.json`, `source/schemas/lodging/policy_cancellation.json`, `source/schemas/lodging/types/stay.json`, `source/schemas/lodging/types/occupancy.json`, `source/schemas/lodging/types/booker.json`, `source/schemas/lodging/types/guest.json`, `source/schemas/lodging/types/guest_assignment.json`, `source/schemas/lodging/types/booking_confirmation.json`, `source/schemas/lodging/types/rate_plan.json`, `source/schemas/common/payment_authentication.json`, `source/schemas/common/payment_terms.json`, `source/services/lodging/rest.openapi.json`, `source/services/lodging/mcp.openrpc.json`).
+  - Release baseline `v2026-08-25` diff for `payment_authentication.json` and `payment_terms.json` confirming their `dev.ucp.lodging.booking` mappings were added in `main@6ebfda2`, while `dev.ucp.lodging` and `dev.ucp.lodging.*` are Draft capabilities outside `v2026-08-25`.
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`10 steps`, `short` ≤ 13 chars, `summary` 102 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - `long-text@step 7`: Step 7 cites the literal 37-character UCP capability ID `dev.ucp.common.payment.authentication` in `body` (alongside `actions[...three_ds_challenge]` in `actPanel`), which cannot be shortened without misquoting the specification identifier.
+- **Arithmetic & Metrics:**
+  - Recomputed with `node -e`: `40000 + 1000 + 4000 = 45000` (all-in stay liability), `15000 + 30000 = 45000` (`immediate` deposit + `deferred` check-in schedule sum).
+  - Verified compound `stays[]` (`accommodation_type`, `rate_plan`, `stay_dates`, `occupancy`, `guest_assignments`), `booker` vs `guests[]` decoupling (`guest.id` opaque session-scoped IDs, lead guest floor on `ready_for_complete`, unrecognized role treated as `accompanying`), `payment_terms.json` (`selected_term_id` update-only, omitted on create/complete, `payment: {}` when no upfront guarantee needed), `policy_cancellation.json` (`refundability` open string with well-known `refundable` / `partially_refundable` / `non_refundable`, response-only, non-merging longest-prefix `applies_to` override, `presentation: "disclosure"` with `code: "dev.ucp.lodging.policy.cancellation"`), `complete_in_progress` locking `PUT` and omitting `confirmation`, `booking_confirmation.json` (`id` required; `label`, `pincode`, `permalink_url` optional), `expires_at` hold models, and `inventory_exhausted` / `totals_changed` handling.
+- **Edits made:**
+  - `#2` (`rejectRetail` link, `mismatch` x): Moved `mismatch` to `x=366` and added `labelAt: 0.72` on `rejectRetail` so `mismatch` sits clear of the red `✕` midpoint marker.
+  - `#3` (`callout`): Clarified `"inside root subtotal.lines[]"` → `"inside the root subtotal entry’s lines[]"` so it accurately refers to the `type: "subtotal"` element inside root `totals[]`.
+  - `#4` (`body`): Split the 28-word second sentence into two sentences ≤ 25 words.
+  - `#5` (`body`): Added `(extended to lodging in main@6ebfda2)` after `dev.ucp.common.payment.terms` to match Step 7’s explicit version-boundary hygiene between `v2026-08-25` and `main@6ebfda2`.
+  - `#6` (`body`, `overBox` sub): Split the 28-word sentence into two ≤ 25 words and updated `overBox` `sub` (`'$.stays[0] replaces default'` → `'$.stays[0] wins if present'`) so the diagram clearly explains why Maya’s Flexible BAR stay resolves to `refundable (>=7d)` while an override replaces it when present.
+  - `#7` (`body`): Replaced `"ClearSettle’s ACS surface"` with `"the issuer’s ACS challenge URL"` to align with `Issuer ACS` in the diagram and 3DS2 roles (ClearSettle is the acquirer/PSP; the card issuer runs the ACS).
+  - `#8` (`body`): Clarified `confirmation` schema requirements (`required id, plus optional label, pincode, and permalink_url` per `booking_confirmation.json`), and split the 26-word and 30-word sentences into ≤ 25 words.
+  - `#9` (`driftBox`, `raceBox`, `scopeBox` x, `h2` link): Shifted the middle column left (`x=398 → x=374`) and set `labelAt: 0.28` on `h2` so `sold out` clears both `✕` and surrounding boxes without leaving the 800×500 canvas.
+  - `#10` (`body` recap): Split the 29-word second bullet into two crisp sentences ≤ 25 words.
+- **Cross-lesson & Quiz checks:**
+  - Draft badging (`(Draft)` in title, `Draft (main@6ebfda2)` in summary, Steps 1, 3, 5, 7, 9, 10) clearly isolates draft lodging schemas from frozen `v2026-08-25`.
+  - `<span class="term">` definitions (`rate plan`, `guest assignment`, `cancellation policy`) have zero duplicates across Lessons 1–30.
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Authoring Custom Extensions & New Verticals`).
+  - 4 scenario-grounded quiz questions; varied answer positions (`1, 3, 0, 2`); balanced option lengths (`[104,98,95,98]`, `[96,93,90,106]`, `[106,98,104,105]`, `[101,103,101,99]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–10`, re-checked `2, 6, 9`) and mobile dark (`7 --dark --size 390x844`). Clean geometry, cast icons/tones match `notes/ucp/plan.md`, zero overlaps. All generated `shots/ucp--*.png` deleted after verification.

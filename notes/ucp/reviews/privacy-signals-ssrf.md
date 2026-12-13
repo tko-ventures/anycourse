@@ -1,0 +1,24 @@
+# Review: `ucp/privacy-signals-ssrf`
+
+- **Reviewed against:** `Universal-Commerce-Protocol/ucp` release tag `v2026-08-25` (`docs/specification/overview/index.md` §Profile Requirements / §Security, `source/schemas/common/types/signals.json`, `source/schemas/shopping/types/attribution.json`, `source/schemas/shopping/checkout.json`, `source/schemas/shopping/cart.json`, `source/schemas/shopping/catalog_search.json`, `source/schemas/shopping/catalog_lookup.json`, `source/schemas/shopping/order.json`, `source/schemas/shopping/buyer_consent.json`, `source/schemas/common/types/token_credential.json`, `docs/specification/shopping/extensions/buyer-consent.md`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`10 steps`, `short` ≤ 13 chars, `summary` 95 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - None required.
+- **Spec & Numeric Verification:**
+  - Verified SSRF / profile fetching rules (`overview/index.md` §Profile Requirements): HTTPS required, reject all `3xx` redirects, validate resolved IPs against RFC 6890 (blocking `169.254.169.254`, private, loopback except local dev), socket IP pinning with TLS SNI intact, timeouts, response body cap `≥ 128 KiB` (profiles `< 5 KiB`), LRU cache / rate limits / backoff / async `503` + `Retry-After`, `Cache-Control: public` with `max-age ≥ 60` (forbidding `private`, `no-store`, `no-cache`), `ETag`/`Last-Modified`, `60`-second TTL floor, `stale-while-revalidate`, and max 1 unknown-`kid` force-refresh per TTL floor per origin.
+  - Verified `signals.json` (`type: "object"`, reverse-domain keys, `dev.ucp.buyer_ip`, `dev.ucp.user_agent`, signed attestations with `provider_jwks`/`kid`/`sig`, never buyer-asserted claims, `messages[]` `code: "signal"` on `catalog_search`, `catalog_lookup`, `cart`, `checkout`).
+  - Verified `attribution.json` (flat dictionary of URL-style string values, non-negotiated, optional on catalog/cart/checkout, `ucp_request: "omit"` read-only snapshot on `dev.ucp.shopping.order`, `buyer_consent` governance) and `token_credential.json` (`token.ucp_response: "omit"`).
+  - Metric transitions verified (`ssrfBlk`: `pending → exposed → blocked`; `piiLeak`: `0 → 2 → 1 → 0`; `cacheOk`: `cold → fresh`; illustrative `risk`: `20 → 85 → 12`).
+- **Edits made:**
+  - `#5` (`toRiskBiz` link label): fixed `signals[]` → `signals{}` because `signals` in `signals.json` (and `sigBox` labeled `signals{} Object`) is a JSON object, not an array.
+  - `#4` (`body`): marked `85` explicitly as an illustrative fraud score (`its illustrative fraud score to 85`).
+  - `#8` (`body`, `changes`, `hearth`): split the 27-word sentence into two ≤ 25-word sentences, added `Actor-scoped data minimization panel` to the `−` removal line in `changes`, and updated `hearth` `sub` from `verifies sig + ETag` to `verifies AP2 + sig` (since the fetcher/cache performs `ETag` revalidation, while `/.well-known/ucp` serves `ETag`).
+  - `#10` (`body`): tightened recap from 114 words to 108 words (≤ 110).
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`SSRF`, `DNS rebinding`, `fraud signals`, `attribution`) have zero duplicates across Lessons 1–27 (`SSRF` / `DNS rebinding` appeared informally in Lesson 3 without `<span class="term">`, and `attribution` appeared briefly in Lesson 12 without formal definition).
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`Food Checkout: Dish Modifications, Fulfillment & Tips (Draft)`).
+  - 4 scenario-grounded quiz questions; answer positions varied (`1, 3, 0, 2`); balanced options (`[84,98,92,91]`, `[97,93,99,90]`, `[111,100,97,97]`, `[116,108,111,103]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–10`, re-checked `5, 8, 10`) and mobile dark (`8 --dark --size 390x844`). Clean layout, cast icons/tones match `notes/ucp/plan.md`, zero node/label overlaps. All `shots/ucp--*.png` deleted after verification.

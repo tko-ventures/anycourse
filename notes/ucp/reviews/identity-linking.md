@@ -1,0 +1,23 @@
+# Review: `ucp/identity-linking`
+
+- **Reviewed against:** `Universal-Commerce-Protocol/ucp` release tag `v2026-08-25` (`docs/specification/common/identity-linking/index.md`, `source/schemas/common/identity_linking.json`, `docs/specification/overview/index.md` §Identity & Authentication / §Identity Binding, `docs/specification/shopping/checkout/index.md`, `docs/specification/shopping/cart/index.md`, `docs/specification/shopping/order/index.md`, `source/schemas/common/loyalty.json`, `docs/specification/payment/tokenization.md`, `source/schemas/common/types/payment_identity.json`).
+- **Automated checks:**
+  - `npm run validate -- ucp` → 0 errors, 0 warnings (`10 steps`, `short` ≤ 13 chars, `summary` 109 chars ≤ 110).
+  - `npm run facts -- ucp` → 0 unknown names.
+  - `npm run content -- ucp --all` → 0 likely mistakes (`!`), 0 review items (`·`).
+- **`checks.ignore` justification:**
+  - `long-text@step 3`: justified because `#3` cites the literal 40-char RFC 8414 discovery path `/.well-known/oauth-authorization-server` (>36-char token threshold); all sentences in `#3` are ≤ 22 words.
+- **Protocol & Numeric Verification:**
+  - Verified RFC 9728 protected-resource metadata + RFC 8414 primary discovery (`/.well-known/oauth-authorization-server` with OIDC fallback strictly on `404`), byte-for-byte `issuer` matching without trailing-slash normalization, PKCE `S256` (`plain` forbidden), RFC 9207 `iss` callback validation, loopback `redirect_uri` ephemeral-port exception (`127.0.0.1` / `[::1]`), confidential (`private_key_jwt`, `tls_client_auth`, `client_secret_basic`) vs public (`none` + PKCE) client auth, Accelerated IdP Flow (`config.providers` with `type: "oauth2"`, `auth_url`, optional `required_claims`; self-listing forbidden; RFC 8693 `token-exchange` ≤ 60s JWT grant with single `aud` + unique `jti`; RFC 7523 `jwt-bearer` without `refresh_token`; `(iss, sub)` key), well-known scopes (`dev.ucp.shopping.checkout:manage`, `dev.ucp.shopping.cart:manage`, `dev.ucp.shopping.order:read`, `dev.ucp.shopping.order:manage`), `403 insufficient_scope` full-set `WWW-Authenticate` challenge + incremental auth, `401 identity_required` + RFC 7009 + OpenID RISC + non-OAuth `continue_url` rule, and `identity_optional`.
+  - Metric transitions verified (`pwds`: `0 → 1 → 0`; `scopes`: `0 → 2 → 1 → 2 → 0 → 2`).
+- **Edits made:**
+  - `#7` (`body`, `bindPanel`) & `Q4` (`options[3]`, `why`): removed inaccurate claim that OAuth `sub` binds to payment tokenization `identity` (`PaymentIdentity` in `payment_identity.json` / `tokenization.md` identifies the recipient Business/participant, not the shopper's OAuth `sub`, as taught in Lesson 22). Updated to match `overview/index.md` §Identity Binding (`client_id`/`azp` authorized for `UCP-Agent`, `iss`/`aud`/`exp`, scoping stored state strictly to `sub`), and clarified `ucp_request: "omit"` applies to `loyalty` (`loyalty.json`) while `buyer` and opaque `payment.instruments[]` are response-hydrated user state.
+  - `#3` (`discPanel`): `+ code_challenge_methods: ["S256"]` → `+ code_challenge_methods_supported` to match the exact RFC 8414 metadata member name.
+  - `#4` (`body`): `authenticate via private_key_jwt or tls_client_auth` → `prefer private_key_jwt or tls_client_auth` (`identity-linking/index.md` allows `client_secret_basic` too).
+  - `#5` (`body`): split 26-word sentence and wrote `≤ 60`-second JWT grant (`exp` SHOULD be no more than 60s after `iat`).
+  - `#8` (`revokePanel`, `revokeCall`): shifted `revokePanel` to `y: 434` and routed `revokeCall` with `toShift: -12`, `labelAt: 0.36` so the `POST /revoke` label pill sits cleanly above the panel border without touching it.
+- **Cross-lesson & Quiz checks:**
+  - `<span class="term">` definitions (`identity linking`, `access token`, `delegated IdP`, `Identity Binding`) have zero duplicates across Lessons 1–27 (`identity linking` appeared earlier only as plain text in Lesson 24 recap).
+  - Zero em dashes (`—`); typographic apostrophes/quotes in prose; `next` callout matches `content/ucp/subject.js` (`HTTP Message Signatures (RFC 9421) & Key Rotation`).
+  - 4 scenario-grounded quiz questions; answer positions varied (`1, 2, 0, 3`); balanced options (`[78,83,77,97]`, `[93,92,91,93]`, `[94,99,82,92]`, `[93,81,87,83]`); accurate `why`.
+- **Visual inspection:** Inspected desktop PNGs (`1–10`, re-checked `7, 8`) and mobile dark (`7 --dark --size 390x844`). Clean layout, cast icons/tones match `notes/ucp/plan.md`, zero node/label overlaps. All `shots/ucp--*.png` deleted after verification.
