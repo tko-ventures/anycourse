@@ -190,8 +190,9 @@ const TRACKED_COMMANDS = [
 
 for (const [cmd, desc] of TRACKED_COMMANDS) {
   const base = cmd.replace(/\s+/g, '|');
-  const inValkey = valkeyCmds.has(cmd) || valkeyCmds.has(base) || valkeyCmds.has(cmd.split(' ')[0]);
-  const inRedis = redisCmds.has(cmd) || redisCmds.has(base) || redisCmds.has(cmd.split(' ')[0]);
+  const isSingle = !cmd.includes(' ');
+  const inValkey = valkeyCmds.has(cmd) || valkeyCmds.has(base) || (isSingle && valkeyCmds.has(cmd.split(' ')[0]));
+  const inRedis = redisCmds.has(cmd) || redisCmds.has(base) || (isSingle && redisCmds.has(cmd.split(' ')[0]));
   if (!inValkey && !inRedis) {
     throw new Error(`Command "${cmd}" not found in either Valkey ${valkeyVersion} or Redis ${redisVersion}`);
   }

@@ -1,7 +1,7 @@
 {
   "version": "Valkey 9.2.2 · Redis 8.12.2 · Memcached 1.6.46 · HTTP RFC 9111/9211/9213/9875",
   "source": "Docker images valkey/valkey:9 (9.2.2), redis:8 (8.12.2), memcached:1.6-alpine (1.6.46)",
-  "generatedAt": "2026-12-12",
+  "generatedAt": "2026-12-13",
   "names": {
     "acl-pubsub-default": {
       "scope": "valkey-redis-config",
@@ -1279,209 +1279,14 @@
       "default": "64",
       "provenance": "live-valkey-9.2.2-redis-8.12.2"
     },
-    "search-_trimming-state-check-delay-ms": {
+    "cluster-slot-migration-write-pause-timeout": {
       "scope": "redis-config",
-      "default": "100",
+      "default": "10000",
       "provenance": "live-redis-8.12.2"
     },
-    "search-raw-docid-encoding": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_max-foreground-timeout-limit": {
-      "scope": "redis-config",
-      "default": "60000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_bg-index-mem-pct-thr": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "backupdirname": {
-      "scope": "redis-config",
-      "default": "backupdir",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-cursor-max-idle": {
-      "scope": "redis-config",
-      "default": "300000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-num-threads": {
-      "scope": "redis-config",
-      "default": "3",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-ignore-max-val-diff": {
-      "scope": "redis-config",
-      "default": "0.000000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-indexer-yield-every-ops": {
-      "scope": "redis-config",
-      "default": "1000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-union-iterator-heap": {
-      "scope": "redis-config",
-      "default": "20",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-tiered-hnsw-buffer-limit": {
-      "scope": "redis-config",
-      "default": "1024",
-      "provenance": "live-redis-8.12.2"
-    },
-    "cf-max-iterations": {
-      "scope": "redis-config",
-      "default": "20",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-on-timeout": {
-      "scope": "redis-config",
-      "default": "return",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-vss-max-resize": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-multi-text-slop": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_bg-index-oom-pause-time": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "aof-load-corrupt-tail-max-size": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-bg-index-sleep-duration-us": {
-      "scope": "redis-config",
-      "default": "1",
-      "provenance": "live-redis-8.12.2"
-    },
-    "cf-initial-size": {
-      "scope": "redis-config",
-      "default": "1024",
-      "provenance": "live-redis-8.12.2"
-    },
-    "hash-rdb-load-min-template-entries": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-optimize-partial-update": {
-      "scope": "redis-config",
-      "default": "yes",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-min-stem-len": {
-      "scope": "redis-config",
-      "default": "4",
-      "provenance": "live-redis-8.12.2"
-    },
-    "stream-idmp-maxsize": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "hash-rdb-load-template-disassembly-threshold": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-fork-gc-clean-threshold": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-libmr-protocol": {
-      "scope": "redis-config",
-      "default": "INTERNAL",
-      "provenance": "live-redis-8.12.2"
-    },
-    "cf-expansion-factor": {
-      "scope": "redis-config",
-      "default": "1",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-max-prefix-expansions": {
-      "scope": "redis-config",
-      "default": "200",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-ext-load": {
-      "scope": "redis-config",
-      "default": "(empty)",
-      "provenance": "live-redis-8.12.2"
-    },
-    "array-slice-size": {
-      "scope": "redis-config",
-      "default": "4096",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_min-trim-delay-ms": {
-      "scope": "redis-config",
-      "default": "2000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-on-oom": {
-      "scope": "redis-config",
-      "default": "return",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_simulate-in-flex": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "io-threads-client-types": {
-      "scope": "redis-config",
-      "default": "all",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-partial-indexed-docs": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "array-sparse-kmin": {
-      "scope": "redis-config",
-      "default": "5",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_disk-async-read-queue-factor": {
-      "scope": "redis-config",
-      "default": "1",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-bm25std-tanh-factor": {
-      "scope": "redis-config",
-      "default": "4",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-max-search-results": {
+    "search-max-aggregate-groups": {
       "scope": "redis-config",
       "default": "1000000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-disk-drop-read-cache": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "json-legacy-rdb-depth-limit": {
-      "scope": "redis-config",
-      "default": "no",
       "provenance": "live-redis-8.12.2"
     },
     "dynamic-hz": {
@@ -1489,44 +1294,139 @@
       "default": "yes",
       "provenance": "live-redis-8.12.2"
     },
+    "io-threads-client-types": {
+      "scope": "redis-config",
+      "default": "all",
+      "provenance": "live-redis-8.12.2"
+    },
+    "aof-load-corrupt-tail-max-size": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-partial-indexed-docs": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "slowlog-entry-max-argc": {
+      "scope": "redis-config",
+      "default": "32",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_simulate-in-flex": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_trimming-state-check-delay-ms": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-default-dialect": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_bg-index-oom-pause-time": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-retry-interval": {
+      "scope": "redis-config",
+      "default": "5",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-clean-threshold": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-bm25std-tanh-factor": {
+      "scope": "redis-config",
+      "default": "4",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-aggregate-results": {
+      "scope": "redis-config",
+      "default": "2147483648",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_max-foreground-timeout-limit": {
+      "scope": "redis-config",
+      "default": "60000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "array-sparse-kmax": {
+      "scope": "redis-config",
+      "default": "10",
+      "provenance": "live-redis-8.12.2"
+    },
     "backup-sealed-ttl": {
       "scope": "redis-config",
       "default": "0",
       "provenance": "live-redis-8.12.2"
     },
-    "json-auto-create-deep-paths": {
+    "bf-expansion-factor": {
       "scope": "redis-config",
-      "default": "no",
+      "default": "2",
       "provenance": "live-redis-8.12.2"
     },
-    "search-timeout": {
+    "search-_min-trim-delay-ms": {
       "scope": "redis-config",
-      "default": "500",
+      "default": "2000",
       "provenance": "live-redis-8.12.2"
     },
-    "ts-topology-events": {
+    "search-default-scorer": {
       "scope": "redis-config",
-      "default": "yes",
+      "default": "BM25STD",
       "provenance": "live-redis-8.12.2"
     },
-    "search-min-maintenance-workers": {
+    "ts-chunk-size-bytes": {
       "scope": "redis-config",
-      "default": "1",
+      "default": "4096",
       "provenance": "live-redis-8.12.2"
     },
-    "tls-expected-peer-name": {
+    "search-friso-ini": {
       "scope": "redis-config",
       "default": "(empty)",
       "provenance": "live-redis-8.12.2"
     },
-    "cluster-slot-migration-handoff-max-lag-bytes": {
+    "search-fork-gc-run-interval": {
       "scope": "redis-config",
-      "default": "1048576",
+      "default": "30",
       "provenance": "live-redis-8.12.2"
     },
-    "search-_max-trim-delay-ms": {
+    "search-index-cursor-limit": {
       "scope": "redis-config",
-      "default": "5000",
+      "default": "128",
+      "provenance": "live-redis-8.12.2"
+    },
+    "array-sparse-kmin": {
+      "scope": "redis-config",
+      "default": "5",
+      "provenance": "live-redis-8.12.2"
+    },
+    "slowlog-entry-max-string-len": {
+      "scope": "redis-config",
+      "default": "128",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-max-iterations": {
+      "scope": "redis-config",
+      "default": "20",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-rdb-load-max-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-min-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
       "provenance": "live-redis-8.12.2"
     },
     "cf-max-expansions": {
@@ -1534,14 +1434,129 @@
       "default": "32",
       "provenance": "live-redis-8.12.2"
     },
-    "search-_print-profile-clock": {
+    "search-_numeric-ranges-parents": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-tiered-hnsw-buffer-limit": {
+      "scope": "redis-config",
+      "default": "1024",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cluster-slot-migration-handoff-max-lag-bytes": {
+      "scope": "redis-config",
+      "default": "1048576",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-bucket-size": {
+      "scope": "redis-config",
+      "default": "2",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-internal-resp-schema": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "json-auto-create-deep-paths": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "vset-force-single-threaded-execution": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-max-template-entries": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-union-iterator-heap": {
+      "scope": "redis-config",
+      "default": "20",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-operation-workers": {
+      "scope": "redis-config",
+      "default": "4",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-compaction-policy": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "lookahead": {
+      "scope": "redis-config",
+      "default": "16",
+      "provenance": "live-redis-8.12.2"
+    },
+    "sanitize-dump-payload": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-retention-policy": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-monitor-expiration": {
       "scope": "redis-config",
       "default": "yes",
       "provenance": "live-redis-8.12.2"
     },
-    "search-gc-scan-size": {
+    "search-_fallback-to-main-thread-when-block-client-unavailable": {
       "scope": "redis-config",
-      "default": "100",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-num-threads": {
+      "scope": "redis-config",
+      "default": "3",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cluster-compatibility-sample-ratio": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_disk-async-read-queue-factor": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-cursor-max-idle": {
+      "scope": "redis-config",
+      "default": "300000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-bg-index-sleep-duration-us": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-fork-gc-sleep-before-exit": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-duplicate-policy": {
+      "scope": "redis-config",
+      "default": "block",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-ignore-max-val-diff": {
+      "scope": "redis-config",
+      "default": "0.000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bf-error-rate": {
+      "scope": "redis-config",
+      "default": "0.01",
       "provenance": "live-redis-8.12.2"
     },
     "stream-stats": {
@@ -1554,19 +1569,34 @@
       "default": "no",
       "provenance": "live-redis-8.12.2"
     },
-    "cluster-slot-migration-write-pause-timeout": {
+    "search-min-maintenance-workers": {
       "scope": "redis-config",
-      "default": "10000",
+      "default": "1",
       "provenance": "live-redis-8.12.2"
     },
-    "ts-encoding": {
+    "search-workers": {
       "scope": "redis-config",
-      "default": "compressed",
+      "default": "10",
       "provenance": "live-redis-8.12.2"
     },
-    "off-cpu-tracking": {
+    "stream-idmp-duration": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-prefix-expansions": {
+      "scope": "redis-config",
+      "default": "200",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-optimize-partial-update": {
       "scope": "redis-config",
       "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_max-trim-delay-ms": {
+      "scope": "redis-config",
+      "default": "5000",
       "provenance": "live-redis-8.12.2"
     },
     "search-_free-resource-on-thread": {
@@ -1574,214 +1604,14 @@
       "default": "yes",
       "provenance": "live-redis-8.12.2"
     },
-    "search-bg-index-sleep-gap": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-max-doctablesize": {
-      "scope": "redis-config",
-      "default": "1000000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "hash-min-template-entries": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-default-scorer": {
-      "scope": "redis-config",
-      "default": "BM25STD",
-      "provenance": "live-redis-8.12.2"
-    },
-    "repl-compression-max-latency": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-min-operation-workers": {
-      "scope": "redis-config",
-      "default": "4",
-      "provenance": "live-redis-8.12.2"
-    },
-    "lookahead": {
-      "scope": "redis-config",
-      "default": "16",
-      "provenance": "live-redis-8.12.2"
-    },
-    "array-sparse-kmax": {
-      "scope": "redis-config",
-      "default": "10",
-      "provenance": "live-redis-8.12.2"
-    },
-    "cluster-compatibility-sample-ratio": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_info-on-zero-indexes": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_numeric-ranges-parents": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "cf-bucket-size": {
-      "scope": "redis-config",
-      "default": "2",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-disk-use-direct-reads": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-max-aggregate-results": {
-      "scope": "redis-config",
-      "default": "2147483648",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-_fallback-to-main-thread-when-block-client-unavailable": {
-      "scope": "redis-config",
-      "default": "yes",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-fork-gc-retry-interval": {
-      "scope": "redis-config",
-      "default": "5",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-index-cursor-limit": {
-      "scope": "redis-config",
-      "default": "128",
-      "provenance": "live-redis-8.12.2"
-    },
-    "slowlog-entry-max-string-len": {
-      "scope": "redis-config",
-      "default": "128",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-ignore-max-time-diff": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "bf-initial-size": {
-      "scope": "redis-config",
-      "default": "100",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-no-gc": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-min-phonetic-term-len": {
-      "scope": "redis-config",
-      "default": "3",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-chunk-size-bytes": {
-      "scope": "redis-config",
-      "default": "4096",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-no-mem-pools": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-fork-gc-run-interval": {
-      "scope": "redis-config",
-      "default": "30",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-retention-policy": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "bitmap-default-roaring": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-max-aggregate-groups": {
-      "scope": "redis-config",
-      "default": "1000000",
-      "provenance": "live-redis-8.12.2"
-    },
-    "bf-error-rate": {
-      "scope": "redis-config",
-      "default": "0.01",
-      "provenance": "live-redis-8.12.2"
-    },
-    "sanitize-dump-payload": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-workers-priority-bias-threshold": {
+    "cf-expansion-factor": {
       "scope": "redis-config",
       "default": "1",
       "provenance": "live-redis-8.12.2"
     },
-    "search-fork-gc-sleep-before-exit": {
+    "hash-rdb-load-template-disassembly-threshold": {
       "scope": "redis-config",
       "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-default-dialect": {
-      "scope": "redis-config",
-      "default": "1",
-      "provenance": "live-redis-8.12.2"
-    },
-    "ts-compaction-policy": {
-      "scope": "redis-config",
-      "default": "(empty)",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-monitor-expiration": {
-      "scope": "redis-config",
-      "default": "yes",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-internal-resp-schema": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "search-min-prefix": {
-      "scope": "redis-config",
-      "default": "2",
-      "provenance": "live-redis-8.12.2"
-    },
-    "replica-full-sync-buffer-limit": {
-      "scope": "redis-config",
-      "default": "0",
-      "provenance": "live-redis-8.12.2"
-    },
-    "bf-expansion-factor": {
-      "scope": "redis-config",
-      "default": "2",
-      "provenance": "live-redis-8.12.2"
-    },
-    "vset-force-single-threaded-execution": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "key-memory-histograms": {
-      "scope": "redis-config",
-      "default": "no",
-      "provenance": "live-redis-8.12.2"
-    },
-    "preload-file": {
-      "scope": "redis-config",
-      "default": "(empty)",
       "provenance": "live-redis-8.12.2"
     },
     "search-_numeric-compress": {
@@ -1789,7 +1619,47 @@
       "default": "no",
       "provenance": "live-redis-8.12.2"
     },
-    "search-enable-unstable-features": {
+    "backupdirname": {
+      "scope": "redis-config",
+      "default": "backupdir",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-timeout": {
+      "scope": "redis-config",
+      "default": "500",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-no-gc": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-vss-max-resize": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "key-memory-histograms": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_disk-async-read-pool-size": {
+      "scope": "redis-config",
+      "default": "16",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-indexer-yield-every-ops": {
+      "scope": "redis-config",
+      "default": "1000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "repl-compression-max-latency": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-disk-use-direct-reads": {
       "scope": "redis-config",
       "default": "no",
       "provenance": "live-redis-8.12.2"
@@ -1799,44 +1669,174 @@
       "default": "yes",
       "provenance": "live-redis-8.12.2"
     },
-    "hash-rdb-load-max-template-entries": {
+    "replica-full-sync-buffer-limit": {
       "scope": "redis-config",
       "default": "0",
       "provenance": "live-redis-8.12.2"
     },
-    "search-workers": {
+    "search-enable-unstable-features": {
       "scope": "redis-config",
-      "default": "10",
+      "default": "no",
       "provenance": "live-redis-8.12.2"
     },
-    "ts-duplicate-policy": {
+    "search-no-mem-pools": {
       "scope": "redis-config",
-      "default": "block",
+      "default": "no",
       "provenance": "live-redis-8.12.2"
     },
-    "stream-idmp-duration": {
+    "search-_info-on-zero-indexes": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-on-oom": {
+      "scope": "redis-config",
+      "default": "return",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-prefix": {
+      "scope": "redis-config",
+      "default": "2",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-topology-events": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-_print-profile-clock": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-encoding": {
+      "scope": "redis-config",
+      "default": "compressed",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bitmap-default-roaring": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-min-phonetic-term-len": {
+      "scope": "redis-config",
+      "default": "3",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-raw-docid-encoding": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-gc-scan-size": {
       "scope": "redis-config",
       "default": "100",
       "provenance": "live-redis-8.12.2"
     },
-    "slowlog-entry-max-argc": {
+    "search-min-stem-len": {
       "scope": "redis-config",
-      "default": "32",
+      "default": "4",
       "provenance": "live-redis-8.12.2"
     },
-    "search-friso-ini": {
+    "tls-expected-peer-name": {
       "scope": "redis-config",
       "default": "(empty)",
       "provenance": "live-redis-8.12.2"
     },
-    "search-_disk-async-read-pool-size": {
+    "array-slice-size": {
       "scope": "redis-config",
-      "default": "16",
+      "default": "4096",
       "provenance": "live-redis-8.12.2"
     },
-    "hash-max-template-entries": {
+    "search-_bg-index-mem-pct-thr": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-bg-index-sleep-gap": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "hash-rdb-load-min-template-entries": {
       "scope": "redis-config",
       "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "off-cpu-tracking": {
+      "scope": "redis-config",
+      "default": "yes",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-ext-load": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "json-legacy-rdb-depth-limit": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-libmr-protocol": {
+      "scope": "redis-config",
+      "default": "INTERNAL",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-on-timeout": {
+      "scope": "redis-config",
+      "default": "return",
+      "provenance": "live-redis-8.12.2"
+    },
+    "ts-ignore-max-time-diff": {
+      "scope": "redis-config",
+      "default": "0",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-doctablesize": {
+      "scope": "redis-config",
+      "default": "1000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-multi-text-slop": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-disk-drop-read-cache": {
+      "scope": "redis-config",
+      "default": "no",
+      "provenance": "live-redis-8.12.2"
+    },
+    "cf-initial-size": {
+      "scope": "redis-config",
+      "default": "1024",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-workers-priority-bias-threshold": {
+      "scope": "redis-config",
+      "default": "1",
+      "provenance": "live-redis-8.12.2"
+    },
+    "preload-file": {
+      "scope": "redis-config",
+      "default": "(empty)",
+      "provenance": "live-redis-8.12.2"
+    },
+    "bf-initial-size": {
+      "scope": "redis-config",
+      "default": "100",
+      "provenance": "live-redis-8.12.2"
+    },
+    "search-max-search-results": {
+      "scope": "redis-config",
+      "default": "1000000",
+      "provenance": "live-redis-8.12.2"
+    },
+    "stream-idmp-maxsize": {
+      "scope": "redis-config",
+      "default": "100",
       "provenance": "live-redis-8.12.2"
     },
     "noeviction": {
@@ -2021,15 +2021,15 @@
     },
     "ACL SETROLE": {
       "scope": "cache-command",
-      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "default": "Valkey 9.2.2 only",
       "desc": "define reusable ACL role in Valkey 9.2+",
-      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+      "provenance": "Valkey 9.2.2 only"
     },
     "CLUSTER MIGRATESLOTS": {
       "scope": "cache-command",
-      "default": "Valkey 9.2.2 & Redis 8.12.2",
+      "default": "Valkey 9.2.2 only",
       "desc": "atomic slot migration in Valkey 9.0+",
-      "provenance": "Valkey 9.2.2 & Redis 8.12.2"
+      "provenance": "Valkey 9.2.2 only"
     },
     "PHSET": {
       "scope": "cache-command",

@@ -11,14 +11,14 @@ export const meta = {
   title: 'Caching',
   level: 'beginner', // where the subject starts: beginner, intermediate or advanced
   tone: 'teal', // slate blue green amber red violet teal orange pink
-  blurb: 'Cache-aside, invalidation & negative filters; W-TinyLFU, S3-FIFO, SIEVE & memory layout; Valkey 9, Redis 8, Memcached 1.6, Dragonfly & Garnet; L1/L2, RESP3 tracking & CDC; RFC 9111/9211/9213/9875 HTTP & CDN caching; LLM KV/prefix, semantic & RAG caches; security and resilience.',
+  blurb: 'Eviction (W-TinyLFU, S3-FIFO, SIEVE), Valkey 9, Redis 8 & Memcached 1.6; RESP3 & CDC; RFC 9111–9875 CDNs; LLM KV, semantic & RAG caches; security and resilience.',
   logo: `<svg class="logo" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
   <rect x="4" y="5" width="24" height="6" rx="2" fill="var(--teal-f)" stroke="currentColor" stroke-width="1.8"/>
   <rect x="4" y="13" width="24" height="6" rx="2" fill="var(--teal-f)" stroke="currentColor" stroke-width="1.8"/>
   <rect x="4" y="21" width="24" height="6" rx="2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2"/>
   <path d="M18 3l-5 8h4l-2 7 6-9h-4z" fill="var(--accent)"/>
 </svg>`,
-  banner: { lesson: 'stampedes', step: 5 },
+  banner: { lesson: 'design-ecommerce-platform', step: 8 },
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are
