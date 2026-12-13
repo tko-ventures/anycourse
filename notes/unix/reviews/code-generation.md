@@ -29,3 +29,23 @@ Independent review of `content/unix/lessons/code-generation.js` against `docs/RE
 - `npm run facts -- unix` → `406 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/code-generation --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected before and after edits; `shots/unix--code-generation--*.png` deleted afterwards.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+- **#4, Q2, Goal 3 & Recap (`ascii` case study)**:
+  - Rewrote Step 4 (`ascii files`), Q2, Goal 3, and the Step 10 recap bullet so `ascii` accurately describes keeping `splashscreen` (verbatim as displayed) and `nametable` as two plain data files converted to `splashscreen.h` (`puts(...)`) and `nametable.h` (C initializer) by one-line `sed` rules in the `Makefile` (TAOUP Ch. 9, pp. 259–262).
+  - Removed the claim that generating C tables from plain data "guarantees that CLI help matches accepted flags" from Step 4’s callout, and updated Q2’s answer and `why` to match.
+- **#8 (`make` hotfix behavior)**:
+  - Corrected Step 8 (`Two traps`) and `parser.c`’s tag/panel from `"wiped on make!"` to `"lost on next regen"` because editing `parser.c` makes it newer than `schema.spec`, so the patch survives `make` and vanishes silently on the next spec edit or clean build.
+- **#6 (`Glade` vs `lex`/`yacc` on `parser.c`)**:
+  - Updated Step 6 (`Glade/yacc`) to keep `Glade` in the TAOUP Ch. 15 example while having Pressroom adopt `lex`/`yacc` for `parser.c`, with `gen-press` emitting `.l`/`.y` specs from `schema.spec` (keeping `1` Truth file and `76` Hand-written LOC accurate).
+- **#9 & `steadyScene` (full-build timing consistency)**:
+  - Fixed the full spec rebuild timing in Step 9 (`Clean gen`) and `steadyScene` from `180 ms` to `210 ms` to stay consistent with Step 6’s `lex`/`yacc` build cost while incremental `make` stays `95 ms`.
+- **Illustrative numbers & self-contained term definitions**:
+  - Marked invented scenario LOC counts and build timings (`ms`) as illustrative across Steps 1–9, panels, and `steadyScene`.
+  - Split `TAOUP Ch. ...` citations into separate sentences before `<span class="term">code generator</span>` (Step 3) and `<span class="term">table generation</span>` (Step 5) so glossary definitions extract cleanly as self-contained sentences.
+- **Verification**:
+  - `npm run validate -- unix/code-generation` → `10 steps · 0 errors · 0 warnings`
+  - `npm run facts -- unix` → `618 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+  - `npm run content -- unix/code-generation --all` → `0 likely mistakes (!) · 0 to review (·)`
+  - Inspected desktop (`1440x900`) screenshots for Steps 1–10 and dark phone (`390x844`) screenshots for Steps 6 and 8; deleted `shots/unix--code-generation--*.png` afterward.

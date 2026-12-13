@@ -27,3 +27,24 @@ Independent review of `content/unix/lessons/minilanguages.js` against `docs/REVI
 - `npm run facts -- unix` → `406 mentions of known names · 0 names not in unix/facts/unix-reference.json`
 - `npm run content -- unix/minilanguages --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected before and after edits; `shots/unix--minilanguages--*.png` deleted afterwards.
+
+## Second-Pass Review Fixes (2026-12-13)
+
+Applied all 10 findings from `notes/unix/second-pass/m06.md` plus cross-lesson rules to `content/unix/lessons/minilanguages.js`:
+
+1. **Fig. 8.1 taxonomy (`Step 3`, `Q2`)**: Replaced the 4-tier ladder with TAOUP Fig. 8.1’s 6-group spectrum (data formats → data/DSL border → declarative minilanguages → imperative minilanguages → DSL/interpreter border → interpreters) across the diagram and prose, cited `p. 242` ("keep your design as far toward the left-hand edge as possible"), moved `<span class="term">declarative</span>` to Step 3 where declarative minilanguages appear, and rewrote Q2 (`answer: 0`, balanced 63-char options) and Q2 `why` to match.
+2. **`awk` cautionary tale (`Step 6`, `Step 9`, `Step 10`)**: Noted that TAOUP (p. 236) presents `awk` as a cautionary tale rather than a model and that real `awk` (`system()`, file I/O) and GNU `dc` (`!`) reach the host; renamed `Imperative DSL sweet spot` → `Restricted imperative DSL`, renamed `num.awk` → `num.dsl`, and updated Step 10’s imperative DSL bullet (`awk shows the trap of a noncompact language in a narrow frame`). Empirically checked `awk 'BEGIN{system("echo hi from awk")}'` → `hi from awk`.
+3. **Termination vs. declarative (`Step 4`, `Q1`, `Step 10`)**: Rewrote Step 4’s callout to explain that a flat data spec terminates because it has no loops, whereas `m4` and `XSLT` are declarative and Turing-complete; adjusted Step 4 prose/panel and Q1 wording to specify static data specs.
+4. **BRE `sed` snippet (`Step 5`)**: Fixed `s/^### (.*)$/<h4>\1<\/h4>/` → `s/^### \(.*\)$/<h4>\1<\/h4>/` (verified on macOS `sed` with `printf '### Title\n'`).
+5. **Lua attribution (`Step 8`, `Step 10`)**: Credited TAOUP Ch. 8 (pp. 244–245) with Tcl, Python, and Guile while presenting Lua explicitly as Pressroom’s choice; updated Step 8 panel titles/lines and Recap bullet.
+6. **Q4 contrast (`Q4`, `Step 8`)**: Removed the unverified "According to TAOUP Ch. 8" / "TAOUP contrasts" framing; grounded Q4 `why` in `p. 235` (`fetchmailrc`) and `p. 242` (primitives vs. combinations) with balanced option lengths (`[68, 68, 67, 67]`).
+7. **Patch-creep citation (`Step 7`)**: Updated Step 7 to cite TAOUP Ch. 8 (`pp. 216, 243`) on patch-by-patch growth yielding weak, ad-hoc control structures and poor procedure facilities, with `sendmail.cf` as the classic example.
+8. **Unmarked "80%" & direction (`Step 9` callout)**: Replaced "down" and "keep 80%" with "Push logic toward the left of TAOUP Fig. 8.1: keep most rules in static data, and use regexes or tiny DSLs at the edges."
+9. **Engine size & DSL shrink (`Step 9`, `Step 10`, `tieredScene`)**: Raised tiered engine size from `540` to `700 LOC` (`>= 620`), explained why moving layout/rewrites back into static data and regexes trims the DSL to `10 LOC` (`num.dsl`) at Hazard risk `1`, and updated `changes` arrays across steps.
+10. **Inline definitions & illustrative figures (`Steps 1–9`)**: Defined `Turing-complete` inline at first use in Step 2 (`p. 219`) while preserving `<span class="term">embedded scripting</span>` as a self-contained sentence; glossed `Rule of Economy` in Step 9 without `<span class="term">`; marked all invented LOC and `0–9` hazard figures as illustrative in Step 1 and beside TAOUP citations.
+
+### Verification (after final edit)
+- `npm run validate -- unix/minilanguages` → `10 steps · 0 errors · 0 warnings`
+- `npm run facts -- unix` → `619 mentions of known names · 0 names not in unix/facts/unix-reference.json`
+- `npm run content -- unix/minilanguages --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
+- Inspected desktop (`1440×900`) screenshots for steps `3, 4, 5, 6, 8, 9, 10` and dark phone (`390×844`) screenshots for steps `3, 9`; deleted all `shots/unix--minilanguages--*.png` files afterward.
