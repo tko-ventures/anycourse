@@ -110,8 +110,10 @@ the build (`dist/<subject>/index.html`, `dist/<subject>/<lesson-or-page>/index.h
   `TechArticle`, `BreadcrumbList`, and `isBasedOn` for `subject.sources`).
 
 `scripts/build.mjs` also writes `dist/sitemap.xml` (when `meta.url` is set),
-`dist/robots.txt`, and `dist/manifest.webmanifest`. Pre-rendered sub-pages, banners,
-`sitemap.xml`, and `robots.txt` are excluded from the service worker's cache; when offline,
+`dist/robots.txt`, `dist/manifest.webmanifest`, and `dist/404.html` (an SPA fallback with
+root-mounted asset paths so Vercel rewrites for direct step/anchor URLs like
+`/<subject>/<lesson>/<step>/` and `/<subject>/glossary/<anchor>/` load cleanly). Pre-rendered
+sub-pages, banners, `sitemap.xml`, and `robots.txt` are excluded from the service worker's cache; when offline,
 navigating to a clean URL falls back in `engine/sw.js` to the cached root shell with
 asset paths adjusted to `SCOPE`. `npm run dev` serves pre-rendered pages, `sitemap.xml`,
 `robots.txt`, and banners on request (`scripts/serve.mjs`).

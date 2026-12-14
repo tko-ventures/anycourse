@@ -6,6 +6,12 @@
   "outputDirectory": "dist",
   "cleanUrls": false,
   "trailingSlash": true,
+  "rewrites": [
+    { "source": "/:subject/:lesson/:step(\\d+)", "destination": "/404.html" },
+    { "source": "/:subject/:lesson/:step(\\d+)/", "destination": "/404.html" },
+    { "source": "/:subject/:page(glossary|cheatsheet)/:anchor", "destination": "/404.html" },
+    { "source": "/:subject/:page(glossary|cheatsheet)/:anchor/", "destination": "/404.html" }
+  ],
   "headers": [
     {
       "source": "/(.*)",
