@@ -561,8 +561,8 @@ export default {
       chapter: 'solution',
       title: 'Microservice sagas trade distributed locks for compensating actions',
       body: [
-        'External partners like Fraud or Card APIs cannot join Meridian Pay’s internal Raft or 2PC protocols.',
-        'Across separate services without shared locks, teams use a <span class="term">saga</span>: sequential local transactions paired with compensating actions that undo earlier work on failure.',
+        'External APIs cannot join internal 2PC. Sharded engines like <b>Vitess</b> and <b>Neki</b> skip cross-shard 2PC too: Neki’s <code>__neki.tx_mode = \'single\'</code> even rejects multi-shard writes (<code>NK313</code>).',
+        'Without distributed locks, teams use a <span class="term">saga</span>: sequential local transactions paired with compensating actions that undo earlier work on failure.',
         'Here Step <code>T1</code> commits a $100 hold locally. When Step <code>T2</code> declines at Fraud API, compensating step <code>C1</code> posts <code>refund_hold</code> in reverse.',
       ],
       callout: {
@@ -688,7 +688,7 @@ export default {
           '<li><b>Two-phase commit (2PC):</b> <code>PREPARE TRANSACTION</code> and <code>COMMIT PREPARED</code> give cross-shard atomicity, doubling RTT and risking lock blocks if the coordinator crashes.</li>' +
           '<li><b>Distributed SQL:</b> Spanner, CockroachDB, TiDB, and YugabyteDB replicate both shards and transaction records in Raft groups so surviving nodes finish Phase 2.</li>' +
           '<li><b>Distributed clocks:</b> TrueTime pays bounded commit-wait with atomic clocks; HLCs pair NTP with logical counters and restart reads on skew.</li>' +
-          '<li><b>Microservice sagas:</b> coordinate external services via local commits plus compensating actions like <code>refund_hold</code>, exposing pending mid-flight state.</li>' +
+          '<li><b>Microservice sagas:</b> coordinate external services or sharded engines without 2PC (Vitess, Neki) via local commits plus compensating actions like <code>refund_hold</code>, exposing pending state.</li>' +
           '<li><b>Outbox pattern:</b> write the ledger row and <code>outbox</code> event inside one local ACID transaction, then relay via logical replication.</li>' +
           '</ul>',
       ],

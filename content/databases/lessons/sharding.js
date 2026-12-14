@@ -242,7 +242,8 @@ export default {
       title: 'Split writes horizontally across four independent primaries',
       body: [
         'Splitting a table’s rows horizontally across multiple independent database primaries is <span class="term">sharding</span>.',
-        'Each shard owns a slice of rows and runs its own CPU, buffer pool, and write-ahead log. A proxy such as Citus or Vitess routes <code>hash(merchant_id) % 4</code> evenly across four shards, lifting capacity to 160,000 TPS (illustrative).',
+        'Each shard runs its own CPU, buffer pool, and WAL. Routing <code>hash(merchant_id) % 4</code> across four shards lifts throughput to 160,000 TPS (illustrative).',
+        '<b>Vitess</b> (<code>VTGate</code>, <code>VTTablet</code>, <code>VSchema</code> on MySQL) and <b>Neki</b> (router and sidecar on PostgreSQL) route key ranges instead of modulo math.',
       ],
       callout: {
         kind: 'tip',
@@ -581,7 +582,7 @@ export default {
       ],
       callout: {
         kind: 'tip',
-        text: 'In practice, teams hash keys into 1,024 virtual buckets and store only bucket-to-shard rows in the directory so the map fits easily in RAM.',
+        text: 'Teams hash keys into virtual buckets (or Vitess keyspace ranges) so maps fit in RAM. Lookup Vindexes also route secondary keys like <code>tx_ref</code> without scatter-gather.',
       },
       changes: [
         '+ Directory Map (merchant → shard)',
@@ -637,6 +638,7 @@ export default {
       body: [
         'Growing a cluster with static <code>hash(k) % N</code> remaps most keys on uneven steps (80% on 4 → 5) and cannot cut over gradually. Moving key ranges or virtual buckets across nodes to rebalance storage and writes is <span class="term">resharding</span>.',
         'Online resharding splits virtual buckets toward Shards 5 to 8 using <code>wal_level = logical</code>. Once <code>pg_stat_replication</code> shows zero byte lag, the router swaps its directory atomically.',
+        'Vitess automates this over MySQL binlogs via <code>VReplication</code> (<code>MoveTables</code> and <code>Reshard</code>), while Neki’s <code>Replicator</code> runs the same online cutover over PostgreSQL logical replication.',
       ],
       callout: {
         kind: 'warn',
@@ -699,6 +701,7 @@ export default {
       body: [
         'Sharding multiplies operational overhead across eight primaries: cross-shard transactions, PITR backups, connection pools, and schema migrations must now coordinate across independent hosts.',
         'Exhaust simpler levers on one primary before splitting horizontally: tune indexes, scale CPU and NVMe vertically, and add caching. Read replicas and table partitioning carry most teams far further than premature sharding.',
+        'Even platforms built for online resharding like Neki let you start on one unsharded primary and split ranges only when metrics demand it.',
       ],
       callout: {
         kind: 'insight',
@@ -723,7 +726,7 @@ export default {
           '<li><b>Pick the shard key wisely:</b> <code>merchant_id</code> preserves local ACID; timestamps create hot shards.</li>' +
           '<li><b>Handle skew and fan-outs:</b> directory maps isolate whales, while missing keys trigger scatter-gather latency.</li>' +
           '<li><b>Keep SQL shard-local:</b> cross-shard joins and global constraints add hops and break single-node ACID.</li>' +
-          '<li><b>Reshard online, shard late:</b> move virtual buckets via logical replication after exhausting simpler scaling.</li>' +
+          '<li><b>Reshard online, shard late:</b> Vitess (<code>VReplication</code>) and Neki (<code>Replicator</code>) split buckets or ranges online via binlog or logical replication after exhausting simpler scaling.</li>' +
           '</ul>',
       ],
       callout: {

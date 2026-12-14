@@ -121,7 +121,7 @@ export const useCases = [
     ],
     safety: [
       ['pg_locks', 'Inspect pg_locks & pg_blocking_pids', 'Immediately pinpoint which idle or analytical PID holds an ACCESS EXCLUSIVE blocker.', 'postgres-view'],
-      [null, 'Shard by tenant_id only when forced', 'Vertical scaling + partitioning handle terabytes; hash-shard only when single-primary write TPS ceilings hit.'],
+      [null, 'Shard by tenant_id only when forced', 'Vertical scaling + partitioning handle terabytes; shard via proxies like Vitess (MySQL) or Neki (Postgres) only when single-primary write ceilings hit.'],
       [null, 'Least-privilege roles + TLS', 'App roles get DML only (never table owner / SUPERUSER) so RLS applies reliably.', 'postgres-guc'],
     ],
     watch: 'In Postgres, a waiting ALTER TABLE blocks behind a long SELECT—and every new SELECT queues behind the ALTER TABLE, freezing the whole table within seconds.',
@@ -158,6 +158,7 @@ export const MATRICES = {
     ['Balanced OLTP reads & writes', 'B+Tree (Postgres / InnoDB)', 'Predictable O(log N) lookups and range scans; in-place or heap page updates.'],
     ['Extreme sequential write ingest', 'LSM-Tree (RocksDB / Cassandra)', 'Append-only Memtable + SSTables; Bloom filters guard reads; background compaction.'],
     ['Wide analytical scans & aggregates', 'Columnar (Parquet / ClickHouse)', 'Reads only queried columns; zone maps + RLE/dict compression; poor single-row updates.'],
+    ['Write scale past one primary (OLTP)', 'Sharded Proxy (Vitess / Neki)', 'Routes key ranges to unmodified MySQL or PostgreSQL shards; online resharding, no 2PC.'],
     ['Geo-distributed global ACID', 'Raft + Distributed SQL', 'Consensus quorum per range (Survives zone failure); pays cross-AZ commit RTT.'],
   ],
   isolation: [

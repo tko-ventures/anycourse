@@ -741,7 +741,7 @@ export default {
       body: [
         'Before contracting, inspect <code>pg_stat_statements</code> to verify zero live queries or background jobs still read or write <code>code</code>.',
         'Then run <code>SET lock_timeout = \'2s\'</code> and <code>DROP COLUMN code</code>, marking it dropped in catalog metadata (2 ms, illustrative) without rewriting the table.',
-        'The tradeoff is extra deploy hops and temporary duplicate columns in exchange for zero downtime and safe rollbacks.',
+        'The tradeoff is extra deploy hops and temporary duplicate columns for zero downtime and safe rollbacks. Across shards, Vitess (<code>VReplication</code>) and Neki (<code>Replicator</code>) automate shadow-table copies via binlog or logical replication before swapping atomically.',
       ],
       callout: {
         kind: 'insight',
@@ -765,7 +765,7 @@ export default {
           <li>Non-volatile <code>ADD COLUMN ... DEFAULT</code> is metadata-only in PostgreSQL 11+, while widening <code>INT</code> to <code>BIGINT</code> or volatile defaults force a full <b>table rewrite</b>.</li>
           <li>Use a <b>concurrent index build</b> (<code>CREATE INDEX CONCURRENTLY</code>) to avoid write locks, and drop/rebuild any <code>pg_index.indisvalid = false</code> leftover.</li>
           <li>Add a <b>not-valid constraint</b> (<code>NOT VALID</code>) to guard new writes immediately, then run <code>VALIDATE CONSTRAINT</code> under <code>SHARE UPDATE EXCLUSIVE</code>.</li>
-          <li>Backfill in small keyset batches, and use <b>expand and contract</b> across app deploys before checking <code>pg_stat_statements</code> and dropping old columns.</li>
+          <li>Backfill in small keyset batches, use <b>expand and contract</b> before checking <code>pg_stat_statements</code> and dropping columns, or automate shadow-table cutovers across shards with Vitess or Neki.</li>
         </ul>`,
       ],
       callout: {

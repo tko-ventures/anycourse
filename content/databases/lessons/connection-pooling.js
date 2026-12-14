@@ -804,6 +804,7 @@ export default {
       body: [
         'Size <code>default_pool_size</code> by active concurrency, starting near <code>(2 × CPU cores) + effective disk spindles</code> (~16 backends on an 8-core NVMe host). Tune empirically from <code>pg_stat_activity</code> active versus <code>idle in transaction</code> rows.',
         'Set <code>reserve_pool_size</code> (defaults to <code>0</code>) modestly for bursts. Shrink each container’s app pool from 4 to 1 (500 × 1 = 500 conns) so pods never hoard sockets.',
+        'Sharded proxies like <b>Vitess</b> (<code>VTGate</code> + <code>VTTablet</code>) and <b>Neki</b> (router + sidecar) build multiplexing into the proxy tier, bounding shard connections without a separate pooler.',
       ],
       callout: {
         kind: 'tip',
@@ -835,7 +836,7 @@ export default {
         '<ul class="takeaways">' +
           '<li>Each PostgreSQL connection forks an OS <b>backend process</b> with private RAM plus <code>work_mem</code> (4 MiB default). Raising <code>max_connections</code> (100 default) into the thousands exhausts memory and CPU.</li>' +
           '<li>Past core and I/O saturation, adding active backends slows queries; queueing excess callers outside a small backend pool wins.</li>' +
-          '<li>A <b>connection pool</b> like PgBouncer (<code>max_client_conn</code> 100 default, <code>default_pool_size</code> 20 default) decouples cheap client sockets from server procs.</li>' +
+          '<li>A <b>connection pool</b> like PgBouncer (<code>max_client_conn</code> 100 default, <code>default_pool_size</code> 20 default) decouples cheap client sockets from server procs. Sharded proxies like Vitess and Neki build this in.</li>' +
           '<li><b>Session pooling</b> (<code>pool_mode = session</code> default) pins slots until disconnect; <b>transaction pooling</b> frees backends on every <code>COMMIT</code>.</li>' +
           '<li>Transaction mode breaks <code>SET</code>, temp tables, and <code>LISTEN</code> (PgBouncer 1.21+ supports <code>max_prepared_statements</code>). Size pools using <code>pg_stat_activity</code> and <code>reserve_pool_size</code> (0 default).</li>' +
           '</ul>',

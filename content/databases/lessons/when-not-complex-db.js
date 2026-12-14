@@ -787,7 +787,7 @@ export default {
       body: [
         'Start on Rung 1 (SQLite 3.51.0 WAL) for single-node apps. For multi-container SaaS, use Rung 2: one PostgreSQL 17.12 primary with PgBouncer ($350/mo, 4 ms P99, illustrative).',
         'Move to Rung 3 only when read CPU saturates or heavy BI scans evict OLTP <code>shared_buffers</code>. Then add read replicas or stream logical CDC (<code>wal_level = logical</code>) to columnar OLAP.',
-        'Reach Rung 4 (sharding or distributed SQL) last, only when measured write TPS exceeds one primary or data-sovereignty laws demand multi-region writes.',
+        'Reach Rung 4 only when measured writes exceed one primary or sovereignty requires multi-region writes. Shard vanilla engines (Vitess, Neki) for local-shard ACID, or use Raft-backed distributed SQL for global active-active writes.',
       ],
       callout: {
         kind: 'insight',
@@ -903,7 +903,7 @@ export default {
           <li><b>One boring PostgreSQL 17.12 fits most SaaS apps:</b> relational ACID, <code>JSONB</code>/<code>GIN</code>, full-text search, PgBouncer, standby failover, and PITR.</li>
           <li><b>SQLite 3.51.0 skips TCP on single nodes.</b> Fix its defaults first: <code>PRAGMA journal_mode = WAL</code>, <code>PRAGMA synchronous = 1</code>, <code>PRAGMA foreign_keys = ON</code>, and <code>PRAGMA busy_timeout = 5000</code>.</li>
           <li><b>Respect SQLite’s limits:</b> one writer lock at a time, local storage only (never WAL over NFS), and no multi-container sharing.</li>
-          <li><b>Earn every layer of complexity.</b> Climb from SQLite → one Postgres → replicas and CDC OLAP → distributed SQL only when metrics force it.</li>
+          <li><b>Earn every layer of complexity.</b> Climb from SQLite → one Postgres → replicas and OLAP → sharding (Vitess, Neki) or distributed SQL only when metrics force it.</li>
         </ul>`,
       ],
       callout: {
