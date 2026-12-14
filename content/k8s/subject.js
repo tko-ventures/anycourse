@@ -15,6 +15,13 @@ export const meta = {
   <circle cx="16" cy="16" r="3.2" fill="var(--accent)" stroke="currentColor" stroke-width="1.4"/>
   <circle cx="16" cy="3.5" r="1.4" fill="var(--green-s)"/>
 </svg>`,
+  sources: [
+    {
+      title: 'Kubernetes 1.35+ Documentation & OpenAPI Schemas',
+      detail: 'API groups, control-plane components, and defaults verified via kubectl and a k3s v1.35 lab',
+      url: 'https://kubernetes.io/docs/',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are

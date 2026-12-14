@@ -247,7 +247,7 @@ export async function render(host, ctx) {
   let names = null;
   let version = 'Valkey 9.2.2 · Redis 8.12.2 · Dragonfly v2.2.0 · Memcached 1.6.46 · HTTP RFCs';
   try {
-    const data = await (await fetch(FACTS)).json();
+    const data = await (await (ctx.fetch ?? fetch)(FACTS)).json();
     names = data.names;
     version = data.version ?? version;
   } catch {}

@@ -394,6 +394,11 @@ for (const s of subjects) {
   else if (!existsSync(fileURLToPath(new URL('subject.js', subjectUrl(s))))) bad(`outline: ${where} must live in content/${s.id}/subject.js (meta.id is its folder's name)`);
   if (s.tone && !TONES.includes(s.tone)) bad(`outline: ${where} has unknown tone "${s.tone}"`);
   if (s.level && !LEVELS[s.level]) bad(`outline: ${where} level must be one of ${Object.keys(LEVELS).join(', ')}`);
+  if (s.sources != null && !Array.isArray(s.sources)) bad(`outline: ${where} sources must be an array`);
+  for (const src of Array.isArray(s.sources) ? s.sources : []) {
+    if (!isStr(src?.title)) bad(`outline: ${where} source entry needs a title`);
+    if (src?.url != null && !/^https?:\/\//.test(src.url)) bad(`outline: ${where} source "${src.title}" url must start with http:// or https://`);
+  }
   if (!s.modules.length) bad(`outline: ${where} has no modules`);
   // unique within the subject; lessons and pages share the URL segment after the subject
   for (const id of twice(s.modules.map((m) => m.id))) bad(`outline: module id "${id}" is used twice in ${where} (ids are unique within a subject)`);

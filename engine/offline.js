@@ -22,7 +22,17 @@ async function register() {
   // that also happens while it unloads, and a page loading the old build would lose its files.)
   reg.addEventListener('updatefound', () => {
     const next = reg.installing;
-    next?.addEventListener('statechange', () => next.state === 'installed' && controlled() && addEventListener('hashchange', apply, { once: true }));
+    const onMove = () => {
+      removeEventListener('hashchange', onMove);
+      removeEventListener('anycourse:navigate', onMove);
+      apply();
+    };
+    next?.addEventListener('statechange', () => {
+      if (next.state === 'installed' && controlled()) {
+        addEventListener('hashchange', onMove, { once: true });
+        addEventListener('anycourse:navigate', onMove, { once: true });
+      }
+    });
   });
   let checked = Date.now();
   const check = () => navigator.onLine && controlled() && reg.update().catch(gone);

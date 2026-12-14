@@ -47,37 +47,41 @@ fetch. `npm run new-subject -- <id> "<Title>"` adds a folder and the two lines.
 
 ## Routes
 
-- `#/`: home: the site's hero, every subject with its progress, site-wide search
-- `#/<subject>`: a subject's map: its modules and lessons, and its pages
-- `#/<subject>/<lesson>/<step>`: a lesson at a step (1-based)
-- `#/<subject>/<page>[/<anchor>]`: a subject's page; the anchor scrolls to the element
-  `#<page>-<anchor>`. Each subject has its own glossary: `#/<subject>/glossary`.
+- `#/` (or `/` in a built site): home: the site's hero, every subject with its progress, site-wide search
+- `#/<subject>` (or `/<subject>/`): a subject's map: its modules, lessons, pages, and `sources`
+- `#/<subject>/<lesson>/<step>` (or `/<subject>/<lesson>/[#<step>]`): a lesson at a step (1-based)
+- `#/<subject>/<page>[/<anchor>]` (or `/<subject>/<page>/[#<anchor>]`): a subject's page; the anchor scrolls to `#<page>-<anchor>`. Each subject has its own glossary: `#/<subject>/glossary` (`/<subject>/glossary/`).
+
+Dev mode (`npm run dev`) uses `#/...` hash routes with no build step. Built sites (`npm run build`) include `<meta name="anycourse:root">` and `<meta name="anycourse:route">`, so `engine/main.js` uses History API clean-path routing (`history.pushState` / `popstate`) while continuing to accept `#/...` hash links and legacy bookmarks.
 
 An unknown subject shows home; a known subject with an unknown rest shows its map.
 Subject ids are unique site-wide and are not one of `RESERVED` (`home subjects search
 glossary about settings`, kept for the site's own routes, and `assets content digest
-engine scripts`, the built site's folders: a subject's share page is `<id>/index.html`). Lesson, module and page ids
+engine scripts`, the built site's folders: a subject's page is `<id>/index.html`). Lesson, module and page ids
 are unique within their subject (lessons and pages share the URL segment, so they may
 not share an id either); the same lesson id in two subjects is two lessons, with two
 files, two routes and two progress entries. `npm run validate` checks all of this.
 
 Progress is kept in `localStorage`, one entry per lesson: `<meta.id>:<subject>/<lesson>`
-→ `{ step, done, at }` (`anycourse:caching/why-cache`). "Continue" picks the most recently
-opened lesson (of the site on home, of the subject on its map). The theme is
-`anycourse:theme`. Everything works when storage is blocked.
+→ `{ step, done, at }` (`anycourse:caching/why-cache`), plus quiz state and scores at
+`<meta.id>:quiz:<subject>/<lesson>`. "Continue" picks the most recently
+opened lesson (of the site on home, of the subject on its map). The sidebar includes JSON
+Export/Import for backing up or transferring progress across devices. The theme is
+`anycourse:theme` (synced to `<meta name="theme-color">`). Everything works when storage is blocked.
 
 The menu lists the subjects on home; inside a subject (its map, a lesson, a page) it
 shows that subject's modules and lessons under an "All subjects" link back. The top
 bar's page links are the current subject's pages. "Next lesson" stays within the subject;
-the subject's last lesson finishes back on its map. Search indexes every subject and
-shows each result's subject.
+the subject's last lesson finishes back on its map. Search indexes every subject (including
+its sources), ranks matches by relevance with query highlighting, and lets learners filter
+to the current subject or search site-wide.
 
 ## Analytics
 
 When Vercel runs the build (`VERCEL=1`), `scripts/build.mjs` adds Vercel Web Analytics
-to `index.html`: its script from `/_vercel/insights/script.js` with auto-tracking off
-(it tracks paths, and every route here is after `#`), and an inline script that sends a
-page view per route, path `/<subject>/<lesson-or-page>`. A lesson's steps are one view.
+to every built HTML entry page: its script from `/_vercel/insights/script.js` with auto-tracking off,
+and an inline script that sends a page view per route (`/` or `/<subject>/<lesson-or-page>`),
+handling both clean paths and `#/` hash routes. A lesson's steps are one view.
 Nothing else is tracked. Other builds, `npm run dev` and `npm run check` include none of it.
 
 ## Moving the site
@@ -90,18 +94,27 @@ does the same for any other path, and `sw.js` deletes the old worker's caches,
 unregisters it and reloads the tabs it controlled. It reads the old sub-path from the
 address it is served at, so it works for any repo name.
 
-## Sharing on social media
+## Search engines & sharing on social media
 
-Social sites read a link's page without running it and without what follows `#`, so a
-hash route can't have a card of its own. `scripts/share.mjs` gives every subject, written
-lesson and page a real path in the build: `dist/<subject>/index.html`,
-`dist/<subject>/<lesson-or-page>/index.html`. Each holds Open Graph and X card tags (title,
-description from the subject's blurb, the lesson's summary or the page's blurb; `og:url`
-and `og:image` absolute, from `meta.url`) and a script that replaces itself with the
-route, appending whatever follows its own `#` (`kafka/the-log/#3` → `#/kafka/the-log/3`).
-The build also adds the site's tags to `index.html`. None of these files is in the
-service worker's list: the app never fetches them. `npm run dev` serves them from the
-source tree on request (`scripts/serve.mjs`).
+Social crawlers and search engines read real paths directly: `scripts/share.mjs` gives
+every subject, written lesson and page its own pre-rendered HTML page at a real path in
+the build (`dist/<subject>/index.html`, `dist/<subject>/<lesson-or-page>/index.html`, plus
+`dist/index.html` for home). Each holds:
+
+- Full semantic HTML inside `#app` (hero, modules/lessons, steps, goals, quiz, glossary
+  or cheatsheet content, and `sources`) so crawlers index real content without redirecting away,
+  which `engine/main.js` then replaces with the interactive app at that same URL.
+- Open Graph and X card tags (`og:title`, `og:description`, `og:url`, `og:image` from `meta.url`)
+  and `<link rel="canonical">`.
+- JSON-LD structured data (`WebSite`, `Course`, `LearningResource`, `DefinedTermSet`,
+  `TechArticle`, `BreadcrumbList`, and `isBasedOn` for `subject.sources`).
+
+`scripts/build.mjs` also writes `dist/sitemap.xml` (when `meta.url` is set),
+`dist/robots.txt`, and `dist/manifest.webmanifest`. Pre-rendered sub-pages, banners,
+`sitemap.xml`, and `robots.txt` are excluded from the service worker's cache; when offline,
+navigating to a clean URL falls back in `engine/sw.js` to the cached root shell with
+asset paths adjusted to `SCOPE`. `npm run dev` serves pre-rendered pages, `sitemap.xml`,
+`robots.txt`, and banners on request (`scripts/serve.mjs`).
 
 Banners: `scripts/banner.html` lays out a 1200×630 card (site name, the subject's logo,
 title, blurb, level and counts, its address) beside a real lesson step drawn by
@@ -123,8 +136,10 @@ it through a live region).
 
 - **Site `meta`** (`content/site.js`): `id` (the storage namespace, `anycourse`),
   `title`, `tagline`, `hero { eyebrow, title, text }`, optional `logo` (inline SVG).
-- **Subject `meta`**: `{ id, title, tagline?, level, tone, blurb, logo? }`. `id` is the
-  folder's name, kebab-case, permanent once published.
+- **Subject `meta`**: `{ id, title, tagline?, level, tone, blurb, logo?, sources? }`. `id` is the
+  folder's name, kebab-case, permanent once published. Optional `sources` lists
+  `[{ title, author?, detail?, url? }]` for primary books, specs, and labs shown on the
+  subject map and in structured metadata.
 - **`modules`**: `[{ id, title, tone, blurb, lessons: [{ id, title, planned? }] }]`.
   Module numbers (01, 02…) are assigned per subject.
 - **`pages`**: extra pages of the subject, in the top bar and on its map.
@@ -133,7 +148,7 @@ it through a live region).
   { id: 'cheatsheet', title: 'Cheatsheet', icon: 'table', blurb: 'One line for the map card.',
     nav: true, card: true, load: () => import('./pages/cheatsheet.js') }
   ```
-  The module exports `render(host, ctx)` (ctx: `meta subject modules lessons loadLesson(id) loadDigests() esc plain icon`,
+  The module exports `render(host, ctx)` (ctx: `meta subject modules lessons loadLesson(id) loadDigests() fetch esc plain icon`,
   all of them the subject's), and optionally `search(ctx)` → `[{ title, text, anchor }]` for the search box and
   `factNames({ truth, lessons, subject })` → `[[name, where]]` for `npm run facts` (pages run in the browser too: no `node:` imports).
   Link within the subject with `#/${ctx.subject.id}/…`. Give anchored sections

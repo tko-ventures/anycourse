@@ -26,7 +26,7 @@ const BUILTIN = {
  * and of), pages, kinds, facts, claims }.
  */
 export const subjects = (site.subjects ?? []).map((s) => {
-  const subject = { ...(s.meta ?? {}), kinds: s.kinds ?? {}, facts: s.facts ?? null, claims: s.claims ?? [] };
+  const subject = { ...(s.meta ?? {}), sources: s.meta?.sources ?? s.sources ?? [], kinds: s.kinds ?? {}, facts: s.facts ?? null, claims: s.claims ?? [] };
   subject.modules = (s.modules ?? []).map((m, i) => ({ ...m, num: pad(i + 1), subject }));
   for (const m of subject.modules) m.lessons = (m.lessons ?? []).map((l, i, all) => ({ ...l, subject, module: m, index: i + 1, of: all.length }));
   subject.lessons = subject.modules.flatMap((m) => m.lessons);
