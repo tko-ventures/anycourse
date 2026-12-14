@@ -330,10 +330,10 @@ function pageJsonLd(s, p) {
 
 const DEFAULT_TEMPLATE = readFileSync(join(root, 'index.html'), 'utf8');
 
-/** Build one HTML document from the site's shell template, keeping asset/meta paths relative to `up`. */
-function buildHtml({ template = DEFAULT_TEMPLATE, title, text, path, route, subject = null, type = 'website', alt = null, jsonLd, bodyHtml, cssFile = 'styles.css', mainFile = 'engine/main.js', swFile = null, digestDir = null, manifestFile = null, headExtra = '', includePreloads = false }) {
-  const up = '../'.repeat(path.split('/').filter(Boolean).length);
-  const rootVal = up.replace(/\/$/, '') || '.';
+/** Build one HTML document from the site's shell template, keeping asset/meta paths relative to `up` (or `rootBase`). */
+function buildHtml({ template = DEFAULT_TEMPLATE, title, text, path, route, subject = null, type = 'website', alt = null, jsonLd, bodyHtml, cssFile = 'styles.css', mainFile = 'engine/main.js', swFile = null, digestDir = null, manifestFile = null, headExtra = '', includePreloads = false, rootBase = null }) {
+  const up = rootBase ?? '../'.repeat(path.split('/').filter(Boolean).length);
+  const rootVal = rootBase ?? (up.replace(/\/$/, '') || '.');
   const tags = [
     site ? `<link rel="canonical" href="${esc(site + path)}" />` : '',
     cardTags({ title, text, path, subject, type, alt }),
@@ -458,5 +458,11 @@ export async function shareFile(path) {
   const s = subjects.find((x) => rel === bannerPath(x));
   if (s) return existsSync(join(root, bannerFile(s))) ? { type: 'image/png', file: join(root, bannerFile(s)) } : null;
   const hit = (await sharePages({ includePreloads: true })).find((p) => p.file === `${rel.replace(/\/?$/, '/')}index.html`);
-  return hit ? { type: 'text/html; charset=utf-8', body: hit.html } : null;
+  if (hit) return { type: 'text/html; charset=utf-8', body: hit.html };
+  const seg = rel.split('/').filter(Boolean);
+  if (seg.length === 3 && !seg[2].includes('.')) {
+    const parent = (await sharePages({ includePreloads: true, rootBase: '/' })).find((p) => p.file === `${seg[0]}/${seg[1]}/index.html`);
+    if (parent) return { type: 'text/html; charset=utf-8', body: parent.html };
+  }
+  return null;
 }

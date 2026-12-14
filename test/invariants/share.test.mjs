@@ -242,6 +242,8 @@ test('SH7: subject sources render on the map and in pre-rendered JSON-LD isBased
     assert.match(html, /Primary Reference Book/);
     assert.match(html, /isBasedOn/);
     assert.match(html, /https:\/\/example\.org\/book/);
+    const fallback = readFileSync(join(dist, '404.html'), 'utf8');
+    assert.match(fallback, /<meta name="anycourse:root" content="\/courses\/"/);
   } finally {
     r.rm();
   }

@@ -116,6 +116,21 @@ const rootHtml = rawTemplate
   .replace('<div id="app" class="app"></div>', `<div id="app" class="app">${homeBody()}</div>`);
 writeFileSync(join(out, 'index.html'), rootHtml);
 
+// SPA fallback for direct step/anchor URLs (e.g. /databases/nosql-models/1/) and 404s
+const base = site ? new URL(site).pathname : '/';
+const fallbackHtml = rawTemplate
+  .replace(/\s*<link rel="modulepreload"[^>]*>/g, '')
+  .replace(/\s*<!-- Fetch the whole module graph[^>]*-->/, '')
+  .replace(/(<meta name="description"[^>]*>)/, `$1\n    ${site ? `<link rel="canonical" href="${site}" />\n    ` : ''}${siteTags()}`)
+  .replace('href="assets/icon.svg"', `href="${base}assets/icon.svg"`)
+  .replace(/<link rel="stylesheet" href="styles\.css" \/>\s*<link rel="stylesheet" href="content\/theme\.css" \/>/, `<link rel="stylesheet" href="${base}${cssName}" />`)
+  .replace(
+    '<script type="module" src="engine/main.js"></script>',
+    `<meta name="anycourse:root" content="${base}" />\n    <meta name="anycourse:digest" content="${base}digest/" />\n    <meta name="anycourse:sw" content="${base}sw.js" />\n    <link rel="manifest" href="${base}manifest.webmanifest" />\n    ${headExtra}\n    <script type="module" src="${base}${mainFile}"></script>`,
+  )
+  .replace('<div id="app" class="app"></div>', `<div id="app" class="app">${homeBody()}</div>`);
+writeFileSync(join(out, '404.html'), fallbackHtml);
+
 // pre-rendered pages per subject, written lesson and page (real paths for search engines & social cards)
 const shared = new Set();
 const pages = await sharePages({
