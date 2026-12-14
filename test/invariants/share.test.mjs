@@ -125,10 +125,10 @@ test('SH2: banners --check passes when fresh, and names the subject whose facts 
   }
 });
 
-test('SH3: a share page per subject, lesson and page, with absolute tags and the banner beside it; none cached by the worker', async () => {
+test('SH3: a pre-rendered page per subject, lesson and page, with absolute tags, JSON-LD, sitemap/robots and the banner beside it; none cached by the worker', async () => {
   const dist = build(repo);
   const sw = readFileSync(join(dist, 'sw.js'), 'utf8');
-  const want = { 'caching/index.html': '#/caching', 'caching/why-cache/index.html': '#/caching/why-cache', 'caching/glossary/index.html': '#/caching/glossary' };
+  const want = { 'caching/index.html': 'caching', 'caching/why-cache/index.html': 'caching/why-cache', 'caching/glossary/index.html': 'caching/glossary' };
   const found = readdirSync(join(dist, 'caching'), { recursive: true }).filter((f) => f.endsWith('index.html')).map((f) => `caching/${f}`);
   assert.deepEqual(found.sort(), Object.keys(want).sort(), 'planned lessons get none');
   for (const [file, route] of Object.entries(want)) {
@@ -138,7 +138,9 @@ test('SH3: a share page per subject, lesson and page, with absolute tags and the
     assert.equal(meta(html, 'og:image'), `${URL_}caching/banner.png`, file);
     assert.equal(meta(html, 'twitter:card'), 'summary_large_image');
     assert.ok(meta(html, 'og:title') && meta(html, 'og:description'), file);
-    assert.ok(html.includes(JSON.stringify(`${'../'.repeat(path.split('/').filter(Boolean).length)}${route}`)), `${file} goes to ${route}`);
+    assert.equal(meta(html, 'anycourse:route'), route, `${file} declares route ${route}`);
+    assert.ok(!html.includes('location.replace('), `${file} does not JS-redirect away`);
+    assert.ok(html.includes('application/ld+json'), `${file} has JSON-LD`);
     assert.ok(!sw.includes(`"${file}"`), `${file} is not cached`);
   }
   assert.deepEqual(readPng(readFileSync(join(dist, 'caching/banner.png'))), readPng(readFileSync(join(repo.dir, 'content/caching/banner.png'))));
@@ -146,10 +148,15 @@ test('SH3: a share page per subject, lesson and page, with absolute tags and the
   assert.equal(meta(index, 'og:image'), `${URL_}banner.png`);
   assert.equal(meta(index, 'og:url'), URL_);
   assert.ok(existsSync(join(dist, 'banner.png')));
+  assert.ok(existsSync(join(dist, 'sitemap.xml')));
+  assert.ok(existsSync(join(dist, 'robots.txt')));
+  assert.match(readFileSync(join(dist, 'sitemap.xml'), 'utf8'), /caching\/why-cache\//);
+  assert.match(readFileSync(join(dist, 'robots.txt'), 'utf8'), /Sitemap: https:\/\/example\.org\/courses\/sitemap\.xml/);
   assert.ok(!sw.includes('banner.png'), 'banners are not cached');
+  assert.ok(!sw.includes('sitemap.xml') && !sw.includes('robots.txt'), 'crawler files are not cached');
 });
 
-test('SH4: without meta.url or a banner, share pages still work, with no picture', () => {
+test('SH4: without meta.url or a banner, pre-rendered pages still work, with no picture', () => {
   const r = tempRepo();
   try {
     let dist = build(r); // no url, no banners
@@ -157,7 +164,8 @@ test('SH4: without meta.url or a banner, share pages still work, with no picture
     assert.equal(meta(html, 'og:image'), null);
     assert.equal(meta(html, 'og:url'), null);
     assert.ok(meta(html, 'og:title'));
-    assert.ok(html.includes('"../#/caching"'));
+    assert.equal(meta(html, 'anycourse:route'), 'caching');
+    assert.ok(html.includes('Caching'));
     setUrl(r, URL_);
     dist = build(r); // a url, still no banners
     html = readFileSync(join(dist, 'caching/index.html'), 'utf8');
@@ -190,6 +198,14 @@ test('SH5, SH6: a share page opens its route with the step; Share copies the lin
     assert.equal(await land(`${origin}/caching/why-cache/#4`), '#/caching/why-cache/4');
     assert.equal(await land(`${origin}/caching/why-cache/`), '#/caching/why-cache');
     assert.equal(await land(`${origin}/caching/glossary/`), '#/caching/glossary');
+    // Clean-path SPA navigation keeps the browser on real paths and updates canonical + meta description
+    await b.eval(`document.querySelector('#tree .mod__lessons a')?.click()`);
+    for (let t = 0; t < 50; t++) {
+      if ((await b.eval('location.pathname')) === '/caching/why-cache/') break;
+      await new Promise((r) => setTimeout(r, 40));
+    }
+    assert.equal(await b.eval('location.pathname'), '/caching/why-cache/');
+    assert.equal(await b.eval('document.querySelector("link[rel=canonical]")?.href'), `${URL_}caching/why-cache/`);
 
     await b.send('Browser.grantPermissions', { origin, permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite'] });
     await b.send('Emulation.setFocusEmulationEnabled', { enabled: true }); // the clipboard wants a focused page
@@ -206,5 +222,27 @@ test('SH5, SH6: a share page opens its route with the step; Share copies the lin
     assert.deepEqual(b.errors, []);
   } finally {
     await b.close();
+  }
+});
+
+test('SH7: subject sources render on the map and in pre-rendered JSON-LD isBasedOn', () => {
+  const r = tempRepo();
+  try {
+    setUrl(r, URL_);
+    const sub = r.read('content/caching/subject.js');
+    r.write(
+      'content/caching/subject.js',
+      sub.replace(
+        "blurb: '",
+        "sources: [{ title: 'Primary Reference Book', author: 'A. Author', detail: '2003 edition', url: 'https://example.org/book' }],\n  blurb: '",
+      ),
+    );
+    const dist = build(r);
+    const html = readFileSync(join(dist, 'caching/index.html'), 'utf8');
+    assert.match(html, /Primary Reference Book/);
+    assert.match(html, /isBasedOn/);
+    assert.match(html, /https:\/\/example\.org\/book/);
+  } finally {
+    r.rm();
   }
 });

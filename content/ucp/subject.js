@@ -19,6 +19,13 @@ export const meta = {
   <circle cx="16" cy="8.5" r="1.4" fill="var(--accent)"/>
 </svg>`,
   banner: { lesson: 'checkout-state-machine', step: 6 },
+  sources: [
+    {
+      title: 'Universal Commerce Protocol (UCP) Specification',
+      detail: 'Normative release v2026-08-25 and pinned draft main@6ebfda2, plus RFC 9421 and RFC 9530',
+      url: 'https://github.com/Universal-Commerce-Protocol/ucp',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are

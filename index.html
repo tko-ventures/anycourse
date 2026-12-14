@@ -18,6 +18,8 @@
         if (asked === 'dark' || asked === 'light') saved = asked;
         var dark = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+        var tc = document.querySelector('meta[name="theme-color"]');
+        if (tc) tc.content = dark ? '#0d0f13' : '#eceef2';
       })();
     </script>
     <link rel="stylesheet" href="styles.css" />

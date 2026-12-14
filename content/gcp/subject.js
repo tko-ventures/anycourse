@@ -17,6 +17,13 @@ export const meta = {
   <circle cx="16" cy="14.5" r="1.6" fill="currentColor"/>
 </svg>`,
   banner: { lesson: 'regions-zones', step: 9 },
+  sources: [
+    {
+      title: 'Google Cloud Documentation & Cloud SDK APIs',
+      detail: 'IAM roles, Org Policy constraints, service endpoints, and defaults verified against gcloud SDK discovery metadata',
+      url: 'https://cloud.google.com/docs',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are
