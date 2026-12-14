@@ -17,6 +17,13 @@ export const meta = {
   <circle cx="22.5" cy="21" r="1.6" fill="var(--green-s)"/>
 </svg>`,
   banner: { lesson: 'btrees', step: 5 },
+  sources: [
+    {
+      title: 'PostgreSQL 17.12 & SQLite 3.51.0 Documentation + Live Lab',
+      detail: 'Verified PostgreSQL GUCs, system catalogs, and SQLite pragmas, alongside MySQL InnoDB 8.4 and PgBouncer references',
+      url: 'https://www.postgresql.org/docs/17/',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are

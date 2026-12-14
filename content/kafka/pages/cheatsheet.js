@@ -491,7 +491,7 @@ export async function render(host, ctx) {
   let configs = null;
   let version = '4.3.1';
   try {
-    const data = await (await fetch(FACTS)).json();
+    const data = await (await (ctx.fetch ?? fetch)(FACTS)).json();
     configs = data.configs;
     version = data.version;
   } catch {}

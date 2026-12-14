@@ -17,6 +17,18 @@ export const meta = {
   <path d="M20.5 19.5h4.5" stroke="var(--green-s)" stroke-width="2" stroke-linecap="round"/>
 </svg>`,
   banner: { lesson: 'pipes-filters', step: 6 },
+  sources: [
+    {
+      title: 'The Art of Unix Programming',
+      author: 'Eric S. Raymond',
+      detail: 'Addison-Wesley, 2003 — primary design source for the Unix philosophy, 17 rules, and classic case studies',
+      url: 'http://www.catb.org/~esr/writings/taoup/html/',
+    },
+    {
+      title: 'POSIX.1 & Debian Bookworm Linux Lab',
+      detail: 'Empirical syscalls, signals, pipe limits, and CLI behavior verified in a live container',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are

@@ -252,7 +252,7 @@ export async function render(host, ctx) {
   let names = null;
   let version = 'PostgreSQL 17.12 & SQLite 3.51.0';
   try {
-    const data = await (await fetch(FACTS)).json();
+    const data = await (await (ctx.fetch ?? fetch)(FACTS)).json();
     names = data.names;
     version = data.version ?? version;
   } catch {}

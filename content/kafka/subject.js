@@ -14,6 +14,17 @@ export const meta = {
   <path d="M23 4v5M20.500 6.500l2.500 2.500 2.500-2.500" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
   <path d="M9 23v5M6.500 25.500l2.500 2.500 2.500-2.500" fill="none" stroke="var(--green-s)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>`,
+  sources: [
+    {
+      title: 'Apache Kafka 4.3.1 Documentation & ConfigDef',
+      detail: 'Official broker, producer, consumer, Connect, and Streams configuration classes',
+      url: 'https://kafka.apache.org/documentation/',
+    },
+    {
+      title: 'Live Apache Kafka 4.3.1 Docker Lab',
+      detail: 'Behavior and defaults verified against apache/kafka:4.3.1',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are

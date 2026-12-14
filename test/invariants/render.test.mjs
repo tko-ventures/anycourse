@@ -313,6 +313,7 @@ test('R9 the quiz shows the state of a simple model (question k / n, the pick lo
   const seen = { picks: 0, results: 0, agains: 0 };
   await fc.assert(
     fc.asyncProperty(fc.array(action, { minLength: 6, maxLength: 24, size: 'max' }), async (acts) => {
+      await b.eval('localStorage.clear()');
       await b.goto(last, { reload: true });
       const m = { at: 0, picks: [] };
       for (const a of acts) {

@@ -203,7 +203,7 @@ export async function render(host, ctx) {
   let names = null;
   let version = 'UCP v2026-08-25 + draft@6ebfda2';
   try {
-    const data = await (await fetch(FACTS)).json();
+    const data = await (await (ctx.fetch ?? fetch)(FACTS)).json();
     names = data.names;
     version = `${data.release} (+ draft@${String(data.draftSha ?? '').slice(0, 7)})`;
   } catch {}

@@ -66,12 +66,25 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET' || !req.url.startsWith(SCOPE)) return;
   let path = decodeURIComponent(new URL(req.url).pathname.slice(new URL(SCOPE).pathname.length));
   if (req.mode === 'navigate') {
-    if (path !== '' && path !== 'index.html') return;
-    path = 'index.html';
+    if (path === '' || path === 'index.html') return e.respondWith(serve('index.html'));
+    if (!path.includes('.')) return e.respondWith(serveShell());
+    return;
   }
   if (Object.hasOwn(FILES, path)) e.respondWith(serve(path));
   // anything else (sw.js itself, files of other builds) goes to the network as usual
 });
+
+/** Serve the cached root shell with root-relative asset paths adjusted to SCOPE so clean-URL navigation works offline. */
+async function serveShell() {
+  const res = await serve('index.html');
+  if (!res.ok) return res;
+  const base = new URL(SCOPE).pathname;
+  const html = (await res.text())
+    .replace('<meta name="anycourse:root" content="." />', `<meta name="anycourse:root" content="${base}" />`)
+    .replace(/(<(?:link|script)\b[^>]*?\s(?:href|src)=")(?!https?:|\/\/|data:|#)([^"]+")/g, `$1${base}$2`)
+    .replace(/(<meta name="anycourse:(?:digest|sw)" content=")([^"]+")/g, `$1${base}$2`);
+  return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8' } });
+}
 
 /** Cache first: the cache holds exactly this build. A file not precached is cached on first use, if it is this build's. */
 async function serve(path) {

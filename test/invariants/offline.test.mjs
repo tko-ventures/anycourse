@@ -85,11 +85,12 @@ test('SW0 sw.js lists every file of the build (but the share pages) with the sha
   const files = readdirSync(v1.dir, { recursive: true, withFileTypes: true })
     .filter((e) => e.isFile() && !e.name.startsWith('.') && e.name !== 'sw.js')
     .map((e) => relative(v1.dir, join(e.parentPath, e.name)))
-    .filter((f) => !/^([^/]+\/){1,2}index\.html$|^([^/]+\/)?banner\.png$/.test(f)); // pages for sharing, which the app never asks for (SH3)
+    .filter((f) => !/^([^/]+\/){1,2}index\.html$|^([^/]+\/)?banner\.png$|^(?:sitemap\.xml|robots\.txt)$/.test(f)); // pre-rendered pages, banners and crawler files, which the app never asks for (SH3)
   assert.deepEqual(Object.keys(listed).sort(), files.sort());
   for (const f of files) assert.equal(listed[f], createHash('sha256').update(readFileSync(join(v1.dir, f))).digest('hex').slice(0, 16), f);
   const html = readFileSync(join(v1.dir, 'index.html'), 'utf8');
-  for (const f of ['index.html', 'digest/caching.json', ...[...html.matchAll(/(?:src|href)="([^"?#:]+)"/g)].map((m) => m[1])]) assert.ok(f in JSON.parse(pre), `${f} is precached`);
+  const head = html.slice(0, html.indexOf('</head>'));
+  for (const f of ['index.html', 'digest/caching.json', ...[...head.matchAll(/(?:src|href)="([^"?#:]+)"/g)].map((m) => m[1])]) assert.ok(f in JSON.parse(pre), `${f} is precached`);
   assert.match(html, /<meta name="anycourse:sw" content="sw.js" \/>/);
   assert.doesNotMatch(readFileSync(join(ROOT, 'index.html'), 'utf8'), /anycourse:sw/);
   assert.notEqual(v1.build, v2.build);
@@ -114,6 +115,11 @@ test('SW1 once the worker controls the page, home, a visited lesson and the glos
     assert.match(await stage(), /Shoppers/);
     assert.equal(await b.goto('#/caching/glossary', { reload: true, cache: true }), true);
     assert.ok((await b.eval('document.querySelectorAll(".gloss__row").length')) > 0, 'glossary rows');
+    // clean path navigation also works offline via sw.js shell fallback
+    const cleanUrl = new URL('/anycourse/caching/why-cache/#3', b.base).href;
+    await b.send('Page.navigate', { url: cleanUrl });
+    await until(`document.querySelector('#head h1')?.textContent === 'Why Cache'`);
+    assert.match(await stage(), /Shoppers/);
     assert.equal(await b.eval('navigator.onLine'), false, 'really offline');
   } finally {
     await b.send('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });

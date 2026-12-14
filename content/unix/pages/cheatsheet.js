@@ -188,7 +188,7 @@ export async function render(host, ctx) {
   let names = null;
   let version = 'Debian Linux & TAOUP (2003)';
   try {
-    const data = await (await fetch(FACTS)).json();
+    const data = await (await (ctx.fetch ?? fetch)(FACTS)).json();
     names = data.names;
     version = data.version ?? version;
   } catch {}

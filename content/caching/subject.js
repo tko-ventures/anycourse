@@ -19,6 +19,17 @@ export const meta = {
   <path d="M18 3l-5 8h4l-2 7 6-9h-4z" fill="var(--accent)"/>
 </svg>`,
   banner: { lesson: 'design-ecommerce-platform', step: 8 },
+  sources: [
+    {
+      title: 'Valkey 9.2.2, Redis 8.12.2, Dragonfly v2.2.0 & Memcached 1.6.46',
+      detail: 'Commands, defaults, and eviction/memory behavior verified in a live Docker & simulation lab',
+    },
+    {
+      title: 'IETF HTTP Caching & CDN Standards',
+      detail: 'RFC 9111 (HTTP Caching), RFC 9211 (Cache-Status), RFC 9213 (CDN-Cache-Control), and RFC 9875 (Cache-Groups)',
+      url: 'https://www.rfc-editor.org/rfc/rfc9111',
+    },
+  ],
 };
 
 // Modules, in the order a learner should take them. Lesson, module and page ids are
