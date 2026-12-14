@@ -35,3 +35,8 @@ Independent review of `content/databases/lessons/zero-downtime-migrations.js` ag
 - `npm run content -- databases/zero-downtime-migrations --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)`
 - Term & prose audit across all 19 Modules 01–05 lessons → `108` total `<span class="term">` tags, `0` duplicates; `zero-downtime-migrations` steps 51–100 body words, max sentence 23 words.
 - Screenshots inspected across steps 1–11 (`1440×900`) and step 5 (`390×844` phone), including re-inspection of all edited steps; `/tmp/shots-review-m05b` deleted afterwards.
+
+## 5. Vitess & Neki Integration Addendum
+
+- **#10 (`Contract`) & #11 (`Recap`)**: Noted automated shadow-table Online DDL across shards via **Vitess** (`VReplication`) and **Neki** (`Replicator`) using binlog or logical replication before atomic cutover.
+- Verified with `npm run validate -- databases/zero-downtime-migrations` (`0` errors, `0` warnings), `npm run content -- databases/zero-downtime-migrations --all` (`0` `!`, `0` `·`), `npm run facts -- databases` (`0` unknown names), and Steps 10 & 11 screenshots (`shots/` cleaned).

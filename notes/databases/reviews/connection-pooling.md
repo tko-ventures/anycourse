@@ -29,3 +29,8 @@ Independent review of `content/databases/lessons/connection-pooling.js` against 
 - `npm run facts -- databases` → `1296 mentions of known names · 0 names not in databases/facts/db-reference.json`
 - `npm run content -- databases/connection-pooling --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)` (no `checks.ignore` needed)
 - Screenshots inspected across desktop (`1440×900` all 10 steps initially, then updated steps `1, 2, 3, 4, 6`), phone (`390×844` all 10 steps initially, then `3, 6`), and dark mode (`Step 6`); `/tmp/shots-review-m08b` removed afterwards.
+
+## 5. Vitess & Neki Integration Addendum
+
+- **#9 (`Pool sizing`) & #10 (`Recap`)**: Noted built-in connection multiplexing in sharded proxy/sidecar layers (**Vitess** `VTGate` + `VTTablet`, **Neki** router + sidecar) bounding shard connections without a separate PgBouncer hop.
+- Verified with `npm run validate -- databases/connection-pooling` (`0` errors, `0` warnings), `npm run content -- databases/connection-pooling --all` (`0` `!`, `0` `·`), `npm run facts -- databases` (`0` unknown names), and Steps 9 & 10 screenshots (`shots/` cleaned).

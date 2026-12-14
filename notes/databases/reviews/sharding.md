@@ -28,3 +28,8 @@ Independent review of `content/databases/lessons/sharding.js` against `docs/REVI
 - `npm run facts -- databases` → `941 mentions of known names · 0 names not in databases/facts/db-reference.json`
 - `npm run content -- databases/partitioning databases/sharding --all` → `0 likely mistakes (!) · 0 to review (·)`
 - Screenshots inspected across steps 1–11 (`1440x900`) and step 9 (`390x844` phone) after final edits; `/tmp/shots-review-m06b` deleted afterwards.
+
+## 5. Vitess & Neki Integration Addendum
+
+- **#2 (`Hash shards`), #8 (`Directory`), #9 (`Resharding`), #10 (`When to shard`), #11 (`Recap`)**: Replaced static modulo conflation (`Citus or Vitess routes hash % 4`) with accurate architectural contrasts for **Vitess** (`VTGate`, `VTTablet`, `VSchema` key-range vindexes, lookup Vindexes, and `VReplication` `MoveTables`/`Reshard` over MySQL binlogs) and **Neki** (stateless router + sidecar on unmodified PostgreSQL, `Replicator` over `wal_level = logical`, start-unsharded workflow).
+- Verified with `npm run validate -- databases/sharding` (`0` errors, `0` warnings), `npm run content -- databases/sharding --all` (`0` `!`, `0` `·`), `npm run facts -- databases` (`0` unknown names), and desktop/phone screenshots (`shots/` cleaned).

@@ -42,3 +42,8 @@ Independent review of `content/databases/lessons/when-not-complex-db.js` (Lesson
 - `npm run content -- databases/when-not-complex-db --all` → `1 lesson · 0 likely mistakes (!) · 0 to review (·)` (no `checks.ignore` needed)
 - `sqlite3 3.51.0` empirical check: verified `page_size = 4096`, `journal_mode = delete`, `synchronous = 2`, `foreign_keys = 0`, `busy_timeout = 0`, `wal_autocheckpoint = 1000`, `cache_size = 2000`, `auto_vacuum = 0`, `BEGIN WRITE;` syntax error, and two-connection `delete` vs `WAL` lock behavior.
 - Screenshots inspected across desktop (`1440×900` all 10 steps before and after edits), phone (`390×844` all 10 steps initially plus Step 6 after edits), and dark mode (Step 6 before and after edits); `/tmp/shots-review-m09b` deleted afterwards (`shots/` untouched).
+
+## 5. Vitess & Neki Integration Addendum
+
+- **#8 (`Ladder`) & #10 (`Recap`)**: Distinguished Rung 4 options between sharding unmodified engines (**Vitess**, **Neki**) for shard-local ACID vs Raft-backed distributed SQL for global multi-region active-active writes; also added the **Sharded Proxy (Vitess / Neki)** row to `content/databases/pages/cheatsheet.js`.
+- Verified with `npm run validate -- databases/when-not-complex-db` (`0` errors, `0` warnings), `npm run content -- databases/when-not-complex-db --all` (`0` `!`, `0` `·`), `npm run facts -- databases` (`0` unknown names), and Step 8 + `databases/cheatsheet` screenshots (`shots/` cleaned).

@@ -29,3 +29,8 @@ Independent review of `content/databases/lessons/distributed-transactions.js` ag
 - `npm run content -- databases/leaderless-quorums databases/distributed-transactions --all` → `2 lessons · 0 likely mistakes (!) · 0 to review (·)` (no `checks.ignore` needed)
 - `engine/digest.js` & cross-module audit → `149` unique terms across Modules 01–07 (`0` duplicates), body `58–99` words, max sentence `24` words, `0` em dashes, `0` straight quotes.
 - Screenshots inspected across all 11 desktop steps (`1440×900`) and Step 4 phone size (`390×844`), including re-inspection of Steps 1, 4, 5, 6, 8, 9, 10 and phone Step 4 after edits; `/tmp/shots-review-m07b` deleted afterwards.
+
+## 5. Vitess & Neki Integration Addendum
+
+- **#8 (`Sagas`) & #11 (`Recap`)**: Contrasted Raft/Paxos distributed SQL against sharded vanilla engines (**Vitess** and **Neki**) that skip cross-shard 2PC by default (`__neki.tx_mode = 'single'` rejecting multi-shard writes with `NK313`), motivating local shard-key design plus Sagas/Outbox.
+- Verified with `npm run validate -- databases/distributed-transactions` (`0` errors, `0` warnings), `npm run content -- databases/distributed-transactions --all` (`0` `!`, `0` `·`), `npm run facts -- databases` (`0` unknown names), and Steps 8 & 11 screenshots (`shots/` cleaned).
